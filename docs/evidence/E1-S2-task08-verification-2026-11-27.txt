@@ -1,0 +1,19 @@
+Task 08 final verification — 2026-11-27 (sanitized)
+
+Command                                                    Exit  Result
+npm test -- --no-cache --maxWorkers=1 --no-file-parallelism  0   417 tests / 36 files
+npm run test:api -- --no-cache --maxWorkers=1 --no-file-parallelism 0 243 tests / 21 files
+npm run test:e2e                                            0   56 passed
+npm run typecheck                                           0   pass
+npm run build                                               0   pass
+npm audit                                                   0   0 vulnerabilities
+npm audit --omit=dev                                        0   0 vulnerabilities
+npm run check:publication                                   0   pass
+npm run check:publication:history                           0   pass
+npm run test:publication                                    0   6/6
+npm run test:publication:history                            0   2/2
+npm run test:coordinator                                    0   4/4
+git fsck --strict                                           0   pass
+
+Historical audit count is preserved in the earlier Task 08 report: 9 full-tree findings
+(4 moderate, 3 high, 2 critical), production 0. Current full and production audits are both 0.

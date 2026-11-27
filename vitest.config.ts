@@ -15,11 +15,27 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    environment: 'node',
-    include: ['apps/**/*.test.ts', 'apps/**/*.test.tsx'],
-    environmentMatchGlobs: [['apps/web/**', 'jsdom']],
-    setupFiles: [resolve(here, 'tests/setup.ts')],
     restoreMocks: true,
     clearMocks: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'server',
+          include: ['apps/server/**/*.test.ts'],
+          environment: 'node',
+          setupFiles: [resolve(here, 'tests/setup.ts')],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'web',
+          include: ['apps/web/**/*.test.ts', 'apps/web/**/*.test.tsx'],
+          environment: 'jsdom',
+          setupFiles: [resolve(here, 'tests/setup.ts')],
+        },
+      },
+    ],
   },
 });

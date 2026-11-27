@@ -53,7 +53,7 @@ In scope: the local React/Vite web app, the Express API on loopback, `/api/healt
 | Store/secret failure creates false success | Missing/short secret fails startup; session save/destroy failures return generic 503 rather than success; store errors fail closed | Failure injection uses test doubles; disk-full/OS-level faults are not exhaustively simulated |
 | Untrusted JSON/parser path disclosure | 1 KiB JSON limit; final error boundary maps 400/403/413 to generic JSON without stacks/paths/body echo | Framework-level parser errors only; future routes need their own limits |
 | XSS through account data | React escapes the displayed fictional email; no HTML rendering of account input | No CSP or future document-content sanitisation is claimed |
-| Dependency/supply-chain drift | Exact pins; lockfile; `npm audit --omit=dev` reported 0 vulnerabilities on 2026-11-24; Argon2 native binding verified on Windows/Node 26 | Audit is point-in-time, not an SBOM or independent vulnerability assessment |
+| Dependency/supply-chain drift | Exact pins; lockfile; `npm audit --omit=dev` reported 0 vulnerabilities on 2026-11-24; Argon2 native binding verified on Windows/Node 26 | Audit is point-in-time, not an SBOM or independent vulnerability assessment. **Dated amendment — 2026-11-27:** the full audit then reported 9 development-tool findings (2 critical tinypool-driven); compatible updates plus a tested Vitest 4.1.12 migration now report **0 full and 0 production findings**. Historical counts remain in Task 08 evidence; this does not remove R09/R10 supply-chain risk. |
 
 ## Pending controls (OPEN, not activated here)
 

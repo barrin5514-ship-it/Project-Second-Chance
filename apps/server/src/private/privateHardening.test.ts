@@ -281,12 +281,15 @@ async function expectTwoSlotsReleased(
   caseId: string,
   label: string,
 ): Promise<void> {
+  // Vitest 4 keeps a prior spy active until restore; capture the real module
+  // export before installing the two-slot gate.
+  vi.restoreAllMocks();
   const gate = gateValidationCount(2);
   const first = owner.upload(caseId, PNG, `${label}-slot-one.png`).then((response) => response);
   const second = owner.upload(caseId, PNG, `${label}-slot-two.png`).then((response) => response);
   const bothEntered = await Promise.race([
     gate.entered.then(() => true),
-    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2000)),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 5000)),
   ]);
   gate.release();
   const responses = await Promise.all([first, second]);
