@@ -18,7 +18,9 @@
     "verify:secrets": "node scripts/verify-secrets.mjs",
     "test:secrets": "node --test scripts/verify-secrets.test.mjs",
     "check:publication": "node scripts/check-publication-safety.mjs",
+    "check:publication:history": "node scripts/check-publication-history.mjs",
     "test:publication": "node --test scripts/check-publication-safety.test.mjs",
+    "test:publication:history": "node --test scripts/check-publication-history.test.mjs",
     "test:coordinator": "node --test bglad/checkpoint-integrity.test.mjs"
   },
   "dependencies": {

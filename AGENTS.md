@@ -69,7 +69,7 @@ Working-tree verification is not committed-checkpoint verification. Every task m
 
 ## Publication safety — November 27, 2026
 
-Run `npm run check:publication` and `npm run test:publication` before staging/publishing documentation or evidence. The check scans current tracked/untracked non-ignored files for absolute user paths, credential markers, environment/database/key/ciphertext paths; it does not scan published Git history. Current-file redaction does not remove historical exposure. Any history rewrite, force push, remote deletion, visibility change, deletion or publication requires separate owner authorization; see `docs/evidence/E1-S2-publication-safety-2026-11-27.md`.
+Run `npm run check:publication` and `npm run test:publication` before staging/publishing documentation or evidence. The check scans current tracked/untracked non-ignored files for absolute user paths, credential markers, environment/database/key/ciphertext paths; it does not scan published Git history. **Future publication also requires `npm run check:publication:history` and `npm run test:publication:history`, which scan every reachable commit, not only current files.** Current-file redaction does not remove historical exposure. Any history rewrite, force push, remote deletion, visibility change, deletion or publication requires separate owner authorization; see `docs/evidence/E1-S2-publication-safety-2026-11-27.md`.
 
 ## BGLAD local coordinator (November 26)
 
