@@ -44,6 +44,14 @@ node bglad/orchestrator.mjs run --task bglad/task.json --builder-dsh
 - No source manifests are committed; `.bglad/` is ignored.
 - The coordinator does not read `.env`, keys, databases, documents or owner runtime content.
 
+## Dynamic roles and test-process lifecycle (November 27)
+
+Roles are assignment-based, not permanent: DeepSeek may build/coordinate; Claude or Codex may independently test; either may independently review subject to capability, environment, availability and independence. No model certifies its own implementation. A blocked model triggers preservation, recorded blocker, owner notification, eligible reassignment and continuation from the last verified checkpoint; if no independent agent remains, the gate is BLOCKED. Routine rotation is authorized; never fabricate independence.
+
+Test execution must use the process supervisor in `scripts/test-process-manager.mjs` (or an equivalent owned-process registry): unique run ID, tracked process tree, start-time/PID-reuse validation, port-conflict detection, graceful then bounded cleanup, unrelated/owner-runtime protection, separate cleanup status and actual test exit code. Use `npm run test:process-management` for its controls. No PASS is valid when mandatory cleanup cannot be verified.
+
+Blockers are reported immediately and escalated after 15 minutes with problem, evidence, attempts, alternatives and owner-intervention need; after 30 minutes, stop repeated attempts and obtain an owner decision.
+
 ## Windows Codex behavioral test runner
 
 The failure was specific to the **elevated Windows sandbox** and esbuild’s access to the user-profile root (`<owner-home>
