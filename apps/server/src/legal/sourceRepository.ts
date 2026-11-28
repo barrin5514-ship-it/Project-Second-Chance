@@ -111,7 +111,6 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
   const db = new Database(path);
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
-  if (path !== ':memory:') db.pragma('journal_mode = WAL');
   const existingMigrationTable = db.prepare(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'legal_schema_migrations'",
   ).get() as { name: string } | undefined;
@@ -127,6 +126,8 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
       );
     }
   }
+  // Persistent journal mode is changed only after schema compatibility is known.
+  if (path !== ':memory:') db.pragma('journal_mode = WAL');
   db.exec(SCHEMA);
   db.prepare(SEED_VERSION_SQL).run(SCHEMA_VERSION, Date.now());
 

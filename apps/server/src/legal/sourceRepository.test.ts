@@ -131,13 +131,21 @@ describe('LegalSourceRepository', () => {
     repo.close();
   });
 
-  it('rejects unsupported persisted schema versions before creating legal tables', () => {
+  it('rejects unsupported persisted schema versions before creating or changing legal state', () => {
     const path = databasePath();
     const pre = new Database(path);
     pre.exec('CREATE TABLE legal_schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)');
     pre.prepare('INSERT INTO legal_schema_migrations (version, applied_at) VALUES (99, 1)').run();
+    const journalBefore = pre.pragma('journal_mode', { simple: true });
     pre.close();
     expect(() => createLegalSourceRepository(path)).toThrow(LegalSourceRepositoryError);
+    const after = new Database(path);
+    expect(after.pragma('journal_mode', { simple: true })).toBe(journalBefore);
+    expect(after.prepare('SELECT version FROM legal_schema_migrations').all()).toEqual([{ version: 99 }]);
+    expect(
+      after.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'legal_sources'").get(),
+    ).toBeUndefined();
+    after.close();
   });
 
   it('rejects non-synthetic persisted rows on every read path', () => {
