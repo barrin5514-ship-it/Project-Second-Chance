@@ -97,6 +97,13 @@ function firstWordIndex(haystack: string, needle: string): number {
   return match === null ? -1 : match.index;
 }
 
+function wordAt(haystack: string, needle: string, index: number): boolean {
+  const matcher = new RegExp(`\\b${escapeRegExp(needle)}\\b`, 'gi');
+  matcher.lastIndex = index;
+  const match = matcher.exec(haystack);
+  return match !== null && match.index === index;
+}
+
 function compareCodeUnits(left: string, right: string): number {
   if (left < right) return -1;
   if (left > right) return 1;
@@ -185,9 +192,16 @@ export class LegalRetrievalService {
         .map((token) => ({ token, index: firstWordIndex(lowerContent, token) }))
         .filter((entry) => entry.index >= 0)
         .sort((left, right) => left.index - right.index || compareCodeUnits(left.token, right.token));
-      const anchorEntry = phraseIndex >= 0
-        ? indexedTokens.find((entry) => entry.index === phraseIndex) ?? indexedTokens[0]
-        : indexedTokens[0];
+      const tokenAtPhrase = phraseIndex >= 0
+        ? queryTokens
+          .filter((token) => wordAt(lowerContent, token, phraseIndex))
+          .sort((left, right) => right.length - left.length || compareCodeUnits(left, right))[0]
+        : undefined;
+      const anchorEntry = tokenAtPhrase !== undefined
+        ? { token: tokenAtPhrase, index: phraseIndex }
+        : phraseIndex >= 0
+          ? indexedTokens.find((entry) => entry.index === phraseIndex) ?? indexedTokens[0]
+          : indexedTokens[0];
       const anchor = phraseIndex >= 0 ? phraseIndex : anchorEntry?.index ?? -1;
       if (anchor < 0 || anchorEntry === undefined) continue;
       const matchedLength = anchorEntry.token.length;
