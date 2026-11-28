@@ -39,6 +39,8 @@ export interface AppDependencies {
   auth?: AuthDependencies;
   /** Private case/document API; requires auth middleware to be mounted. */
   privateDocuments?: { router: RequestHandler };
+  /** Authenticated legal retrieval API; requires auth middleware. */
+  legalRetrieval?: { router: RequestHandler };
   /** Optional readiness signal; absent means no readiness route. */
   privateReady?: () => boolean;
 }
@@ -66,7 +68,17 @@ export function createApp(deps: AppDependencies): Express {
   app.disable('x-powered-by');
 
   app.use(cookieParser());
-  app.use(express.json({ limit: '1kb' }));
+  const defaultJsonParser = express.json({ limit: '1kb' });
+  // Legal retrieval uses its own smaller/secure parser after auth checks. Skip
+  // the global parser for that exact path so parser errors cannot bypass the
+  // route's no-store/auth/origin/CSRF ordering.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path === '/api/legal/retrieve') {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
   // No CORS middleware: cross-origin use is not supported or permitted.
 
   // Foundation contract: exact body, no configuration or provider access.
@@ -78,6 +90,7 @@ export function createApp(deps: AppDependencies): Express {
   // the health contract never depends on session/database state.
   if (deps.auth !== undefined) {
     for (const middleware of deps.auth.middleware) app.use(middleware);
+    if (deps.legalRetrieval !== undefined) app.use(deps.legalRetrieval.router);
     app.use(deps.auth.router);
   }
   if (deps.privateDocuments !== undefined) app.use(deps.privateDocuments.router);

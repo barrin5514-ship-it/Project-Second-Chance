@@ -143,3 +143,18 @@ footer {
     padding: 0.85rem 1rem;
   }
 }
+
+/* MYRA-L1 legal synthetic interface */
+.legal-page { max-width: 68rem; margin: 0 auto; padding: 1.25rem; }
+.legal-form { display: grid; gap: 0.75rem; margin: 1.5rem 0; }
+.legal-form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.legal-form label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.legal-form textarea, .legal-form input, .legal-form select { width: 100%; padding: 0.5rem; font: inherit; }
+.legal-boundary { background: #fff8e6; border-left: 4px solid #a46b00; padding: 0.6rem; }
+.legal-uncertainty { background: #f2f6ff; border-left: 4px solid #315a9a; padding: 0.6rem; }
+.legal-match-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.legal-match { border: 1px solid #ccc; padding: 1rem; }
+.legal-match blockquote { margin: 0.75rem 0; padding-left: 0.75rem; border-left: 3px solid #666; }
+.legal-citation, .legal-source-url { overflow-wrap: anywhere; }
+.legal-synthetic-badge { font-weight: 700; letter-spacing: 0.04em; color: #6b3f00; }
+@media (max-width: 40rem) { .legal-form-row { flex-direction: column; } }

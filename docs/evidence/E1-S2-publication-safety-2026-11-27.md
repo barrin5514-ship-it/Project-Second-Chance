@@ -114,3 +114,12 @@ No remote operation is authorized or performed by this report. Overall Task 07 r
 - Git history content scans have inherent binary/PDF limitations; no credential was identified, but absence is not a cryptographic proof.
 - Browser-artifact and other unrelated acceptance gates remain separate.
 - No application tests were rerun; Task 07 is documentation/security-tooling only.
+
+## 2026-11-28 owner correction — Task 07 status
+
+The owner reports that Task 07 history remediation was completed and that the published sanitized references are:
+
+- `main = 868bbb05d3dadfac09fc1201afde9eda653fd78d`
+- `feature/e1-s2-private-documents = c399ab6d3a4b13d2be96974d7959314679a320b3`
+
+This corrects the earlier reporting that Task 07 remained blocked pending an A/B/C remediation choice. No further history rewrite, force-push or remote remediation is requested. Residual cached GitHub objects are a documented exposure limitation. The current-file publication checks pass, and no push is authorized by this correction. Any future publication must be normal forward-only publication after owner authorization and final verification.

@@ -102,6 +102,9 @@ export default function FoundationLanding({
         <p>
           <a href="/mira">Open the optional Mira AI connection test</a>
         </p>
+        <p>
+          <a href="/legal">Open the synthetic legal information demo</a>
+        </p>
       </section>
 
       <footer className="foundation-footer">

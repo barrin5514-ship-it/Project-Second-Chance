@@ -10,6 +10,10 @@ import {
   createUnavailablePrivateRouter,
 } from './private/privateRoutes';
 import { PrivateStorageError } from './private/privateStore';
+import { createLegalRouter } from './legal/legalRoutes';
+import { LegalRetrievalService } from './legal/retrievalService';
+import { createLegalSourceRepository } from './legal/sourceRepository';
+import { SYNTHETIC_LEGAL_SOURCES } from './legal/syntheticCorpus';
 
 const LOOPBACK_HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT ?? 3001);
@@ -53,6 +57,13 @@ try {
   const code = error instanceof PrivateStorageError ? error.code : 'unavailable';
   console.error(`[api] Private storage unavailable (${code}); private routes will answer 503.`);
 }
+const legalRepository = createLegalSourceRepository(':memory:');
+legalRepository.seed(SYNTHETIC_LEGAL_SOURCES);
+const legalRouter = createLegalRouter({
+  auth,
+  service: new LegalRetrievalService({ repository: legalRepository }),
+});
+
 const app = createApp({
   hasApiKey,
   readApiKey: () => (e2eNoKey ? null : readApiKey()),
@@ -61,6 +72,7 @@ const app = createApp({
   clock: { now: () => Date.now() },
   auth,
   privateDocuments: { router: privateRouter },
+  legalRetrieval: { router: legalRouter },
   privateReady: () => privateStore !== null,
 });
 
