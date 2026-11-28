@@ -41,6 +41,12 @@ function response(overrides: Record<string, unknown> = {}) {
 function mockFetch(legal = response(), csrfStatus = 200) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.endsWith('/api/auth/me')) {
+      return new Response(JSON.stringify({ user: { id: 'user-1', email: 'user@example.invalid' } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     if (url.endsWith('/api/auth/csrf')) {
       return new Response(JSON.stringify(csrfStatus === 200 ? { csrfToken: 'csrf' } : { error: 'unauthenticated' }), {
         status: csrfStatus,

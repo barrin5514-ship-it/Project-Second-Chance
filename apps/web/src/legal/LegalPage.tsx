@@ -32,6 +32,7 @@ export default function LegalPage() {
   const [signInRequired, setSignInRequired] = useState(false);
   const requestSequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
+  const currentUserId = useRef<string | null>(null);
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -46,21 +47,65 @@ export default function LegalPage() {
   }
 
   useEffect(() => {
-    function invalidateForSessionLifecycle() {
-      reset();
+    let disposed = false;
+    async function reconcileSession() {
+      try {
+        const response = await fetch('/api/auth/me', {
+          method: 'GET',
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+        });
+        if (disposed) return;
+        if (!response.ok) {
+          currentUserId.current = null;
+          reset();
+          return;
+        }
+        const body: unknown = await response.json();
+        const id = typeof body === 'object' && body !== null &&
+          typeof (body as { user?: unknown }).user === 'object' &&
+          (body as { user?: unknown }).user !== null &&
+          typeof ((body as { user: { id?: unknown } }).user.id) === 'string'
+          ? ((body as { user: { id: string } }).user.id)
+          : null;
+        if (id === null) {
+          currentUserId.current = null;
+          reset();
+          return;
+        }
+        if (currentUserId.current !== null && currentUserId.current !== id) reset();
+        currentUserId.current = id;
+      } catch {
+        if (!disposed) {
+          currentUserId.current = null;
+          reset();
+        }
+      }
     }
     function checkVisibility() {
-      if (document.visibilityState === 'visible') invalidateForSessionLifecycle();
+      if (document.visibilityState === 'visible') void reconcileSession();
     }
-    window.addEventListener('focus', invalidateForSessionLifecycle);
-    window.addEventListener('storage', invalidateForSessionLifecycle);
+    function checkFocus() {
+      void reconcileSession();
+    }
+    function checkStorage() {
+      reset();
+      void reconcileSession();
+    }
+    window.addEventListener('focus', checkFocus);
+    window.addEventListener('storage', checkStorage);
     document.addEventListener('visibilitychange', checkVisibility);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void reconcileSession();
+    }, 30_000);
     return () => {
-      window.removeEventListener('focus', invalidateForSessionLifecycle);
-      window.removeEventListener('storage', invalidateForSessionLifecycle);
+      disposed = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', checkFocus);
+      window.removeEventListener('storage', checkStorage);
       document.removeEventListener('visibilitychange', checkVisibility);
     };
-    // reset is intentionally stable enough for this lifecycle subscription.
+    // reset/currentUserId are stable for the lifetime of this page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
