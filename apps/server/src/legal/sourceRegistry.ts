@@ -206,6 +206,11 @@ export class SourceRegistry {
     this.versions = Object.freeze(validated);
   }
 
+  /** Exact immutable source-version lookup for citation validation. */
+  getVersion(sourceVersionId: string): SourceVersionInput | undefined {
+    return this.versions.find((version) => version.sourceVersionId === sourceVersionId);
+  }
+
   /** Reviewed, dated versions applicable on the requested civil date. */
   findApplicable(query: ApplicableSourceQuery): readonly SourceVersionInput[] {
     if (!JURISDICTIONS.has(query.jurisdiction)) {
