@@ -91,6 +91,8 @@ export class TestProcessManager {
     this.children = new Set();
     this.timer = null;
     this.cleaning = false;
+    this.warnings = [];
+    this.trackError = null;
   }
 
   track() {
@@ -119,7 +121,7 @@ export class TestProcessManager {
         rootRecord &&
         rootRecord.start !== rootRow.start
       ) {
-        this.trackError = `root PID ${rootPid} was reused; refusing to track`;
+        this.warnings.push(`root PID ${rootPid} was reused; not tracking it`);
         continue;
       }
       const queue = [rootPid];
@@ -128,7 +130,7 @@ export class TestProcessManager {
         for (const child of byParent.get(parent) ?? []) {
           const existing = this.owned.get(child.pid);
           if (existing && existing.start !== child.start) {
-            this.trackError = `child PID ${child.pid} was reused; refusing to track`;
+            this.warnings.push(`child PID ${child.pid} was reused; not tracking it`);
             continue;
           }
           this.owned.set(child.pid, { pid: child.pid, start: child.start });
@@ -241,7 +243,8 @@ export class TestProcessManager {
         const current = processStart(record.pid);
         if (current) {
           if (mismatched.has(record.pid) || current !== record.start) {
-            errors.push(`ownership mismatch for PID ${record.pid}; refusing to signal`);
+            mismatched.add(record.pid);
+            this.warnings.push(`PID ${record.pid} was reused; refusing to signal it`);
           } else {
             errors.push(`test process still alive: PID ${record.pid}`);
           }
@@ -261,6 +264,6 @@ export class TestProcessManager {
         errors.push(`port inspection failed: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
-    return { ok: errors.length === 0, errors, runId: this.runId };
+    return { ok: errors.length === 0, errors, warnings: this.warnings, runId: this.runId };
   }
 }
