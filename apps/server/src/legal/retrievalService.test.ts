@@ -221,6 +221,23 @@ describe('LegalRetrievalService', () => {
     }
   });
 
+  it('preserves original-content offsets under Unicode case folding', () => {
+    const longContent = `${'İ'.repeat(100)} notice ${'suffix '.repeat(100)}`;
+    const repo = createLegalSourceRepository(':memory:');
+    repo.seed([source({ content: longContent, excerpt: longContent })]);
+    try {
+      const service = new LegalRetrievalService({ repository: repo, maxExcerptChars: 40 });
+      const result = service.search(request({ query: 'notice' }));
+      expect(result.status).toBe('ok');
+      expect(result.matches[0]?.content).toContain('notice');
+      const noticeIndex = longContent.indexOf('notice');
+      expect(result.matches[0]!.passageStart).toBeLessThanOrEqual(noticeIndex);
+      expect(result.matches[0]!.passageEnd).toBeGreaterThanOrEqual(noticeIndex + 'notice'.length);
+    } finally {
+      repo.close();
+    }
+  });
+
   it('does not use an earlier token occurrence to size a phrase excerpt', () => {
     const longContent = `a notice ${'preamble '.repeat(100)}notice a ${'suffix '.repeat(100)}`;
     const repo = createLegalSourceRepository(':memory:');

@@ -182,12 +182,14 @@ export class LegalRetrievalService {
         sawUntrusted = true;
         continue;
       }
-      const lowerContent = source.content.toLowerCase();
+      const lowerContent = source.content;
       let score = 0;
       for (const token of queryTokens) score += countWordOccurrences(lowerContent, token);
       if (score === 0) continue;
 
-      const phraseIndex = firstWordIndex(lowerContent, query.toLowerCase());
+      // Case-insensitive matching runs against the original string so Unicode
+      // case folding cannot shift passage offsets.
+      const phraseIndex = firstWordIndex(lowerContent, query);
       const indexedTokens = queryTokens
         .map((token) => ({ token, index: firstWordIndex(lowerContent, token) }))
         .filter((entry) => entry.index >= 0)
