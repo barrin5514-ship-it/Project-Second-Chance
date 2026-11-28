@@ -81,16 +81,20 @@ function tokens(query: string): string[] {
   return [...new Set(query.toLowerCase().match(/[a-z0-9]+/g) ?? [])];
 }
 
-function countOccurrences(haystack: string, needle: string): number {
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function countWordOccurrences(haystack: string, needle: string): number {
   if (needle.length === 0) return 0;
-  let count = 0;
-  let from = 0;
-  while (true) {
-    const index = haystack.indexOf(needle, from);
-    if (index < 0) return count;
-    count += 1;
-    from = index + needle.length;
-  }
+  const matcher = new RegExp(`\\b${escapeRegExp(needle)}\\b`, 'gi');
+  return (haystack.match(matcher) ?? []).length;
+}
+
+function firstWordIndex(haystack: string, needle: string): number {
+  const matcher = new RegExp(`\\b${escapeRegExp(needle)}\\b`, 'i');
+  const match = matcher.exec(haystack);
+  return match === null ? -1 : match.index;
 }
 
 function compareCodeUnits(left: string, right: string): number {
@@ -110,9 +114,21 @@ export class LegalRetrievalService {
     this.maxResults = options.maxResults ?? 5;
     this.maxQueryLength = options.maxQueryLength ?? 200;
     this.maxExcerptChars = options.maxExcerptChars ?? 400;
+    for (const [name, value] of [
+      ['maxResults', this.maxResults],
+      ['maxQueryLength', this.maxQueryLength],
+      ['maxExcerptChars', this.maxExcerptChars],
+    ] as const) {
+      if (!Number.isInteger(value) || !Number.isFinite(value) || value < 1) {
+        throw new LegalRetrievalValidationError(`${name} must be a positive finite integer`);
+      }
+    }
   }
 
   search(request: LegalRetrievalRequest): LegalRetrievalResult {
+    if (typeof request.asOf !== 'string') {
+      throw new LegalRetrievalValidationError('asOf must be a date string');
+    }
     const query = typeof request.query === 'string' ? request.query.trim() : '';
     if (query.length === 0 || query.length > this.maxQueryLength || CONTROL_CHARACTERS.test(query)) {
       throw new LegalRetrievalValidationError('query must be non-empty, bounded and free of control characters');
@@ -123,9 +139,15 @@ export class LegalRetrievalService {
       throw new LegalRetrievalValidationError('jurisdiction must be GA or NE');
     }
     if (!validDate(request.asOf)) throw new LegalRetrievalValidationError('asOf must be a valid date');
-    const requestedLimit = request.limit ?? this.maxResults;
-    if (!Number.isInteger(requestedLimit) || requestedLimit < 1) {
-      throw new LegalRetrievalValidationError('limit must be a positive integer');
+    const suppliedLimit = Object.prototype.hasOwnProperty.call(request, 'limit');
+    const requestedLimit = suppliedLimit ? request.limit : this.maxResults;
+    if (
+      requestedLimit === undefined ||
+      typeof requestedLimit !== 'number' ||
+      !Number.isInteger(requestedLimit) ||
+      requestedLimit < 1
+    ) {
+      throw new LegalRetrievalValidationError('limit must be a positive integer when supplied');
     }
 
     let sources: readonly SourceVersionInput[];
@@ -154,14 +176,29 @@ export class LegalRetrievalService {
       }
       const lowerContent = source.content.toLowerCase();
       let score = 0;
-      for (const token of queryTokens) score += countOccurrences(lowerContent, token);
+      for (const token of queryTokens) score += countWordOccurrences(lowerContent, token);
       if (score === 0) continue;
 
-      const phraseIndex = lowerContent.indexOf(query.toLowerCase());
-      const anchor = phraseIndex >= 0 ? phraseIndex : lowerContent.indexOf(queryTokens[0] ?? '');
+      const phraseIndex = firstWordIndex(lowerContent, query.toLowerCase());
+      const tokenIndexes = queryTokens
+        .map((token) => firstWordIndex(lowerContent, token))
+        .filter((index) => index >= 0);
+      const anchor = phraseIndex >= 0
+        ? phraseIndex
+        : tokenIndexes.length > 0
+          ? Math.min(...tokenIndexes)
+          : -1;
+      if (anchor < 0) continue;
       const boundedStart = Math.max(0, anchor - 80);
-      const start = Math.max(0, Math.min(boundedStart, Math.max(0, source.content.length - this.maxExcerptChars)));
-      const end = Math.min(source.content.length, start + this.maxExcerptChars);
+      const latestStart = Math.max(0, source.content.length - this.maxExcerptChars);
+      let start = Math.max(0, Math.min(boundedStart, latestStart));
+      // Always include the matched term even when maxExcerptChars is small.
+      if (start > anchor) start = Math.max(0, Math.min(anchor, latestStart));
+      let end = Math.min(source.content.length, start + this.maxExcerptChars);
+      if (end <= anchor) {
+        start = Math.max(0, Math.min(anchor, latestStart));
+        end = Math.min(source.content.length, start + this.maxExcerptChars);
+      }
       const content = source.content.slice(start, end);
       matches.push({
         sourceId: source.sourceId,
@@ -188,7 +225,7 @@ export class LegalRetrievalService {
       return compareCodeUnits(left.sourceVersionId, right.sourceVersionId);
     });
     const limited = matches.slice(0, Math.min(requestedLimit, this.maxResults));
-    const uncertainty = limited.length > 1 ? ['multiple-applicable-sources'] : [];
+    const uncertainty = matches.length > 1 ? ['multiple-applicable-sources'] : [];
     if (limited.length > 0) {
       return this.result('ok', null, request, query, limited, uncertainty);
     }

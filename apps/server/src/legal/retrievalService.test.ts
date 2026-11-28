@@ -177,6 +177,69 @@ describe('LegalRetrievalService', () => {
     repo.close();
   });
 
+  it('anchors the returned passage on an actually matched term', () => {
+    const longContent = `${'preamble '.repeat(100)}notice of rights.`;
+    const { repo, service } = serviceWith([source({ content: longContent, excerpt: 'notice of rights.' })], { maxExcerptChars: 40 });
+    const result = service.search(request({ query: 'absent notice' }));
+    expect(result.status).toBe('ok');
+    expect(result.matches).toHaveLength(1);
+    expect(result.matches[0]?.content).toContain('notice');
+    expect(result.matches[0]!.passageStart).toBeLessThanOrEqual(longContent.indexOf('notice'));
+    expect(result.matches[0]!.passageEnd).toBeGreaterThan(longContent.indexOf('notice'));
+    repo.close();
+  });
+
+  it('uses token boundaries so a substring is not a relevant match', () => {
+    const { repo, service } = serviceWith([
+      source({ content: 'Synthetic courtyard landscaping manual.', excerpt: 'Synthetic courtyard landscaping manual.' }),
+    ]);
+    const result = service.search(request({ query: 'court' }));
+    expect(result.status).toBe('abstained');
+    expect(result.reason).toBe('insufficient-evidence');
+    repo.close();
+  });
+
+  it('reports multiple-source uncertainty even when the result limit truncates matches', () => {
+    const { repo, service } = serviceWith([source(), source({
+      sourceId: 'syn-other',
+      sourceVersionId: 'syn-other-v1',
+      officialUrl: 'https://example.invalid/ga/other',
+    })]);
+    const result = service.search(request({ limit: 1 }));
+    expect(result.matches).toHaveLength(1);
+    expect(result.uncertainty).toContain('multiple-applicable-sources');
+    repo.close();
+  });
+
+  it('rejects non-finite, non-positive and fractional configuration bounds', () => {
+    const repo = createLegalSourceRepository(':memory:');
+    for (const options of [
+      { maxResults: Infinity },
+      { maxResults: 0 },
+      { maxResults: 1.5 },
+      { maxQueryLength: NaN },
+      { maxExcerptChars: -1 },
+      { maxExcerptChars: 0 },
+    ]) {
+      expect(() => new LegalRetrievalService({ repository: repo, ...options })).toThrow(
+        LegalRetrievalValidationError,
+      );
+    }
+    repo.close();
+  });
+
+  it('strictly validates primitive date and explicit limit values', () => {
+    const { repo, service } = serviceWith([source()]);
+    expect(() => service.search({ ...request(), asOf: ['2026-06-01'] as never })).toThrow(
+      LegalRetrievalValidationError,
+    );
+    expect(() => service.search({ ...request(), limit: null as never })).toThrow(
+      LegalRetrievalValidationError,
+    );
+    expect(() => service.search({ ...request(), limit: 1.5 })).toThrow(LegalRetrievalValidationError);
+    repo.close();
+  });
+
   it('marks multiple applicable sources as uncertain, not as claim support', () => {
     const { repo, service } = serviceWith([
       source(),
