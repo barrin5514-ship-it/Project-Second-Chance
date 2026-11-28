@@ -166,6 +166,7 @@ export class LegalRetrievalService {
 
     const matches: RetrievedPassage[] = [];
     let sawUntrusted = false;
+    let sawTooSmall = false;
     for (const source of sources) {
       if (source.reviewStatus !== 'reviewed') continue;
       if (source.effectiveFrom === null || source.effectiveFrom > request.asOf) continue;
@@ -180,24 +181,30 @@ export class LegalRetrievalService {
       if (score === 0) continue;
 
       const phraseIndex = firstWordIndex(lowerContent, query.toLowerCase());
-      const tokenIndexes = queryTokens
-        .map((token) => firstWordIndex(lowerContent, token))
-        .filter((index) => index >= 0);
-      const anchor = phraseIndex >= 0
-        ? phraseIndex
-        : tokenIndexes.length > 0
-          ? Math.min(...tokenIndexes)
-          : -1;
-      if (anchor < 0) continue;
-      const boundedStart = Math.max(0, anchor - 80);
+      const indexedTokens = queryTokens
+        .map((token) => ({ token, index: firstWordIndex(lowerContent, token) }))
+        .filter((entry) => entry.index >= 0)
+        .sort((left, right) => left.index - right.index || compareCodeUnits(left.token, right.token));
+      const anchorEntry = indexedTokens[0];
+      const anchor = phraseIndex >= 0 ? phraseIndex : anchorEntry?.index ?? -1;
+      if (anchor < 0 || anchorEntry === undefined) continue;
+      if (anchorEntry.token.length > this.maxExcerptChars) {
+        sawTooSmall = true;
+        continue;
+      }
+      const matchedLength = anchorEntry.token.length;
       const latestStart = Math.max(0, source.content.length - this.maxExcerptChars);
-      let start = Math.max(0, Math.min(boundedStart, latestStart));
-      // Always include the matched term even when maxExcerptChars is small.
-      if (start > anchor) start = Math.max(0, Math.min(anchor, latestStart));
-      let end = Math.min(source.content.length, start + this.maxExcerptChars);
-      if (end <= anchor) {
-        start = Math.max(0, Math.min(anchor, latestStart));
-        end = Math.min(source.content.length, start + this.maxExcerptChars);
+      let start = Math.max(0, Math.min(anchor - 80, latestStart));
+      if (start > anchor) start = anchor;
+      if (start + this.maxExcerptChars < anchor + matchedLength) {
+        start = Math.max(0, anchor + matchedLength - this.maxExcerptChars);
+      }
+      if (start > anchor) start = anchor;
+      const end = Math.min(source.content.length, start + this.maxExcerptChars);
+      if (end < anchor + matchedLength) {
+        // The configured bound cannot contain the complete matched token.
+        sawTooSmall = true;
+        continue;
       }
       const content = source.content.slice(start, end);
       matches.push({
@@ -231,7 +238,7 @@ export class LegalRetrievalService {
     }
     return this.result(
       'abstained',
-      sawUntrusted ? 'untrusted-source' : 'insufficient-evidence',
+      sawUntrusted ? 'untrusted-source' : sawTooSmall ? 'excerpt-bound-too-small' : 'insufficient-evidence',
       request,
       query,
       [],
