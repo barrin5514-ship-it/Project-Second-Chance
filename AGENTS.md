@@ -69,7 +69,7 @@ No model has a permanent role. DeepSeek may build/coordinate, Claude or Codex ma
 
 Blockers are reported immediately. If unresolved for 15 minutes, report the problem, evidence, attempted corrections, alternatives and whether owner intervention helps. Do not repeat an unsuccessful approach without materially new evidence. At 30 minutes, escalate the unresolved blocker for owner decision and continue other safe unblocked work.
 
-Test runners must use the adopted supervisor in `scripts/test-process-manager.mjs` and `scripts/run-e2e.mjs`: unique run ID, tracked process tree, start-time/PID-reuse checks, fail-closed inspection, port-conflict detection, bounded cleanup of positively identified owned processes only, interruption handling, preserved test exit code and separate cleanup reporting. Use `npm run test:process-management` for its controls. Independent verification remains mandatory before any checkpoint PASS.
+The custom reusable test-process supervisor is deferred to the infrastructure backlog by owner direction (2026-11-28) after independent review found unresolved PID-race, ancestry, descendant-discovery, interruption and coverage issues. Native Playwright execution is restored. Test runners must still use isolated runtimes, protect unrelated processes and owner runtime, preserve real exit codes and report cleanup honestly. Do not claim the deferred supervisor passed. Independent verification remains mandatory before any checkpoint PASS.
 
 ## Committed-checkpoint verification — November 27, 2026
 

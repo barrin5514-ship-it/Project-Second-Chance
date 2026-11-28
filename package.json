@@ -8,7 +8,7 @@
     "test": "vitest run",
     "test:api": "vitest run apps/server",
     "test:watch": "vitest",
-    "test:e2e": "node scripts/run-e2e.mjs",
+    "test:e2e": "playwright test",
     "pretest:e2e": "node scripts/check-test-isolation.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "vite build",
@@ -21,8 +21,7 @@
     "check:publication:history": "node scripts/check-publication-history.mjs",
     "test:publication": "node --test scripts/check-publication-safety.test.mjs",
     "test:publication:history": "node --test scripts/check-publication-history.test.mjs",
-    "test:coordinator": "node --test bglad/checkpoint-integrity.test.mjs",
-    "test:process-management": "node --test scripts/test-process-manager.test.mjs"
+    "test:coordinator": "node --test bglad/checkpoint-integrity.test.mjs"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",
