@@ -1,0 +1,266 @@
+/**
+ * Windows test-process supervisor.
+ *
+ * Requirements:
+ * - only positively identified descendants of a specific test execution;
+ * - process start time checked before every termination (PID-reuse guard);
+ * - fail closed when process/port inspection is unavailable;
+ * - bounded commands and bounded cleanup;
+ * - the test exit code is never converted into PASS by cleanup;
+ * - no taskkill /T recursive kill of unverified processes.
+ *
+ * The project supports Windows. Other platforms are rejected explicitly.
+ */
+import { spawn, execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+
+const IS_WINDOWS = process.platform === 'win32';
+const COMMAND_TIMEOUT = 10_000;
+
+function exec(command, args) {
+  return execFileSync(command, args, {
+    encoding: 'utf8',
+    timeout: COMMAND_TIMEOUT,
+    windowsHide: true,
+    maxBuffer: 8 * 1024 * 1024,
+  }).trim();
+}
+
+function powershell(script) {
+  return exec('powershell.exe', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    script,
+  ]);
+}
+
+function snapshotProcesses() {
+  if (!IS_WINDOWS) throw new Error('test-process supervisor supports Windows only');
+  const raw = powershell(
+    'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CreationDate | ConvertTo-Json -Compress -Depth 3',
+  );
+  if (!raw) return new Map();
+  const parsed = JSON.parse(raw);
+  const rows = Array.isArray(parsed) ? parsed : [parsed];
+  const map = new Map();
+  for (const row of rows) {
+    const pid = Number(row.ProcessId);
+    const ppid = Number(row.ParentProcessId);
+    const start = String(row.CreationDate ?? '');
+    if (Number.isInteger(pid) && pid > 0) map.set(pid, { pid, ppid, start });
+  }
+  return map;
+}
+
+function processStart(pid) {
+  const snapshot = snapshotProcesses();
+  const row = snapshot.get(pid);
+  if (!row) return null;
+  return row.start;
+}
+
+function listeners(port) {
+  if (!IS_WINDOWS) throw new Error('test-process supervisor supports Windows only');
+  let raw;
+  try {
+    raw = exec('netstat', ['-ano', '-p', 'tcp']);
+  } catch (error) {
+    throw new Error(`port inspection failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const owners = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length < 4) continue;
+    if (!/LISTENING/i.test(line)) continue;
+    if (!parts[1].endsWith(`:${port}`)) continue;
+    const pid = Number(parts[parts.length - 1]);
+    if (Number.isInteger(pid) && pid > 0) owners.push(pid);
+  }
+  return owners;
+}
+
+export class TestProcessManager {
+  constructor({ ports = [], timeoutMs = 15 * 60_000, label = 'test' } = {}) {
+    if (!IS_WINDOWS) throw new Error('test-process supervisor requires Windows');
+    this.ports = [...ports];
+    this.timeoutMs = timeoutMs;
+    this.label = label;
+    this.runId = randomUUID();
+    this.owned = new Map();
+    this.children = new Set();
+    this.timer = null;
+    this.cleaning = false;
+  }
+
+  track() {
+    if (!this.children.size) return;
+    let snapshot;
+    try {
+      snapshot = snapshotProcesses();
+    } catch (error) {
+      this.trackError = error instanceof Error ? error.message : String(error);
+      return;
+    }
+    for (const root of this.children) {
+      const rootPid = root.pid;
+      if (!rootPid) continue;
+      // Never adopt a PID after the root has exited: Windows may reuse it.
+      if (root.exitCode !== null) continue;
+      const byParent = new Map();
+      for (const row of snapshot.values()) {
+        if (!byParent.has(row.ppid)) byParent.set(row.ppid, []);
+        byParent.get(row.ppid).push(row);
+      }
+      const rootRow = snapshot.get(rootPid);
+      const rootRecord = this.owned.get(rootPid);
+      if (
+        rootRow &&
+        rootRecord &&
+        rootRecord.start !== rootRow.start
+      ) {
+        this.trackError = `root PID ${rootPid} was reused; refusing to track`;
+        continue;
+      }
+      const queue = [rootPid];
+      while (queue.length) {
+        const parent = queue.shift();
+        for (const child of byParent.get(parent) ?? []) {
+          const existing = this.owned.get(child.pid);
+          if (existing && existing.start !== child.start) {
+            this.trackError = `child PID ${child.pid} was reused; refusing to track`;
+            continue;
+          }
+          this.owned.set(child.pid, { pid: child.pid, start: child.start });
+          queue.push(child.pid);
+        }
+      }
+      if (rootRow) this.owned.set(rootPid, { pid: rootPid, start: rootRow.start });
+    }
+  }
+
+  assertPortsFree() {
+    for (const port of this.ports) {
+      const owners = listeners(port);
+      if (owners.length) throw new Error(`port ${port} is in use by PID(s) ${owners.join(',')}; refusing to start`);
+    }
+  }
+
+  spawn(file, args, options = {}) {
+    const child = spawn(file, args, {
+      ...options,
+      env: { ...(options.env ?? process.env), PSC_TEST_RUN_ID: this.runId },
+      windowsHide: true,
+    });
+    if (!child.pid) throw new Error('test process did not produce a pid');
+    this.children.add(child);
+    child.once('error', (error) => { this.trackError = error.message; });
+    try {
+      this.owned.set(child.pid, { pid: child.pid, start: processStart(child.pid) });
+    } catch (error) {
+      try { child.kill('SIGKILL'); } catch { /* ignore */ }
+      throw new Error(`could not establish process identity: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    this.timer = setInterval(() => this.track(), 500);
+    return child;
+  }
+
+  wait(child) {
+    if (child.exitCode !== null) return Promise.resolve({ code: child.exitCode ?? 1, signal: child.signalCode });
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        reject(new Error(`test process timed out after ${this.timeoutMs}ms`));
+      }, this.timeoutMs);
+      child.once('exit', (code, signal) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({ code: code ?? 1, signal });
+      });
+      child.once('error', (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
+  }
+
+  async cleanup() {
+    if (this.cleaning) return { ok: false, errors: ['cleanup already in progress'], runId: this.runId };
+    this.cleaning = true;
+    if (this.timer) clearInterval(this.timer);
+    const errors = [];
+    if (this.trackError) errors.push(`process inspection failed: ${this.trackError}`);
+    for (const record of this.owned.values()) {
+      if (record.child) continue;
+      if (record.start === 'stale') errors.push(`stale ownership record: ${record.pid}`);
+    }
+    let snapshot;
+    try { snapshot = snapshotProcesses(); } catch (error) {
+      return { ok: false, errors: [`process inspection failed: ${error instanceof Error ? error.message : String(error)}`], runId: this.runId };
+    }
+    // Reject stale or mismatched ownership before any signal.
+    const mismatched = new Set();
+    for (const [pid, record] of this.owned) {
+      const current = snapshot.get(pid);
+      if (!current) continue;
+      if (current.start !== record.start) mismatched.add(pid);
+    }
+    // Only kill individually verified PIDs, deepest-first. Never taskkill /T.
+    const ordered = [...this.owned.values()].sort((a, b) => b.pid - a.pid);
+    for (const record of ordered) {
+      const current = snapshot.get(record.pid);
+      if (!current || current.start !== record.start) continue;
+      try {
+        process.kill(record.pid, 'SIGTERM');
+      } catch {
+        // Verify below; an already-exited process is fine.
+      }
+    }
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 1_500));
+    for (const record of ordered) {
+      let current;
+      try { current = processStart(record.pid); } catch (error) {
+        errors.push(`process inspection failed for PID ${record.pid}: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
+      if (!current) continue;
+      if (mismatched.has(record.pid) || current !== record.start) {
+        mismatched.add(record.pid);
+        continue;
+      }
+      try { process.kill(record.pid, 'SIGKILL'); } catch { /* verify below */ }
+    }
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 2_000));
+    for (const record of ordered) {
+      try {
+        const current = processStart(record.pid);
+        if (current) {
+          if (mismatched.has(record.pid) || current !== record.start) {
+            errors.push(`ownership mismatch for PID ${record.pid}; refusing to signal`);
+          } else {
+            errors.push(`test process still alive: PID ${record.pid}`);
+          }
+        }
+      } catch (error) {
+        errors.push(`process inspection failed for PID ${record.pid}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    for (const port of this.ports) {
+      try {
+        const owners = listeners(port);
+        const ownedPids = new Set(this.owned.keys());
+        if (owners.some((pid) => ownedPids.has(pid)) || owners.some((pid) => !ownedPids.has(pid))) {
+          errors.push(`listener remains on test port ${port}`);
+        }
+      } catch (error) {
+        errors.push(`port inspection failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    return { ok: errors.length === 0, errors, runId: this.runId };
+  }
+}
