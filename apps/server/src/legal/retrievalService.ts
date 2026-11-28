@@ -187,24 +187,19 @@ export class LegalRetrievalService {
       for (const token of queryTokens) score += countWordOccurrences(lowerContent, token);
       if (score === 0) continue;
 
-      // Case-insensitive matching runs against the original string so Unicode
-      // case folding cannot shift passage offsets.
-      const phraseIndex = firstWordIndex(lowerContent, query);
+      // Anchor on an actual matched token, not a phrase offset: punctuation
+      // before a token must not shift the passage and truncate that token.
       const indexedTokens = queryTokens
         .map((token) => ({ token, index: firstWordIndex(lowerContent, token) }))
         .filter((entry) => entry.index >= 0)
-        .sort((left, right) => left.index - right.index || compareCodeUnits(left.token, right.token));
-      const tokenAtPhrase = phraseIndex >= 0
-        ? queryTokens
-          .filter((token) => wordAt(lowerContent, token, phraseIndex))
-          .sort((left, right) => right.length - left.length || compareCodeUnits(left, right))[0]
-        : undefined;
-      const anchorEntry = tokenAtPhrase !== undefined
-        ? { token: tokenAtPhrase, index: phraseIndex }
-        : phraseIndex >= 0
-          ? indexedTokens.find((entry) => entry.index === phraseIndex) ?? indexedTokens[0]
-          : indexedTokens[0];
-      const anchor = phraseIndex >= 0 ? phraseIndex : anchorEntry?.index ?? -1;
+        .sort((left, right) => {
+          const byLength = right.token.length - left.token.length;
+          if (byLength !== 0) return byLength;
+          if (left.index !== right.index) return left.index - right.index;
+          return compareCodeUnits(left.token, right.token);
+        });
+      const anchorEntry = indexedTokens[0];
+      const anchor = anchorEntry?.index ?? -1;
       if (anchor < 0 || anchorEntry === undefined) continue;
       const matchedLength = anchorEntry.token.length;
       if (matchedLength > this.maxExcerptChars) {

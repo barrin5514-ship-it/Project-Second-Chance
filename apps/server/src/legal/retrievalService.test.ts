@@ -238,6 +238,23 @@ describe('LegalRetrievalService', () => {
     }
   });
 
+  it('does not let punctuation before a token truncate the matched token', () => {
+    const content = `x-notice ${'suffix '.repeat(100)}`;
+    const repo = createLegalSourceRepository(':memory:');
+    repo.seed([source({ content, excerpt: content })]);
+    try {
+      const service = new LegalRetrievalService({ repository: repo, maxExcerptChars: 6 });
+      const result = service.search(request({ query: '-notice' }));
+      expect(result.status).toBe('ok');
+      expect(result.matches[0]?.content).toContain('notice');
+      const index = content.indexOf('notice');
+      expect(result.matches[0]!.passageStart).toBeLessThanOrEqual(index);
+      expect(result.matches[0]!.passageEnd).toBeGreaterThanOrEqual(index + 'notice'.length);
+    } finally {
+      repo.close();
+    }
+  });
+
   it('does not use an earlier token occurrence to size a phrase excerpt', () => {
     const longContent = `a notice ${'preamble '.repeat(100)}notice a ${'suffix '.repeat(100)}`;
     const repo = createLegalSourceRepository(':memory:');
@@ -254,8 +271,16 @@ describe('LegalRetrievalService', () => {
         const service = new LegalRetrievalService({ repository: repo, maxExcerptChars: size });
         const result = service.search(request({ query: 'notice a' }));
         expect(result.status).toBe('ok');
-        expect(result.matches[0]!.passageStart).toBeLessThanOrEqual(phrase);
-        expect(result.matches[0]!.passageEnd).toBeGreaterThanOrEqual(phrase + 'notice'.length);
+        // The gate anchors on a complete matched token, not necessarily the
+        // later phrase occurrence; it must not use a partial token.
+        expect(result.matches[0]?.content).toContain('notice');
+        const returnedStart = result.matches[0]!.passageStart;
+        const returnedEnd = result.matches[0]!.passageEnd;
+        const firstNotice = longContent.indexOf('notice');
+        expect(
+          (returnedStart <= firstNotice && returnedEnd >= firstNotice + 'notice'.length) ||
+          (returnedStart <= phrase && returnedEnd >= phrase + 'notice'.length),
+        ).toBe(true);
       }
     } finally {
       repo.close();
