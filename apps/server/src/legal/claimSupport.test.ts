@@ -160,6 +160,41 @@ describe('ClaimSupportEvaluator', () => {
     expect(result.reason).toBe('unknown-effective-date');
   });
 
+  it('detects conflicting support even when an unmapped citation precedes the contradiction', () => {
+    const contradiction = source({
+      sourceId: 'syn-ga-contradiction',
+      sourceVersionId: 'syn-ga-contradiction-v1',
+      title: 'Synthetic conflicting guidance',
+      officialUrl: 'https://example.invalid/ga/conflict',
+    });
+    const unmapped = source({
+      sourceId: 'syn-ga-unmapped',
+      sourceVersionId: 'syn-ga-unmapped-v1',
+      title: 'Synthetic unmapped guidance',
+      officialUrl: 'https://example.invalid/ga/unmapped',
+    });
+    const contradictionMapping = mapping({
+      sourceVersionId: 'syn-ga-contradiction-v1',
+      stance: 'contradicts',
+    });
+    const ev = evaluator([mapping(), contradictionMapping], [source(), contradiction, unmapped]);
+    const result = ev.assess(request({
+      citations: [
+        { sourceVersionId: 'syn-ga-source-v1', passageStart: gaStart, passageEnd: gaEnd },
+        { sourceVersionId: 'syn-ga-unmapped-v1', passageStart: gaStart, passageEnd: gaEnd },
+        { sourceVersionId: 'syn-ga-contradiction-v1', passageStart: gaStart, passageEnd: gaEnd },
+      ],
+    }));
+    expect(result.status).toBe('conflicting');
+    expect(result.contradictingSourceVersionIds).toEqual(['syn-ga-contradiction-v1']);
+  });
+
+  it('rejects non-synthetic sources at evaluation construction', () => {
+    expect(() => evaluator([mapping()], [source({ synthetic: false })])).toThrow(
+      ClaimSupportValidationError,
+    );
+  });
+
   it('detects conflicting support and contradiction', () => {
     const contradiction = source({
       sourceId: 'syn-ga-contradiction',

@@ -112,6 +112,21 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
   if (path !== ':memory:') db.pragma('journal_mode = WAL');
+  const existingMigrationTable = db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'legal_schema_migrations'",
+  ).get() as { name: string } | undefined;
+  if (existingMigrationTable !== undefined) {
+    const row = db.prepare('SELECT MAX(version) AS version FROM legal_schema_migrations').get() as
+      | { version: number | null }
+      | undefined;
+    const existingVersion = row?.version ?? 0;
+    if (existingVersion > SCHEMA_VERSION) {
+      db.close();
+      throw new LegalSourceRepositoryError(
+        `unsupported legal schema version ${existingVersion}; expected at most ${SCHEMA_VERSION}`,
+      );
+    }
+  }
   db.exec(SCHEMA);
   db.prepare(SEED_VERSION_SQL).run(SCHEMA_VERSION, Date.now());
 
@@ -170,6 +185,9 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
         throw new LegalSourceRepositoryError(`persisted source validation failed: ${error.message}`);
       }
       throw error;
+    }
+    if (versions.some((version) => version.synthetic !== true)) {
+      throw new LegalSourceRepositoryError('persisted non-synthetic source is outside MYRA-L1 scope');
     }
     return versions;
   }
@@ -277,7 +295,11 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
       const row = sourceByVersion.get(sourceVersionId) as VersionRow | undefined;
       if (row === undefined) return undefined;
       try {
-        return new SourceRegistry([toVersion(row)]).getVersion(sourceVersionId);
+        const stored = new SourceRegistry([toVersion(row)]).getVersion(sourceVersionId);
+        if (stored === undefined || stored.synthetic !== true) {
+          throw new LegalSourceRepositoryError('persisted non-synthetic source is outside MYRA-L1 scope');
+        }
+        return stored;
       } catch (error) {
         if (error instanceof LegalSourceValidationError) {
           throw new LegalSourceRepositoryError(`persisted source validation failed: ${error.message}`);

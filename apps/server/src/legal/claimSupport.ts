@@ -110,6 +110,7 @@ export class ClaimSupportEvaluator {
       }
       const source = this.registry.getVersion(mapping.sourceVersionId);
       if (source === undefined) throw new ClaimSupportValidationError('mapping sourceVersionId does not exist');
+      if (source.synthetic !== true) throw new ClaimSupportValidationError('mapping source is not synthetic');
       if (source.reviewStatus !== 'reviewed') throw new ClaimSupportValidationError('mapping source is not reviewed');
       if (!span(source, mapping.passageStart, mapping.passageEnd)) {
         throw new ClaimSupportValidationError('mapping passage is outside source content');
@@ -141,22 +142,27 @@ export class ClaimSupportEvaluator {
     const supports = new Set<string>();
     const contradicts = new Set<string>();
     const invalidReasons: string[] = [];
+    const unsupportedReasons: string[] = [];
     for (const citation of request.citations) {
       const source = this.registry.getVersion(citation.sourceVersionId);
       if (source === undefined) {
         invalidReasons.push('unknown-source-version');
         continue;
       }
-      if (source.reviewStatus !== 'reviewed') invalidReasons.push('source-not-reviewed');
-      if (source.jurisdiction !== request.jurisdiction) invalidReasons.push('wrong-jurisdiction');
-      if (source.effectiveFrom === null) invalidReasons.push('unknown-effective-date');
-      else if (source.effectiveFrom > request.asOf) invalidReasons.push('future-effective-source');
-      if (source.effectiveTo !== null && source.effectiveTo < request.asOf) invalidReasons.push('outdated-source');
-      if (!span(source, citation.passageStart, citation.passageEnd)) invalidReasons.push('invalid-passage-boundary');
-      if (UNTRUSTED_INSTRUCTION.test(source.content)) invalidReasons.push('untrusted-source-content');
-      if (UNTRUSTED_INSTRUCTION.test(request.claim.text)) invalidReasons.push('untrusted-claim-text');
-      if (invalidReasons.length > 0 && !invalidReasons.includes('unknown-source-version')) continue;
-      if (source === undefined) continue;
+      const citationIssues: string[] = [];
+      if (source.synthetic !== true) citationIssues.push('non-synthetic-source');
+      if (source.reviewStatus !== 'reviewed') citationIssues.push('source-not-reviewed');
+      if (source.jurisdiction !== request.jurisdiction) citationIssues.push('wrong-jurisdiction');
+      if (source.effectiveFrom === null) citationIssues.push('unknown-effective-date');
+      else if (source.effectiveFrom > request.asOf) citationIssues.push('future-effective-source');
+      if (source.effectiveTo !== null && source.effectiveTo < request.asOf) citationIssues.push('outdated-source');
+      if (!span(source, citation.passageStart, citation.passageEnd)) citationIssues.push('invalid-passage-boundary');
+      if (UNTRUSTED_INSTRUCTION.test(source.content)) citationIssues.push('untrusted-source-content');
+      if (UNTRUSTED_INSTRUCTION.test(request.claim.text)) citationIssues.push('untrusted-claim-text');
+      if (citationIssues.length > 0) {
+        invalidReasons.push(citationIssues[0] ?? 'invalid-citation');
+        continue;
+      }
       const exact = this.mappings.filter(
         (mapping) =>
           mapping.claimId === request.claim.claimId &&
@@ -164,7 +170,7 @@ export class ClaimSupportEvaluator {
           sameSpan(citation, mapping),
       );
       if (exact.length === 0) {
-        invalidReasons.push('unsupported-claim');
+        unsupportedReasons.push('unsupported-claim');
         continue;
       }
       for (const mapping of exact) {
@@ -173,11 +179,7 @@ export class ClaimSupportEvaluator {
       }
     }
 
-    if (invalidReasons.includes('unknown-source-version') || invalidReasons.includes('source-not-reviewed') ||
-        invalidReasons.includes('wrong-jurisdiction') || invalidReasons.includes('unknown-effective-date') ||
-        invalidReasons.includes('future-effective-source') || invalidReasons.includes('outdated-source') ||
-        invalidReasons.includes('invalid-passage-boundary') || invalidReasons.includes('untrusted-source-content') ||
-        invalidReasons.includes('untrusted-claim-text')) {
+    if (invalidReasons.length > 0) {
       return this.result(request, 'insufficient', invalidReasons[0] ?? 'insufficient-evidence');
     }
     if (contradicts.size > 0) {
@@ -186,7 +188,7 @@ export class ClaimSupportEvaluator {
     if (supports.size > 0) {
       return this.result(request, 'supported', 'exact-approved-passage', supports);
     }
-    return this.result(request, 'unsupported', invalidReasons[0] ?? 'no-approved-support');
+    return this.result(request, 'unsupported', unsupportedReasons[0] ?? 'no-approved-support');
   }
 
   private result(

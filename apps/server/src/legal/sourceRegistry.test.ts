@@ -161,6 +161,22 @@ describe('SourceRegistry', () => {
     ]);
   });
 
+  it('uses a total code-unit ordering for canonically equivalent IDs', () => {
+    const composed = fixture({ sourceVersionId: 'syn-ga-é' });
+    const decomposed = fixture({ sourceVersionId: 'syn-ga-e\u0301' });
+    const forward = new SourceRegistry([composed, decomposed]).findApplicable({
+      jurisdiction: 'GA',
+      asOf: '2026-06-01',
+    });
+    const reverse = new SourceRegistry([decomposed, composed]).findApplicable({
+      jurisdiction: 'GA',
+      asOf: '2026-06-01',
+    });
+    expect(forward.map((version) => version.sourceVersionId)).toEqual(
+      reverse.map((version) => version.sourceVersionId),
+    );
+  });
+
   it('is deterministic for newer versions with distinct dates', () => {
     const newer = fixture({
       sourceVersionId: 'syn-ga-notice-2026-06',

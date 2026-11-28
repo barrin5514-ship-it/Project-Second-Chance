@@ -131,6 +131,27 @@ describe('LegalSourceRepository', () => {
     repo.close();
   });
 
+  it('rejects unsupported persisted schema versions before creating legal tables', () => {
+    const path = databasePath();
+    const pre = new Database(path);
+    pre.exec('CREATE TABLE legal_schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)');
+    pre.prepare('INSERT INTO legal_schema_migrations (version, applied_at) VALUES (99, 1)').run();
+    pre.close();
+    expect(() => createLegalSourceRepository(path)).toThrow(LegalSourceRepositoryError);
+  });
+
+  it('rejects non-synthetic persisted rows on every read path', () => {
+    const repo = createLegalSourceRepository(databasePath());
+    repo.seed([source()]);
+    repo.db.prepare('UPDATE legal_sources SET synthetic = 0').run();
+    expect(() => repo.all()).toThrow(LegalSourceRepositoryError);
+    expect(() => repo.getVersion('syn-ga-source-v1')).toThrow(LegalSourceRepositoryError);
+    expect(() => repo.findApplicable({ jurisdiction: 'GA', asOf: '2026-06-01' })).toThrow(
+      LegalSourceRepositoryError,
+    );
+    repo.close();
+  });
+
   it('rejects invalid queries and does not mutate unrelated schema', () => {
     const path = databasePath();
     const pre = new Database(path);

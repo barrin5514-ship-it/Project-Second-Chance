@@ -105,6 +105,13 @@ function digest(content: string): string {
   return `sha256:${createHash('sha256').update(content, 'utf8').digest('hex')}`;
 }
 
+/** Code-unit ordering is a total order even for canonically equivalent IDs. */
+function compareCodeUnits(left: string, right: string): number {
+  if (left < right) return -1;
+  if (left > right) return 1;
+  return 0;
+}
+
 function validateUrl(value: string): void {
   let parsed: URL;
   try {
@@ -226,7 +233,7 @@ export class SourceRegistry {
         const byDate = (b.effectiveFrom ?? '').localeCompare(a.effectiveFrom ?? '');
         if (byDate !== 0) return byDate;
         const byLabel = b.versionLabel.localeCompare(a.versionLabel);
-        return byLabel !== 0 ? byLabel : a.sourceVersionId.localeCompare(b.sourceVersionId);
+        return byLabel !== 0 ? byLabel : compareCodeUnits(a.sourceVersionId, b.sourceVersionId);
       });
   }
 
@@ -239,6 +246,6 @@ export class SourceRegistry {
       .filter((version) => version.jurisdiction === query.jurisdiction)
       .filter((version) => version.reviewStatus === 'reviewed')
       .filter((version) => version.effectiveFrom === null)
-      .sort((a, b) => a.sourceVersionId.localeCompare(b.sourceVersionId));
+      .sort((a, b) => compareCodeUnits(a.sourceVersionId, b.sourceVersionId));
   }
 }
