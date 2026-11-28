@@ -95,6 +95,12 @@ function sameSpan(a: CitationReference, b: ApprovedClaimPassage): boolean {
   );
 }
 
+function compareCodeUnits(left: string, right: string): number {
+  if (left < right) return -1;
+  if (left > right) return 1;
+  return 0;
+}
+
 export class ClaimSupportEvaluator {
   private readonly registry: SourceRegistry;
   private readonly mappings: readonly ApprovedClaimPassage[];
@@ -128,34 +134,65 @@ export class ClaimSupportEvaluator {
     this.mappings = Object.freeze(validated);
   }
 
-  /** Server-only connection for an already retrieved passage. */
+  /**
+   * Server-only connection for an already retrieved passage. The passage must
+   * contain an approved supporting span and match the reviewed source text.
+   * Every applicable mapping for the claim is then aggregated from the full
+   * server-side mapping set, never from the (ranked, limited) retrieval matches.
+   */
   evaluateApprovedPassage(input: {
     readonly sourceVersionId: string;
     readonly passageStart: number;
     readonly passageEnd: number;
+    readonly content: string;
     readonly asOf: string;
   }): ClaimAssessment | null {
-    const mapping = this.mappings.find(
-      (candidate) =>
-        candidate.stance === 'supports' &&
-        candidate.sourceVersionId === input.sourceVersionId &&
-        candidate.passageStart === input.passageStart &&
-        candidate.passageEnd === input.passageEnd,
-    );
+    const mapping = this.mappings
+      .filter(
+        (candidate) =>
+          candidate.stance === 'supports' &&
+          candidate.sourceVersionId === input.sourceVersionId &&
+          candidate.passageStart >= input.passageStart &&
+          candidate.passageEnd <= input.passageEnd,
+      )
+      .sort((left, right) => left.passageStart - right.passageStart || compareCodeUnits(left.claimId, right.claimId))[0];
     if (mapping === undefined) return null;
     const source = this.registry.getVersion(mapping.sourceVersionId);
     if (source === undefined) return null;
+    const claim = { claimId: mapping.claimId, text: mapping.claimText };
+    const withheld = (reason: string): ClaimAssessment => ({
+      ...this.result({ claim, jurisdiction: source.jurisdiction, asOf: input.asOf, citations: [] }, 'insufficient', reason),
+      approvedClaimText: mapping.claimText,
+    });
+    if (
+      !span(source, input.passageStart, input.passageEnd) ||
+      source.content.slice(input.passageStart, input.passageEnd) !== input.content
+    ) {
+      return withheld('passage-content-mismatch');
+    }
+    if (source.content.slice(mapping.passageStart, mapping.passageEnd) !== mapping.claimText) {
+      return withheld('approved-text-mismatch');
+    }
+
+    const citations: CitationReference[] = [];
+    for (const related of this.mappings) {
+      if (related.claimId !== mapping.claimId) continue;
+      if (related.claimText !== mapping.claimText) return withheld('inconsistent-claim-mapping');
+      const relatedSource = this.registry.getVersion(related.sourceVersionId);
+      if (relatedSource === undefined || relatedSource.effectiveFrom === null) {
+        return withheld('evidence-applicability-unknown');
+      }
+      if (relatedSource.jurisdiction !== source.jurisdiction) continue;
+      if (relatedSource.effectiveFrom > input.asOf) continue;
+      if (relatedSource.effectiveTo !== null && relatedSource.effectiveTo < input.asOf) continue;
+      citations.push({
+        sourceVersionId: related.sourceVersionId,
+        passageStart: related.passageStart,
+        passageEnd: related.passageEnd,
+      });
+    }
     return {
-      ...this.assess({
-        claim: { claimId: mapping.claimId, text: mapping.claimText },
-        jurisdiction: source.jurisdiction,
-        asOf: input.asOf,
-        citations: [{
-          sourceVersionId: mapping.sourceVersionId,
-          passageStart: mapping.passageStart,
-          passageEnd: mapping.passageEnd,
-        }],
-      }),
+      ...this.assess({ claim, jurisdiction: source.jurisdiction, asOf: input.asOf, citations }),
       approvedClaimText: mapping.claimText,
     };
   }

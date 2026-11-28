@@ -244,6 +244,71 @@ describe('ClaimSupportEvaluator', () => {
     })).toThrow();
   });
 
+  describe('evaluateApprovedPassage', () => {
+    const whole = { sourceVersionId: 'syn-ga-source-v1', passageStart: 0, passageEnd: gaContent.length, content: gaContent, asOf: '2026-06-01' };
+
+    it('supports an approved span contained within a wider retrieved passage', () => {
+      const result = evaluator().evaluateApprovedPassage(whole);
+      expect(result?.status).toBe('supported');
+      expect(result?.approvedClaimText).toBe(gaClaim);
+    });
+
+    it('does not support a passage that only partially overlaps the approved span', () => {
+      expect(evaluator().evaluateApprovedPassage({
+        ...whole,
+        passageStart: gaStart + 1,
+        content: gaContent.slice(gaStart + 1),
+      })).toBeNull();
+    });
+
+    it('withholds support when the reviewed text at the approved span is not the claim text', () => {
+      const result = evaluator([mapping({ claimText: 'Some other claim' })]).evaluateApprovedPassage(whole);
+      expect(result?.status).not.toBe('supported');
+    });
+
+    it('fails closed when applicability of a contradiction cannot be established', () => {
+      const undated = source({
+        sourceId: 'syn-ga-undated',
+        sourceVersionId: 'syn-ga-undated-v1',
+        officialUrl: 'https://example.invalid/ga/undated',
+        effectiveFrom: null,
+      });
+      const ev = evaluator(
+        [mapping(), mapping({ sourceVersionId: 'syn-ga-undated-v1', stance: 'contradicts' })],
+        [source(), undated],
+      );
+      const result = ev.evaluateApprovedPassage(whole);
+      expect(result?.status).not.toBe('supported');
+    });
+
+    it('withholds when a contradiction for the same claim carries divergent claim text', () => {
+      const contrary = source({
+        sourceId: 'syn-ga-contrary',
+        sourceVersionId: 'syn-ga-contrary-v1',
+        officialUrl: 'https://example.invalid/ga/contrary',
+      });
+      const ev = evaluator(
+        [mapping(), mapping({ sourceVersionId: 'syn-ga-contrary-v1', stance: 'contradicts', claimText: 'Employees may request a copy.' })],
+        [source(), contrary],
+      );
+      expect(ev.evaluateApprovedPassage(whole)?.status).not.toBe('supported');
+    });
+
+    it('does not withhold for a contradiction from another jurisdiction', () => {
+      const neSource = source({
+        sourceId: 'syn-ne-source',
+        sourceVersionId: 'syn-ne-source-v1',
+        officialUrl: 'https://example.invalid/ne',
+        jurisdiction: 'NE',
+      });
+      const ev = evaluator(
+        [mapping(), mapping({ sourceVersionId: 'syn-ne-source-v1', stance: 'contradicts' })],
+        [source(), neSource],
+      );
+      expect(ev.evaluateApprovedPassage(whole)?.status).toBe('supported');
+    });
+  });
+
   it('rejects invalid claim/date input and does not claim general semantic verification', () => {
     const ev = evaluator();
     expect(() => ev.assess(request({ asOf: '2026-02-30' }))).toThrow(ClaimSupportValidationError);

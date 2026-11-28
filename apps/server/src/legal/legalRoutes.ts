@@ -149,6 +149,7 @@ function publicResponse(
         sourceVersionId: match.sourceVersionId,
         passageStart: match.passageStart,
         passageEnd: match.passageEnd,
+        content: match.content,
         asOf: request.asOf,
       }) ?? null;
       const supported = assessment?.status === 'supported';

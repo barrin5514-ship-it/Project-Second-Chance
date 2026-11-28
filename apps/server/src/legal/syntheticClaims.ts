@@ -1,38 +1,57 @@
-import { ClaimSupportEvaluator, type ApprovedClaimPassage } from './claimSupport';
+import {
+  ClaimSupportEvaluator,
+  ClaimSupportValidationError,
+  type ApprovedClaimPassage,
+  type ClaimStance,
+} from './claimSupport';
+import type { SourceVersionInput } from './sourceRegistry';
 import { SYNTHETIC_LEGAL_SOURCES } from './syntheticCorpus';
 
-const ga = SYNTHETIC_LEGAL_SOURCES[0]!;
-const ne = SYNTHETIC_LEGAL_SOURCES[1]!;
-const gaClaim = 'A fictional notice example may describe a request for a copy.';
-const neClaim = 'A fictional background-check example may describe a request for a copy.';
-const gaStart = ga.content.indexOf(gaClaim);
-const gaEnd = gaStart + gaClaim.length;
-const neStart = ne.content.indexOf(neClaim);
-const neEnd = neStart + neClaim.length;
+interface SyntheticClaimDefinition {
+  readonly claimId: string;
+  readonly claimText: string;
+  readonly sourceVersionId: string;
+  readonly stance: ClaimStance;
+}
 
-/** Server-owned synthetic mappings. Clients cannot submit or alter these. */
-export const SYNTHETIC_CLAIM_MAPPINGS: readonly ApprovedClaimPassage[] = Object.freeze([
-  Object.freeze({
+/** Reviewed synthetic claims; spans are derived from source text, never hardcoded. */
+const SYNTHETIC_CLAIM_DEFINITIONS: readonly SyntheticClaimDefinition[] = Object.freeze([
+  {
     claimId: 'syn-ga-copy-request',
-    claimText: gaClaim,
-    sourceVersionId: ga.sourceVersionId,
-    passageStart: gaStart,
-    passageEnd: gaEnd,
-    stance: 'supports' as const,
-  }),
-  Object.freeze({
+    claimText: 'A fictional notice example may describe a request for a copy.',
+    sourceVersionId: 'syn-ga-notice-v1',
+    stance: 'supports',
+  },
+  {
     claimId: 'syn-ne-copy-request',
-    claimText: neClaim,
-    sourceVersionId: ne.sourceVersionId,
-    passageStart: neStart,
-    passageEnd: neEnd,
-    stance: 'supports' as const,
-  }),
+    claimText: 'A fictional background-check example may describe a request for a copy.',
+    sourceVersionId: 'syn-ne-notice-v1',
+    stance: 'supports',
+  },
 ]);
 
-export function createSyntheticClaimSupportEvaluator(): ClaimSupportEvaluator {
+/** Locates each claim marker exactly once in its reviewed source; fails initialization otherwise. */
+function deriveMappings(sources: readonly SourceVersionInput[]): readonly ApprovedClaimPassage[] {
+  return Object.freeze(SYNTHETIC_CLAIM_DEFINITIONS.map((definition) => {
+    const source = sources.find((entry) => entry.sourceVersionId === definition.sourceVersionId);
+    if (source === undefined) throw new ClaimSupportValidationError('synthetic claim source is missing');
+    const passageStart = source.content.indexOf(definition.claimText);
+    if (passageStart < 0) throw new ClaimSupportValidationError('synthetic claim text is absent from its source');
+    if (source.content.indexOf(definition.claimText, passageStart + 1) >= 0) {
+      throw new ClaimSupportValidationError('synthetic claim text is ambiguous in its source');
+    }
+    return Object.freeze({ ...definition, passageStart, passageEnd: passageStart + definition.claimText.length });
+  }));
+}
+
+/** Server-owned synthetic mappings. Clients cannot submit or alter these. */
+export const SYNTHETIC_CLAIM_MAPPINGS: readonly ApprovedClaimPassage[] = deriveMappings(SYNTHETIC_LEGAL_SOURCES);
+
+export function createSyntheticClaimSupportEvaluator(
+  sources: readonly SourceVersionInput[] = SYNTHETIC_LEGAL_SOURCES,
+): ClaimSupportEvaluator {
   return new ClaimSupportEvaluator({
-    sources: SYNTHETIC_LEGAL_SOURCES,
-    mappings: SYNTHETIC_CLAIM_MAPPINGS,
+    sources,
+    mappings: sources === SYNTHETIC_LEGAL_SOURCES ? SYNTHETIC_CLAIM_MAPPINGS : deriveMappings(sources),
   });
 }

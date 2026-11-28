@@ -9,6 +9,8 @@ import { AccountRateLimiter } from './rateLimiter';
 import { LegalRetrievalService } from './retrievalService';
 import { createLegalSourceRepository } from './sourceRepository';
 import type { SourceVersionInput } from './sourceRegistry';
+import { createSyntheticClaimSupportEvaluator, SYNTHETIC_CLAIM_MAPPINGS } from './syntheticClaims';
+import { SYNTHETIC_LEGAL_SOURCES } from './syntheticCorpus';
 
 const HOST = '127.0.0.1:3001';
 const ORIGIN = 'http://127.0.0.1:5173';
@@ -111,6 +113,33 @@ function makeApp(
   return app;
 }
 
+function makeAppWith(sources: readonly SourceVersionInput[], claimSupport: ClaimSupportEvaluator) {
+  const repo = createLegalSourceRepository(':memory:');
+  repositories.push(repo);
+  repo.seed(sources);
+  const app = express();
+  app.use(createLegalRouter({
+    auth: fakeAuth(),
+    service: new LegalRetrievalService({ repository: repo }),
+    claimSupport,
+  }));
+  return app;
+}
+
+function contrarySource(): SourceVersionInput {
+  const content = 'Synthetic contrary guidance. Employees may not obtain copies.';
+  return {
+    ...source(),
+    sourceId: 'syn-ga-contrary',
+    sourceVersionId: 'syn-ga-contrary-v1',
+    title: 'Synthetic contrary guidance',
+    officialUrl: 'https://example.invalid/ga/contrary',
+    content,
+    excerpt: content,
+    checksum: checksum(content),
+  };
+}
+
 function post(app: express.Express, body: unknown = BODY, user = 'user1', options: { origin?: string | null; csrf?: string | null } = {}) {
   let req = request(app)
     .post('/api/legal/retrieve')
@@ -146,6 +175,85 @@ describe('POST /api/legal/retrieve', () => {
       status: 'supported',
     });
     expect(res.body.matches[0].claim.text).toBe(fixture.content);
+  });
+
+  it('reaches supported synthetic claims through the production corpus, mappings and retrieval spans', async () => {
+    const app = makeAppWith(SYNTHETIC_LEGAL_SOURCES, createSyntheticClaimSupportEvaluator());
+    for (const [jurisdiction, query, mapping] of [
+      ['GA', 'fictional notice copy', SYNTHETIC_CLAIM_MAPPINGS[0]!],
+      ['NE', 'fictional background check copy', SYNTHETIC_CLAIM_MAPPINGS[1]!],
+    ] as const) {
+      const res = await post(app, { jurisdiction, asOf: '2026-06-01', query });
+      expect(res.status).toBe(200);
+      const match = res.body.matches[0];
+      // The production retrieval span is wider than the approved claim span.
+      expect(match.passageStart).toBeLessThanOrEqual(mapping.passageStart);
+      expect(match.passageEnd).toBeGreaterThanOrEqual(mapping.passageEnd);
+      expect(match.claimStatus).toBe('supported');
+      expect(match.claim).toEqual({ claimId: mapping.claimId, text: mapping.claimText, status: 'supported' });
+    }
+  });
+
+  it('fails closed when the retrieved passage text differs from the reviewed source version', async () => {
+    const fixture = source();
+    const tamperedContent = fixture.content.replace('request', 'demand!');
+    const tampered = { ...fixture, content: tamperedContent, excerpt: tamperedContent, checksum: checksum(tamperedContent) };
+    const evaluator = new ClaimSupportEvaluator({
+      sources: [fixture],
+      mappings: [{
+        claimId: 'claim-copy',
+        claimText: fixture.content,
+        sourceVersionId: fixture.sourceVersionId,
+        passageStart: 0,
+        passageEnd: fixture.content.length,
+        stance: 'supports',
+      }],
+    });
+    const res = await post(makeAppWith([tampered], evaluator), { ...BODY, query: 'employees may' });
+    expect(res.status).toBe(200);
+    expect(res.body.matches[0].claimStatus).not.toBe('supported');
+    expect(res.body.matches[0].claim).toBeNull();
+  });
+
+  it('withholds a claim when contradictory evidence ranks outside the returned result limit', async () => {
+    const supporting = source();
+    const contrary = contrarySource();
+    const contraryText = 'Employees may not obtain copies.';
+    const evaluator = new ClaimSupportEvaluator({
+      sources: [supporting, contrary],
+      mappings: [
+        {
+          claimId: 'claim-copy',
+          claimText: supporting.content,
+          sourceVersionId: supporting.sourceVersionId,
+          passageStart: 0,
+          passageEnd: supporting.content.length,
+          stance: 'supports',
+        },
+        {
+          claimId: 'claim-copy',
+          claimText: supporting.content,
+          sourceVersionId: contrary.sourceVersionId,
+          passageStart: contrary.content.indexOf(contraryText),
+          passageEnd: contrary.content.indexOf(contraryText) + contraryText.length,
+          stance: 'contradicts',
+        },
+      ],
+    });
+    const app = makeAppWith([supporting, contrary], evaluator);
+    const limited = await post(app, { ...BODY, limit: 1 });
+    expect(limited.status).toBe(200);
+    expect(limited.body.matches).toHaveLength(1);
+    expect(limited.body.matches[0].sourceVersionId).toBe(supporting.sourceVersionId);
+    expect(limited.body.matches[0].claimStatus).toBe('conflicting');
+    expect(limited.body.matches[0].claim).toBeNull();
+    // A query that never retrieves the contradicting source must not conceal it either.
+    const narrow = await post(app, { ...BODY, query: 'notice' });
+    expect(narrow.body.matches.map((m: { sourceVersionId: string }) => m.sourceVersionId)).toEqual([
+      supporting.sourceVersionId,
+    ]);
+    expect(narrow.body.matches[0].claimStatus).toBe('conflicting');
+    expect(narrow.body.matches[0].claim).toBeNull();
   });
 
   it('requires authentication', async () => {
