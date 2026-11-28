@@ -55,6 +55,7 @@ export default defineConfig({
       url: 'http://127.0.0.1:3001/api/avatar/bootstrap',
       reuseExistingServer: false,
       timeout: 60_000,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
       env: {
         PSC_E2E_NO_KEY: '1',
         // The real browser suite creates a handful of accounts per project. The
@@ -75,6 +76,7 @@ export default defineConfig({
       url: 'http://127.0.0.1:5173',
       reuseExistingServer: false,
       timeout: 60_000,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
     },
   ],
 });
