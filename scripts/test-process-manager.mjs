@@ -40,7 +40,7 @@ function snapshotProcesses() {
   const raw = powershell(
     'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CreationDate | ConvertTo-Json -Compress -Depth 3',
   );
-  if (!raw) return new Map();
+  if (!raw) throw new Error('process inspection returned no data');
   const parsed = JSON.parse(raw);
   const rows = Array.isArray(parsed) ? parsed : [parsed];
   const map = new Map();
@@ -48,7 +48,11 @@ function snapshotProcesses() {
     const pid = Number(row.ProcessId);
     const ppid = Number(row.ParentProcessId);
     const start = String(row.CreationDate ?? '');
-    if (Number.isInteger(pid) && pid > 0) map.set(pid, { pid, ppid, start });
+    // Protected/system rows can lack creation time. They can never be used to
+    // prove ownership; skip them and fail closed if a needed PID is absent.
+    if (!start) continue;
+    if (!Number.isInteger(pid) || pid <= 0) continue;
+    map.set(pid, { pid, ppid, start });
   }
   return map;
 }
@@ -58,6 +62,10 @@ function processStart(pid) {
   const row = snapshot.get(pid);
   if (!row) return null;
   return row.start;
+}
+
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 function listeners(port) {
@@ -104,40 +112,37 @@ export class TestProcessManager {
       this.trackError = error instanceof Error ? error.message : String(error);
       return;
     }
+    const byParent = new Map();
+    for (const row of snapshot.values()) {
+      if (!byParent.has(row.ppid)) byParent.set(row.ppid, []);
+      byParent.get(row.ppid).push(row);
+    }
     for (const root of this.children) {
       const rootPid = root.pid;
-      if (!rootPid) continue;
-      // Never adopt a PID after the root has exited: Windows may reuse it.
-      if (root.exitCode !== null) continue;
-      const byParent = new Map();
-      for (const row of snapshot.values()) {
-        if (!byParent.has(row.ppid)) byParent.set(row.ppid, []);
-        byParent.get(row.ppid).push(row);
-      }
+      if (!rootPid || root.exitCode !== null) continue;
       const rootRow = snapshot.get(rootPid);
       const rootRecord = this.owned.get(rootPid);
-      if (
-        rootRow &&
-        rootRecord &&
-        rootRecord.start !== rootRow.start
-      ) {
+      if (!rootRow || !rootRecord) continue;
+      if (rootRecord.start !== rootRow.start) {
         this.warnings.push(`root PID ${rootPid} was reused; not tracking it`);
         continue;
       }
-      const queue = [rootPid];
+      const queue = [{ pid: rootPid, depth: 0 }];
       while (queue.length) {
         const parent = queue.shift();
-        for (const child of byParent.get(parent) ?? []) {
+        const parentRow = snapshot.get(parent.pid);
+        const parentRecord = this.owned.get(parent.pid);
+        if (!parentRow || !parentRecord || parentRow.start !== parentRecord.start) continue;
+        for (const child of byParent.get(parent.pid) ?? []) {
           const existing = this.owned.get(child.pid);
           if (existing && existing.start !== child.start) {
             this.warnings.push(`child PID ${child.pid} was reused; not tracking it`);
             continue;
           }
-          this.owned.set(child.pid, { pid: child.pid, start: child.start });
-          queue.push(child.pid);
+          this.owned.set(child.pid, { pid: child.pid, start: child.start, depth: parent.depth + 1 });
+          queue.push({ pid: child.pid, depth: parent.depth + 1 });
         }
       }
-      if (rootRow) this.owned.set(rootPid, { pid: rootPid, start: rootRow.start });
     }
   }
 
@@ -158,7 +163,13 @@ export class TestProcessManager {
     this.children.add(child);
     child.once('error', (error) => { this.trackError = error.message; });
     try {
-      this.owned.set(child.pid, { pid: child.pid, start: processStart(child.pid) });
+      let start = null;
+      for (let attempt = 0; attempt < 20 && !start; attempt += 1) {
+        if (attempt) sleepSync(100);
+        start = processStart(child.pid);
+      }
+      if (!start) throw new Error('process identity unavailable');
+      this.owned.set(child.pid, { pid: child.pid, start, depth: 0 });
     } catch (error) {
       try { child.kill('SIGKILL'); } catch { /* ignore */ }
       throw new Error(`could not establish process identity: ${error instanceof Error ? error.message : String(error)}`);
@@ -198,68 +209,84 @@ export class TestProcessManager {
     const errors = [];
     if (this.trackError) errors.push(`process inspection failed: ${this.trackError}`);
     for (const record of this.owned.values()) {
-      if (record.child) continue;
-      if (record.start === 'stale') errors.push(`stale ownership record: ${record.pid}`);
+      if (!record.child && record.start === 'stale') errors.push(`stale ownership record: ${record.pid}`);
     }
     let snapshot;
     try { snapshot = snapshotProcesses(); } catch (error) {
-      return { ok: false, errors: [`process inspection failed: ${error instanceof Error ? error.message : String(error)}`], runId: this.runId };
+      return { ok: false, errors: [`process inspection failed: ${error instanceof Error ? error.message : String(error)}`], warnings: this.warnings, runId: this.runId };
     }
-    // Reject stale or mismatched ownership before any signal.
+    // Final discovery: add only descendants whose parent identity is verified.
+    const byParent = new Map();
+    for (const row of snapshot.values()) {
+      if (!byParent.has(row.ppid)) byParent.set(row.ppid, []);
+      byParent.get(row.ppid).push(row);
+    }
+    const queue = [...this.owned.values()].map((record) => ({ pid: record.pid, depth: record.depth ?? 0 }));
+    const seen = new Set(queue.map((entry) => entry.pid));
+    while (queue.length) {
+      const parent = queue.shift();
+      const parentRow = snapshot.get(parent.pid);
+      const parentRecord = this.owned.get(parent.pid);
+      if (!parentRow || !parentRecord || parentRow.start !== parentRecord.start) continue;
+      for (const child of byParent.get(parent.pid) ?? []) {
+        const existing = this.owned.get(child.pid);
+        if (existing && existing.start !== child.start) {
+          this.warnings.push(`child PID ${child.pid} was reused; not tracking it`);
+          continue;
+        }
+        this.owned.set(child.pid, { pid: child.pid, start: child.start, depth: parent.depth + 1 });
+        if (!seen.has(child.pid)) {
+          seen.add(child.pid);
+          queue.push({ pid: child.pid, depth: parent.depth + 1 });
+        }
+      }
+    }
+    // Verify identity before every signal; never taskkill /T.
+    const ordered = [...this.owned.values()].sort((a, b) => (b.depth ?? 0) - (a.depth ?? 0) || b.pid - a.pid);
     const mismatched = new Set();
-    for (const [pid, record] of this.owned) {
-      const current = snapshot.get(pid);
-      if (!current) continue;
-      if (current.start !== record.start) mismatched.add(pid);
-    }
-    // Only kill individually verified PIDs, deepest-first. Never taskkill /T.
-    const ordered = [...this.owned.values()].sort((a, b) => b.pid - a.pid);
     for (const record of ordered) {
       const current = snapshot.get(record.pid);
-      if (!current || current.start !== record.start) continue;
-      try {
-        process.kill(record.pid, 'SIGTERM');
-      } catch {
-        // Verify below; an already-exited process is fine.
-      }
-    }
-    await new Promise((resolveDelay) => setTimeout(resolveDelay, 1_500));
-    for (const record of ordered) {
-      let current;
-      try { current = processStart(record.pid); } catch (error) {
-        errors.push(`process inspection failed for PID ${record.pid}: ${error instanceof Error ? error.message : String(error)}`);
+      if (!current) continue;
+      if (current.start !== record.start) {
+        mismatched.add(record.pid);
+        this.warnings.push(`PID ${record.pid} was reused; refusing to signal it`);
         continue;
       }
+      try { process.kill(record.pid, 'SIGTERM'); } catch { /* verify below */ }
+    }
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 1_500));
+    try { snapshot = snapshotProcesses(); } catch (error) {
+      errors.push(`process inspection failed: ${error instanceof Error ? error.message : String(error)}`);
+      return { ok: false, errors, warnings: this.warnings, runId: this.runId };
+    }
+    for (const record of ordered) {
+      const current = snapshot.get(record.pid);
       if (!current) continue;
-      if (mismatched.has(record.pid) || current !== record.start) {
+      if (current.start !== record.start) {
         mismatched.add(record.pid);
+        this.warnings.push(`PID ${record.pid} was reused; refusing to signal it`);
         continue;
       }
       try { process.kill(record.pid, 'SIGKILL'); } catch { /* verify below */ }
     }
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 2_000));
+    try { snapshot = snapshotProcesses(); } catch (error) {
+      errors.push(`process inspection failed: ${error instanceof Error ? error.message : String(error)}`);
+      return { ok: false, errors, warnings: this.warnings, runId: this.runId };
+    }
     for (const record of ordered) {
-      try {
-        const current = processStart(record.pid);
-        if (current) {
-          if (mismatched.has(record.pid) || current !== record.start) {
-            mismatched.add(record.pid);
-            this.warnings.push(`PID ${record.pid} was reused; refusing to signal it`);
-          } else {
-            errors.push(`test process still alive: PID ${record.pid}`);
-          }
-        }
-      } catch (error) {
-        errors.push(`process inspection failed for PID ${record.pid}: ${error instanceof Error ? error.message : String(error)}`);
+      const current = snapshot.get(record.pid);
+      if (!current) continue;
+      if (mismatched.has(record.pid) || current.start !== record.start) {
+        this.warnings.push(`PID ${record.pid} was reused; refusing to signal it`);
+      } else {
+        errors.push(`test process still alive: PID ${record.pid}`);
       }
     }
     for (const port of this.ports) {
       try {
         const owners = listeners(port);
-        const ownedPids = new Set(this.owned.keys());
-        if (owners.some((pid) => ownedPids.has(pid)) || owners.some((pid) => !ownedPids.has(pid))) {
-          errors.push(`listener remains on test port ${port}`);
-        }
+        if (owners.length) errors.push(`listener remains on test port ${port}: PID(s) ${owners.join(',')}`);
       } catch (error) {
         errors.push(`port inspection failed: ${error instanceof Error ? error.message : String(error)}`);
       }

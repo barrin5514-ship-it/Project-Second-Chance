@@ -13,7 +13,7 @@ function gone(pid) {
 
 test('natural success and owned cleanup', async () => {
   const manager = new TestProcessManager({ ports: [] });
-  const owned = manager.spawn(process.execPath, ['-e', 'process.exit(0)'], { stdio: 'ignore' });
+  const owned = manager.spawn(process.execPath, ['-e', 'setTimeout(() => process.exit(0), 3000)'], { stdio: 'ignore' });
   const result = await manager.wait(owned);
   assert.equal(result.code, 0);
   const cleanup = await manager.cleanup();
@@ -23,7 +23,7 @@ test('natural success and owned cleanup', async () => {
 
 test('nonzero test exit code is preserved', async () => {
   const manager = new TestProcessManager({ ports: [] });
-  const owned = manager.spawn(process.execPath, ['-e', 'process.exit(7)'], { stdio: 'ignore' });
+  const owned = manager.spawn(process.execPath, ['-e', 'setTimeout(() => process.exit(7), 3000)'], { stdio: 'ignore' });
   const result = await manager.wait(owned);
   assert.equal(result.code, 7);
   const cleanup = await manager.cleanup();

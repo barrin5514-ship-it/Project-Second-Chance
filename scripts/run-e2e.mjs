@@ -11,19 +11,32 @@ import { TestProcessManager } from './test-process-manager.mjs';
 
 const manager = new TestProcessManager({ ports: [3001, 5173], label: 'playwright' });
 let testCode = 1;
-let cleanup = { ok: false, errors: ['cleanup did not run'], runId: manager.runId };
+let cleanupPromise = null;
+let finalized = false;
 let interrupted = false;
 
-async function shutdown(signal) {
-  if (interrupted) return;
-  interrupted = true;
-  cleanup = await manager.cleanup();
-  const code = signal === 'SIGINT' ? 130 : 143;
-  console.error(`test-process: interrupted by ${signal}; cleanup ${cleanup.ok ? 'verified' : 'FAILED'}`);
-  process.exit(code);
+function cleanupOnce() {
+  if (!cleanupPromise) cleanupPromise = manager.cleanup();
+  return cleanupPromise;
 }
-process.once('SIGINT', () => { void shutdown('SIGINT'); });
-process.once('SIGTERM', () => { void shutdown('SIGTERM'); });
+
+async function finish(signal = null) {
+  if (finalized) return;
+  finalized = true;
+  interrupted = signal !== null;
+  const cleanup = await cleanupOnce();
+  const code = signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : testCode;
+  const finalCode = signal ? code : (code === 0 && !cleanup.ok ? 1 : code);
+  if (cleanup.ok) {
+    console.error(`test-process: cleanup verified (run ${cleanup.runId}); test exit ${code}${signal ? `; interrupted by ${signal}` : ''}`);
+  } else {
+    console.error(`test-process: cleanup FAILED: ${cleanup.errors.join('; ')}; test exit ${code}`);
+  }
+  process.exit(finalCode);
+}
+
+process.once('SIGINT', () => { void finish('SIGINT'); });
+process.once('SIGTERM', () => { void finish('SIGTERM'); });
 
 try {
   manager.assertPortsFree();
@@ -37,12 +50,5 @@ try {
   console.error(`test-process: ${error instanceof Error ? error.message : String(error)}`);
   testCode = 1;
 } finally {
-  if (!interrupted) cleanup = await manager.cleanup();
-  if (cleanup.ok) {
-    console.error(`test-process: cleanup verified (run ${cleanup.runId}); test exit ${testCode}`);
-  } else {
-    console.error(`test-process: cleanup FAILED: ${cleanup.errors.join('; ')}; test exit ${testCode}`);
-  }
+  if (!finalized) await finish();
 }
-const finalCode = testCode === 0 && !cleanup.ok ? 1 : testCode;
-process.exit(finalCode);
