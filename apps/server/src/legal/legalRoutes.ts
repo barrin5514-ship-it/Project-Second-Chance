@@ -7,7 +7,7 @@
  * No provider, no private case data and no client-supplied identity or mappings.
  */
 import express, { Router, type Request, type RequestHandler, type Response } from 'express';
-import type { AuthDependencies } from '../auth/auth';
+import { SESSION_REFERENCE_HEADER, type AuthDependencies } from '../auth/auth';
 import type { ClaimSupportEvaluator } from './claimSupport';
 import { AccountRateLimiter } from './rateLimiter';
 import {
@@ -251,6 +251,13 @@ export function createLegalRouter(options: LegalRouterOptions): Router {
       unavailable(res);
       return;
     }
+    // Attest which session ran this retrieval; never send a result without it.
+    const sessionReference = auth.sessionReference(req);
+    if (sessionReference === null) {
+      unavailable(res);
+      return;
+    }
+    res.setHeader(SESSION_REFERENCE_HEADER, sessionReference);
     res.status(200).json(payload);
   });
 

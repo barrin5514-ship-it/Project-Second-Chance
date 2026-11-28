@@ -38,13 +38,18 @@ function response(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const SESSION_HEADERS = {
+  'Content-Type': 'application/json',
+  'x-psc-session-ref': 'test-session-reference-user-1',
+};
+
 function mockFetch(legal = response(), csrfStatus = 200) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith('/api/auth/me')) {
       return new Response(JSON.stringify({ user: { id: 'user-1', email: 'user@example.invalid' } }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: SESSION_HEADERS,
       });
     }
     if (url.endsWith('/api/auth/csrf')) {
@@ -56,7 +61,7 @@ function mockFetch(legal = response(), csrfStatus = 200) {
     if (url.endsWith('/api/legal/retrieve')) {
       return new Response(JSON.stringify(legal), {
         status: legal.status === 'unavailable' ? 503 : 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: SESSION_HEADERS,
       });
     }
     throw new Error(`unexpected fetch ${url}`);

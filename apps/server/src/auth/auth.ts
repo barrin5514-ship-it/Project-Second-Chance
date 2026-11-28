@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Request, RequestHandler, Response } from 'express';
 import { Router } from 'express';
 import session from 'express-session';
@@ -17,6 +18,8 @@ import { SqliteSessionStore } from './sessionStore';
 import './sessionTypes';
 
 export const AUTH_COOKIE = 'psc_auth_sid';
+/** Response header naming the signed-in session that produced a response. */
+export const SESSION_REFERENCE_HEADER = 'X-PSC-Session-Ref';
 
 const DEFAULT_IDLE_TTL_MS = 30 * 60 * 1000;
 const DEFAULT_ABSOLUTE_TTL_MS = 8 * 60 * 60 * 1000;
@@ -46,6 +49,7 @@ export interface AuthDependencies {
   requireAuth: RequestHandler;
   isAuthorized: (req: Request) => boolean;
   rejectUnauthorized: (req: Request, res: Response) => void;
+  sessionReference: (req: Request) => string | null;
   csrfProtection: RequestHandler;
   requireLoopbackHost: RequestHandler;
   requireExactOrigin: RequestHandler;
@@ -240,6 +244,19 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     else req.session.destroy(reply);
   }
 
+  /**
+   * A label for the signed-in session, so a page can tell a later session apart,
+   * including a new sign-in by the same account. Sign-in regenerates the session
+   * id, so the label changes with it. It is a one-way hash of that random id and
+   * the account: it cannot authenticate and is not stored.
+   */
+  function sessionReference(req: Request): string | null {
+    if (!req.sessionID || req.user === undefined) return null;
+    return createHash('sha256')
+      .update(['psc-session-ref-v1', req.user.id, req.sessionID].join('|'))
+      .digest('base64url');
+  }
+
   function requireAuth(req: Request, res: Response, next: () => void): void {
     if (!req.isAuthenticated() || req.user === undefined) {
       res.setHeader('Cache-Control', 'no-store');
@@ -382,6 +399,8 @@ export function createAuth(options: AuthOptions): AuthDependencies {
       res.status(401).json({ error: 'unauthenticated' });
       return;
     }
+    const reference = sessionReference(req);
+    if (reference !== null) res.setHeader(SESSION_REFERENCE_HEADER, reference);
     res.status(200).json({ user });
   });
 
@@ -437,6 +456,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     requireAuth,
     isAuthorized,
     rejectUnauthorized,
+    sessionReference,
     csrfProtection: csrfSynchronisedProtection,
     requireLoopbackHost,
     requireExactOrigin,

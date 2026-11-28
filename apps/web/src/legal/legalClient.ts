@@ -62,6 +62,15 @@ const ABSTAIN_REASONS = new Set([
 
 export interface SessionIdentity {
   readonly id: string;
+  /** Server label for this sign-in; a later sign-in gets a different one. */
+  readonly sessionRef: string;
+}
+
+const SESSION_REFERENCE_HEADER = 'x-psc-session-ref';
+const SESSION_REFERENCE = /^[A-Za-z0-9_-]{16,128}$/;
+
+export function isSameSession(first: SessionIdentity, second: SessionIdentity): boolean {
+  return first.id === second.id && first.sessionRef === second.sessionRef;
 }
 
 /** Establish authoritative account identity before/after a legal request. */
@@ -79,7 +88,12 @@ export async function fetchSessionIdentity(signal: AbortSignal): Promise<Session
   const user = (body as { user?: unknown }).user;
   if (typeof user !== 'object' || user === null) return null;
   const id = (user as { id?: unknown }).id;
-  return typeof id === 'string' && id.length > 0 ? { id } : null;
+  if (typeof id !== 'string' || id.length === 0) return null;
+  const sessionRef = response.headers.get(SESSION_REFERENCE_HEADER);
+  if (sessionRef === null || !SESSION_REFERENCE.test(sessionRef)) {
+    throw new LegalApiError(502, 'session-unverifiable');
+  }
+  return { id, sessionRef };
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -200,12 +214,15 @@ export async function requestLegalRetrieval(
   input: LegalRequestInput,
   signal: AbortSignal,
   expectedIdentity?: SessionIdentity,
+  /** Called before anything can be answered, so the caller can bind to this session. */
+  onIdentity?: (identity: SessionIdentity) => void,
 ): Promise<LegalResponse> {
   const before = await fetchSessionIdentity(signal);
   if (before === null) throw new LegalApiError(401, 'sign-in-required');
-  if (expectedIdentity !== undefined && before.id !== expectedIdentity.id) {
+  if (expectedIdentity !== undefined && !isSameSession(before, expectedIdentity)) {
     throw new LegalApiError(409, 'account-changed');
   }
+  onIdentity?.(before);
   const csrfResponse = await fetch('/api/auth/csrf', {
     method: 'GET',
     credentials: 'same-origin',
@@ -240,8 +257,13 @@ export async function requestLegalRetrieval(
     throw new LegalApiError(response.status, 'request-failed');
   }
   if (!isLegalResponse(body, input)) throw new LegalApiError(502, 'invalid-response');
+  // /me before and after cannot see a session that came and went in between, so
+  // the response itself must name the session that produced it.
+  if (response.headers.get(SESSION_REFERENCE_HEADER) !== before.sessionRef) {
+    throw new LegalApiError(409, 'account-changed');
+  }
   const after = await fetchSessionIdentity(signal);
-  if (after === null || after.id !== before.id) {
+  if (after === null || !isSameSession(after, before)) {
     throw new LegalApiError(409, 'account-changed');
   }
   return body;

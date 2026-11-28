@@ -75,6 +75,8 @@ function fakeAuth(): AuthDependencies {
       next();
     },
     isAuthorized: (req: express.Request) => typeof req.user?.id === 'string',
+    sessionReference: (req: express.Request) =>
+      req.user === undefined ? null : `test-session-reference-${req.user.id}`,
     rejectUnauthorized: (_req: express.Request, res: express.Response) => {
       res.status(401).json({ error: 'unauthenticated' });
     },

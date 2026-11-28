@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
+  fetchSessionIdentity,
+  isSameSession,
   LegalApiError,
   requestLegalRetrieval,
   type LegalResponse,
+  type SessionIdentity,
 } from './legalClient';
 
 const DEFAULT_AS_OF = '2026-11-28';
@@ -30,10 +33,14 @@ export default function LegalPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [signInRequired, setSignInRequired] = useState(false);
-  const [identityId, setIdentityId] = useState<string | null>(null);
+  /** Hides a held result until the session is confirmed again. */
+  const [withheld, setWithheld] = useState(false);
   const requestSequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
-  const currentUserId = useRef<string | null>(null);
+  /** The session that any displayed or pending result belongs to. */
+  const boundSession = useRef<SessionIdentity | null>(null);
+  const bindingVersion = useRef(0);
+  const latestCheck = useRef(0);
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -45,72 +52,93 @@ export default function LegalPage() {
     setError(null);
     setSignInRequired(false);
     setLoading(false);
+    setWithheld(false);
+  }
+
+  function bind(session: SessionIdentity | null) {
+    const held = boundSession.current;
+    const unchanged =
+      held === null || session === null ? held === session : isSameSession(held, session);
+    if (!unchanged) bindingVersion.current += 1;
+    boundSession.current = session;
   }
 
   useEffect(() => {
-    let disposed = false;
+    const lifecycle = new AbortController();
     async function reconcileSession() {
+      latestCheck.current += 1;
+      const check = latestCheck.current;
+      const version = bindingVersion.current;
+      let current: SessionIdentity | null = null;
+      let failed = false;
       try {
-        const response = await fetch('/api/auth/me', {
-          method: 'GET',
-          credentials: 'same-origin',
-          headers: { Accept: 'application/json' },
-        });
-        if (disposed) return;
-        if (!response.ok) {
-          currentUserId.current = null;
-          setIdentityId(null);
-          reset();
-          return;
-        }
-        const body: unknown = await response.json();
-        const id = typeof body === 'object' && body !== null &&
-          typeof (body as { user?: unknown }).user === 'object' &&
-          (body as { user?: unknown }).user !== null &&
-          typeof ((body as { user: { id?: unknown } }).user.id) === 'string'
-          ? ((body as { user: { id: string } }).user.id)
-          : null;
-        if (id === null) {
-          currentUserId.current = null;
-          setIdentityId(null);
-          reset();
-          return;
-        }
-        if (currentUserId.current !== null && currentUserId.current !== id) reset();
-        currentUserId.current = id;
-        setIdentityId(id);
+        current = await fetchSessionIdentity(lifecycle.signal);
       } catch {
-        if (!disposed) {
-          currentUserId.current = null;
-          setIdentityId(null);
-          reset();
-        }
+        failed = true;
       }
+      if (lifecycle.signal.aborted) return;
+      if (version !== bindingVersion.current) {
+        // The binding changed while this check was in flight, so its answer is
+        // stale. Ask again if nothing newer is already doing so.
+        if (check === latestCheck.current) void reconcileSession();
+        return;
+      }
+      if (failed) {
+        // Unverifiable: show nothing, but remember whose content this page held.
+        reset();
+        return;
+      }
+      const held = boundSession.current;
+      const isLatest = check === latestCheck.current;
+      if (held !== null && (current === null || !isSameSession(held, current))) {
+        // A session never comes back, so even an older check is proof it ended.
+        reset();
+        setQuery('');
+        bind(isLatest ? current : null);
+        return;
+      }
+      // Only the newest check may establish trust or reveal a held result.
+      if (!isLatest) return;
+      if (current === null) {
+        reset();
+        return;
+      }
+      bind(current);
+      setWithheld(false);
+    }
+    function verifyBeforeShowing() {
+      setWithheld(true);
+      void reconcileSession();
+    }
+    function withhold() {
+      setWithheld(true);
     }
     function checkVisibility() {
-      if (document.visibilityState === 'visible') void reconcileSession();
-    }
-    function checkFocus() {
-      void reconcileSession();
+      if (document.visibilityState === 'visible') verifyBeforeShowing();
+      else withhold();
     }
     function checkStorage() {
       reset();
       void reconcileSession();
     }
-    window.addEventListener('focus', checkFocus);
+    window.addEventListener('focus', verifyBeforeShowing);
+    window.addEventListener('pagehide', withhold);
+    window.addEventListener('pageshow', verifyBeforeShowing);
     window.addEventListener('storage', checkStorage);
     document.addEventListener('visibilitychange', checkVisibility);
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void reconcileSession();
     }, 30_000);
     return () => {
-      disposed = true;
+      lifecycle.abort();
       window.clearInterval(timer);
-      window.removeEventListener('focus', checkFocus);
+      window.removeEventListener('focus', verifyBeforeShowing);
+      window.removeEventListener('pagehide', withhold);
+      window.removeEventListener('pageshow', verifyBeforeShowing);
       window.removeEventListener('storage', checkStorage);
       document.removeEventListener('visibilitychange', checkVisibility);
     };
-    // reset/currentUserId are stable for the lifetime of this page.
+    // reset, bind and the refs they use are stable for the lifetime of this page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -133,12 +161,16 @@ export default function LegalPage() {
     setResult(null);
     setError(null);
     setSignInRequired(false);
+    setWithheld(false);
     setLoading(true);
     try {
       const response = await requestLegalRetrieval(
         { jurisdiction, asOf, query: trimmed, limit: 5 },
         current.signal,
-        identityId === null ? undefined : { id: identityId },
+        boundSession.current ?? undefined,
+        (identity) => {
+          if (requestSequence.current === sequence) bind(identity);
+        },
       );
       if (requestSequence.current !== sequence) return;
       setResult(response);
@@ -146,7 +178,11 @@ export default function LegalPage() {
       if (current.signal.aborted) return;
       if (requestSequence.current !== sequence) return;
       if (caught instanceof LegalApiError && (caught.status === 401 || caught.status === 403)) {
+        bind(null);
         setSignInRequired(true);
+      } else if (caught instanceof LegalApiError && caught.status === 409) {
+        bind(null);
+        setError('Your sign-in session changed, so no result is shown. Search again.');
       } else if (caught instanceof LegalApiError && caught.status === 429) {
         setError('Too many legal searches. Wait briefly and try again.');
       } else {
@@ -156,6 +192,8 @@ export default function LegalPage() {
       if (requestSequence.current === sequence) setLoading(false);
     }
   }
+
+  const shown = withheld ? null : result;
 
   return (
     <main className="legal-page">
@@ -224,30 +262,33 @@ export default function LegalPage() {
           </p>
         ) : null}
         {error !== null ? <p role="alert">{error}</p> : null}
-        {result?.status === 'abstained' ? (
+        {withheld && result !== null ? (
+          <p role="status">Confirming your sign-in session before showing the result.</p>
+        ) : null}
+        {shown?.status === 'abstained' ? (
           <div role="status">
             <h2>No supported passage returned</h2>
-            <p>{reasonText(result.reason)}</p>
+            <p>{reasonText(shown.reason)}</p>
           </div>
         ) : null}
-        {result?.status === 'unavailable' ? (
+        {shown?.status === 'unavailable' ? (
           <p role="status">Legal retrieval is unavailable. No answer was produced.</p>
         ) : null}
-        {result?.status === 'ok' ? (
+        {shown?.status === 'ok' ? (
           <div>
             <h2>Retrieved synthetic passages</h2>
             <p className="legal-boundary">
-              Status: <strong>{result.claimSupport === 'evaluated' ? 'server-evaluated synthetic claims' : 'not claim-verified'}</strong>.
+              Status: <strong>{shown.claimSupport === 'evaluated' ? 'server-evaluated synthetic claims' : 'not claim-verified'}</strong>.
               Retrieval is not proof that a legal claim is supported; only server-evaluated supported claims are shown as verified synthetic claims.
             </p>
-            {result.uncertainty.length > 0 ? (
+            {shown.uncertainty.length > 0 ? (
               <p className="legal-uncertainty" role="status">
                 Uncertainty: multiple applicable synthetic sources were returned; compare them and
                 do not treat any one as the final answer.
               </p>
             ) : null}
             <ol className="legal-match-list">
-              {result.matches.map((match) => (
+              {shown.matches.map((match) => (
                 <li key={match.citationId} className="legal-match">
                   <h3>{match.title}</h3>
                   <p><strong>Source authority:</strong> {match.authority}</p>
@@ -263,7 +304,7 @@ export default function LegalPage() {
                       <p><strong>Verified synthetic claim:</strong> {match.claim.text}</p>
                       <p>Supported by the cited synthetic source version and passage.</p>
                     </div>
-                  ) : result.claimSupport === 'evaluated' ? (
+                  ) : shown.claimSupport === 'evaluated' ? (
                     <p className="legal-withheld-claim">
                       No supported claim is displayed for this passage; it is withheld or uncertain.
                     </p>
