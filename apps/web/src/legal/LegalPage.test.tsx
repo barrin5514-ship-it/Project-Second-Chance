@@ -154,6 +154,31 @@ describe('LegalPage', () => {
     expect(screen.getByText(/server-evaluated synthetic claims/i)).toBeInTheDocument();
   });
 
+  it('never displays a verified claim for conflicting, unverified or malformed claim states (R2)', async () => {
+    const claim = { claimId: 'claim-copy', text: 'Synthetic supported claim.', status: 'supported' };
+    const base = response().matches[0];
+    const cases: Array<Record<string, unknown>> = [
+      { claimSupport: 'evaluated', matches: [{ ...base, claimStatus: 'unsupported', claim }] },
+      { claimSupport: 'evaluated', matches: [{ ...base, claimStatus: 'conflicting', claim }] },
+      { claimSupport: 'not-evaluated', matches: [{ ...base, claimStatus: 'supported', claim }] },
+      { claimSupport: 'evaluated', matches: [{ ...base, claimStatus: 'supported', claim: null }] },
+      { claimSupport: 'evaluated', matches: [{ ...base, claimStatus: 'supported', claim: { ...claim, text: '' } }] },
+      { claimSupport: 'evaluated', matches: [{ ...base, claimStatus: 'supported', claim: { ...claim, status: 'conflicting' } }] },
+    ];
+    for (const overrides of cases) {
+      mockFetch(response(overrides));
+      const user = userEvent.setup();
+      const { unmount } = render(<LegalPage />);
+      await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
+      await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+      expect(await screen.findByText(/legal retrieval is unavailable/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Verified synthetic claim/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Synthetic supported claim/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Synthetic notice title/)).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('rejects a malformed response without crashing the interface', async () => {
     mockFetch(response({ matches: [null] }));
     const user = userEvent.setup();

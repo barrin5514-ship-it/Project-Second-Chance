@@ -306,7 +306,7 @@ export default function LegalPage() {
                   </p>
                   <p><strong>Jurisdiction:</strong> {match.jurisdiction}</p>
                   <blockquote>{match.excerpt}</blockquote>
-                  {match.claimStatus === 'supported' && match.claim ? (
+                  {shown.claimSupport === 'evaluated' && match.claimStatus === 'supported' && match.claim?.status === 'supported' ? (
                     <div className="legal-supported-claim">
                       <p><strong>Verified synthetic claim:</strong> {match.claim.text}</p>
                       <p>Supported by the cited synthetic source version and passage.</p>

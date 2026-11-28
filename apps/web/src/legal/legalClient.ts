@@ -115,7 +115,67 @@ function validDate(value: string): boolean {
   );
 }
 
-function isMatch(value: unknown, input: LegalRequestInput): value is LegalMatch {
+const CLAIM_STATUSES = ['supported', 'unsupported', 'conflicting', 'insufficient', 'not-evaluated'];
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_SLUG_LENGTH = 80;
+
+function isSlug(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= MAX_SLUG_LENGTH && SLUG.test(value);
+}
+
+function isSupportedClaim(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const claim = value as Partial<NonNullable<LegalMatch['claim']>>;
+  return (
+    typeof claim.claimId === 'string' &&
+    claim.claimId.length > 0 &&
+    claim.claimId.length <= 200 &&
+    typeof claim.text === 'string' &&
+    claim.text.length > 0 &&
+    claim.text.length <= 1000 &&
+    claim.status === 'supported'
+  );
+}
+
+/**
+ * A claim is shown only when the server evaluated claims, marked this passage
+ * supported and attached a valid claim; every other combination is refused.
+ */
+function hasConsistentClaim(match: Partial<LegalMatch>, claimSupport: LegalResponse['claimSupport']): boolean {
+  const hasClaim = match.claim !== undefined && match.claim !== null;
+  if (claimSupport === 'not-evaluated') {
+    return (match.claimStatus === undefined || match.claimStatus === 'not-evaluated') && !hasClaim;
+  }
+  if (match.claimStatus === undefined || !CLAIM_STATUSES.includes(match.claimStatus)) return false;
+  if (match.claimStatus === 'supported') return isSupportedClaim(match.claim);
+  return !hasClaim;
+}
+
+/** Citations are unique, and one source version always names the same source and metadata. */
+function hasConsistentCitations(matches: readonly LegalMatch[]): boolean {
+  const citations = new Set<string>();
+  const versions = new Map<string, string>();
+  for (const match of matches) {
+    if (citations.has(match.citationId)) return false;
+    citations.add(match.citationId);
+    const identity = JSON.stringify([
+      match.sourceId,
+      match.authority,
+      match.title,
+      match.officialUrl,
+      match.jurisdiction,
+      match.versionLabel,
+      match.effectiveFrom,
+      match.effectiveTo,
+    ]);
+    const known = versions.get(match.sourceVersionId);
+    if (known !== undefined && known !== identity) return false;
+    versions.set(match.sourceVersionId, identity);
+  }
+  return true;
+}
+
+function isMatch(value: unknown, input: LegalRequestInput, claimSupport: LegalResponse['claimSupport']): value is LegalMatch {
   if (typeof value !== 'object' || value === null) return false;
   const match = value as Partial<LegalMatch>;
   return (
@@ -160,17 +220,9 @@ function isMatch(value: unknown, input: LegalRequestInput): value is LegalMatch 
     match.passageEnd! > match.passageStart! &&
     match.passageEnd! - match.passageStart! === match.excerpt.length &&
     match.citationId === `cit_${String(match.sourceVersionId)}_${String(match.passageStart)}_${String(match.passageEnd)}` &&
-    (match.claimStatus === undefined ||
-      ['supported', 'unsupported', 'conflicting', 'insufficient', 'not-evaluated'].includes(match.claimStatus)) &&
-    (match.claim === undefined ||
-      match.claim === null ||
-      (typeof match.claim === 'object' &&
-        typeof match.claim.claimId === 'string' &&
-        match.claim.claimId.length > 0 &&
-        typeof match.claim.text === 'string' &&
-        match.claim.text.length > 0 &&
-        match.claim.text.length <= 1000 &&
-        match.claim.status === 'supported'))
+    (match.claimStatus === undefined || CLAIM_STATUSES.includes(match.claimStatus)) &&
+    (match.claim === undefined || match.claim === null || isSupportedClaim(match.claim)) &&
+    hasConsistentClaim(match, claimSupport)
   );
 }
 
@@ -192,21 +244,31 @@ function isLegalResponse(value: unknown, input: LegalRequestInput): value is Leg
     (record['status'] === 'abstained' &&
       (typeof record['reason'] !== 'string' || !allowedReasons.has(record['reason']))) ||
     (record['status'] === 'ok' && record['reason'] !== null) ||
+    (record['status'] === 'unavailable' && !isSlug(record['reason'])) ||
     record['query'] !== input.query ||
     record['jurisdiction'] !== input.jurisdiction ||
     record['asOf'] !== input.asOf ||
     !Array.isArray(record['matches']) ||
     !Array.isArray(record['uncertainty']) ||
     (record['uncertainty'] as unknown[]).length > 8 ||
-    (record['uncertainty'] as unknown[]).some((reason) => typeof reason !== 'string' || reason.length === 0 || reason.length > 80)
+    (record['uncertainty'] as unknown[]).some((reason) => typeof reason !== 'string' || reason.length === 0 || reason.length > 80) ||
+    !(record['uncertainty'] as unknown[]).every(isSlug) ||
+    new Set(record['uncertainty'] as unknown[]).size !== (record['uncertainty'] as unknown[]).length
   ) {
     return false;
   }
   const matches = record['matches'] as unknown[];
+  const claimSupport = record['claimSupport'] as LegalResponse['claimSupport'];
   if (record['status'] === 'ok') {
-    return matches.length > 0 && matches.length <= 5 && matches.every((match) => isMatch(match, input));
+    return (
+      matches.length > 0 &&
+      matches.length <= 5 &&
+      matches.every((match) => isMatch(match, input, claimSupport)) &&
+      hasConsistentCitations(matches as LegalMatch[])
+    );
   }
-  return matches.length === 0;
+  // Nothing was produced, so there is nothing to be uncertain about.
+  return matches.length === 0 && (record['uncertainty'] as unknown[]).length === 0;
 }
 
 /** Fetch a short-lived CSRF token, then perform the authenticated retrieval. */
