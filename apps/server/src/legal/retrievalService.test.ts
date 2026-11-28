@@ -199,6 +199,28 @@ describe('LegalRetrievalService', () => {
     }
   });
 
+  it('binds phrase excerpts to the token at the selected anchor', () => {
+    const longContent = `a ${'preamble '.repeat(100)}notice a ${'suffix '.repeat(100)}`;
+    const repo = createLegalSourceRepository(':memory:');
+    repo.seed([source({ content: longContent, excerpt: longContent })]);
+    try {
+      for (const size of [1, 5]) {
+        const service = new LegalRetrievalService({ repository: repo, maxExcerptChars: size });
+        const result = service.search(request({ query: 'notice a' }));
+        expect(result.status).toBe('abstained');
+        expect(result.reason).toBe('excerpt-bound-too-small');
+      }
+      for (const size of [81, 84]) {
+        const service = new LegalRetrievalService({ repository: repo, maxExcerptChars: size });
+        const result = service.search(request({ query: 'notice a' }));
+        expect(result.status).toBe('ok');
+        expect(result.matches[0]?.content).toContain('notice');
+      }
+    } finally {
+      repo.close();
+    }
+  });
+
   it('anchors the returned passage on an actually matched term', () => {
     const longContent = `${'preamble '.repeat(100)}notice of rights.`;
     const { repo, service } = serviceWith([source({ content: longContent, excerpt: 'notice of rights.' })], { maxExcerptChars: 40 });

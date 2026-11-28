@@ -185,14 +185,16 @@ export class LegalRetrievalService {
         .map((token) => ({ token, index: firstWordIndex(lowerContent, token) }))
         .filter((entry) => entry.index >= 0)
         .sort((left, right) => left.index - right.index || compareCodeUnits(left.token, right.token));
-      const anchorEntry = indexedTokens[0];
+      const anchorEntry = phraseIndex >= 0
+        ? indexedTokens.find((entry) => entry.index === phraseIndex) ?? indexedTokens[0]
+        : indexedTokens[0];
       const anchor = phraseIndex >= 0 ? phraseIndex : anchorEntry?.index ?? -1;
       if (anchor < 0 || anchorEntry === undefined) continue;
-      if (anchorEntry.token.length > this.maxExcerptChars) {
+      const matchedLength = anchorEntry.token.length;
+      if (matchedLength > this.maxExcerptChars) {
         sawTooSmall = true;
         continue;
       }
-      const matchedLength = anchorEntry.token.length;
       const latestStart = Math.max(0, source.content.length - this.maxExcerptChars);
       let start = Math.max(0, Math.min(anchor - 80, latestStart));
       if (start > anchor) start = anchor;
