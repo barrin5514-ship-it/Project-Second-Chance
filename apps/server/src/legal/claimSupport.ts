@@ -178,7 +178,7 @@ export class ClaimSupportEvaluator {
         invalidReasons.includes('future-effective-source') || invalidReasons.includes('outdated-source') ||
         invalidReasons.includes('invalid-passage-boundary') || invalidReasons.includes('untrusted-source-content') ||
         invalidReasons.includes('untrusted-claim-text')) {
-      return this.result(request, 'insufficient', invalidReasons[0]);
+      return this.result(request, 'insufficient', invalidReasons[0] ?? 'insufficient-evidence');
     }
     if (contradicts.size > 0) {
       return this.result(request, 'conflicting', 'conflicting-evidence', supports, contradicts);
