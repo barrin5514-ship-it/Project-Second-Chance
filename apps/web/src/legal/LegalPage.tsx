@@ -111,6 +111,9 @@ export default function LegalPage() {
       void reconcileSession();
     }
     function withhold() {
+      // A check started before the page was hidden must not reveal anything;
+      // only a fresh check after the page is visible again may.
+      latestCheck.current += 1;
       setWithheld(true);
     }
     function checkVisibility() {
@@ -177,10 +180,14 @@ export default function LegalPage() {
     } catch (caught) {
       if (current.signal.aborted) return;
       if (requestSequence.current !== sequence) return;
+      // When the session that typed the phrase has ended or changed, clear it so
+      // a retry needs fresh input from whoever is signed in now.
       if (caught instanceof LegalApiError && (caught.status === 401 || caught.status === 403)) {
+        if (boundSession.current !== null) setQuery('');
         bind(null);
         setSignInRequired(true);
       } else if (caught instanceof LegalApiError && caught.status === 409) {
+        setQuery('');
         bind(null);
         setError('Your sign-in session changed, so no result is shown. Search again.');
       } else if (caught instanceof LegalApiError && caught.status === 429) {

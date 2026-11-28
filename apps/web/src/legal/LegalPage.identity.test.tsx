@@ -407,6 +407,55 @@ describe('R1: overlapping and stalled session checks', () => {
   });
 });
 
+describe('R1 final corrections: hidden tabs and submit-time session changes', () => {
+  it('does not reveal a result when a check started before the tab was hidden completes while hidden', async () => {
+    const world = fakeServer();
+    const { user } = renderPage();
+    await showResultFor(user, 'user-a');
+    const pending = deferred();
+    world.meGate = pending.promise;
+    triggers.focus(); // a visible-page check, answered late
+    await settle();
+    setVisibility('hidden');
+    fireEvent(document, new Event('visibilitychange'));
+    await settle();
+    pending.release();
+    await settle();
+    expectNoResult();
+    triggers.visibility(); // only a fresh visible-page check may reveal it
+    expect(await screen.findByText(TITLE)).toBeInTheDocument();
+  });
+
+  it('clears the earlier phrase and needs new input when submit finds another session', async () => {
+    const world = fakeServer();
+    const { user } = renderPage();
+    await showResultFor(user, 'user-a');
+    world.session = B1;
+    await search(user); // the box still holds the phrase account A typed
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(/session changed/i);
+    expect(screen.getByLabelText(/question or search phrase/i)).toHaveValue('');
+    const calls = world.retrieveCalls;
+    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    await settle();
+    expect(world.retrieveCalls).toBe(calls);
+    expect(screen.getByRole('alert')).toHaveTextContent(/enter a short question/i);
+    expectNoResult();
+  });
+
+  it('clears the earlier phrase when submit finds the bound session has signed out', async () => {
+    const world = fakeServer();
+    const { user } = renderPage();
+    await showResultFor(user, 'user-a');
+    world.session = null;
+    await search(user);
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(/sign in is required/i);
+    expect(screen.getByLabelText(/question or search phrase/i)).toHaveValue('');
+    expectNoResult();
+  });
+});
+
 describe('R1 controls: existing lifecycle behavior is preserved', () => {
   it('keeps the result and the search phrase while the same session continues', async () => {
     fakeServer();
