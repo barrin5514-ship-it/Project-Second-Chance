@@ -13,6 +13,7 @@ import { PrivateStorageError } from './private/privateStore';
 import { createLegalRouter } from './legal/legalRoutes';
 import { LegalRetrievalService } from './legal/retrievalService';
 import { createLegalSourceRepository } from './legal/sourceRepository';
+import { createSyntheticClaimSupportEvaluator } from './legal/syntheticClaims';
 import { SYNTHETIC_LEGAL_SOURCES } from './legal/syntheticCorpus';
 
 const LOOPBACK_HOST = '127.0.0.1';
@@ -62,6 +63,7 @@ legalRepository.seed(SYNTHETIC_LEGAL_SOURCES);
 const legalRouter = createLegalRouter({
   auth,
   service: new LegalRetrievalService({ repository: legalRepository }),
+  claimSupport: createSyntheticClaimSupportEvaluator(),
 });
 
 const app = createApp({

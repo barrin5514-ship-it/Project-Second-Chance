@@ -3,6 +3,7 @@ import express from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AuthDependencies } from '../auth/auth';
+import { ClaimSupportEvaluator, type ApprovedClaimPassage } from './claimSupport';
 import { createLegalRouter } from './legalRoutes';
 import { AccountRateLimiter } from './rateLimiter';
 import { LegalRetrievalService } from './retrievalService';
@@ -81,13 +82,21 @@ function fakeAuth(): AuthDependencies {
   return fake;
 }
 
-function makeApp(rateLimiter?: AccountRateLimiter) {
+function makeApp(
+  rateLimiter?: AccountRateLimiter,
+  claimSupport?: ClaimSupportEvaluator,
+) {
   const repo = createLegalSourceRepository(':memory:');
   repositories.push(repo);
   repo.seed([source()]);
   const service = new LegalRetrievalService({ repository: repo });
   const app = express();
-  app.use(createLegalRouter({ auth: fakeAuth(), service, ...(rateLimiter ? { rateLimiter } : {}) }));
+  app.use(createLegalRouter({
+    auth: fakeAuth(),
+    service,
+    ...(rateLimiter ? { rateLimiter } : {}),
+    ...(claimSupport ? { claimSupport } : {}),
+  }));
   app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     res.setHeader('Cache-Control', 'no-store');
     const status = typeof error === 'object' && error !== null ? (error as { status?: unknown }).status : undefined;
@@ -115,6 +124,28 @@ afterEach(() => {
 });
 
 describe('POST /api/legal/retrieve', () => {
+  it('evaluates only server-owned approved mappings and withholds unverified claims', async () => {
+    const fixture = source();
+    const mapping: ApprovedClaimPassage = {
+      claimId: 'claim-copy',
+      claimText: fixture.content,
+      sourceVersionId: fixture.sourceVersionId,
+      passageStart: 0,
+      passageEnd: fixture.content.length,
+      stance: 'supports',
+    };
+    const evaluator = new ClaimSupportEvaluator({ sources: [fixture], mappings: [mapping] });
+    const res = await post(makeApp(undefined, evaluator));
+    expect(res.status).toBe(200);
+    expect(res.body.claimSupport).toBe('evaluated');
+    expect(res.body.matches[0].claimStatus).toBe('supported');
+    expect(res.body.matches[0].claim).toMatchObject({
+      claimId: 'claim-copy',
+      status: 'supported',
+    });
+    expect(res.body.matches[0].claim.text).toBe(fixture.content);
+  });
+
   it('requires authentication', async () => {
     const app = makeApp();
     const res = await request(app).post('/api/legal/retrieve').set('Host', HOST).set('Origin', ORIGIN).send(BODY);

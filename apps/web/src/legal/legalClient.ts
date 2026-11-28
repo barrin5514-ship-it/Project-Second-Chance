@@ -21,6 +21,12 @@ export interface LegalMatch {
   readonly passageStart: number;
   readonly passageEnd: number;
   readonly synthetic: true;
+  readonly claimStatus?: 'supported' | 'unsupported' | 'conflicting' | 'insufficient' | 'not-evaluated';
+  readonly claim?: {
+    readonly claimId: string;
+    readonly text: string;
+    readonly status: 'supported';
+  } | null;
 }
 
 export interface LegalResponse {
@@ -28,7 +34,7 @@ export interface LegalResponse {
   readonly reason: string | null;
   readonly syntheticOnly: true;
   readonly syntheticOrigin: 'synthetic-fixture';
-  readonly claimSupport: 'not-evaluated';
+  readonly claimSupport: 'not-evaluated' | 'evaluated';
   readonly disclaimer: string;
   readonly query: string;
   readonly jurisdiction: 'GA' | 'NE' | null;
@@ -45,6 +51,35 @@ export class LegalApiError extends Error {
     super(message);
     this.name = 'LegalApiError';
   }
+}
+
+const ABSTAIN_REASONS = new Set([
+  'no-applicable-sources',
+  'untrusted-source',
+  'excerpt-bound-too-small',
+  'insufficient-evidence',
+]);
+
+export interface SessionIdentity {
+  readonly id: string;
+}
+
+/** Establish authoritative account identity before/after a legal request. */
+export async function fetchSessionIdentity(signal: AbortSignal): Promise<SessionIdentity | null> {
+  const response = await fetch('/api/auth/me', {
+    method: 'GET',
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+    signal,
+  });
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) throw new LegalApiError(response.status, 'session-unavailable');
+  const body: unknown = await readJson(response);
+  if (typeof body !== 'object' || body === null) return null;
+  const user = (body as { user?: unknown }).user;
+  if (typeof user !== 'object' || user === null) return null;
+  const id = (user as { id?: unknown }).id;
+  return typeof id === 'string' && id.length > 0 ? { id } : null;
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -87,6 +122,7 @@ function isMatch(value: unknown, input: LegalRequestInput): value is LegalMatch 
     match.title.length <= 200 &&
     typeof match.officialUrl === 'string' &&
     match.officialUrl.length > 0 &&
+    match.officialUrl.startsWith('https://') &&
     match.officialUrl.length <= 2048 &&
     match.officialUrlTrusted === false &&
     match.jurisdiction === input.jurisdiction &&
@@ -108,23 +144,39 @@ function isMatch(value: unknown, input: LegalRequestInput): value is LegalMatch 
     Number.isInteger(match.passageEnd) &&
     match.passageStart! >= 0 &&
     match.passageEnd! > match.passageStart! &&
-    match.passageEnd! - match.passageStart! === match.excerpt.length
+    match.passageEnd! - match.passageStart! === match.excerpt.length &&
+    match.citationId === `cit_${String(match.sourceVersionId)}_${String(match.passageStart)}_${String(match.passageEnd)}` &&
+    (match.claimStatus === undefined ||
+      ['supported', 'unsupported', 'conflicting', 'insufficient', 'not-evaluated'].includes(match.claimStatus)) &&
+    (match.claim === undefined ||
+      match.claim === null ||
+      (typeof match.claim === 'object' &&
+        typeof match.claim.claimId === 'string' &&
+        match.claim.claimId.length > 0 &&
+        typeof match.claim.text === 'string' &&
+        match.claim.text.length > 0 &&
+        match.claim.text.length <= 1000 &&
+        match.claim.status === 'supported'))
   );
 }
 
 function isLegalResponse(value: unknown, input: LegalRequestInput): value is LegalResponse {
   if (typeof value !== 'object' || value === null) return false;
   const record = value as Record<string, unknown>;
+  const allowedReasons = ABSTAIN_REASONS;
   if (
     (record['status'] !== 'ok' && record['status'] !== 'abstained' && record['status'] !== 'unavailable') ||
     record['syntheticOnly'] !== true ||
     record['syntheticOrigin'] !== 'synthetic-fixture' ||
-    record['claimSupport'] !== 'not-evaluated' ||
+    record['claimSupport'] !== 'not-evaluated' &&
+    record['claimSupport'] !== 'evaluated' ||
     typeof record['disclaimer'] !== 'string' ||
     record['disclaimer'].length === 0 ||
     record['disclaimer'].length > 500 ||
-    (record['reason'] !== null && typeof record['reason'] !== 'string') ||
-    (record['status'] === 'abstained' && (typeof record['reason'] !== 'string' || record['reason'].length === 0)) ||
+    (record['reason'] !== null &&
+      (typeof record['reason'] !== 'string' || record['reason'].length === 0 || record['reason'].length > 200)) ||
+    (record['status'] === 'abstained' &&
+      (typeof record['reason'] !== 'string' || !allowedReasons.has(record['reason']))) ||
     (record['status'] === 'ok' && record['reason'] !== null) ||
     record['query'] !== input.query ||
     record['jurisdiction'] !== input.jurisdiction ||
@@ -147,7 +199,13 @@ function isLegalResponse(value: unknown, input: LegalRequestInput): value is Leg
 export async function requestLegalRetrieval(
   input: LegalRequestInput,
   signal: AbortSignal,
+  expectedIdentity?: SessionIdentity,
 ): Promise<LegalResponse> {
+  const before = await fetchSessionIdentity(signal);
+  if (before === null) throw new LegalApiError(401, 'sign-in-required');
+  if (expectedIdentity !== undefined && before.id !== expectedIdentity.id) {
+    throw new LegalApiError(409, 'account-changed');
+  }
   const csrfResponse = await fetch('/api/auth/csrf', {
     method: 'GET',
     credentials: 'same-origin',
@@ -182,5 +240,9 @@ export async function requestLegalRetrieval(
     throw new LegalApiError(response.status, 'request-failed');
   }
   if (!isLegalResponse(body, input)) throw new LegalApiError(502, 'invalid-response');
+  const after = await fetchSessionIdentity(signal);
+  if (after === null || after.id !== before.id) {
+    throw new LegalApiError(409, 'account-changed');
+  }
   return body;
 }

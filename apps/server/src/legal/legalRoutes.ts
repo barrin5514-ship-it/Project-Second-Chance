@@ -8,6 +8,7 @@
  */
 import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { AuthDependencies } from '../auth/auth';
+import type { ClaimSupportEvaluator } from './claimSupport';
 import { AccountRateLimiter } from './rateLimiter';
 import {
   LegalRetrievalService,
@@ -26,6 +27,7 @@ export interface LegalRouterOptions {
   readonly auth: AuthDependencies;
   readonly service: LegalRetrievalService;
   readonly rateLimiter?: AccountRateLimiter;
+  readonly claimSupport?: ClaimSupportEvaluator;
 }
 
 interface LegalRequest {
@@ -126,35 +128,56 @@ function validateResult(result: LegalRetrievalResult, request: LegalRequest): bo
   return false;
 }
 
-function publicResponse(result: LegalRetrievalResult): Record<string, unknown> {
+function publicResponse(
+  result: LegalRetrievalResult,
+  request: LegalRequest,
+  claimSupport: ClaimSupportEvaluator | undefined,
+): Record<string, unknown> {
   return {
     status: result.status,
     reason: result.reason,
     syntheticOnly: true,
     syntheticOrigin: 'synthetic-fixture',
-    claimSupport: 'not-evaluated',
+    claimSupport: claimSupport === undefined ? 'not-evaluated' : 'evaluated',
     disclaimer: DISCLAIMER,
     query: result.query,
     jurisdiction: result.jurisdiction,
     asOf: result.asOf,
     uncertainty: result.uncertainty,
-    matches: result.matches.map((match) => ({
-      citationId: `cit_${match.sourceVersionId}_${match.passageStart}_${match.passageEnd}`,
-      sourceId: match.sourceId,
-      sourceVersionId: match.sourceVersionId,
-      authority: match.authority,
-      title: match.title,
-      officialUrl: match.officialUrl,
-      officialUrlTrusted: false,
-      jurisdiction: match.jurisdiction,
-      versionLabel: match.versionLabel,
-      effectiveFrom: match.effectiveFrom,
-      effectiveTo: match.effectiveTo,
-      excerpt: match.content,
-      passageStart: match.passageStart,
-      passageEnd: match.passageEnd,
-      synthetic: true,
-    })),
+    matches: result.matches.map((match) => {
+      const assessment = claimSupport?.evaluateApprovedPassage({
+        sourceVersionId: match.sourceVersionId,
+        passageStart: match.passageStart,
+        passageEnd: match.passageEnd,
+        asOf: request.asOf,
+      }) ?? null;
+      const supported = assessment?.status === 'supported';
+      return {
+        citationId: `cit_${match.sourceVersionId}_${match.passageStart}_${match.passageEnd}`,
+        sourceId: match.sourceId,
+        sourceVersionId: match.sourceVersionId,
+        authority: match.authority,
+        title: match.title,
+        officialUrl: match.officialUrl,
+        officialUrlTrusted: false,
+        jurisdiction: match.jurisdiction,
+        versionLabel: match.versionLabel,
+        effectiveFrom: match.effectiveFrom,
+        effectiveTo: match.effectiveTo,
+        excerpt: match.content,
+        passageStart: match.passageStart,
+        passageEnd: match.passageEnd,
+        synthetic: true,
+        claimStatus: assessment?.status ?? 'not-evaluated',
+        claim: supported
+          ? {
+            claimId: assessment?.claimId ?? '',
+            text: assessment?.approvedClaimText ?? '',
+            status: 'supported',
+          }
+          : null,
+      };
+    }),
   };
 }
 
@@ -217,7 +240,13 @@ export function createLegalRouter(options: LegalRouterOptions): Router {
       unavailable(res);
       return;
     }
-    const payload = publicResponse(result);
+    let payload: Record<string, unknown>;
+    try {
+      payload = publicResponse(result, request, options.claimSupport);
+    } catch {
+      unavailable(res);
+      return;
+    }
     if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_RESPONSE_BYTES) {
       unavailable(res);
       return;

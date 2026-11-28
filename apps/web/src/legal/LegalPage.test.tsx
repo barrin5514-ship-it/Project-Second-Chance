@@ -17,7 +17,7 @@ function response(overrides: Record<string, unknown> = {}) {
     uncertainty: [],
     matches: [
       {
-        citationId: 'cit_syn-v1_0_20',
+        citationId: 'cit_syn-v1_0_33',
         sourceId: 'syn',
         sourceVersionId: 'syn-v1',
         authority: 'Synthetic Georgia Authority',
@@ -90,7 +90,7 @@ describe('LegalPage', () => {
     expect(await screen.findByText('Synthetic notice title')).toBeInTheDocument();
     expect(screen.getByText(/not claim-verified/i)).toBeInTheDocument();
     expect(screen.getByText(/SYNTHETIC DEMONSTRATION SOURCE/i)).toBeInTheDocument();
-    expect(screen.getByText(/cit_syn-v1_0_20/)).toBeInTheDocument();
+    expect(screen.getByText(/cit_syn-v1_0_33/)).toBeInTheDocument();
     expect(screen.getByText(/Synthetic excerpt about a notice/)).toBeInTheDocument();
     // Synthetic URLs are text, not clickable official links.
     expect(screen.queryByRole('link', { name: /example\.invalid/i })).not.toBeInTheDocument();
@@ -103,6 +103,7 @@ describe('LegalPage', () => {
       matches: [{
         ...response().matches[0],
         excerpt: hostileExcerpt,
+        citationId: `cit_syn-v1_0_${hostileExcerpt.length}`,
         passageStart: 0,
         passageEnd: hostileExcerpt.length,
       }],
@@ -128,6 +129,24 @@ describe('LegalPage', () => {
     await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
     expect(await screen.findByText(/no supported passage returned/i)).toBeInTheDocument();
     expect(screen.queryByText(/Synthetic notice title/)).not.toBeInTheDocument();
+  });
+
+  it('shows a server-evaluated supported claim without implying real law', async () => {
+    mockFetch(response({
+      claimSupport: 'evaluated',
+      matches: [{
+        ...response().matches[0],
+        claimStatus: 'supported',
+        claim: { claimId: 'claim-copy', text: 'Synthetic supported claim.', status: 'supported' },
+      }],
+    }));
+    const user = userEvent.setup();
+    render(<LegalPage />);
+    await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
+    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    expect(await screen.findByText(/^Verified synthetic claim:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Synthetic supported claim/)).toBeInTheDocument();
+    expect(screen.getByText(/server-evaluated synthetic claims/i)).toBeInTheDocument();
   });
 
   it('rejects a malformed response without crashing the interface', async () => {
@@ -167,6 +186,6 @@ describe('LegalPage', () => {
     fireEvent.change(screen.getByLabelText(/question or search phrase/i), { target: { value: 'x'.repeat(201) } });
     await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/200 characters or fewer/i);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.filter(([input]) => String(input).includes('/api/legal/retrieve'))).toHaveLength(0);
   });
 });

@@ -45,6 +45,8 @@ export interface ClaimAssessment {
   readonly supportingSourceVersionIds: readonly string[];
   readonly contradictingSourceVersionIds: readonly string[];
   readonly citations: readonly CitationReference[];
+  /** Present only for server-internal approved-passage evaluation. */
+  readonly approvedClaimText?: string;
 }
 
 export class ClaimSupportValidationError extends Error {
@@ -124,6 +126,38 @@ export class ClaimSupportEvaluator {
       validated.push(Object.freeze({ ...mapping }));
     }
     this.mappings = Object.freeze(validated);
+  }
+
+  /** Server-only connection for an already retrieved passage. */
+  evaluateApprovedPassage(input: {
+    readonly sourceVersionId: string;
+    readonly passageStart: number;
+    readonly passageEnd: number;
+    readonly asOf: string;
+  }): ClaimAssessment | null {
+    const mapping = this.mappings.find(
+      (candidate) =>
+        candidate.stance === 'supports' &&
+        candidate.sourceVersionId === input.sourceVersionId &&
+        candidate.passageStart === input.passageStart &&
+        candidate.passageEnd === input.passageEnd,
+    );
+    if (mapping === undefined) return null;
+    const source = this.registry.getVersion(mapping.sourceVersionId);
+    if (source === undefined) return null;
+    return {
+      ...this.assess({
+        claim: { claimId: mapping.claimId, text: mapping.claimText },
+        jurisdiction: source.jurisdiction,
+        asOf: input.asOf,
+        citations: [{
+          sourceVersionId: mapping.sourceVersionId,
+          passageStart: mapping.passageStart,
+          passageEnd: mapping.passageEnd,
+        }],
+      }),
+      approvedClaimText: mapping.claimText,
+    };
   }
 
   assess(request: ClaimAssessmentRequest): ClaimAssessment {

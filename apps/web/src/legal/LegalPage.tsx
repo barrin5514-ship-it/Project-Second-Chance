@@ -30,6 +30,7 @@ export default function LegalPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [signInRequired, setSignInRequired] = useState(false);
+  const [identityId, setIdentityId] = useState<string | null>(null);
   const requestSequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const currentUserId = useRef<string | null>(null);
@@ -58,6 +59,7 @@ export default function LegalPage() {
         if (disposed) return;
         if (!response.ok) {
           currentUserId.current = null;
+          setIdentityId(null);
           reset();
           return;
         }
@@ -70,14 +72,17 @@ export default function LegalPage() {
           : null;
         if (id === null) {
           currentUserId.current = null;
+          setIdentityId(null);
           reset();
           return;
         }
         if (currentUserId.current !== null && currentUserId.current !== id) reset();
         currentUserId.current = id;
+        setIdentityId(id);
       } catch {
         if (!disposed) {
           currentUserId.current = null;
+          setIdentityId(null);
           reset();
         }
       }
@@ -133,6 +138,7 @@ export default function LegalPage() {
       const response = await requestLegalRetrieval(
         { jurisdiction, asOf, query: trimmed, limit: 5 },
         current.signal,
+        identityId === null ? undefined : { id: identityId },
       );
       if (requestSequence.current !== sequence) return;
       setResult(response);
@@ -231,8 +237,8 @@ export default function LegalPage() {
           <div>
             <h2>Retrieved synthetic passages</h2>
             <p className="legal-boundary">
-              Status: <strong>not claim-verified</strong>. Retrieval is not proof that a legal claim
-              is supported. A separate claim-support check is required and is not available here.
+              Status: <strong>{result.claimSupport === 'evaluated' ? 'server-evaluated synthetic claims' : 'not claim-verified'}</strong>.
+              Retrieval is not proof that a legal claim is supported; only server-evaluated supported claims are shown as verified synthetic claims.
             </p>
             {result.uncertainty.length > 0 ? (
               <p className="legal-uncertainty" role="status">
@@ -252,6 +258,16 @@ export default function LegalPage() {
                   </p>
                   <p><strong>Jurisdiction:</strong> {match.jurisdiction}</p>
                   <blockquote>{match.excerpt}</blockquote>
+                  {match.claimStatus === 'supported' && match.claim ? (
+                    <div className="legal-supported-claim">
+                      <p><strong>Verified synthetic claim:</strong> {match.claim.text}</p>
+                      <p>Supported by the cited synthetic source version and passage.</p>
+                    </div>
+                  ) : result.claimSupport === 'evaluated' ? (
+                    <p className="legal-withheld-claim">
+                      No supported claim is displayed for this passage; it is withheld or uncertain.
+                    </p>
+                  ) : null}
                   <p className="legal-citation">
                     Citation: <code>{match.citationId}</code>
                     {' · '}Passage [{match.passageStart}, {match.passageEnd})
