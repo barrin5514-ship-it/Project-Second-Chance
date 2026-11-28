@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import LegalPage from './LegalPage';
@@ -30,7 +30,7 @@ function response(overrides: Record<string, unknown> = {}) {
         effectiveTo: null,
         excerpt: 'Synthetic excerpt about a notice.',
         passageStart: 0,
-        passageEnd: 32,
+        passageEnd: 33,
         synthetic: true,
       },
     ],
@@ -92,17 +92,20 @@ describe('LegalPage', () => {
   });
 
   it('renders source text as escaped text, not executable markup', async () => {
+    const hostileExcerpt = '<script>alert("xss")</script> synthetic text';
     mockFetch(response({
       matches: [{
         ...response().matches[0],
-        excerpt: '<script>alert("xss")</script> synthetic text',
+        excerpt: hostileExcerpt,
+        passageStart: 0,
+        passageEnd: hostileExcerpt.length,
       }],
     }));
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
     await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
-    expect(await screen.findByText('<script>alert("xss")</script> synthetic text')).toBeInTheDocument();
+    expect(await screen.findByText(hostileExcerpt)).toBeInTheDocument();
     expect(document.querySelector('script')).toBeNull();
   });
 
@@ -110,6 +113,7 @@ describe('LegalPage', () => {
     mockFetch(response({
       status: 'abstained',
       reason: 'insufficient-evidence',
+      query: 'none',
       matches: [],
     }));
     const user = userEvent.setup();
@@ -118,6 +122,27 @@ describe('LegalPage', () => {
     await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
     expect(await screen.findByText(/no supported passage returned/i)).toBeInTheDocument();
     expect(screen.queryByText(/Synthetic notice title/)).not.toBeInTheDocument();
+  });
+
+  it('rejects a malformed response without crashing the interface', async () => {
+    mockFetch(response({ matches: [null] }));
+    const user = userEvent.setup();
+    render(<LegalPage />);
+    await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
+    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    expect(await screen.findByText(/legal retrieval is unavailable/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Synthetic notice title/)).not.toBeInTheDocument();
+  });
+
+  it('clears displayed results on a session-lifecycle storage event', async () => {
+    mockFetch();
+    const user = userEvent.setup();
+    render(<LegalPage />);
+    await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
+    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    expect(await screen.findByText('Synthetic notice title')).toBeInTheDocument();
+    fireEvent(window, new Event('storage'));
+    await waitFor(() => expect(screen.queryByText('Synthetic notice title')).not.toBeInTheDocument());
   });
 
   it('requires sign-in when the session is unavailable', async () => {

@@ -69,11 +69,13 @@ export function createApp(deps: AppDependencies): Express {
 
   app.use(cookieParser());
   const defaultJsonParser = express.json({ limit: '1kb' });
-  // Legal retrieval uses its own smaller/secure parser after auth checks. Skip
-  // the global parser for that exact path so parser errors cannot bypass the
-  // route's no-store/auth/origin/CSRF ordering.
+  // Match the same case-insensitive/trailing-slash semantics Express uses for
+  // the legal route so noncanonical variants cannot reach the global parser
+  // before authentication/Origin/CSRF checks.
+  const isLegalRetrievalPath = (value: string): boolean =>
+    value.replace(/\/+$/, '').toLowerCase() === '/api/legal/retrieve';
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.path === '/api/legal/retrieve') {
+    if (isLegalRetrievalPath(req.path)) {
       next();
       return;
     }

@@ -55,16 +55,69 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-function isLegalResponse(value: unknown): value is LegalResponse {
+function isMatch(value: unknown, input: LegalRequestInput): value is LegalMatch {
+  if (typeof value !== 'object' || value === null) return false;
+  const match = value as Partial<LegalMatch>;
+  return (
+    typeof match.citationId === 'string' &&
+    match.citationId.length > 0 &&
+    match.citationId.length <= 400 &&
+    typeof match.sourceId === 'string' &&
+    match.sourceId.length <= 200 &&
+    typeof match.sourceVersionId === 'string' &&
+    match.sourceVersionId.length <= 200 &&
+    typeof match.authority === 'string' &&
+    match.authority.length > 0 &&
+    match.authority.length <= 200 &&
+    typeof match.title === 'string' &&
+    match.title.length > 0 &&
+    match.title.length <= 200 &&
+    typeof match.officialUrl === 'string' &&
+    match.officialUrl.length <= 2048 &&
+    match.officialUrlTrusted === false &&
+    match.jurisdiction === input.jurisdiction &&
+    typeof match.versionLabel === 'string' &&
+    match.versionLabel.length <= 80 &&
+    typeof match.effectiveFrom === 'string' &&
+    match.effectiveFrom <= input.asOf &&
+    (match.effectiveTo === null ||
+      (typeof match.effectiveTo === 'string' && match.effectiveTo >= input.asOf)) &&
+    match.synthetic === true &&
+    typeof match.excerpt === 'string' &&
+    match.excerpt.length > 0 &&
+    match.excerpt.length <= 400 &&
+    Number.isInteger(match.passageStart) &&
+    Number.isInteger(match.passageEnd) &&
+    match.passageStart! >= 0 &&
+    match.passageEnd! > match.passageStart! &&
+    match.passageEnd! - match.passageStart! === match.excerpt.length
+  );
+}
+
+function isLegalResponse(value: unknown, input: LegalRequestInput): value is LegalResponse {
   if (typeof value !== 'object' || value === null) return false;
   const record = value as Record<string, unknown>;
-  return (
-    (record['status'] === 'ok' || record['status'] === 'abstained' || record['status'] === 'unavailable') &&
-    record['syntheticOnly'] === true &&
-    record['syntheticOrigin'] === 'synthetic-fixture' &&
-    record['claimSupport'] === 'not-evaluated' &&
-    Array.isArray(record['matches'])
-  );
+  if (
+    (record['status'] !== 'ok' && record['status'] !== 'abstained' && record['status'] !== 'unavailable') ||
+    record['syntheticOnly'] !== true ||
+    record['syntheticOrigin'] !== 'synthetic-fixture' ||
+    record['claimSupport'] !== 'not-evaluated' ||
+    typeof record['disclaimer'] !== 'string' ||
+    record['disclaimer'].length > 500 ||
+    record['query'] !== input.query ||
+    record['jurisdiction'] !== input.jurisdiction ||
+    record['asOf'] !== input.asOf ||
+    !Array.isArray(record['matches']) ||
+    !Array.isArray(record['uncertainty']) ||
+    (record['uncertainty'] as unknown[]).some((reason) => typeof reason !== 'string' || reason.length > 80)
+  ) {
+    return false;
+  }
+  const matches = record['matches'] as unknown[];
+  if (record['status'] === 'ok') {
+    return matches.length > 0 && matches.length <= 5 && matches.every((match) => isMatch(match, input));
+  }
+  return matches.length === 0;
 }
 
 /** Fetch a short-lived CSRF token, then perform the authenticated retrieval. */
@@ -105,6 +158,6 @@ export async function requestLegalRetrieval(
   if (!response.ok) {
     throw new LegalApiError(response.status, 'request-failed');
   }
-  if (!isLegalResponse(body)) throw new LegalApiError(502, 'invalid-response');
+  if (!isLegalResponse(body, input)) throw new LegalApiError(502, 'invalid-response');
   return body;
 }

@@ -111,7 +111,7 @@ function isPassage(value: unknown, request: LegalRequest): value is RetrievedPas
     Number.isInteger(passage.passageEnd) &&
     passage.passageStart! >= 0 &&
     passage.passageEnd! > passage.passageStart! &&
-    passage.passageEnd! <= passage.content.length
+    passage.passageEnd! - passage.passageStart! === passage.content.length
   );
 }
 

@@ -35,6 +35,35 @@ export default function LegalPage() {
 
   useEffect(() => () => controller.current?.abort(), []);
 
+  function reset() {
+    requestSequence.current += 1;
+    controller.current?.abort();
+    controller.current = null;
+    setResult(null);
+    setError(null);
+    setSignInRequired(false);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    function invalidateForSessionLifecycle() {
+      reset();
+    }
+    function checkVisibility() {
+      if (document.visibilityState === 'visible') invalidateForSessionLifecycle();
+    }
+    window.addEventListener('focus', invalidateForSessionLifecycle);
+    window.addEventListener('storage', invalidateForSessionLifecycle);
+    document.addEventListener('visibilitychange', checkVisibility);
+    return () => {
+      window.removeEventListener('focus', invalidateForSessionLifecycle);
+      window.removeEventListener('storage', invalidateForSessionLifecycle);
+      document.removeEventListener('visibilitychange', checkVisibility);
+    };
+    // reset is intentionally stable enough for this lifecycle subscription.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = query.trim();
@@ -75,12 +104,6 @@ export default function LegalPage() {
     } finally {
       if (requestSequence.current === sequence) setLoading(false);
     }
-  }
-
-  function reset() {
-    setResult(null);
-    setError(null);
-    setSignInRequired(false);
   }
 
   return (
