@@ -321,18 +321,62 @@ describe('resource bounds on eligible corpus and candidate work', () => {
   });
 
   it('fails closed when applicable content exceeds the character bound', () => {
-    const half = MAX_APPLICABLE_CONTENT_CHARS / 2;
+    // The bound counts content plus excerpt; each fixture's excerpt is 'notice'.
+    const half = MAX_APPLICABLE_CONTENT_CHARS / 2 - 'notice'.length;
     const body = (word: string) => `notice ${word.repeat(Math.ceil(half / word.length))}`.slice(0, half);
-    const atLimit = repoWith([source('big-a', body('a ')), source('big-b', body('b '))]);
+    const big = (id: string, content: string) => source(id, content, { excerpt: 'notice' });
+    const atLimit = repoWith([big('big-a', body('a ')), big('big-b', body('b '))]);
     expect(atLimit.findApplicable({ jurisdiction: 'GA', asOf: AS_OF })).toHaveLength(2);
 
-    const over = repoWith([source('big-c', body('c ')), source('big-d', `${body('d ')}x`)]);
+    const over = repoWith([big('big-c', body('c ')), big('big-d', `${body('d ')}x`)]);
     expect(() => over.findApplicable({ jurisdiction: 'GA', asOf: AS_OF })).toThrow(LegalSourceBoundError);
     const result = new LegalRetrievalService({ repository: over })
       .search({ jurisdiction: 'GA', asOf: AS_OF, query: 'notice' });
     expect(result.status).toBe('unavailable');
     expect(result.reason).toBe('resource-bound-exceeded');
     expect(result.matches).toEqual([]);
+  });
+
+  it('counts excerpt characters toward the applicable character bound', () => {
+    const content = `notice ${'e '.repeat(MAX_APPLICABLE_CONTENT_CHARS / 2)}`.slice(0, MAX_APPLICABLE_CONTENT_CHARS / 2 + 1);
+    const repository = repoWith([source('excerpt-heavy', content)]);
+    expect(() => repository.findApplicable({ jurisdiction: 'GA', asOf: AS_OF })).toThrow(LegalSourceBoundError);
+  });
+
+  it('rejects an oversized applicable payload before materializing any full source row', () => {
+    const half = MAX_APPLICABLE_CONTENT_CHARS / 2;
+    const repository = repoWith([
+      source('pre-a', `notice ${'a '.repeat(half / 2)}`.slice(0, half)),
+      // Content alone exceeds the bound, so the rejection is independent of excerpt counting.
+      source('pre-b', `${`notice ${'b '.repeat(half / 2)}`.slice(0, half)}x`),
+    ]);
+    const statementPrototype = Object.getPrototypeOf(repository.db.prepare('SELECT 1')) as {
+      all: (...args: unknown[]) => unknown;
+      get: (...args: unknown[]) => unknown;
+      iterate: (...args: unknown[]) => unknown;
+    };
+    const materialized: unknown[] = [];
+    const record = (method: 'all' | 'get' | 'iterate') => {
+      const original = statementPrototype[method];
+      statementPrototype[method] = function (this: unknown, ...args: unknown[]) {
+        const result = original.apply(this, args);
+        if (method !== 'iterate') materialized.push(result);
+        else materialized.push('iterator');
+        return result;
+      };
+      cleanups.push(() => { statementPrototype[method] = original; });
+    };
+    record('all');
+    record('get');
+    record('iterate');
+
+    expect(() => repository.findApplicable({ jurisdiction: 'GA', asOf: AS_OF })).toThrow(LegalSourceBoundError);
+    const rows = materialized.flatMap((result) => (Array.isArray(result) ? result : [result]));
+    expect(rows).not.toContain('iterator');
+    for (const row of rows) {
+      expect(row).not.toHaveProperty('content');
+      expect(row).not.toHaveProperty('excerpt');
+    }
   });
 
   it('runs retrieval within the token-by-content work bound', () => {

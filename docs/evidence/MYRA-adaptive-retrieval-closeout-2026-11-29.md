@@ -72,3 +72,33 @@ The preserved evidence (`MYRA-adaptive-retrieval-builder-2026-11-29.md`) records
 - These are builder results on the working tree. Committed-checkpoint verification in a clean isolated workspace by an independent agent has not occurred.
 - The evidence gate evaluates passages twice: once in the service gate and again when the response is built. Evaluation is deterministic and synchronous.
 - The fallback is lexical re-ranking among local methods. It is not semantic retrieval, and it cannot reach a passage that no method ranks within the requested limit.
+
+## Amendment 2026-11-29 — Codex F1 correction (applicable payload preflight)
+
+This amendment corrects section B. The sections above are left as originally written.
+
+**Correction.** Section B says the applicable content bound is enforced in `findApplicable` "before hashing". That was true, but it was misleading about memory. At `ccb7711` the bound was checked only after `statement.all()` had already returned every full row, including `content` and `excerpt`, to JavaScript. Hashing was bounded. Materializing an oversized payload was not. The bound also counted `content` only, not `excerpt`.
+
+**Change (builder: Claude Code; base `ccb7711`).**
+- `findApplicable` now runs a preflight aggregate before it selects full rows: `COUNT(*)` and `SUM(LENGTH(content)) + SUM(LENGTH(excerpt))`. The aggregate uses the same applicability predicate, capped at `MAX_APPLICABLE_SOURCES + 1` rows. If either bound is exceeded, it throws `LegalSourceBoundError` and returns no row text.
+- The preflight and the full-row select run inside a single better-sqlite3 read transaction, so both see the same snapshot.
+- Once rows are materialized, the bound is checked again in JavaScript UTF-16 units (`content.length + excerpt.length`), because SQLite `LENGTH` counts code points and stops at an embedded NUL. Source-count bound, row validation, checksum/synthetic checks and output ordering are unchanged.
+- Semantic change: `MAX_APPLICABLE_CONTENT_CHARS` (1,000,000) now covers content plus excerpt. To keep its at-limit and over-limit cases on the boundary under the new definition, the existing test "fails closed when applicable content exceeds the character bound" now uses fixtures with the short excerpt `'notice'`.
+
+**TDD.** Two new tests and the existing one with adjusted fixtures were run before the implementation, in `apps/server/src/legal/adaptiveCloseout.test.ts`. All three failed:
+- "rejects an oversized applicable payload before materializing any full source row": `expected { Object (source_version_id, source_id, ...) } to not have property "content"`. The test wraps better-sqlite3 `Statement.prototype.all/get/iterate` and asserts that no returned row carries `content`/`excerpt` before the bound rejection. Content alone is over the bound in this fixture.
+- "counts excerpt characters toward the applicable character bound": `expected function to throw an error, but it didn't`.
+- "fails closed when applicable content exceeds the character bound" (adjusted fixtures): `expected function to throw an error, but it didn't`.
+
+GREEN after the implementation:
+- `npx vitest run` on `adaptiveCloseout`, `sourceRepository`, `adaptiveRetrieval` and `retrievalService` tests: exit 0, 4 files, 81/81.
+- `npx vitest run apps/server/src/legal`: exit 0, 13 files, 197/197.
+- `npm run typecheck`: exit 0.
+
+The full regression suite was not run by this builder; it is assigned to DeepSeek.
+
+**Limitations.**
+- SQLite still reads matching rows to compute `LENGTH` inside the engine. The preflight stops JavaScript from materializing the payload. It does not limit SQLite page I/O.
+- Snapshot consistency comes from the transaction design. No test interleaves a concurrent writer.
+- The instrumentation test wraps the shared better-sqlite3 `Statement` prototype in-process. It detects rows returned through `all`/`get`/`iterate` only.
+- These are builder results. Independent clean-checkout verification and review of this commit have not occurred.

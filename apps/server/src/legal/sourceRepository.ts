@@ -185,6 +185,21 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
        JOIN legal_sources s ON s.source_id = v.source_id
       ORDER BY v.source_version_id`,
   );
+  // Preflight over the same predicate as applicableVersions: counts at most
+  // MAX_APPLICABLE_SOURCES + 1 rows and sums their text sizes without returning them.
+  const applicableSize = db.prepare(
+    `SELECT COUNT(*) AS count,
+            COALESCE(SUM(LENGTH(content)), 0) + COALESCE(SUM(LENGTH(excerpt)), 0) AS chars
+       FROM (SELECT v.content, v.excerpt
+               FROM legal_source_versions v
+               JOIN legal_sources s ON s.source_id = v.source_id
+              WHERE s.jurisdiction = ?
+                AND v.review_status = 'reviewed'
+                AND v.effective_from IS NOT NULL
+                AND v.effective_from <= ?
+                AND (v.effective_to IS NULL OR v.effective_to >= ?)
+              LIMIT ?)`,
+  );
   const applicableVersions = db.prepare(
     `SELECT v.source_version_id, v.source_id, s.authority, v.title, s.official_url,
             s.jurisdiction, v.version_label, v.retrieved_at, v.reviewed_at,
@@ -248,6 +263,38 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
     }
     return versions;
   }
+
+  function checkApplicableBounds(count: number, chars: number): void {
+    if (count > MAX_APPLICABLE_SOURCES) {
+      throw new LegalSourceBoundError('applicable source bound exceeded');
+    }
+    if (chars > MAX_APPLICABLE_CONTENT_CHARS) {
+      throw new LegalSourceBoundError('applicable content bound exceeded');
+    }
+  }
+
+  // One read transaction gives the preflight and the row read the same snapshot,
+  // so oversized payloads are rejected before any content or excerpt is returned.
+  const applicableSnapshot = db.transaction((query: ApplicableSourceQuery): VersionRow[] => {
+    const size = applicableSize.get(
+      query.jurisdiction,
+      query.asOf,
+      query.asOf,
+      MAX_APPLICABLE_SOURCES + 1,
+    ) as { count: number; chars: number };
+    checkApplicableBounds(size.count, size.chars);
+    const rows = applicableVersions.all(
+      query.jurisdiction,
+      query.asOf,
+      query.asOf,
+      MAX_APPLICABLE_SOURCES + 1,
+    ) as VersionRow[];
+    // SQLite LENGTH counts code points; recheck in UTF-16 units before hashing.
+    let chars = 0;
+    for (const row of rows) chars += row.content.length + row.excerpt.length;
+    checkApplicableBounds(rows.length, chars);
+    return rows;
+  });
 
   function validTerms(terms: unknown): readonly string[] {
     if (!Array.isArray(terms) || terms.length < 1 || terms.length > MAX_TERM_SEARCH_TERMS) {
@@ -351,22 +398,7 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
     findApplicable(query) {
       validQuery(query);
       try {
-        const rows = applicableVersions.all(
-          query.jurisdiction,
-          query.asOf,
-          query.asOf,
-          MAX_APPLICABLE_SOURCES + 1,
-        ) as VersionRow[];
-        // Bounds are checked before checksum hashing so oversize sets do no further work.
-        if (rows.length > MAX_APPLICABLE_SOURCES) {
-          throw new LegalSourceBoundError('applicable source bound exceeded');
-        }
-        let chars = 0;
-        for (const row of rows) chars += row.content.length;
-        if (chars > MAX_APPLICABLE_CONTENT_CHARS) {
-          throw new LegalSourceBoundError('applicable content bound exceeded');
-        }
-        return validated(rows);
+        return validated(applicableSnapshot(query));
       } catch (error) {
         if (error instanceof LegalSourceRepositoryError) throw error;
         throw new LegalSourceRepositoryError(
