@@ -21,9 +21,10 @@ This is a dated acceptance matrix, not a new product requirement or a waiver of 
 - Implementation parent: `91eebc60e6cf1b3903809841c74653261617f412`
 - Verified tree source: `4f6d1df8e4e5ff71187e6a0f7b02fb8737956df9`
 - Candidate implementation tree hash: `63723bcc775ce77a1889eda7e693702dc320875b`
-- Documentation addendum/final tip: `fd4fefad09c79aa9bc87d0a184b3b69d9d340283`
-- The only difference from `4f6d1df` is the documentation addendum; no contaminated WIP commit is an ancestor.
-- Candidate ancestry history scan: PASS (isolated single-branch/no-tags clone; 94 commits).
+- Prior documentation checkpoint: `fd4fefad09c79aa9bc87d0a184b3b69d9d340283` (94-commit ancestry; superseded by this matrix revision).
+- Documentation addendum/final reviewed tip: `adbb693bbccce1641e0b27a8c8ce92855e15583a` (95-commit ancestry, including this matrix and the addendum clarification).
+- The only differences from `4f6d1df` are the two documentation files; no contaminated WIP commit is an ancestor.
+- Candidate ancestry history scan: PASS on the 95-commit isolated single-branch/no-tags ancestry; the prior 94-commit checkpoint also passed.
 
 ## Acceptance matrix
 
@@ -65,4 +66,4 @@ The two browser skips are intentional `chromium-narrow` duplicate-project skips 
 
 ## Owner-reserved decisions
 
-Final MYRA-L1 acceptance, historical TDD/M8-M14 disposition confirmation, survivor/browser/stall coverage acceptance, publication/history handling, merge and broader activation remain owner decisions. Independent testing and review do not substitute for owner acceptance or publication authorization.
+Historical TDD and M8/M14 limitations are recorded as accepted in the 2026-11-29 owner direction and addendum; they are not pending reopen decisions and carry no detection/reproduction credit. Remaining owner decisions are: survivor/browser/stall coverage acceptance, publication/history handling, final A7/MYRA-L1 acceptance, merge/deployment and broader activation. Independent testing and review do not substitute for owner acceptance or publication authorization.
