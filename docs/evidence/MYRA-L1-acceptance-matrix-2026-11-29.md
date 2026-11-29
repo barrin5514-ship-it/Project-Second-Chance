@@ -21,10 +21,9 @@ This is a dated acceptance matrix, not a new product requirement or a waiver of 
 - Implementation parent: `91eebc60e6cf1b3903809841c74653261617f412`
 - Verified tree source: `4f6d1df8e4e5ff71187e6a0f7b02fb8737956df9`
 - Candidate implementation tree hash: `63723bcc775ce77a1889eda7e693702dc320875b`
-- Prior documentation checkpoint: `fd4fefad09c79aa9bc87d0a184b3b69d9d340283` (94-commit ancestry; superseded by this matrix revision).
-- Documentation addendum/final reviewed tip: `adbb693bbccce1641e0b27a8c8ce92855e15583a` (95-commit ancestry, including this matrix and the addendum clarification).
-- The only differences from `4f6d1df` are the two documentation files; no contaminated WIP commit is an ancestor.
-- Candidate ancestry history scan: PASS on the 95-commit isolated single-branch/no-tags ancestry; the prior 94-commit checkpoint also passed.
+- Prior documentation checkpoints: `fd4fefad09c79aa9bc87d0a184b3b69d9d340283` (first addendum) and `adbb693bbccce1641e0b27a8c8ce92855e15583a` (first matrix revision). Both are documentation-only; subsequent documentation amendments do not change the implementation tree.
+- Documentation amendments after the implementation commit do not change behavior, tests or configuration. The final Git tip of `candidate/a7-clean-2026-11-29` is authoritative; the implementation identity remains `59b61e3` / tree `63723bcc...`.
+- No contaminated WIP commit is an ancestor. Candidate ancestry history scans have passed in isolated single-branch/no-tags clones at the prior documentation checkpoints; the final-tip scan is repeated after each docs-only amendment.
 
 ## Acceptance matrix
 
