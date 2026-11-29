@@ -334,6 +334,26 @@ describe('POST /api/legal/retrieve', () => {
     }
   });
 
+  it('abstains rather than reporting unavailable for over-length query tokens', async () => {
+    const app = makeApp();
+    const long = 'q'.repeat(65);
+    const unmatched = await post(app, { ...BODY, query: long });
+    expect(unmatched.status).toBe(200);
+    expect(unmatched.body.status).toBe('abstained');
+    expect(unmatched.body.reason).toBe('insufficient-evidence');
+    expect(unmatched.body.matches).toEqual([]);
+
+    const mixedUnmatched = await post(app, { ...BODY, query: `appeal ${long}` });
+    expect(mixedUnmatched.status).toBe(200);
+    expect(mixedUnmatched.body.status).toBe('abstained');
+    expect(mixedUnmatched.body.reason).toBe('insufficient-evidence');
+
+    const mixed = await post(app, { ...BODY, query: `employees ${long}` });
+    expect(mixed.status).toBe(200);
+    expect(mixed.body.status).toBe('ok');
+    expect(mixed.body.matches.map((match: { sourceVersionId: string }) => match.sourceVersionId)).toEqual(['syn-ga-source-v1']);
+  });
+
   it('shares an account quota across sessions and fails closed at account-key capacity', async () => {
     const limiter = new AccountRateLimiter({ limit: 1, maxAccounts: 2 });
     const app = makeApp(limiter);

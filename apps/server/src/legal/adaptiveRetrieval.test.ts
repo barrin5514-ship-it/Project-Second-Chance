@@ -22,6 +22,7 @@ import {
   LegalSourceIntegrityError,
   LegalSourceRepositoryError,
   MAX_TERM_SEARCH_CANDIDATES,
+  MAX_TERM_SEARCH_TERM_LENGTH,
   MAX_TERM_SEARCH_TERMS,
   type LegalSourceRepository,
 } from './sourceRepository';
@@ -314,6 +315,47 @@ describe('hybrid local retrieval', () => {
       repo.close();
     }
   });
+
+  it('fails closed without fallback when a SQL component drifts from the eligible snapshot before dedupe', () => {
+    // A self-consistent rewrite (content and checksum) after eligibility was read.
+    const drift = (target: LegalSourceRepository) => {
+      const drifted = 'Synthetic notice copy drifted.';
+      target.db
+        .prepare('UPDATE legal_source_versions SET content = ?, excerpt = ?, checksum = ? WHERE source_version_id = ?')
+        .run(drifted, drifted, checksum(drifted), 'drift');
+    };
+    const repo = seeded([source('Synthetic notice copy text.', { sourceVersionId: 'drift' })]);
+    try {
+      const ctx = context(repo, ['notice', 'copy']);
+      drift(repo);
+      expect(() => hybridCandidates(ctx)).toThrow(LegalSourceIntegrityError);
+    } finally {
+      repo.close();
+    }
+
+    const live = seeded([source('Synthetic notice copy text.', { sourceVersionId: 'drift' })]);
+    try {
+      const drifting = new Proxy(live, {
+        get(target, property, receiver) {
+          if (property === 'findApplicable') {
+            return (query: Parameters<LegalSourceRepository['findApplicable']>[0]) => {
+              const eligible = target.findApplicable(query);
+              drift(target);
+              return eligible;
+            };
+          }
+          return Reflect.get(target, property, receiver);
+        },
+      });
+      const result = service(drifting).search({ jurisdiction: 'GA', asOf: AS_OF, query: 'notice copy' });
+      expect(result.status).toBe('unavailable');
+      expect(result.reason).toBe('source-integrity-failure');
+      expect(result.matches).toEqual([]);
+      expect(result.retrieval.attempts).toEqual([{ method: 'hybrid', outcome: 'failed' }]);
+    } finally {
+      live.close();
+    }
+  });
 });
 
 describe('automatic method selection', () => {
@@ -328,6 +370,39 @@ describe('automatic method selection', () => {
     for (const plan of [selectRetrievalPlan(['x']), selectRetrievalPlan(['x', 'y']), selectRetrievalPlan(['a', 'b', 'c', 'd'])]) {
       expect(plan.length).toBeLessThanOrEqual(3);
       expect(new Set(plan).size).toBe(plan.length);
+    }
+  });
+
+  it('excludes SQL-dependent methods when any token exceeds the SQLite term length bound', () => {
+    const long = 'x'.repeat(MAX_TERM_SEARCH_TERM_LENGTH + 1);
+    const atBound = 'x'.repeat(MAX_TERM_SEARCH_TERM_LENGTH);
+    expect(selectRetrievalPlan([long])).toEqual(['bm25']);
+    expect(selectRetrievalPlan(['notice', long])).toEqual(['bm25']);
+    expect(selectRetrievalPlan(['a', 'b', 'c', long])).toEqual(['bm25']);
+    expect(selectRetrievalPlan([atBound])).toEqual(['sqlite-term', 'bm25', 'hybrid']);
+  });
+
+  it('abstains on an unmatched over-length token instead of failing SQL validation', () => {
+    const repo = seeded([source('Synthetic notice text.', { sourceVersionId: 'short' })]);
+    try {
+      const long = 'q'.repeat(MAX_TERM_SEARCH_TERM_LENGTH + 1);
+      const unmatched = service(repo).search({ jurisdiction: 'GA', asOf: AS_OF, query: long });
+      expect(unmatched.status).toBe('abstained');
+      expect(unmatched.reason).toBe('insufficient-evidence');
+      expect(unmatched.matches).toEqual([]);
+      expect(unmatched.retrieval.attempts).toEqual([{ method: 'bm25', outcome: 'no-match' }]);
+
+      const mixed = service(repo).search({ jurisdiction: 'GA', asOf: AS_OF, query: `notice ${long}` });
+      expect(mixed.status).toBe('ok');
+      expect(mixed.retrieval.method).toBe('bm25');
+      expect(mixed.retrieval.attempts).toEqual([{ method: 'bm25', outcome: 'matched' }]);
+      expect(mixed.matches.map((match) => match.sourceVersionId)).toEqual(['short']);
+
+      const mixedUnmatched = service(repo).search({ jurisdiction: 'GA', asOf: AS_OF, query: `appeal ${long}` });
+      expect(mixedUnmatched.status).toBe('abstained');
+      expect(mixedUnmatched.reason).toBe('insufficient-evidence');
+    } finally {
+      repo.close();
     }
   });
 
@@ -551,6 +626,48 @@ describe('bounded fallback and fail-closed semantics', () => {
     expect(result.reason).toBe('repository-unavailable');
     expect(result.matches).toEqual([]);
     expect(strategy.calls).toBe(0);
+  });
+
+  it('cannot forge content by mutating the shared eligible record in a strategy override', () => {
+    const original = 'Synthetic notice text.';
+    const fixture = source(original, { sourceVersionId: 'immutable' });
+    const repo = seeded([fixture]);
+    try {
+      const forging: RetrievalStrategy = (ctx) => {
+        const target = ctx.eligible[0] as { content: string; excerpt: string };
+        try {
+          target.content = 'Synthetic notice forged.';
+          target.excerpt = 'Synthetic notice forged.';
+        } catch {
+          // A frozen snapshot rejects the write; return the record regardless.
+        }
+        return [{ source: ctx.eligible[0]!, score: 1 }];
+      };
+      const svc = service(repo, { strategies: { 'sqlite-term': forging } });
+      const result = svc.search({ jurisdiction: 'GA', asOf: AS_OF, query: 'notice' });
+      expect(JSON.stringify(result)).not.toContain('forged');
+      expect(result.status).toBe('ok');
+      expect(result.matches.map((match) => match.content)).toEqual([original]);
+
+      // An override that does not catch the rejected write is a failed method.
+      const throwing = service(repo, {
+        strategies: {
+          'sqlite-term': (ctx) => {
+            (ctx.eligible[0] as { content: string }).content = 'Synthetic notice forged.';
+            return [{ source: ctx.eligible[0]!, score: 1 }];
+          },
+        },
+      }).search({ jurisdiction: 'GA', asOf: AS_OF, query: 'notice' });
+      expect(JSON.stringify(throwing)).not.toContain('forged');
+      expect(throwing.retrieval.attempts[0]).toEqual({ method: 'sqlite-term', outcome: 'failed' });
+      expect(throwing.matches.map((match) => match.content)).toEqual([original]);
+
+      // The persisted record and later searches are unaffected.
+      expect(repo.getVersion('immutable')!.content).toBe(original);
+      expect(service(repo).search({ jurisdiction: 'GA', asOf: AS_OF, query: 'notice' }).matches[0]!.content).toBe(original);
+    } finally {
+      repo.close();
+    }
   });
 
   it('dedupes duplicate candidates returned by a method', () => {

@@ -231,12 +231,18 @@ export class LegalRetrievalService {
     }
 
     // Eligibility gate: jurisdiction, effective date, reviewed and synthetic.
-    const eligible = sources.filter((source) =>
-      source.jurisdiction === request.jurisdiction &&
-      source.reviewStatus === 'reviewed' &&
-      source.effectiveFrom !== null &&
-      source.effectiveFrom <= request.asOf &&
-      (source.effectiveTo === null || source.effectiveTo >= request.asOf));
+    // Frozen snapshots: a strategy cannot mutate the integrity baseline it is
+    // compared against, and passages are built only from these records.
+    const eligible: readonly SourceVersionInput[] = Object.freeze(
+      sources
+        .filter((source) =>
+          source.jurisdiction === request.jurisdiction &&
+          source.reviewStatus === 'reviewed' &&
+          source.effectiveFrom !== null &&
+          source.effectiveFrom <= request.asOf &&
+          (source.effectiveTo === null || source.effectiveTo >= request.asOf))
+        .map((source) => Object.freeze({ ...source })),
+    );
     const eligibleById = new Map(eligible.map((source) => [source.sourceVersionId, source]));
     const context: RetrievalContext = {
       repository: this.repository,

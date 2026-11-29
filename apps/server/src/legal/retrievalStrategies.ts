@@ -8,7 +8,12 @@
  * No external service, provider or client-supplied SQL/method is involved.
  */
 import type { Jurisdiction, SourceVersionInput } from './sourceRegistry';
-import { MAX_TERM_SEARCH_TERMS, type LegalSourceRepository } from './sourceRepository';
+import {
+  LegalSourceIntegrityError,
+  MAX_TERM_SEARCH_TERM_LENGTH,
+  MAX_TERM_SEARCH_TERMS,
+  type LegalSourceRepository,
+} from './sourceRepository';
 
 export type RetrievalMethod = 'bm25' | 'sqlite-term' | 'hybrid';
 
@@ -118,9 +123,25 @@ function ranks(candidates: readonly ScoredCandidate[]): Map<string, number> {
   return result;
 }
 
+/**
+ * Dedupe keeps one record per version, so every component candidate is
+ * checked against the eligible snapshot first: an inconsistent duplicate
+ * must not be hidden behind a consistent one.
+ */
+function requireEligible(candidates: readonly ScoredCandidate[], context: RetrievalContext): void {
+  const eligibleById = new Map(context.eligible.map((source) => [source.sourceVersionId, source]));
+  for (const { source } of candidates) {
+    const eligible = eligibleById.get(source.sourceVersionId);
+    if (eligible === undefined || source.checksum !== eligible.checksum || source.content !== eligible.content) {
+      throw new LegalSourceIntegrityError('hybrid component candidate differs from the eligible snapshot');
+    }
+  }
+}
+
 /** Reciprocal rank fusion of BM25 and SQLite term candidates, deduplicated. */
 export function hybridCandidates(context: RetrievalContext): readonly ScoredCandidate[] {
   const lists = [bm25Candidates(context), sqliteTermCandidates(context)];
+  for (const list of lists) requireEligible(list, context);
   const fused = new Map<string, { source: SourceVersionInput; score: number }>();
   for (const list of lists) {
     const listRanks = ranks(list);
@@ -147,13 +168,18 @@ export const MAX_RETRIEVAL_ATTEMPTS = 3;
  * Server-owned method selection from query characteristics:
  * one term -> direct SQLite term lookup; two or three -> hybrid;
  * four or more -> BM25. Methods that use the bounded SQL term query are
- * ineligible when the query exceeds that bound.
+ * ineligible when the query exceeds its term-count or term-length bound.
  */
 export function selectRetrievalPlan(tokens: readonly string[]): readonly RetrievalMethod[] {
   let plan: RetrievalMethod[];
   if (tokens.length <= 1) plan = ['sqlite-term', 'bm25', 'hybrid'];
   else if (tokens.length <= 3) plan = ['hybrid', 'bm25', 'sqlite-term'];
   else plan = ['bm25', 'hybrid', 'sqlite-term'];
-  if (tokens.length > MAX_TERM_SEARCH_TERMS) plan = plan.filter((method) => method === 'bm25');
+  if (
+    tokens.length > MAX_TERM_SEARCH_TERMS ||
+    tokens.some((token) => token.length > MAX_TERM_SEARCH_TERM_LENGTH)
+  ) {
+    plan = plan.filter((method) => method === 'bm25');
+  }
   return plan.slice(0, MAX_RETRIEVAL_ATTEMPTS);
 }

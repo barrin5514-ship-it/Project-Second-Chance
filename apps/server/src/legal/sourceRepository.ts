@@ -33,6 +33,7 @@ export class LegalSourceIntegrityError extends LegalSourceRepositoryError {
 
 export const MAX_TERM_SEARCH_TERMS = 32;
 export const MAX_TERM_SEARCH_CANDIDATES = 200;
+export const MAX_TERM_SEARCH_TERM_LENGTH = 64;
 
 export interface ApplicableTermQuery extends ApplicableSourceQuery {
   readonly terms: readonly string[];
@@ -98,7 +99,7 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_legal_source_versions_effective
     ON legal_source_versions (review_status, effective_from, effective_to);
 `;
-const SEARCH_TERM = /^[a-z0-9]{1,64}$/;
+const SEARCH_TERM = new RegExp(`^[a-z0-9]{1,${MAX_TERM_SEARCH_TERM_LENGTH}}$`);
 
 /** Defense in depth: validated terms carry no LIKE metacharacters anyway. */
 function likePattern(term: string): string {
