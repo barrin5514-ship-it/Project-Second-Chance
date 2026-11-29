@@ -49,4 +49,8 @@ The previously reported intermittent bfcache stalls (two of six isolated runs ti
 
 `npm run check:publication:history` on the preserved contaminated WIP branch remains expected to fail at `19c3e8a:.probe-a7/out.txt: session-cookie`; no value is displayed. That finding is not imported into this candidate's ancestry. Publication remains blocked pending owner authorization.
 
-M8/M14, historical TDD, residual-risk acceptance and final publication/merge authorization remain owner decisions.
+## Disposition provenance clarification (2026-11-29)
+
+The owner's 2026-11-29 closeout direction explicitly accepted the documented historical TDD process exception within its narrow historical scope and recorded acceptance of the M8/M14 evidence limitation. Those two entries are therefore **recorded/accepted historical limitations for this closeout**, not pending decisions to reopen them. Neither entry grants detection/reproduction credit, waives correctness or security, or substitutes for prospective TDD.
+
+Still pending owner decisions are: acceptance of the six survivor coverage dispositions, the two intentional browser-skip limits and the unexplained intermittent bfcache stalls; remediation/publication authorization for the preserved contaminated WIP history; final A7/MYRA-L1 acceptance; and any merge/deployment. The acceptance matrix at `docs/evidence/MYRA-L1-acceptance-matrix-2026-11-29.md` records the mapping.
