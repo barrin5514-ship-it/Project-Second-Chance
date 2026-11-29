@@ -4,6 +4,7 @@ Date: 2026-11-29. Original draft base: `33e98318b1a19c035deced3d9266d929d45d74d7
 Revision 2 (2026-11-29): rewritten to address Codex engine findings B1-B4. The revision is a proposal awaiting Codex re-review; it does not claim that any finding is closed.
 Status: contract-first proposal for independent review. No persistence, API, session or UI work is in this increment. **The engine dependency is pending owner approval. Nothing is installed and no extraction code exists.**
 Revision 3 (2026-11-29): dated amendment in §12 responds to Codex re-review findings B1-R1, B1-R2, B2-R1, B4-R1 and DECISION-R1 and records owner decisions. Where §12 conflicts with §§1-11, §12 governs; the earlier text is preserved for provenance. Revision 3 is a proposal awaiting Codex re-review and does not claim that any finding is closed. Still nothing is installed and no extraction code exists.
+Revision 4 (2026-11-29): dated amendment in §13 responds to the residual Codex findings B2-R1-residual, B1-R1-residual and B4-R1-residual. Where §13 conflicts with §§1-12, §13 governs; earlier text is preserved. Revision 4 is a proposal awaiting Codex re-review; it closes no finding. Still nothing is installed and no extraction code exists.
 
 ## 1. Scope
 
@@ -666,3 +667,156 @@ Remaining open items include:
 - the parent-contract amendment (§12.11);
 - containment on non-Windows platforms (fail-closed until amended);
 - the owner's confirmation of the install ordering in §12.1 item 1.
+
+## 13. Amendment — revision 4 (2026-11-29)
+
+Base: `bab8b8a1ceb4ad857cc0760615fcf77a671a5afd`. This amendment responds to three residual Codex findings: B2-R1-residual, B1-R1-residual and B4-R1-residual. **Every finding stays open until Codex re-reviews this revision.** No dependency is installed, and no code, fixtures or tests exist. Everything in §12 not superseded below stays in force, including the owner decisions (§12.1), Job Object containment (§12.2), bounded transport (§12.3), closed schemas (§12.5, except the members named below), matcher (§12.6) and lifecycle precedence (§12.7, except as extended in §13.3).
+
+### 13.1 Narrowed supported text subset (B2-R1-residual)
+
+**Response to the finding.** Revision 3 accepted embedded fonts, ToUnicode-based mapping, Type0/CID and some non-standard encodings. It relied on PDF.js's own glyph `unicode` values and a PDF.js-to-PDF.js cross-check, which is not an independent oracle. An empty or partial ToUnicode can make PDF.js fall back to printable but wrong characters that pass every revision-3 glyph check. Revision 4 narrows the subset so that the expected Unicode for every glyph is fixed by published encoding tables, independently of PDF.js.
+
+**Accepted font subset.** A page is eligible for state `text` only if every font used by a text-showing operator on that page, including inside Form XObjects, satisfies all of the following:
+- `/Subtype /Type1`;
+- `/BaseFont` is exactly one of the 12 non-symbolic standard names: `Helvetica`, `Helvetica-Bold`, `Helvetica-Oblique`, `Helvetica-BoldOblique`, `Times-Roman`, `Times-Bold`, `Times-Italic`, `Times-BoldItalic`, `Courier`, `Courier-Bold`, `Courier-Oblique`, `Courier-BoldOblique`. Subset-tagged names (`ABCDEF+Helvetica`), aliases (`Arial`, `TimesNewRoman`), `Symbol` and `ZapfDingbats` are excluded;
+- no embedded font program: no `/FontDescriptor` with `/FontFile`, `/FontFile2` or `/FontFile3`;
+- `/Encoding` is absent (built-in StandardEncoding) or exactly the name `/WinAnsiEncoding`, `/MacRomanEncoding` or `/StandardEncoding`. An encoding dictionary, any `/Differences` array or any other name is outside the subset;
+- no `/ToUnicode` entry of any kind. ToUnicode is never used as a mapping basis. A present one, including an empty or partial one, makes the page `uncertain`, because PDF.js prefers it over the encoding and may fall back to printable characters.
+
+Fonts produced by `pdf-lib` `StandardFonts` (Type1, WinAnsiEncoding, not embedded, no ToUnicode) fall inside this subset, which keeps the synthetic fixture path workable. The revision-3 classifications that made `tounicode` and embedded non-standard fonts acceptable (§12.4 item 2, rows 2 and 4) are **withdrawn**. Type0, CID, TrueType, MMType1, Type3, embedded and ToUnicode-bearing fonts are all outside the subset.
+
+**Child-side raw-byte feature scan (conservative, feature detection only).** This runs inside the contained child, under the Job Object (§12.2), after the input frame is validated (§12.3) and before PDF.js loads.
+1. *Raw pass:* the scan runs over the entire input byte buffer before any parser.
+2. *Decoded pass:* the scan also runs over every non-image stream that the pre-scan (§5.1) inflates within its caps, including object streams, so names hidden inside compressed objects are covered. Streams the pre-scan does not inflate (images) are not scanned. A non-image stream that the pre-scan cannot inflate already fails under §5.1.
+3. *Tokenization:* every PDF name token (`/` followed by regular characters) is extracted, and `#xx` escapes are decoded before comparison, so `/Font#46ile2` matches `/FontFile2`. Matching is by exact decoded name for `/FontFile`, `/FontFile2`, `/FontFile3`, `/Type0` and `/Type3`, and by prefix for `/CIDFontType` (covering `CIDFontType0`, `CIDFontType2` and `CIDFontType0C`).
+4. *Outcome:* any hit, anywhere, makes **every page that has any text-showing operator** `unsupported/font-feature-detected`. Pages that are `blank` or `image-only` keep those states. No byte-to-page attribution is attempted, because a raw hit cannot be reliably attributed to a page. This deliberately over-rejects: a document that mixes a Helvetica page with an embedded-font page yields no text pages. Hits inside strings, comments or unused objects also cause rejection. False positives can only withhold text, never extract it.
+5. *Limitation, stated explicitly:* the scan is feature detection only. **It does not bound allocations or memory.** The decoded pass reuses the pre-scan's inflation, whose memory is bounded only by the Job Object and the wall timeout (§12.2). The scan is not a security control or malware detector.
+
+**Structural font walk (pdf-lib), revised.** This replaces the §12.4 item 2 table. Each font reachable from a page (including Form XObject resources, within the §5.1 graph bounds) is checked in this order, and the first matching row applies:
+
+| Font dictionary condition | Page outcome |
+|---|---|
+| A text-showing operator names a font resource that the walk cannot resolve (missing, non-dictionary, ambiguously inherited or beyond the graph bounds) | `uncertain/font-unresolved` |
+| `/Subtype /Type3` | `unsupported/type3-font` |
+| `/Subtype /Type0`, any `/DescendantFonts`, or a `/CIDFontType*` subtype | `unsupported/composite-font` |
+| `/FontDescriptor` with `/FontFile`, `/FontFile2` or `/FontFile3` | `unsupported/embedded-font` |
+| Subtype other than `/Type1`, `/BaseFont` outside the 12 names, or `/Encoding` outside the allowed names | `unsupported/font-outside-subset` |
+| `/ToUnicode` present (any value, including empty) | `uncertain/tounicode-present` |
+
+A page takes the most severe outcome across its fonts and the scan. `unsupported` ranks above `uncertain`. Within a state, `font-feature-detected` ranks first, followed by the table rows in order.
+
+**Independent encoding oracle.** This replaces the §12.4 item 3 reliance on PDF.js `unicode` values as ground truth. For every glyph of every text-showing operator on a page whose fonts pass the walk:
+- The expected Unicode is derived from the font's encoding (StandardEncoding, WinAnsiEncoding or MacRomanEncoding, per PDF 32000-1 Annex D) and the glyph's character code, and then from the glyph name through the Adobe Glyph List. The tables are committed as module constants and checked by their own tests against the published tables.
+- The glyph's character code comes from the PDF.js `Glyph.originalCharCode`, and its `unicode` must equal the oracle value exactly. Any mismatch, a code that is undefined in the encoding (for example WinAnsi `0x81`), or a code that maps to a control character → page `uncertain/encoding-oracle-mismatch`.
+- The PDF.js font export must report `composite === false` and `isType3Font === false`, and must not show a loaded embedded file. Any disagreement with the walk → `uncertain/font-inspection-mismatch`.
+- The §12.4 item 4 cross-check against `TextItem.str`, item 5 (invisible text) and the control-character check still apply after the oracle.
+
+**Oracle sufficiency, stated explicitly.** Within this subset, the narrowing **is** sufficient for a reliable oracle only if PDF.js 6.5.438 exposes `originalCharCode` (or an equivalent raw character code) per glyph in the operator list, together with the font's resolved encoding name. Both must be confirmed against the installed source before implementation (this extends the §12.4 item 1 verification requirement). **If either is absent, the oracle is not reliable.** The smallest safe alternative is then that every page with text-showing operators settles `uncertain/font-inspection-unavailable`, so the engine returns `no-usable-text` for every document, manual entry remains the only path, and this section returns for re-review. The engine does not fall back to trusting PDF.js `unicode` values, and it does not add its own content-stream interpreter (the §6 prohibition stays).
+
+**Per-page result.** Text pages from the accepted subset are extracted with `mapping: 'standard-encoding'`. Every page outside the subset is `unsupported` or `uncertain`, with `text: ''` and no fields. Document completeness and partial results follow the owner's partial policy (§12.1 item 2 and the §12.4 document-level outcomes) unchanged.
+
+**Schema changes (supersede the corresponding §12.5 members):**
+```ts
+  | PageBase & { state: 'text'; text: string; mapping: 'standard-encoding' }
+  | PageBase & { state: 'unsupported'; text: ''; reason: 'font-feature-detected' | 'type3-font' | 'composite-font'
+                 | 'embedded-font' | 'font-outside-subset' | 'form-field-values' }
+  | PageBase & { state: 'uncertain'; text: ''; reason: 'font-unresolved' | 'tounicode-present' | 'encoding-oracle-mismatch'
+                 | 'font-inspection-mismatch' | 'font-inspection-unavailable' | 'unmapped-glyphs'
+                 | 'text-content-mismatch' | 'invisible-text' | 'control-characters' };
+```
+The removed page reasons are `composite-font-no-tounicode`, `cmap-unavailable`, `symbolic-font-no-tounicode`, `nonstandard-glyph-names` and `font-load-fallback`. Those cases now fall outside the subset under the reasons above. The `mapping` values `tounicode` and `mixed` are removed. `extractorVersion` becomes `'myra-l2-engine/r4+pdfjs-dist@'` plus the installed exact version, so r3 records are never reused (§12.11 item 4).
+
+### 13.2 Page count is produced and validated only inside containment (B1-R1-residual)
+
+**Response to the finding.** Revision 3 required `pageCount === parent pre-count` (§12.5), which implied that the parent parses the PDF outside the Job Object. That requirement is **removed**.
+- The parent never parses the PDF, counts its pages or loads it with any library. Its only operations on the bytes remain the length check, the SHA-256 digest and the post-exit digest recheck (§7.1, §12.7).
+- The contained child produces the page count. PDF.js `numPages` is the reported count. The child's pdf-lib pre-scan count must equal it (`invalid/parser-disagreement` otherwise), and the child applies the 1..50 bound (`too-large/pages`). Both are child-side reasons inside a valid frame. For pages, the §5.1 "engine rechecks" wording means this in-child check.
+- The parent validates consistency only: `pageCount` is a safe integer in 1..50, `pageCount === pages.length`, `pages[i].page === i + 1`, every page has exactly one valid state, and every warning page list falls inside 1..`pageCount` (§12.5 invariants). It does **not** compare against an independent parent count. The engine does not consult the upload validator's own count. Any future comparison would be a parent-contract decision (§12.11), and a mismatch could only fail closed.
+- Superseded: the §12.5 `pageCount` comment `=== parent pre-count` now reads `1..50; === pages.length; produced in the child`.
+- **Still OPEN:** the upload validator (`pdfValidation.ts`) still parses with pdf-lib in the server process, outside any job. This amendment leaves that exposure unchanged, and it remains an open R13 item (§12.2).
+
+### 13.3 Confirmed-never-spawned terminal path (B4-R1-residual)
+
+**Response to the finding.** Revision 3's finalization (§12.7) waited for a launcher `exit` event or the grace period, and a missing `exit` led to the forced-kill path, `termination-unconfirmed` and the degraded state. A launcher that never started (ENOENT, EACCES) emits `error`, and possibly `close`, but never `exit`, so it would wrongly have degraded the engine.
+
+**Confirmed never spawned** holds only when all of the following are true:
+- either `child_process.spawn` threw synchronously, or the `ChildProcess` emitted `error` with `err.syscall` beginning with `spawn` and `err.code` equal to `ENOENT` or `EACCES`;
+- `child.pid === undefined`;
+- no `spawn` event was observed before the error.
+
+**Terminal path.** When confirmed never spawned holds:
+1. The parent records `launcher-unavailable` and does not wait for `exit`. A `close` event, if one arrives, is accepted but not required.
+2. In one synchronous step, the parent clears the wall timer, removes the abort listener, destroys stdin, stdout and the control pipe (where they exist) and attaches no-op error handlers, so a late `EPIPE` or stream error cannot surface. It then calls `settle({ status: 'failed', kind: 'unavailable', reason: 'launcher-unavailable' })` exactly once through the §12.7 `settled` guard.
+3. The semaphore is released, and the engine does **not** enter the degraded state. A retry is possible: the next call attempts a fresh spawn, and unavailability is not cached.
+4. An abort or control request pending at that moment does not change the outcome. Writing the control byte to a missing or destroyed pipe is a no-op.
+5. Late `close`, `exit`, `error` or stream events are ignored. Only the content-free late-event counter records them.
+
+**Uncertain cases keep the existing path.** The §12.7 finalization still applies if the process actually started (a `spawn` event was seen or `pid` is defined) or if its existence is uncertain (any other `error` code, an `error` after `spawn`, or `pid` undefined with no qualifying error). In those cases the parent waits for `exit` within the grace period, and otherwise takes the forced-kill path, settling `termination-unconfirmed` and entering the degraded state. Within the §12.7 precedence, the never-spawned path settles `launcher-unavailable` at rank 2. It cannot co-occur with child-produced conditions, because no child ran.
+
+### 13.4 Test matrix additions (prospective; none written or run)
+
+All tests are TDD-prospective (RED observed first; a missing module is not RED). The page-state fixtures are synthetic and generated, with `pdf-lib` or committed raw-byte builders, and contain no real records.
+
+**Font subset and scan (T-F):**
+- T-F-1: standard Helvetica (pdf-lib `StandardFonts.Helvetica`, WinAnsi), multi-page, including WinAnsi non-ASCII characters (`é`, `€`, `’`) → every page `text`, `standard-encoding`, `complete`, and the oracle matches every glyph.
+- T-F-2: each of the 12 standard names, and the absent, `WinAnsiEncoding`, `MacRomanEncoding` and `StandardEncoding` encodings → accepted. `Symbol`, `ZapfDingbats`, `Arial`, `ABCDEF+Helvetica`, a non-embedded TrueType font and a `/Differences` dictionary → `unsupported/font-outside-subset`.
+- T-F-3: embedded fonts (`/FontFile` Type1, `/FontFile2` TrueType, `/FontFile3` CFF) → `unsupported/font-feature-detected` (the scan wins). With the scan disabled through the test switch, the walk alone → `unsupported/embedded-font`.
+- T-F-4: Type0/CID Identity-H fonts, with and without ToUnicode → `font-feature-detected`. With the scan disabled → `composite-font`.
+- T-F-5: Type3 → `font-feature-detected`. With the scan disabled → `type3-font`.
+- T-F-6: a feature name written with `#xx` escapes, and a feature name inside a Flate-compressed object stream → detected.
+- T-F-7: the text `(/Type3)` inside a Helvetica content string → over-rejection with `font-feature-detected` (documents the false-positive direction).
+- T-F-8: Helvetica with an empty ToUnicode stream, and Helvetica with a partial ToUnicode where PDF.js falls back to printable characters → `uncertain/tounicode-present`, with no text and no fields, even when the fallback text would match a pattern. With the walk rule disabled, a partial ToUnicode that remaps a code to a different printable character → `encoding-oracle-mismatch`.
+- T-F-9: mixed pages, case A: page 1 is Helvetica text, page 2 is image-only and page 3 uses a non-embedded TrueType font (no scan hit) → `partial`, with page 1 `text`, page 2 `image-only`, page 3 `font-outside-subset`, fields from page 1 only and `pages-not-extracted` = [2, 3].
+- T-F-10: mixed pages, case B: page 1 is Helvetica and page 2 uses an embedded font → both pages `font-feature-detected`, outcome `no-usable-text` (documents the deliberate over-rejection).
+- T-F-11: a WinAnsi undefined code (`0x81`) and a code that maps to a control character → `encoding-oracle-mismatch`.
+- T-F-12: a stubbed PDF.js export without `originalCharCode`, or without the encoding name → `font-inspection-unavailable` on every text page.
+- T-F-13: a stubbed PDF.js export that reports `composite: true` for a walk-accepted font → `font-inspection-mismatch`.
+- T-F-14: an unresolved font resource → `font-unresolved`.
+- T-F-15: the oracle tables match the published PDF 32000-1 Annex D and AGL entries (a table test).
+- T-F-16: the scan runs inside the child under the job, and a sentinel shows that no scan runs in the parent. No test or claim asserts that the scan bounds memory.
+
+**Page count (T-PC):**
+- T-PC-1: a spy proves that the parent never imports pdf-lib or PDF.js or calls either on the bytes.
+- T-PC-2: a forged frame with `pageCount !== pages.length`, non-sequential `page` values, or a `pageCount` of 0 or 51 → `invalid-result`.
+- T-PC-3: a 51-page fixture → child-reported `too-large/pages`.
+- T-PC-4: an injected pdf-lib/PDF.js count disagreement in the child → `invalid/parser-disagreement`.
+
+**Never-spawned lifecycle (T-L, continuing §12.9):**
+- T-L-10: a fake launcher emits `error` ENOENT with `pid` undefined, and **no `exit` and no `close`** follow → `launcher-unavailable`, settled once, with the slot released, the engine not degraded and no timer left (the fake clock is advanced past the wall timeout and the grace period).
+- T-L-11: `error` ENOENT followed by `close`, with no `exit` → the same outcome, and `close` is ignored.
+- T-L-12: `error` EACCES with no `exit` → the same outcome.
+- T-L-13: `spawn` throws synchronously → the same outcome.
+- T-L-14: retry: after T-L-10, a second call with a working fake launcher spawns and succeeds.
+- T-L-15: an abort issued while a never-spawned error is pending → `launcher-unavailable`, with no unhandled `EPIPE` or stream error.
+- T-L-16: `error` ENOENT with `pid` defined, `error` after a `spawn` event, or another error code with no `exit` → the uncertain path, settling `termination-unconfirmed` and entering the degraded state after the grace period.
+- T-L-17: the T-L-7 randomized orderings include never-spawned event sequences, and settle is still called exactly once.
+- T-C-9 (amended): on Windows, a nonexistent launcher path → `launcher-unavailable` with the engine not degraded, and a following call with the valid path succeeds.
+
+**Superseded revision-3 test expectations:**
+- T-P-2 (embedded subset font), T-P-6, T-P-7 and T-P-11 now expect `font-feature-detected`.
+- T-P-8 and T-P-9 now expect `font-outside-subset`.
+- T-P-10 and T-P-13 now expect `tounicode-present`.
+- T-F-12 subsumes T-P-20.
+
+T-P-1 and the remaining T-P tests stay in force.
+
+**Inventory:**
+- CP-3 (§12.10): the T-F tests, T-PC-3 and T-PC-4.
+- CP-5: T-PC-1, T-PC-2 and T-L-10..17.
+- New CP-3 source files: the oracle tables (`extractionEncodingOracle.ts` and its test).
+
+No new dependency is added.
+
+### 13.5 Status of findings in this revision
+
+| Finding | Revision 4 response | Status |
+|---|---|---|
+| B2-R1-residual | Subset narrowed to non-embedded standard Type1 fonts with named standard encodings and no ToUnicode; child-side raw and decoded name scan; independent encoding oracle; fail-closed alternative if PDF.js does not expose raw codes (§13.1) | Proposed; **open pending Codex re-review**; oracle sufficiency depends on unverified PDF.js 6.5.438 properties |
+| B1-R1-residual | Parent pre-count removed; page count produced and checked in the child; parent consistency checks only (§13.2) | Proposed; open pending re-review; upload-validator exposure stays OPEN |
+| B4-R1-residual | Confirmed-never-spawned terminal path; uncertain cases keep the degraded path (§13.3) | Proposed; open pending re-review |
+
+Remaining open items, in addition to §12.12:
+- confirmation of `Glyph.originalCharCode` and the encoding-name export in PDF.js 6.5.438;
+- an owner product decision on whether the narrowed subset is acceptable for the intended fictional fixtures and later documents, because it rejects most real-world PDFs, which use embedded fonts;
+- the `ChildProcess` error and `pid` semantics on the pinned Node version, which tests must demonstrate rather than assume;
+- the parent-contract amendment (§12.11), which must now also carry the r4 reasons and version.
