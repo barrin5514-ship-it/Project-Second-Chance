@@ -20,6 +20,8 @@ import './sessionTypes';
 export const AUTH_COOKIE = 'psc_auth_sid';
 /** Response header naming the signed-in session that produced a response. */
 export const SESSION_REFERENCE_HEADER = 'X-PSC-Session-Ref';
+/** Request header marking a background session check that is not user activity. */
+export const SESSION_ACTIVITY_HEADER = 'X-PSC-Session-Activity';
 
 const DEFAULT_IDLE_TTL_MS = 30 * 60 * 1000;
 const DEFAULT_ABSOLUTE_TTL_MS = 8 * 60 * 60 * 1000;
@@ -142,13 +144,13 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     done(null, user === null ? false : (user as Express.User));
   });
 
-  const sessionMiddleware = session({
+  const sessionOptions = (rolling: boolean): session.SessionOptions => ({
     name: AUTH_COOKIE,
     secret: options.sessionSecret,
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
-    rolling: true,
+    rolling,
     proxy: false,
     unset: 'destroy',
     cookie: {
@@ -159,6 +161,33 @@ export function createAuth(options: AuthOptions): AuthDependencies {
       maxAge: idleTtlMs,
     },
   });
+  const activeSession = session(sessionOptions(true));
+  // Not rolling: an unchanged session sends no cookie, so a passive answer
+  // that finishes after real activity cannot rewrite the browser's expiry.
+  const passiveSession = session(sessionOptions(false));
+
+  function isPassiveCheck(req: Request): boolean {
+    return req.method === 'GET' && req.get(SESSION_ACTIVITY_HEADER)?.toLowerCase() === 'passive';
+  }
+
+  function sessionMiddleware(req: Request, res: Response, next: (error?: unknown) => void): void {
+    (isPassiveCheck(req) ? passiveSession : activeSession)(req, res, next);
+  }
+
+  /**
+   * `rolling` renews the idle expiry on every response. A page's background
+   * check is not user activity, so it must neither extend nor shorten the
+   * sign-in: for a GET marked passive the touch is skipped (the store keeps its
+   * enforced expiry, and its touch never lowers it) and no cookie is re-sent.
+   */
+  function holdIdleExpiryForPassiveChecks(req: Request, _res: Response, next: () => void): void {
+    if (isPassiveCheck(req) && req.session !== undefined) {
+      req.session.touch = function keepExpiry() {
+        return this;
+      };
+    }
+    next();
+  }
 
   const { generateToken, csrfSynchronisedProtection } = csrfSync({
     getTokenFromRequest: (req) => {
@@ -449,7 +478,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   }
 
   return {
-    middleware: [sessionMiddleware, passport.initialize(), passport.session()],
+    middleware: [sessionMiddleware, holdIdleExpiryForPassiveChecks, passport.initialize(), passport.session()],
     router,
     accountStore: accounts,
     sessionStore,

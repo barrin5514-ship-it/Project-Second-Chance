@@ -115,6 +115,30 @@ describe('SqliteSessionStore', () => {
     expect(await get(store, 'sid_roll')).not.toBeNull();
   });
 
+  it('reports the touched expiry, not the one serialized at the last save', async () => {
+    let now = 1_700_000_000_000;
+    const { store } = makeStore({ now: () => now });
+    await set(store, 'sid_auth', sessionData(now + 10_000));
+    now += 5_000;
+    await touch(store, 'sid_auth', sessionData(now + 10_000));
+
+    const found = await get(store, 'sid_auth');
+    expect(found?.cookie.expires).toEqual(new Date(now + 10_000));
+  });
+
+  it('never lets a touch carrying an older expiry shorten the stored one', async () => {
+    let now = 1_700_000_000_000;
+    const { store } = makeStore({ now: () => now });
+    await set(store, 'sid_late', sessionData(now + 10_000));
+    now += 5_000;
+    await touch(store, 'sid_late', sessionData(now + 10_000));
+    // A request that loaded the session earlier finishes last.
+    await touch(store, 'sid_late', sessionData(1_700_000_010_000));
+
+    now = 1_700_000_012_000;
+    expect(await get(store, 'sid_late')).not.toBeNull();
+  });
+
   it('persists sessions across a clean store restart', async () => {
     const path = tempPath();
     const first = makeStore({ path });

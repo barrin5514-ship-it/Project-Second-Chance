@@ -61,6 +61,9 @@ export default defineConfig({
         // API tests still exercise the production throttles; E2E must not become
         // order-dependent when both viewport projects run.
         PSC_E2E_AUTH_RELAXED: '1',
+        // Adds fictional unsupported/conflicting/untrusted legal fixtures for
+        // the browser legal workflow; honored only with PSC_E2E_NO_KEY.
+        PSC_E2E_LEGAL_FIXTURES: '1',
         // Isolate auth DB/session secret, private keys and blobs together.
         PSC_RUNTIME_DIR: isolatedRuntime,
         // Explicitly neutralize inherited narrow overrides too; PSC_RUNTIME_DIR

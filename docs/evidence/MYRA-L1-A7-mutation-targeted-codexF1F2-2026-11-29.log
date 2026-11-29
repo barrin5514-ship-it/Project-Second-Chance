@@ -1,0 +1,35 @@
+baseline	SURVIVED	apps/server/src/legal apps/server/src/auth/passiveSessionCheck.test.ts
+A1	DETECTED	passive check keeps touching the session
+    [assertion] apps/server/src/auth/passiveSessionCheck.test.ts > passive checks neither extend nor shorten the expiry (A7 closeout F1) does not extend the stored expiry through passive checks (server side, no cookie jar)
+        AssertionError: expected 200 to be 401 // Object.is equality
+C1	DETECTED	served repository record not compared
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: contradictions outside the retrieval limits withholds when the served corpus has an applicable contradiction the evaluator thinks expired
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: contradictions outside the retrieval limits withholds when the served corpus has an applicable contradiction the evaluator places in another jurisdiction
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: source records withholds when a mapped, non-retrieved source is missing from the served repository
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: source records withholds when a mapped source differs between the evaluator and the repository
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+C4	SURVIVED	record checksum not compared
+baseline	SURVIVED	apps/web/src/legal apps/web/src/account apps/web/src/session
+W1	DETECTED	client accepts claim absent from excerpt
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: citation and excerpt integrity refuses a supported claim whose text is not in the cited excerpt
+        Error: Unable to find role="alert"
+W12	DETECTED	successful sign-in not announced
+    [assertion] apps/web/src/account/accountClient.a7.test.ts > session-change signal from the account client (A7) signals after a successful sign-in
+        AssertionError: expected [] to deeply equal [ 'changed' ]
+    [assertion] apps/web/src/account/accountClient.a7.test.ts > session-change signal from the account client (A7) signals when a sign-in outcome is unknown
+        AssertionError: expected [] to deeply equal [ 'changed' ]
+baseline	SURVIVED	apps/server/src/auth apps/server/src/legal
+A3	DETECTED	store reports the serialized (stale) expiry
+    [assertion] apps/server/src/auth/sessionStore.test.ts > SqliteSessionStore reports the touched expiry, not the one serialized at the last save
+        AssertionError: expected 2023-11-14T22:13:30.000Z to deeply equal 2023-11-14T22:13:35.000Z
+baseline	SURVIVED	apps/server/src/auth/authConfig.test.ts
+G3	DETECTED	idle override honored outside isolated E2E
+    [assertion] apps/server/src/auth/authConfig.test.ts > auth runtime settings short session lifetime for isolated browser expiry tests (A7 F2) refuses the override outside isolated no-key E2E mode
+        AssertionError: expected [Function] to throw an error
+    [assertion] apps/server/src/auth/authConfig.test.ts > auth runtime settings short session lifetime for isolated browser expiry tests (A7 F2) refuses the absolute override outside isolated no-key E2E mode
+        AssertionError: expected [Function] to throw an error
+{"DETECTED":6,"SURVIVED":1}
+EXIT=0

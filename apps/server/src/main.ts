@@ -15,6 +15,11 @@ import { LegalRetrievalService } from './legal/retrievalService';
 import { createLegalSourceRepository } from './legal/sourceRepository';
 import { createSyntheticClaimSupportEvaluator } from './legal/syntheticClaims';
 import { SYNTHETIC_LEGAL_SOURCES } from './legal/syntheticCorpus';
+import {
+  createE2EClaimSupportEvaluator,
+  E2E_LEGAL_SOURCES,
+  e2eLegalFixturesEnabled,
+} from './legal/e2eLegalFixtures';
 
 const LOOPBACK_HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT ?? 3001);
@@ -58,12 +63,15 @@ try {
   const code = error instanceof PrivateStorageError ? error.code : 'unavailable';
   console.error(`[api] Private storage unavailable (${code}); private routes will answer 503.`);
 }
+// Browser tests may add fictional unsupported/conflicting fixtures, only in
+// the isolated no-key E2E mode; the normal server always uses the base corpus.
+const e2eLegalFixtures = e2eLegalFixturesEnabled(process.env);
 const legalRepository = createLegalSourceRepository(':memory:');
-legalRepository.seed(SYNTHETIC_LEGAL_SOURCES);
+legalRepository.seed(e2eLegalFixtures ? E2E_LEGAL_SOURCES : SYNTHETIC_LEGAL_SOURCES);
 const legalRouter = createLegalRouter({
   auth,
   service: new LegalRetrievalService({ repository: legalRepository }),
-  claimSupport: createSyntheticClaimSupportEvaluator(),
+  claimSupport: e2eLegalFixtures ? createE2EClaimSupportEvaluator() : createSyntheticClaimSupportEvaluator(),
 });
 
 const app = createApp({

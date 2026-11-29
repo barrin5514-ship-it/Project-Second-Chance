@@ -17,6 +17,14 @@ const CONTENT_RULES = [
   { id: 'aws-access-key', re: /AKIA[0-9A-Z]{16}/ },
   { id: 'github-token', re: /gh[pousr]_[A-Za-z0-9_]{20,}/ },
   { id: 'generic-secret-token', re: /sk-[A-Za-z0-9]{20,}/ },
+  // express-session signed cookie values ("s:<sid>.<signature>", often
+  // URL-encoded) after a session cookie name, or bare. A bare decoded value
+  // ("s:<sid>.<base64 signature>") is caught too, since storage-state files and
+  // cookie jars keep it apart from the name. Naming the cookie is fine.
+  {
+    id: 'session-cookie',
+    re: /\b(?:psc_auth_sid|connect\.sid)=s(?:%3A|:)[A-Za-z0-9_-]{16,}|\bs%3A[A-Za-z0-9_-]{24,}\.[A-Za-z0-9%_-]{20,}|(?<![A-Za-z0-9_])s:[A-Za-z0-9_-]{24,}\.[A-Za-z0-9+/_-]{20,}/,
+  },
 ];
 
 const PROHIBITED_NAMES = [

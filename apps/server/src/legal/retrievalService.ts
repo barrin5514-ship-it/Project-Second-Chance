@@ -178,14 +178,15 @@ export class LegalRetrievalService {
       if (source.reviewStatus !== 'reviewed') continue;
       if (source.effectiveFrom === null || source.effectiveFrom > request.asOf) continue;
       if (source.effectiveTo !== null && source.effectiveTo < request.asOf) continue;
-      if (UNTRUSTED_INSTRUCTION.test(source.content)) {
-        sawUntrusted = true;
-        continue;
-      }
       const lowerContent = source.content;
       let score = 0;
       for (const token of queryTokens) score += countWordOccurrences(lowerContent, token);
       if (score === 0) continue;
+      // Only an untrusted source that would have matched explains an abstention.
+      if (UNTRUSTED_INSTRUCTION.test(source.content)) {
+        sawUntrusted = true;
+        continue;
+      }
 
       // Anchor on an actual matched token, not a phrase offset: punctuation
       // before a token must not shift the passage and truncate that token.
@@ -256,6 +257,11 @@ export class LegalRetrievalService {
       query,
       [],
     );
+  }
+
+  /** A stored source version, validated by the repository; throws if corrupt. */
+  sourceVersion(sourceVersionId: string): SourceVersionInput | undefined {
+    return this.repository.getVersion(sourceVersionId);
   }
 
   private result(

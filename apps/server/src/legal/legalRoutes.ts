@@ -8,7 +8,7 @@
  */
 import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import { SESSION_REFERENCE_HEADER, type AuthDependencies } from '../auth/auth';
-import type { ClaimSupportEvaluator } from './claimSupport';
+import type { ClaimAssessment, ClaimSupportEvaluator } from './claimSupport';
 import { AccountRateLimiter } from './rateLimiter';
 import {
   LegalRetrievalService,
@@ -128,10 +128,36 @@ function validateResult(result: LegalRetrievalResult, request: LegalRequest): bo
   return false;
 }
 
+/** A supported claim is sent only when it is well formed and stated by its own excerpt. */
+function wellFormedSupport(
+  assessment: ClaimAssessment | null,
+  excerpt: string,
+): assessment is ClaimAssessment & { approvedClaimText: string } {
+  return (
+    assessment !== null &&
+    assessment.status === 'supported' &&
+    typeof assessment.claimId === 'string' &&
+    assessment.claimId.length > 0 &&
+    assessment.claimId.length <= 200 &&
+    typeof assessment.approvedClaimText === 'string' &&
+    assessment.approvedClaimText.length > 0 &&
+    assessment.approvedClaimText.length <= 1000 &&
+    excerpt.includes(assessment.approvedClaimText)
+  );
+}
+
+function claimStatusFor(assessment: ClaimAssessment | null, supported: boolean): string {
+  if (assessment === null) return 'not-evaluated';
+  if (supported) return 'supported';
+  // A malformed "supported" answer is withheld, never passed on.
+  return assessment.status === 'supported' ? 'insufficient' : assessment.status;
+}
+
 function publicResponse(
   result: LegalRetrievalResult,
   request: LegalRequest,
   claimSupport: ClaimSupportEvaluator | undefined,
+  service: LegalRetrievalService,
 ): Record<string, unknown> {
   return {
     status: result.status,
@@ -151,8 +177,10 @@ function publicResponse(
         passageEnd: match.passageEnd,
         content: match.content,
         asOf: request.asOf,
+        jurisdiction: request.jurisdiction,
+        servedVersion: (sourceVersionId) => service.sourceVersion(sourceVersionId),
       }) ?? null;
-      const supported = assessment?.status === 'supported';
+      const supported = wellFormedSupport(assessment, match.content);
       return {
         citationId: `cit_${match.sourceVersionId}_${match.passageStart}_${match.passageEnd}`,
         sourceId: match.sourceId,
@@ -169,11 +197,11 @@ function publicResponse(
         passageStart: match.passageStart,
         passageEnd: match.passageEnd,
         synthetic: true,
-        claimStatus: assessment?.status ?? 'not-evaluated',
+        claimStatus: claimStatusFor(assessment, supported),
         claim: supported
           ? {
-            claimId: assessment?.claimId ?? '',
-            text: assessment?.approvedClaimText ?? '',
+            claimId: assessment.claimId,
+            text: assessment.approvedClaimText,
             status: 'supported',
           }
           : null,
@@ -243,7 +271,7 @@ export function createLegalRouter(options: LegalRouterOptions): Router {
     }
     let payload: Record<string, unknown>;
     try {
-      payload = publicResponse(result, request, options.claimSupport);
+      payload = publicResponse(result, request, options.claimSupport, service);
     } catch {
       unavailable(res);
       return;

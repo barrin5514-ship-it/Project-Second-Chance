@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { subscribeSessionChange } from '../session/sessionSignal';
 import {
   fetchSessionIdentity,
   isSameSession,
@@ -9,6 +11,17 @@ import {
 } from './legalClient';
 
 const DEFAULT_AS_OF = '2026-11-28';
+/** A background session check that takes longer than this counts as failed. */
+export const SESSION_CHECK_TIMEOUT_MS = 10_000;
+/** A whole retrieval (session checks, CSRF and search) is bounded by this. */
+export const RETRIEVAL_TIMEOUT_MS = 20_000;
+const UNCONFIRMED = 'We could not confirm your sign-in session, so no result is shown.';
+const UNAVAILABLE = 'Legal retrieval is unavailable. No answer was produced.';
+
+interface LegalPageProps {
+  readonly sessionCheckTimeoutMs?: number;
+  readonly retrievalTimeoutMs?: number;
+}
 
 function reasonText(reason: string | null): string {
   switch (reason) {
@@ -25,7 +38,10 @@ function reasonText(reason: string | null): string {
   }
 }
 
-export default function LegalPage() {
+export default function LegalPage({
+  sessionCheckTimeoutMs = SESSION_CHECK_TIMEOUT_MS,
+  retrievalTimeoutMs = RETRIEVAL_TIMEOUT_MS,
+}: LegalPageProps = {}) {
   const [jurisdiction, setJurisdiction] = useState<'GA' | 'NE'>('GA');
   const [asOf, setAsOf] = useState(DEFAULT_AS_OF);
   const [query, setQuery] = useState('');
@@ -71,12 +87,32 @@ export default function LegalPage() {
       const version = bindingVersion.current;
       let current: SessionIdentity | null = null;
       let failed = false;
+      // A stalled check must not keep a result on screen indefinitely.
+      const bounded = new AbortController();
+      const abortBounded = () => bounded.abort();
+      lifecycle.signal.addEventListener('abort', abortBounded);
+      let timedOut = false;
+      const timer = window.setTimeout(() => {
+        timedOut = true;
+        bounded.abort();
+      }, sessionCheckTimeoutMs);
       try {
-        current = await fetchSessionIdentity(lifecycle.signal);
+        // Background checks are not user activity and must not extend the session.
+        current = await fetchSessionIdentity(bounded.signal, { passive: true });
       } catch {
         failed = true;
+      } finally {
+        window.clearTimeout(timer);
+        lifecycle.signal.removeEventListener('abort', abortBounded);
       }
       if (lifecycle.signal.aborted) return;
+      // A superseded check proves nothing; the newer one is bounded on its own.
+      if (timedOut && check !== latestCheck.current) return;
+      if (timedOut) {
+        reset();
+        setError(UNCONFIRMED);
+        return;
+      }
       if (version !== bindingVersion.current) {
         // The binding changed while this check was in flight, so its answer is
         // stale. Ask again if nothing newer is already doing so.
@@ -112,9 +148,27 @@ export default function LegalPage() {
     }
     function withhold() {
       // A check started before the page was hidden must not reveal anything;
-      // only a fresh check after the page is visible again may.
+      // only a fresh check after the page is visible again may. Commit at once
+      // so the hidden page does not keep the result in its last frame.
       latestCheck.current += 1;
-      setWithheld(true);
+      flushSync(() => setWithheld(true));
+    }
+    function leavePage() {
+      // Leaving the page (history navigation or close) clears the result and
+      // the phrase synchronously, so a restored page shows neither.
+      latestCheck.current += 1;
+      flushSync(() => {
+        reset();
+        setQuery('');
+      });
+    }
+    function sessionChangedElsewhere() {
+      // Another tab signed in or out: drop everything now, then ask who is
+      // signed in. The signal carries no identity and grants no trust.
+      reset();
+      setQuery('');
+      bind(null);
+      void reconcileSession();
     }
     function checkVisibility() {
       if (document.visibilityState === 'visible') verifyBeforeShowing();
@@ -125,7 +179,8 @@ export default function LegalPage() {
       void reconcileSession();
     }
     window.addEventListener('focus', verifyBeforeShowing);
-    window.addEventListener('pagehide', withhold);
+    window.addEventListener('pagehide', leavePage);
+    const unsubscribe = subscribeSessionChange(sessionChangedElsewhere);
     window.addEventListener('pageshow', verifyBeforeShowing);
     window.addEventListener('storage', checkStorage);
     document.addEventListener('visibilitychange', checkVisibility);
@@ -134,14 +189,16 @@ export default function LegalPage() {
     }, 30_000);
     return () => {
       lifecycle.abort();
+      unsubscribe();
       window.clearInterval(timer);
       window.removeEventListener('focus', verifyBeforeShowing);
-      window.removeEventListener('pagehide', withhold);
+      window.removeEventListener('pagehide', leavePage);
       window.removeEventListener('pageshow', verifyBeforeShowing);
       window.removeEventListener('storage', checkStorage);
       document.removeEventListener('visibilitychange', checkVisibility);
     };
-    // reset, bind and the refs they use are stable for the lifetime of this page.
+    // reset, bind, the refs they use and the timeout props are stable for the
+    // lifetime of this page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -166,6 +223,11 @@ export default function LegalPage() {
     setSignInRequired(false);
     setWithheld(false);
     setLoading(true);
+    let timedOut = false;
+    const timer = window.setTimeout(() => {
+      timedOut = true;
+      current.abort();
+    }, retrievalTimeoutMs);
     try {
       const response = await requestLegalRetrieval(
         { jurisdiction, asOf, query: trimmed, limit: 5 },
@@ -178,6 +240,10 @@ export default function LegalPage() {
       if (requestSequence.current !== sequence) return;
       setResult(response);
     } catch (caught) {
+      if (timedOut && requestSequence.current === sequence) {
+        setError(UNAVAILABLE);
+        return;
+      }
       if (current.signal.aborted) return;
       if (requestSequence.current !== sequence) return;
       // When the session that typed the phrase has ended or changed, clear it so
@@ -193,9 +259,10 @@ export default function LegalPage() {
       } else if (caught instanceof LegalApiError && caught.status === 429) {
         setError('Too many legal searches. Wait briefly and try again.');
       } else {
-        setError('Legal retrieval is unavailable. No answer was produced.');
+        setError(UNAVAILABLE);
       }
     } finally {
+      window.clearTimeout(timer);
       if (requestSequence.current === sequence) setLoading(false);
     }
   }
@@ -226,6 +293,7 @@ export default function LegalPage() {
           name="query"
           maxLength={200}
           rows={3}
+          autoComplete="off"
           value={query}
           onChange={(event) => { setQuery(event.target.value); reset(); }}
           placeholder="Example: fictional notice copy request"

@@ -73,12 +73,23 @@ export function isSameSession(first: SessionIdentity, second: SessionIdentity): 
   return first.id === second.id && first.sessionRef === second.sessionRef;
 }
 
-/** Establish authoritative account identity before/after a legal request. */
-export async function fetchSessionIdentity(signal: AbortSignal): Promise<SessionIdentity | null> {
+const SESSION_ACTIVITY_HEADER = 'X-PSC-Session-Activity';
+
+/**
+ * Establish authoritative account identity before/after a legal request. A
+ * passive check is a background re-check that must not extend the session.
+ */
+export async function fetchSessionIdentity(
+  signal: AbortSignal,
+  options: { readonly passive?: boolean } = {},
+): Promise<SessionIdentity | null> {
   const response = await fetch('/api/auth/me', {
     method: 'GET',
     credentials: 'same-origin',
-    headers: { Accept: 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      ...(options.passive === true ? { [SESSION_ACTIVITY_HEADER]: 'passive' } : {}),
+    },
     signal,
   });
   if (response.status === 401 || response.status === 403) return null;
@@ -147,7 +158,14 @@ function hasConsistentClaim(match: Partial<LegalMatch>, claimSupport: LegalRespo
     return (match.claimStatus === undefined || match.claimStatus === 'not-evaluated') && !hasClaim;
   }
   if (match.claimStatus === undefined || !CLAIM_STATUSES.includes(match.claimStatus)) return false;
-  if (match.claimStatus === 'supported') return isSupportedClaim(match.claim);
+  if (match.claimStatus === 'supported') {
+    // The verified claim must be stated by the very excerpt it cites.
+    return (
+      isSupportedClaim(match.claim) &&
+      typeof match.excerpt === 'string' &&
+      match.excerpt.includes((match.claim as NonNullable<LegalMatch['claim']>).text)
+    );
+  }
   return !hasClaim;
 }
 

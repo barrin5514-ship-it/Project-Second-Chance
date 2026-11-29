@@ -95,6 +95,31 @@ function sameSpan(a: CitationReference, b: ApprovedClaimPassage): boolean {
   );
 }
 
+/** The served repository and the evaluator must hold the same reviewed record. */
+function sameRecord(served: SourceVersionInput | undefined, known: SourceVersionInput): boolean {
+  return (
+    served !== undefined &&
+    served.sourceVersionId === known.sourceVersionId &&
+    served.sourceId === known.sourceId &&
+    served.checksum === known.checksum &&
+    served.content === known.content &&
+    served.jurisdiction === known.jurisdiction &&
+    served.effectiveFrom === known.effectiveFrom &&
+    served.effectiveTo === known.effectiveTo &&
+    served.reviewStatus === known.reviewStatus &&
+    served.synthetic === known.synthetic
+  );
+}
+
+function applies(source: SourceVersionInput, jurisdiction: Jurisdiction, asOf: string): boolean {
+  return (
+    source.jurisdiction === jurisdiction &&
+    source.effectiveFrom !== null &&
+    source.effectiveFrom <= asOf &&
+    (source.effectiveTo === null || source.effectiveTo >= asOf)
+  );
+}
+
 function compareCodeUnits(left: string, right: string): number {
   if (left < right) return -1;
   if (left > right) return 1;
@@ -139,6 +164,8 @@ export class ClaimSupportEvaluator {
    * contain an approved supporting span and match the reviewed source text.
    * Every applicable mapping for the claim is then aggregated from the full
    * server-side mapping set, never from the (ranked, limited) retrieval matches.
+   * With `jurisdiction` the cited source must apply to the request itself; with
+   * `servedVersion` every mapped source must match the served repository.
    */
   evaluateApprovedPassage(input: {
     readonly sourceVersionId: string;
@@ -146,6 +173,8 @@ export class ClaimSupportEvaluator {
     readonly passageEnd: number;
     readonly content: string;
     readonly asOf: string;
+    readonly jurisdiction?: Jurisdiction;
+    readonly servedVersion?: (sourceVersionId: string) => SourceVersionInput | undefined;
   }): ClaimAssessment | null {
     const mapping = this.mappings
       .filter(
@@ -173,14 +202,23 @@ export class ClaimSupportEvaluator {
     if (source.content.slice(mapping.passageStart, mapping.passageEnd) !== mapping.claimText) {
       return withheld('approved-text-mismatch');
     }
+    // The cited passage itself must apply to this request, not only other evidence.
+    if (!applies(source, input.jurisdiction ?? source.jurisdiction, input.asOf)) {
+      return withheld('cited-source-not-applicable');
+    }
 
     const citations: CitationReference[] = [];
     for (const related of this.mappings) {
-      if (related.claimId !== mapping.claimId) continue;
-      if (related.claimText !== mapping.claimText) return withheld('inconsistent-claim-mapping');
+      // The same statement under another claim id is still evidence about it.
+      const sameId = related.claimId === mapping.claimId;
+      if (!sameId && related.claimText !== mapping.claimText) continue;
+      if (!sameId || related.claimText !== mapping.claimText) return withheld('inconsistent-claim-mapping');
       const relatedSource = this.registry.getVersion(related.sourceVersionId);
       if (relatedSource === undefined || relatedSource.effectiveFrom === null) {
         return withheld('evidence-applicability-unknown');
+      }
+      if (input.servedVersion !== undefined && !sameRecord(input.servedVersion(related.sourceVersionId), relatedSource)) {
+        return withheld('evidence-source-inconsistent');
       }
       if (relatedSource.jurisdiction !== source.jurisdiction) continue;
       if (relatedSource.effectiveFrom > input.asOf) continue;

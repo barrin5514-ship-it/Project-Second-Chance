@@ -143,7 +143,9 @@ describe('legal API-to-client contract (R2)', () => {
     }
   });
 
-  it('rejects real production responses altered into contradictory or unverified claim states', async () => {
+  // Ten real sign-ins (Argon2) take ~5 s, right at vitest's default timeout, so
+  // under load this timed out intermittently. Only the time limit changes.
+  it('rejects real production responses altered into contradictory or unverified claim states', { timeout: 30_000 }, async () => {
     const alterations: Transform[] = [
       withFirstMatch((match) => ({ ...match, claimStatus: 'unsupported' })),
       withFirstMatch((match) => ({ ...match, claimStatus: 'conflicting' })),

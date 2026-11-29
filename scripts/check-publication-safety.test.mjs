@@ -46,6 +46,92 @@ test('rejects environment/database/key/ciphertext paths but not the example file
   assert.deepEqual(prohibitedPath('.env.example'), []);
 });
 
+// A synthetic express-session signed cookie: "s:<sid>.<signature>", usually
+// URL-encoded. Random-looking but generated here, never a real session.
+const syntheticSid = 'SyntheticSessionId0123456789abcd';
+const syntheticSignature = 'SyntheticSignature0123456789abcdefghijklm';
+const syntheticCookie = ['psc_auth_sid', '=', 's%3A', syntheticSid, '.', syntheticSignature].join('');
+
+test('detects a session cookie value in a header, a jar dump or a bare signed value (A7 closeout)', () => {
+  for (const text of [
+    `Set-Cookie: ${syntheticCookie}; Path=/; HttpOnly`,
+    `cookie ${syntheticCookie}`,
+    JSON.stringify({ name: 'psc_auth_sid', value: ['s%3A', syntheticSid, '.', syntheticSignature].join('') }),
+    ['connect.sid=s:', syntheticSid, '.', syntheticSignature].join(''),
+  ]) {
+    assert.ok(
+      scanText(text).some((finding) => finding.category === 'session-cookie'),
+      'expected a session-cookie finding',
+    );
+  }
+});
+
+// Decoded ("s:" not "s%3A") signed values stored apart from the cookie name,
+// as in a browser storage-state file or a cookie-jar dump.
+const decodedValue = ['s', ':', syntheticSid, '.', syntheticSignature].join('');
+const decodedBase64Value = ['s', ':', syntheticSid, '.', 'Synthetic+Signature/0123456789abcdefghij'].join('');
+
+test('detects a decoded signed session value stored separately from its cookie name (A7 Task 2)', () => {
+  for (const text of [
+    JSON.stringify({ cookies: [{ name: 'psc_auth_sid', value: decodedValue, path: '/' }] }, null, 2),
+    `name: psc_auth_sid\nvalue: ${decodedValue}\n`,
+    `psc_auth_sid\tTRUE\t/\tFALSE\t0\tvalue\t${decodedBase64Value}`,
+    `"value":"${decodedValue}"`,
+  ]) {
+    assert.ok(
+      scanText(text).some((finding) => finding.category === 'session-cookie'),
+      'expected a session-cookie finding for a decoded value',
+    );
+  }
+});
+
+test('does not flag ordinary prefixed text that resembles a decoded value', () => {
+  assert.deepEqual(scanText('const status: Status = s.value;'), []);
+  assert.deepEqual(scanText('class:abcdefghijklmnopqrstuvwxyz.abcdefghijklmnopqrstuv'), []);
+  assert.deepEqual(scanText("reason: 's:short.value'"), []);
+});
+
+test('CLI reports a decoded session value without printing it', () => {
+  const root = mkdtempSync(join(tmpdir(), 'psc-publication-decoded-'));
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    writeFileSync(join(root, 'state.json'), JSON.stringify({ cookies: [{ name: 'psc_auth_sid', value: decodedValue }] }));
+    const result = spawnSync(process.execPath, [resolve('scripts/check-publication-safety.mjs')], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /state\.json: session-cookie/);
+    assert.doesNotMatch(result.stderr + result.stdout, new RegExp(syntheticSid));
+    assert.doesNotMatch(result.stderr + result.stdout, new RegExp(syntheticSignature));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('does not flag code or docs that only name the session cookie', () => {
+  assert.deepEqual(scanText("export const AUTH_COOKIE = 'psc_auth_sid';"), []);
+  assert.deepEqual(scanText("const cookie = setCookie.find((value) => value.startsWith('psc_auth_sid='))"), []);
+  assert.deepEqual(scanText('extraHTTPHeaders: { Cookie: `${cookie!.name}=${cookie!.value}` }'), []);
+});
+
+test('CLI reports a session cookie without printing its value', () => {
+  const root = mkdtempSync(join(tmpdir(), 'psc-publication-cookie-'));
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    writeFileSync(join(root, 'out.txt'), `Set-Cookie: ${syntheticCookie}; Path=/\n`);
+    const result = spawnSync(process.execPath, [resolve('scripts/check-publication-safety.mjs')], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /out\.txt: session-cookie/);
+    assert.doesNotMatch(result.stderr, new RegExp(syntheticSid));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('CLI exits nonzero for a synthetic violation and explains only the category', () => {
   const root = mkdtempSync(join(tmpdir(), 'psc-publication-cli-'));
   try {

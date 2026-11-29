@@ -1,0 +1,148 @@
+baseline	SURVIVED	apps/server/src/legal apps/server/src/auth/passiveSessionCheck.test.ts
+A1	DETECTED	passive check keeps touching the session
+    [assertion] apps/server/src/auth/passiveSessionCheck.test.ts > passive checks neither extend nor shorten the expiry (A7 closeout F1) does not extend the stored expiry through passive checks (server side, no cookie jar)
+        AssertionError: expected 200 to be 401 // Object.is equality
+A2	SURVIVED	passive marker honored on any method
+C1	DETECTED	served repository record not compared
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: contradictions outside the retrieval limits withholds when the served corpus has an applicable contradiction the evaluator thinks expired
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: contradictions outside the retrieval limits withholds when the served corpus has an applicable contradiction the evaluator places in another jurisdiction
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: source records withholds when a mapped, non-retrieved source is missing from the served repository
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: source records withholds when a mapped source differs between the evaluator and the repository
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+C2	DETECTED	cited source applicability not required
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: direct evaluation without a served repository withholds for another jurisdiction
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: direct evaluation without a served repository withholds for a date before the cited source applies
+        AssertionError: expected 'missing-citation' to be 'cited-source-not-applicable' // Object.is equality
+C3	DETECTED	same text under another claim id ignored
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: contradictions outside the retrieval limits withholds a claim contradicted under another claim id with the same text
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+C4	SURVIVED	record checksum not compared
+C5	SURVIVED	record content not compared
+C6	DETECTED	record effective end not compared
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: contradictions outside the retrieval limits withholds when the served corpus has an applicable contradiction the evaluator thinks expired
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+C7	DETECTED	record jurisdiction not compared
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: contradictions outside the retrieval limits withholds when the served corpus has an applicable contradiction the evaluator places in another jurisdiction
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+R1	DETECTED	claim need not be stated by its excerpt
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: malformed claim states never sends a supported claim with claim text the excerpt does not state
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+R2	DETECTED	empty claim id allowed
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: malformed claim states never sends a supported claim with an empty claim id
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+R3	SURVIVED	oversized claim allowed
+R4	DETECTED	malformed supported status passed on
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: malformed claim states never sends a supported claim with an empty claim id
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: malformed claim states never sends a supported claim with empty claim text
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: malformed claim states never sends a supported claim with claim text the excerpt does not state
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: malformed claim states never sends a supported claim with an oversized claim
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+R5	DETECTED	served repository not given to evaluator
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: contradictions outside the retrieval limits withholds when the served corpus has an applicable contradiction the evaluator thinks expired
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: contradictions outside the retrieval limits withholds when the served corpus has an applicable contradiction the evaluator places in another jurisdiction
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: source records withholds when a mapped, non-retrieved source is missing from the served repository
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: source records withholds when a mapped source differs between the evaluator and the repository
+        AssertionError: expected 'supported' not to be 'supported' // Object.is equality
+R6	SURVIVED	request jurisdiction not given to evaluator
+S1	DETECTED	unrelated untrusted source relabels abstention
+    [assertion] apps/server/src/legal/evidenceIntegrity.a7.test.ts > A7 evidence integrity: untrusted instructions keeps an unrelated untrusted source from relabelling a no-match abstention
+        AssertionError: expected 'untrusted-source' to be 'insufficient-evidence' // Object.is equality
+G1	DETECTED	fixture gate ignores no-key mode
+    [assertion] apps/server/src/legal/e2eLegalFixtures.test.ts > E2E legal fixtures gate (A7) is disabled without the no-key mode
+        AssertionError: expected true to be false // Object.is equality
+    [assertion] apps/server/src/legal/e2eLegalFixtures.test.ts > E2E legal fixtures gate (A7) is disabled with a non-exact no-key value
+        AssertionError: expected true to be false // Object.is equality
+G2	DETECTED	fixture gate ignores isolated runtime
+    [assertion] apps/server/src/legal/e2eLegalFixtures.test.ts > E2E legal fixtures gate (A7) is disabled without an isolated runtime
+        AssertionError: expected true to be false // Object.is equality
+    [assertion] apps/server/src/legal/e2eLegalFixtures.test.ts > E2E legal fixtures gate (A7) is disabled with an empty runtime path
+        AssertionError: expected true to be false // Object.is equality
+baseline	SURVIVED	apps/web/src/legal apps/web/src/account apps/web/src/session
+W1	DETECTED	client accepts claim absent from excerpt
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: citation and excerpt integrity refuses a supported claim whose text is not in the cited excerpt
+        Error: Unable to find role="alert"
+W2	DETECTED	client never sends passive marker
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: passive background checks marks lifecycle checks passive and leaves the search’s own checks active
+        AssertionError: expected [ null, null ] to deeply equal [ 'passive', 'passive' ]
+W3	DETECTED	lifecycle checks not passive
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: passive background checks marks lifecycle checks passive and leaves the search’s own checks active
+        AssertionError: expected [ null, null ] to deeply equal [ 'passive', 'passive' ]
+W4	DETECTED	stalled session check not bounded
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: bounded checks clears the result when a background session check stalls past its bound
+        TestingLibraryElementError: Unable to find an accessible element with the role "alert"
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: bounded checks still clears the result when the newest check is the one that stalls
+        Error: Unable to find role="alert"
+W5	DETECTED	superseded stalled check clears result
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: bounded checks keeps a result a newer check confirmed when an older, superseded check later times out
+        TestingLibraryElementError: Unable to find an element with the text: Synthetic notice title. This could be because the text is broken up by multiple elements. I
+W6	DETECTED	stalled retrieval not reported
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: bounded checks reports a stalled retrieval as unavailable and re-enables searching
+        Error: Unable to find role="alert"
+W7	DETECTED	cross-tab signal not subscribed
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: cross-tab session changes clears the result and phrase when another tab signals a session change, without focus
+        Error: expect(element).not.toBeInTheDocument()
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: cross-tab session changes aborts a pending retrieval when another tab signals a session change
+        AssertionError: expected false to be true // Object.is equality
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: cross-tab session changes lets the new session search after a signalled change
+        Error: expect(element).not.toBeInTheDocument()
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: cross-tab session changes lets the new session search at once, before the signalled re-check answers
+        Error: expect(element).not.toBeInTheDocument()
+W8	DETECTED	cross-tab signal keeps binding/pending request
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: cross-tab session changes lets the new session search at once, before the signalled re-check answers
+        Error: Unable to find an element with the text: Synthetic notice title. This could be because the text is broken up by multiple elements. In this case, you can 
+W9	DETECTED	cross-tab signal keeps phrase
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: cross-tab session changes clears the result and phrase when another tab signals a session change, without focus
+        AssertionError: expected 'notice' to be '' // Object.is equality
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: cross-tab session changes aborts a pending retrieval when another tab signals a session change
+        AssertionError: expected 'notice' to be '' // Object.is equality
+W10	DETECTED	pagehide only withholds (R2 behavior)
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: page history clears the result and the phrase synchronously when the page is hidden for navigation
+        AssertionError: expected 'notice' to be '' // Object.is equality
+W11	DETECTED	pagehide keeps phrase
+    [assertion] apps/web/src/legal/LegalPage.a7.test.tsx > A7: page history clears the result and the phrase synchronously when the page is hidden for navigation
+        AssertionError: expected 'notice' to be '' // Object.is equality
+W12	DETECTED	successful sign-in not announced
+    [assertion] apps/web/src/account/accountClient.a7.test.ts > session-change signal from the account client (A7) signals after a successful sign-in
+        AssertionError: expected [] to deeply equal [ 'changed' ]
+    [assertion] apps/web/src/account/accountClient.a7.test.ts > session-change signal from the account client (A7) signals when a sign-in outcome is unknown
+        AssertionError: expected [] to deeply equal [ 'changed' ]
+W13	DETECTED	unknown sign-in outcome not announced
+    [assertion] apps/web/src/account/accountClient.a7.test.ts > session-change signal from the account client (A7) signals when the sign-in request fails without any answer
+        AssertionError: expected [] to deeply equal [ 'changed' ]
+W14	DETECTED	sign-out not announced
+    [assertion] apps/web/src/account/accountClient.a7.test.ts > session-change signal from the account client (A7) signals after a sign-out attempt, even when its answer is unclear
+        AssertionError: expected [] to deeply equal [ 'changed' ]
+W15	SURVIVED	listener accepts any message
+baseline	SURVIVED	apps/server/src/auth apps/server/src/legal
+A3	DETECTED	store reports the serialized (stale) expiry
+    [assertion] apps/server/src/auth/sessionStore.test.ts > SqliteSessionStore reports the touched expiry, not the one serialized at the last save
+        AssertionError: expected 2023-11-14T22:13:30.000Z to deeply equal 2023-11-14T22:13:35.000Z
+A4	DETECTED	touch may lower the stored expiry
+    [assertion] apps/server/src/auth/passiveSessionCheck.test.ts > passive checks neither extend nor shorten the expiry (A7 closeout F1) does not let an overlapping passive check undo concurrent real activity
+        AssertionError: expected 401 to be 200 // Object.is equality
+    [assertion] apps/server/src/auth/sessionStore.test.ts > SqliteSessionStore never lets a touch carrying an older expiry shorten the stored one
+        AssertionError: expected null not to be null
+A5	DETECTED	passive checks use the rolling session (re-send cookie)
+    [assertion] apps/server/src/auth/passiveSessionCheck.test.ts > passive checks neither extend nor shorten the expiry (A7 closeout F1) does not answer a passive check with a cookie that rewrites the browser expiry
+        AssertionError: expected [ Array(1) ] to be undefined
+    [assertion] apps/server/src/auth/passiveSessionCheck.test.ts > passive checks neither extend nor shorten the expiry (A7 closeout F1) does not let an overlapping passive check undo concurrent real activity
+        AssertionError: expected 401 to be 200 // Object.is equality
+baseline	SURVIVED	apps/server/src/auth/authConfig.test.ts
+G3	DETECTED	idle override honored outside isolated E2E
+    [assertion] apps/server/src/auth/authConfig.test.ts > auth runtime settings short session lifetime for isolated browser expiry tests (A7 F2) refuses the override outside isolated no-key E2E mode
+        AssertionError: expected [Function] to throw an error
+G4	DETECTED	idle override not bounded
+    [assertion] apps/server/src/auth/authConfig.test.ts > auth runtime settings short session lifetime for isolated browser expiry tests (A7 F2) rejects malformed or out-of-range lifetimes
+        AssertionError: expected [Function] to throw an error
+{"DETECTED":32,"SURVIVED":6}
+EXIT=0

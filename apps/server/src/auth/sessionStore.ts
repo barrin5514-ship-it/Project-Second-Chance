@@ -49,7 +49,11 @@ export class SqliteSessionStore extends session.Store {
       'INSERT INTO auth_sessions (sid, sess, expires_at) VALUES (?, ?, ?) ON CONFLICT(sid) DO UPDATE SET sess = excluded.sess, expires_at = excluded.expires_at',
     );
     this.destroyStmt = this.db.prepare('DELETE FROM auth_sessions WHERE sid = ?');
-    this.touchStmt = this.db.prepare('UPDATE auth_sessions SET expires_at = ? WHERE sid = ?');
+    // A touch only renews. A request that loaded the session earlier and
+    // finishes later must not pull the expiry back.
+    this.touchStmt = this.db.prepare(
+      'UPDATE auth_sessions SET expires_at = MAX(expires_at, ?) WHERE sid = ?',
+    );
     this.pruneStmt = this.db.prepare('DELETE FROM auth_sessions WHERE expires_at <= ?');
 
     const interval = options.pruneIntervalMs ?? 60_000;
@@ -97,8 +101,10 @@ export class SqliteSessionStore extends session.Store {
         return;
       }
       const parsed = JSON.parse(row.sess) as SessionData;
-      if (parsed.cookie !== undefined && typeof parsed.cookie.expires === 'string') {
-        parsed.cookie.expires = new Date(parsed.cookie.expires);
+      // A touch renews only the expires_at column, so the serialized cookie can
+      // be older than the expiry this store enforces. Report the enforced one.
+      if (parsed.cookie !== undefined) {
+        parsed.cookie.expires = new Date(row.expires_at);
       }
       callback(null, parsed);
     } catch (error) {

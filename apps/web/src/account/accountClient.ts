@@ -1,3 +1,5 @@
+import { announceSessionChange } from '../session/sessionSignal';
+
 export interface AccountUser {
   readonly id: string;
   readonly email: string;
@@ -147,8 +149,20 @@ async function register(email: string, password: string, csrfToken: string): Pro
   if (!response.ok) fail(response, body);
 }
 
+/** Answers that prove the sign-in did not change the session. */
+const LOGIN_UNCHANGED = new Set([400, 401, 403, 429]);
+
 async function login(email: string, password: string, csrfToken: string): Promise<LoginResult> {
-  const { response, body } = await postJson('/api/auth/login', { email, password }, csrfToken);
+  let result: AccountResponse;
+  try {
+    result = await postJson('/api/auth/login', { email, password }, csrfToken);
+  } catch (error) {
+    // The outcome is unknown, so other tabs must re-check.
+    announceSessionChange();
+    throw error;
+  }
+  const { response, body } = result;
+  if (!LOGIN_UNCHANGED.has(response.status)) announceSessionChange();
   if (!response.ok) fail(response, body);
   const user = body['user'];
   const freshToken = body['csrfToken'];
@@ -171,8 +185,13 @@ async function login(email: string, password: string, csrfToken: string): Promis
 }
 
 async function logout(csrfToken: string): Promise<void> {
-  const { response, body } = await postJson('/api/auth/logout', {}, csrfToken);
-  if (!response.ok) fail(response, body);
+  try {
+    const { response, body } = await postJson('/api/auth/logout', {}, csrfToken);
+    if (!response.ok) fail(response, body);
+  } finally {
+    // Any sign-out attempt may have ended the session; other tabs re-check.
+    announceSessionChange();
+  }
 }
 
 export const accountClient: AccountClient = {

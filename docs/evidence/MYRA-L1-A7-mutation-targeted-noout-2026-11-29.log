@@ -1,0 +1,5 @@
+baseline	SURVIVED	apps/server/src/auth/authConfig.test.ts
+G3	DETECTED	idle override honored outside isolated E2E
+G4	DETECTED	idle override not bounded
+{"DETECTED":2}
+EXIT=0

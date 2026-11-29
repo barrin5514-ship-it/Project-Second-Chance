@@ -137,10 +137,15 @@ describe('LegalPage', () => {
   });
 
   it('shows a server-evaluated supported claim without implying real law', async () => {
+    // A7: a supported claim must be stated by the excerpt it cites.
+    const excerpt = 'Notice. Synthetic supported claim.';
     mockFetch(response({
       claimSupport: 'evaluated',
       matches: [{
         ...response().matches[0],
+        citationId: `cit_syn-v1_0_${excerpt.length}`,
+        excerpt,
+        passageEnd: excerpt.length,
         claimStatus: 'supported',
         claim: { claimId: 'claim-copy', text: 'Synthetic supported claim.', status: 'supported' },
       }],
@@ -150,7 +155,9 @@ describe('LegalPage', () => {
     await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
     await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
     expect(await screen.findByText(/^Verified synthetic claim:/i)).toBeInTheDocument();
-    expect(screen.getByText(/Synthetic supported claim/)).toBeInTheDocument();
+    expect(screen.getByText(/^Verified synthetic claim:/i).parentElement).toHaveTextContent(
+      'Verified synthetic claim: Synthetic supported claim.',
+    );
     expect(screen.getByText(/server-evaluated synthetic claims/i)).toBeInTheDocument();
   });
 
