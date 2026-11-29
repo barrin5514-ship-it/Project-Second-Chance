@@ -4,12 +4,26 @@
  * Retrieval returns actual repository-backed source passages. It never treats
  * a match as proof of a legal claim; A4 is the separate claim-support gate.
  * No HTTP route, UI, LLM or external provider exists in this slice.
+ *
+ * Adaptive retrieval: the server selects a local method (BM25, direct
+ * parameterized SQLite term lookup or hybrid) from query characteristics and
+ * falls back at most twice. Every method's candidates must belong to the
+ * repository-validated eligible set before the shared A3 passage gates run.
  */
 import {
   type Jurisdiction,
   type SourceVersionInput,
 } from './sourceRegistry';
-import type { LegalSourceRepository } from './sourceRepository';
+import { LegalSourceIntegrityError, type LegalSourceRepository } from './sourceRepository';
+import {
+  LOCAL_STRATEGIES,
+  MAX_RETRIEVAL_ATTEMPTS,
+  selectRetrievalPlan,
+  type RetrievalContext,
+  type RetrievalMethod,
+  type RetrievalStrategy,
+  type ScoredCandidate,
+} from './retrievalStrategies';
 
 export class LegalRetrievalValidationError extends Error {
   constructor(message: string) {
@@ -53,6 +67,18 @@ export interface LegalRetrievalResult {
   /** Retrieval is not a claim-support determination. */
   readonly claimSupport: 'not-evaluated';
   readonly syntheticOnly: true;
+  /** Server-selected local method and bounded attempt trace; not sent to clients. */
+  readonly retrieval: RetrievalTrace;
+}
+
+export interface RetrievalAttempt {
+  readonly method: RetrievalMethod;
+  readonly outcome: 'matched' | 'no-match' | 'failed';
+}
+
+export interface RetrievalTrace {
+  readonly method: RetrievalMethod | null;
+  readonly attempts: readonly RetrievalAttempt[];
 }
 
 export interface LegalRetrievalOptions {
@@ -60,6 +86,8 @@ export interface LegalRetrievalOptions {
   readonly maxResults?: number;
   readonly maxQueryLength?: number;
   readonly maxExcerptChars?: number;
+  /** Server-side replacement of local strategy implementations (tests only). */
+  readonly strategies?: Partial<Record<RetrievalMethod, RetrievalStrategy>>;
 }
 
 const JURISDICTIONS = new Set<Jurisdiction>(['GA', 'NE']);
@@ -85,12 +113,6 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function countWordOccurrences(haystack: string, needle: string): number {
-  if (needle.length === 0) return 0;
-  const matcher = new RegExp(`\\b${escapeRegExp(needle)}\\b`, 'gi');
-  return (haystack.match(matcher) ?? []).length;
-}
-
 function firstWordIndex(haystack: string, needle: string): number {
   const matcher = new RegExp(`\\b${escapeRegExp(needle)}\\b`, 'i');
   const match = matcher.exec(haystack);
@@ -110,17 +132,54 @@ function compareCodeUnits(left: string, right: string): number {
   return 0;
 }
 
+/**
+ * A method's candidates must be eligible, unaltered and finitely positively
+ * scored, or the whole retrieval fails closed (null). Duplicates keep their
+ * highest score, and passages are built from the validated eligible record.
+ */
+function acceptCandidates(
+  candidates: readonly ScoredCandidate[],
+  eligibleById: ReadonlyMap<string, SourceVersionInput>,
+): readonly ScoredCandidate[] | null {
+  if (!Array.isArray(candidates)) return null;
+  const best = new Map<string, ScoredCandidate>();
+  for (const candidate of candidates as readonly unknown[]) {
+    if (typeof candidate !== 'object' || candidate === null) return null;
+    const { source, score } = candidate as Partial<ScoredCandidate>;
+    const eligible = typeof source?.sourceVersionId === 'string' ? eligibleById.get(source.sourceVersionId) : undefined;
+    if (
+      source === undefined ||
+      eligible === undefined ||
+      typeof score !== 'number' ||
+      !Number.isFinite(score) ||
+      score <= 0 ||
+      source.synthetic !== true ||
+      source.checksum !== eligible.checksum ||
+      source.content !== eligible.content
+    ) {
+      return null;
+    }
+    const previous = best.get(eligible.sourceVersionId);
+    if (previous === undefined || score > previous.score) {
+      best.set(eligible.sourceVersionId, { source: eligible, score });
+    }
+  }
+  return [...best.values()];
+}
+
 export class LegalRetrievalService {
   private readonly repository: LegalSourceRepository;
   private readonly maxResults: number;
   private readonly maxQueryLength: number;
   private readonly maxExcerptChars: number;
+  private readonly strategies: Readonly<Record<RetrievalMethod, RetrievalStrategy>>;
 
   constructor(options: LegalRetrievalOptions) {
     this.repository = options.repository;
     this.maxResults = options.maxResults ?? 5;
     this.maxQueryLength = options.maxQueryLength ?? 200;
     this.maxExcerptChars = options.maxExcerptChars ?? 400;
+    this.strategies = { ...LOCAL_STRATEGIES, ...options.strategies };
     for (const [name, value] of [
       ['maxResults', this.maxResults],
       ['maxQueryLength', this.maxQueryLength],
@@ -171,84 +230,67 @@ export class LegalRetrievalService {
       return this.result('unavailable', 'non-synthetic-source', request, query, []);
     }
 
-    const matches: RetrievedPassage[] = [];
+    // Eligibility gate: jurisdiction, effective date, reviewed and synthetic.
+    const eligible = sources.filter((source) =>
+      source.jurisdiction === request.jurisdiction &&
+      source.reviewStatus === 'reviewed' &&
+      source.effectiveFrom !== null &&
+      source.effectiveFrom <= request.asOf &&
+      (source.effectiveTo === null || source.effectiveTo >= request.asOf));
+    const eligibleById = new Map(eligible.map((source) => [source.sourceVersionId, source]));
+    const context: RetrievalContext = {
+      repository: this.repository,
+      jurisdiction: request.jurisdiction,
+      asOf: request.asOf,
+      tokens: queryTokens,
+      eligible,
+    };
+
+    const attempts: RetrievalAttempt[] = [];
     let sawUntrusted = false;
     let sawTooSmall = false;
-    for (const source of sources) {
-      if (source.reviewStatus !== 'reviewed') continue;
-      if (source.effectiveFrom === null || source.effectiveFrom > request.asOf) continue;
-      if (source.effectiveTo !== null && source.effectiveTo < request.asOf) continue;
-      const lowerContent = source.content;
-      let score = 0;
-      for (const token of queryTokens) score += countWordOccurrences(lowerContent, token);
-      if (score === 0) continue;
-      // Only an untrusted source that would have matched explains an abstention.
-      if (UNTRUSTED_INSTRUCTION.test(source.content)) {
-        sawUntrusted = true;
+    for (const method of selectRetrievalPlan(queryTokens).slice(0, MAX_RETRIEVAL_ATTEMPTS)) {
+      let candidates: readonly ScoredCandidate[];
+      try {
+        candidates = this.strategies[method](context);
+      } catch (error) {
+        attempts.push({ method, outcome: 'failed' });
+        // Corrupt persisted data is never retried around.
+        if (error instanceof LegalSourceIntegrityError) return this.integrityFailure(request, query, attempts);
         continue;
       }
-
-      // Anchor on an actual matched token, not a phrase offset: punctuation
-      // before a token must not shift the passage and truncate that token.
-      const indexedTokens = queryTokens
-        .map((token) => ({ token, index: firstWordIndex(lowerContent, token) }))
-        .filter((entry) => entry.index >= 0)
-        .sort((left, right) => {
-          const byLength = right.token.length - left.token.length;
-          if (byLength !== 0) return byLength;
-          if (left.index !== right.index) return left.index - right.index;
-          return compareCodeUnits(left.token, right.token);
-        });
-      const anchorEntry = indexedTokens[0];
-      const anchor = anchorEntry?.index ?? -1;
-      if (anchor < 0 || anchorEntry === undefined) continue;
-      const matchedLength = anchorEntry.token.length;
-      if (matchedLength > this.maxExcerptChars) {
-        sawTooSmall = true;
+      const accepted = acceptCandidates(candidates, eligibleById);
+      if (accepted === null) {
+        attempts.push({ method, outcome: 'failed' });
+        return this.integrityFailure(request, query, attempts);
+      }
+      const matches: RetrievedPassage[] = [];
+      for (const candidate of accepted) {
+        const built = this.passage(candidate, queryTokens);
+        if (built === 'untrusted') sawUntrusted = true;
+        else if (built === 'too-small') sawTooSmall = true;
+        else if (built !== null) matches.push(built);
+      }
+      if (matches.length === 0) {
+        attempts.push({ method, outcome: 'no-match' });
         continue;
       }
-      const latestStart = Math.max(0, source.content.length - this.maxExcerptChars);
-      let start = Math.max(0, Math.min(anchor - 80, latestStart));
-      if (start > anchor) start = anchor;
-      if (start + this.maxExcerptChars < anchor + matchedLength) {
-        start = Math.max(0, anchor + matchedLength - this.maxExcerptChars);
-      }
-      if (start > anchor) start = anchor;
-      const end = Math.min(source.content.length, start + this.maxExcerptChars);
-      if (end < anchor + matchedLength) {
-        // The configured bound cannot contain the complete matched token.
-        sawTooSmall = true;
-        continue;
-      }
-      const content = source.content.slice(start, end);
-      matches.push({
-        sourceId: source.sourceId,
-        sourceVersionId: source.sourceVersionId,
-        authority: source.authority,
-        title: source.title,
-        officialUrl: source.officialUrl,
-        jurisdiction: source.jurisdiction,
-        versionLabel: source.versionLabel,
-        effectiveFrom: source.effectiveFrom,
-        effectiveTo: source.effectiveTo,
-        synthetic: true,
-        content,
-        passageStart: start,
-        passageEnd: end,
-        score,
+      attempts.push({ method, outcome: 'matched' });
+      matches.sort((left, right) => {
+        if (right.score !== left.score) return right.score - left.score;
+        const byDate = right.effectiveFrom.localeCompare(left.effectiveFrom);
+        if (byDate !== 0) return byDate;
+        return compareCodeUnits(left.sourceVersionId, right.sourceVersionId);
       });
+      const limited = matches.slice(0, Math.min(requestedLimit, this.maxResults));
+      const uncertainty = matches.length > 1 ? ['multiple-applicable-sources'] : [];
+      return this.result('ok', null, request, query, limited, uncertainty, { method, attempts });
     }
 
-    matches.sort((left, right) => {
-      if (right.score !== left.score) return right.score - left.score;
-      const byDate = right.effectiveFrom.localeCompare(left.effectiveFrom);
-      if (byDate !== 0) return byDate;
-      return compareCodeUnits(left.sourceVersionId, right.sourceVersionId);
-    });
-    const limited = matches.slice(0, Math.min(requestedLimit, this.maxResults));
-    const uncertainty = matches.length > 1 ? ['multiple-applicable-sources'] : [];
-    if (limited.length > 0) {
-      return this.result('ok', null, request, query, limited, uncertainty);
+    const trace: RetrievalTrace = { method: null, attempts };
+    // A failed method could have held evidence: never report that as no-match.
+    if (attempts.length === 0 || attempts.some((attempt) => attempt.outcome === 'failed')) {
+      return this.result('unavailable', 'retrieval-unavailable', request, query, [], [], trace);
     }
     return this.result(
       'abstained',
@@ -256,7 +298,71 @@ export class LegalRetrievalService {
       request,
       query,
       [],
+      [],
+      trace,
     );
+  }
+
+  /** The A3 passage gates, shared by every method. */
+  private passage(
+    candidate: ScoredCandidate,
+    queryTokens: readonly string[],
+  ): RetrievedPassage | 'untrusted' | 'too-small' | null {
+    const { source, score } = candidate;
+    const lowerContent = source.content;
+    // Only an untrusted source that would have matched explains an abstention.
+    if (UNTRUSTED_INSTRUCTION.test(source.content)) return 'untrusted';
+
+    // Anchor on an actual matched token, not a phrase offset: punctuation
+    // before a token must not shift the passage and truncate that token.
+    const indexedTokens = queryTokens
+      .map((token) => ({ token, index: firstWordIndex(lowerContent, token) }))
+      .filter((entry) => entry.index >= 0)
+      .sort((left, right) => {
+        const byLength = right.token.length - left.token.length;
+        if (byLength !== 0) return byLength;
+        if (left.index !== right.index) return left.index - right.index;
+        return compareCodeUnits(left.token, right.token);
+      });
+    const anchorEntry = indexedTokens[0];
+    const anchor = anchorEntry?.index ?? -1;
+    if (anchor < 0 || anchorEntry === undefined || source.effectiveFrom === null) return null;
+    const matchedLength = anchorEntry.token.length;
+    if (matchedLength > this.maxExcerptChars) return 'too-small';
+    const latestStart = Math.max(0, source.content.length - this.maxExcerptChars);
+    let start = Math.max(0, Math.min(anchor - 80, latestStart));
+    if (start > anchor) start = anchor;
+    if (start + this.maxExcerptChars < anchor + matchedLength) {
+      start = Math.max(0, anchor + matchedLength - this.maxExcerptChars);
+    }
+    if (start > anchor) start = anchor;
+    const end = Math.min(source.content.length, start + this.maxExcerptChars);
+    // The configured bound cannot contain the complete matched token.
+    if (end < anchor + matchedLength) return 'too-small';
+    return {
+      sourceId: source.sourceId,
+      sourceVersionId: source.sourceVersionId,
+      authority: source.authority,
+      title: source.title,
+      officialUrl: source.officialUrl,
+      jurisdiction: source.jurisdiction,
+      versionLabel: source.versionLabel,
+      effectiveFrom: source.effectiveFrom,
+      effectiveTo: source.effectiveTo,
+      synthetic: true,
+      content: source.content.slice(start, end),
+      passageStart: start,
+      passageEnd: end,
+      score,
+    };
+  }
+
+  private integrityFailure(
+    request: LegalRetrievalRequest,
+    query: string,
+    attempts: readonly RetrievalAttempt[],
+  ): LegalRetrievalResult {
+    return this.result('unavailable', 'source-integrity-failure', request, query, [], [], { method: null, attempts });
   }
 
   /** A stored source version, validated by the repository; throws if corrupt. */
@@ -271,6 +377,7 @@ export class LegalRetrievalService {
     query: string,
     matches: readonly RetrievedPassage[],
     uncertainty: readonly string[] = [],
+    retrieval: RetrievalTrace = { method: null, attempts: [] },
   ): LegalRetrievalResult {
     return {
       status,
@@ -282,6 +389,7 @@ export class LegalRetrievalService {
       uncertainty,
       claimSupport: 'not-evaluated',
       syntheticOnly: true,
+      retrieval,
     };
   }
 }

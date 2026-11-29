@@ -314,6 +314,26 @@ describe('POST /api/legal/retrieve', () => {
     expect((await request(app).get('/api/legal/retrieve').set('Host', HOST).set('x-test-user', 'u').set('Origin', ORIGIN)).status).toBe(405);
   });
 
+  it('keeps adaptive method selection server-owned and out of the response contract', async () => {
+    const app = makeApp();
+    for (const extra of [{ method: 'bm25' }, { strategy: 'sqlite-term' }, { sql: 'SELECT 1' }]) {
+      expect((await post(app, { ...BODY, ...extra })).status).toBe(400);
+    }
+    for (const query of ['notice', 'employees request', 'employees may request copy']) {
+      const res = await post(app, { ...BODY, query });
+      expect(res.status).toBe(200);
+      expect(Object.keys(res.body).sort()).toEqual([
+        'asOf', 'claimSupport', 'disclaimer', 'jurisdiction', 'matches', 'query', 'reason', 'status',
+        'syntheticOnly', 'syntheticOrigin', 'uncertainty',
+      ]);
+      for (const match of res.body.matches as Array<Record<string, unknown>>) {
+        expect(match).not.toHaveProperty('score');
+        expect(match).not.toHaveProperty('retrieval');
+        expect(match.claimStatus).toBe('not-evaluated');
+      }
+    }
+  });
+
   it('shares an account quota across sessions and fails closed at account-key capacity', async () => {
     const limiter = new AccountRateLimiter({ limit: 1, maxAccounts: 2 });
     const app = makeApp(limiter);

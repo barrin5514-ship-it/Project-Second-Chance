@@ -23,10 +23,26 @@ export class LegalSourceRepositoryError extends Error {
   }
 }
 
+/** A persisted row failed checksum/identity/synthetic validation. */
+export class LegalSourceIntegrityError extends LegalSourceRepositoryError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LegalSourceIntegrityError';
+  }
+}
+
+export const MAX_TERM_SEARCH_TERMS = 32;
+export const MAX_TERM_SEARCH_CANDIDATES = 200;
+
+export interface ApplicableTermQuery extends ApplicableSourceQuery {
+  readonly terms: readonly string[];
+}
+
 export interface LegalSourceRepository {
   readonly db: Database.Database;
   seed(sources: readonly SourceVersionInput[]): number;
   findApplicable(query: ApplicableSourceQuery): readonly SourceVersionInput[];
+  searchApplicableTerms(query: ApplicableTermQuery): readonly SourceVersionInput[];
   getVersion(sourceVersionId: string): SourceVersionInput | undefined;
   all(): readonly SourceVersionInput[];
   close(): void;
@@ -82,6 +98,13 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_legal_source_versions_effective
     ON legal_source_versions (review_status, effective_from, effective_to);
 `;
+const SEARCH_TERM = /^[a-z0-9]{1,64}$/;
+
+/** Defense in depth: validated terms carry no LIKE metacharacters anyway. */
+function likePattern(term: string): string {
+  return `%${term.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+}
+
 const SEED_VERSION_SQL =
   'INSERT OR IGNORE INTO legal_schema_migrations (version, applied_at) VALUES (?, ?)';
 
@@ -163,6 +186,25 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
         AND (v.effective_to IS NULL OR v.effective_to >= ?)
       ORDER BY v.effective_from DESC, v.version_label DESC, v.source_version_id ASC`,
   );
+  const applicableTermVersions = db.prepare(
+    `SELECT v.source_version_id, v.source_id, s.authority, v.title, s.official_url,
+            s.jurisdiction, v.version_label, v.retrieved_at, v.reviewed_at,
+            v.review_status, v.effective_from, v.effective_to, v.content, v.excerpt,
+            v.checksum, s.synthetic
+       FROM legal_source_versions v
+       JOIN legal_sources s ON s.source_id = v.source_id
+      WHERE s.jurisdiction = ?
+        AND v.review_status = 'reviewed'
+        AND v.effective_from IS NOT NULL
+        AND v.effective_from <= ?
+        AND (v.effective_to IS NULL OR v.effective_to >= ?)
+        AND EXISTS (
+          SELECT 1 FROM json_each(?) AS term
+           WHERE v.content LIKE term.value ESCAPE '\\'
+        )
+      ORDER BY v.effective_from DESC, v.version_label DESC, v.source_version_id ASC
+      LIMIT ?`,
+  );
   const insertSource = db.prepare(
     `INSERT OR IGNORE INTO legal_sources
        (source_id, authority, official_url, jurisdiction, synthetic)
@@ -183,14 +225,26 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
       new SourceRegistry(versions);
     } catch (error) {
       if (error instanceof LegalSourceValidationError) {
-        throw new LegalSourceRepositoryError(`persisted source validation failed: ${error.message}`);
+        throw new LegalSourceIntegrityError(`persisted source validation failed: ${error.message}`);
       }
       throw error;
     }
     if (versions.some((version) => version.synthetic !== true)) {
-      throw new LegalSourceRepositoryError('persisted non-synthetic source is outside MYRA-L1 scope');
+      throw new LegalSourceIntegrityError('persisted non-synthetic source is outside MYRA-L1 scope');
     }
     return versions;
+  }
+
+  function validTerms(terms: unknown): readonly string[] {
+    if (!Array.isArray(terms) || terms.length < 1 || terms.length > MAX_TERM_SEARCH_TERMS) {
+      throw new LegalSourceRepositoryError(`terms must contain 1 to ${MAX_TERM_SEARCH_TERMS} entries`);
+    }
+    for (const term of terms) {
+      if (typeof term !== 'string' || !SEARCH_TERM.test(term)) {
+        throw new LegalSourceRepositoryError('terms must be lowercase alphanumeric tokens');
+      }
+    }
+    return terms as readonly string[];
   }
 
   function validQuery(query: ApplicableSourceQuery): void {
@@ -292,18 +346,42 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
       }
     },
 
+    searchApplicableTerms(query) {
+      validQuery(query);
+      const terms = validTerms(query.terms);
+      let rows: VersionRow[];
+      try {
+        // Terms travel as one bound JSON parameter; the SQL text is fixed.
+        rows = applicableTermVersions.all(
+          query.jurisdiction,
+          query.asOf,
+          query.asOf,
+          JSON.stringify(terms.map(likePattern)),
+          MAX_TERM_SEARCH_CANDIDATES + 1,
+        ) as VersionRow[];
+      } catch (error) {
+        throw new LegalSourceRepositoryError(
+          `term lookup failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      if (rows.length > MAX_TERM_SEARCH_CANDIDATES) {
+        throw new LegalSourceRepositoryError('term search candidate bound exceeded');
+      }
+      return validated(rows);
+    },
+
     getVersion(sourceVersionId) {
       const row = sourceByVersion.get(sourceVersionId) as VersionRow | undefined;
       if (row === undefined) return undefined;
       try {
         const stored = new SourceRegistry([toVersion(row)]).getVersion(sourceVersionId);
         if (stored === undefined || stored.synthetic !== true) {
-          throw new LegalSourceRepositoryError('persisted non-synthetic source is outside MYRA-L1 scope');
+          throw new LegalSourceIntegrityError('persisted non-synthetic source is outside MYRA-L1 scope');
         }
         return stored;
       } catch (error) {
         if (error instanceof LegalSourceValidationError) {
-          throw new LegalSourceRepositoryError(`persisted source validation failed: ${error.message}`);
+          throw new LegalSourceIntegrityError(`persisted source validation failed: ${error.message}`);
         }
         throw error;
       }
