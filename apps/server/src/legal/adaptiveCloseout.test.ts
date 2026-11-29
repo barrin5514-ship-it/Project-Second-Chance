@@ -343,13 +343,7 @@ describe('resource bounds on eligible corpus and candidate work', () => {
     expect(() => repository.findApplicable({ jurisdiction: 'GA', asOf: AS_OF })).toThrow(LegalSourceBoundError);
   });
 
-  it('rejects an oversized applicable payload before materializing any full source row', () => {
-    const half = MAX_APPLICABLE_CONTENT_CHARS / 2;
-    const repository = repoWith([
-      source('pre-a', `notice ${'a '.repeat(half / 2)}`.slice(0, half)),
-      // Content alone exceeds the bound, so the rejection is independent of excerpt counting.
-      source('pre-b', `${`notice ${'b '.repeat(half / 2)}`.slice(0, half)}x`),
-    ]);
+  function expectRejectedBeforeMaterialization(repository: LegalSourceRepository): void {
     const statementPrototype = Object.getPrototypeOf(repository.db.prepare('SELECT 1')) as {
       all: (...args: unknown[]) => unknown;
       get: (...args: unknown[]) => unknown;
@@ -377,6 +371,31 @@ describe('resource bounds on eligible corpus and candidate work', () => {
       expect(row).not.toHaveProperty('content');
       expect(row).not.toHaveProperty('excerpt');
     }
+  }
+
+  it('rejects an oversized applicable payload before materializing any full source row', () => {
+    const half = MAX_APPLICABLE_CONTENT_CHARS / 2;
+    const repository = repoWith([
+      source('pre-a', `notice ${'a '.repeat(half / 2)}`.slice(0, half)),
+      // Content alone exceeds the bound, so the rejection is independent of excerpt counting.
+      source('pre-b', `${`notice ${'b '.repeat(half / 2)}`.slice(0, half)}x`),
+    ]);
+    expectRejectedBeforeMaterialization(repository);
+  });
+
+  it('rejects oversized content behind an embedded NUL before materializing any full row', () => {
+    // SQLite LENGTH on TEXT stops at the first NUL, so a code-point preflight sees 6 characters.
+    const content = `notice\u0000${'n'.repeat(MAX_APPLICABLE_CONTENT_CHARS)}`;
+    const repository = repoWith([source('nul-hidden', content, { excerpt: 'notice' })]);
+    expectRejectedBeforeMaterialization(repository);
+  });
+
+  it('rejects astral content over the UTF-16 bound before materializing any full row', () => {
+    // 600,000 code points (under the bound) but 1,200,000 UTF-16 units (over it).
+    const content = `notice ${'\u{1F600}'.repeat(600_000)}`;
+    expect(content.length).toBeGreaterThan(MAX_APPLICABLE_CONTENT_CHARS);
+    const repository = repoWith([source('astral-wide', content, { excerpt: 'notice' })]);
+    expectRejectedBeforeMaterialization(repository);
   });
 
   it('runs retrieval within the token-by-content work bound', () => {

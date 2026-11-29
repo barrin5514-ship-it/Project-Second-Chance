@@ -187,9 +187,13 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
   );
   // Preflight over the same predicate as applicableVersions: counts at most
   // MAX_APPLICABLE_SOURCES + 1 rows and sums their text sizes without returning them.
+  // Sizes are encoded byte lengths, not LENGTH on TEXT, which stops at an embedded NUL
+  // and counts an astral character once. A string's UTF-8 (or UTF-16) byte length is
+  // never below its JavaScript UTF-16 length, so passing this check bounds the JS payload.
   const applicableSize = db.prepare(
     `SELECT COUNT(*) AS count,
-            COALESCE(SUM(LENGTH(content)), 0) + COALESCE(SUM(LENGTH(excerpt)), 0) AS chars
+            COALESCE(SUM(LENGTH(CAST(content AS BLOB))), 0)
+              + COALESCE(SUM(LENGTH(CAST(excerpt AS BLOB))), 0) AS chars
        FROM (SELECT v.content, v.excerpt
                FROM legal_source_versions v
                JOIN legal_sources s ON s.source_id = v.source_id
@@ -289,7 +293,7 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
       query.asOf,
       MAX_APPLICABLE_SOURCES + 1,
     ) as VersionRow[];
-    // SQLite LENGTH counts code points; recheck in UTF-16 units before hashing.
+    // Recheck in UTF-16 units, the declared unit of the bound, before hashing.
     let chars = 0;
     for (const row of rows) chars += row.content.length + row.excerpt.length;
     checkApplicableBounds(rows.length, chars);

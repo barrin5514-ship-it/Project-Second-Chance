@@ -102,3 +102,33 @@ The full regression suite was not run by this builder; it is assigned to DeepSee
 - Snapshot consistency comes from the transaction design. No test interleaves a concurrent writer.
 - The instrumentation test wraps the shared better-sqlite3 `Statement` prototype in-process. It detects rows returned through `all`/`get`/`iterate` only.
 - These are builder results. Independent clean-checkout verification and review of this commit have not occurred.
+
+## Amendment 2026-11-29 (second) — Codex F1 re-correction (NUL-safe preflight unit)
+
+This amendment corrects the previous amendment. The previous amendment is left as written.
+
+**Correction.** The previous amendment says the preflight uses `SUM(LENGTH(content)) + SUM(LENGTH(excerpt))` and that oversized payloads are rejected "before any content or excerpt is returned". That claim was false for some inputs at `1d5f232`. SQLite `LENGTH` on TEXT stops at the first embedded NUL and counts an astral character as one, while the declared bound is in JavaScript UTF-16 units. Content such as `notice\u0000` followed by 1,000,000 characters, or 600,000 astral characters (1,200,000 UTF-16 units), passed the preflight. Full rows were then materialized in JavaScript before the post-materialization recheck rejected them. The previous amendment described the NUL behavior only as the reason for that recheck and did not report that it defeated the preflight.
+
+**Change (builder: Claude Code; base `1d5f232`).**
+- The preflight now sums `LENGTH(CAST(content AS BLOB)) + LENGTH(CAST(excerpt AS BLOB))`, the encoded byte length. It counts through embedded NULs. Each code point takes at least as many UTF-8 bytes as UTF-16 units (1→1, 2–3→1, 4→2), and a UTF-16 database encoding gives exactly two bytes per unit. Passing the preflight therefore guarantees the JavaScript UTF-16 total is within `MAX_APPLICABLE_CONTENT_CHARS`.
+- The single read transaction, the source-count bound, the post-materialization UTF-16 recheck, row validation and ordering are unchanged.
+- Semantic effect: the preflight is conservative for non-ASCII text. A payload whose UTF-16 length is within the bound but whose UTF-8 size exceeds it is now rejected. All-ASCII payloads behave as before, so the existing at-limit test still passes.
+
+**TDD.** Two new tests in `apps/server/src/legal/adaptiveCloseout.test.ts` reuse the existing prototype-instrumentation check, now extracted into the helper `expectRejectedBeforeMaterialization`. Both were run before the implementation change, and both failed with `AssertionError: expected { …(16) } to not have property "content"`:
+- "rejects oversized content behind an embedded NUL before materializing any full row"
+- "rejects astral content over the UTF-16 bound before materializing any full row"
+
+The existing test "rejects an oversized applicable payload before materializing any full source row" passed in the same run (filtered run: 2 failed, 1 passed, 17 skipped).
+
+GREEN after the implementation:
+- `npx vitest run` on `adaptiveCloseout`, `sourceRepository`, `adaptiveRetrieval` and `retrievalService` tests: exit 0, 4 files, 83/83.
+- `npx vitest run apps/server/src/legal`: exit 0, 13 files, 199/199.
+- `npm run typecheck`: exit 0.
+
+The full regression suite was not run by this builder.
+
+**Limitations.**
+- `CAST(... AS BLOB)` still makes SQLite read each matching value. Only JavaScript materialization is prevented, as before.
+- The byte bound is stricter than the declared UTF-16 bound for multibyte text. This is a deliberate fail-closed approximation, not an exact UTF-16 count in SQL.
+- The instrumentation limitations from the previous amendment still apply.
+- These are builder results. Independent clean-checkout verification and review of this commit have not occurred.
