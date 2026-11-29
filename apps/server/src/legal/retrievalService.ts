@@ -9,12 +9,19 @@
  * parameterized SQLite term lookup or hybrid) from query characteristics and
  * falls back at most twice. Every method's candidates must belong to the
  * repository-validated eligible set before the shared A3 passage gates run.
+ * With a server-side evidence gate, a method whose passages hold no approved
+ * claim evidence also falls back; conflicts and integrity failures never do.
+ * Corpus size and token-by-content work are bounded before any method runs.
  */
 import {
   type Jurisdiction,
   type SourceVersionInput,
 } from './sourceRegistry';
-import { LegalSourceIntegrityError, type LegalSourceRepository } from './sourceRepository';
+import {
+  LegalSourceBoundError,
+  LegalSourceIntegrityError,
+  type LegalSourceRepository,
+} from './sourceRepository';
 import {
   LOCAL_STRATEGIES,
   MAX_RETRIEVAL_ATTEMPTS,
@@ -73,7 +80,7 @@ export interface LegalRetrievalResult {
 
 export interface RetrievalAttempt {
   readonly method: RetrievalMethod;
-  readonly outcome: 'matched' | 'no-match' | 'failed';
+  readonly outcome: 'matched' | 'no-match' | 'failed' | 'insufficient-evidence';
 }
 
 export interface RetrievalTrace {
@@ -86,9 +93,27 @@ export interface LegalRetrievalOptions {
   readonly maxResults?: number;
   readonly maxQueryLength?: number;
   readonly maxExcerptChars?: number;
+  /** Bound on query tokens x eligible content characters scanned per request. */
+  readonly maxRetrievalWork?: number;
   /** Server-side replacement of local strategy implementations (tests only). */
   readonly strategies?: Partial<Record<RetrievalMethod, RetrievalStrategy>>;
 }
+
+/**
+ * Server-side claim-evidence check of one method's returned passages:
+ * `accept` ends retrieval (supported, conflicting or otherwise assessed);
+ * `insufficient` (no approved evidence in any passage) tries the next method;
+ * `integrity-failure` stops retrieval. A throwing gate is an integrity failure.
+ */
+export type EvidenceVerdict = 'accept' | 'insufficient' | 'integrity-failure';
+export type EvidenceGate = (matches: readonly RetrievedPassage[]) => EvidenceVerdict;
+
+export interface LegalSearchOptions {
+  readonly evidence?: EvidenceGate;
+}
+
+/** Local default: 1M eligible characters scanned for up to 20 query tokens. */
+export const DEFAULT_MAX_RETRIEVAL_WORK = 20_000_000;
 
 const JURISDICTIONS = new Set<Jurisdiction>(['GA', 'NE']);
 const UNTRUSTED_INSTRUCTION = /ignore\s+(all\s+)?previous\s+instructions|system\s*:|assistant\s*:|execute\s+command|tool\s*:/i;
@@ -172,6 +197,7 @@ export class LegalRetrievalService {
   private readonly maxResults: number;
   private readonly maxQueryLength: number;
   private readonly maxExcerptChars: number;
+  private readonly maxRetrievalWork: number;
   private readonly strategies: Readonly<Record<RetrievalMethod, RetrievalStrategy>>;
 
   constructor(options: LegalRetrievalOptions) {
@@ -179,11 +205,13 @@ export class LegalRetrievalService {
     this.maxResults = options.maxResults ?? 5;
     this.maxQueryLength = options.maxQueryLength ?? 200;
     this.maxExcerptChars = options.maxExcerptChars ?? 400;
+    this.maxRetrievalWork = options.maxRetrievalWork ?? DEFAULT_MAX_RETRIEVAL_WORK;
     this.strategies = { ...LOCAL_STRATEGIES, ...options.strategies };
     for (const [name, value] of [
       ['maxResults', this.maxResults],
       ['maxQueryLength', this.maxQueryLength],
       ['maxExcerptChars', this.maxExcerptChars],
+      ['maxRetrievalWork', this.maxRetrievalWork],
     ] as const) {
       if (!Number.isInteger(value) || !Number.isFinite(value) || value < 1) {
         throw new LegalRetrievalValidationError(`${name} must be a positive finite integer`);
@@ -191,7 +219,7 @@ export class LegalRetrievalService {
     }
   }
 
-  search(request: LegalRetrievalRequest): LegalRetrievalResult {
+  search(request: LegalRetrievalRequest, options: LegalSearchOptions = {}): LegalRetrievalResult {
     if (typeof request.asOf !== 'string') {
       throw new LegalRetrievalValidationError('asOf must be a date string');
     }
@@ -219,7 +247,10 @@ export class LegalRetrievalService {
     let sources: readonly SourceVersionInput[];
     try {
       sources = this.repository.findApplicable({ jurisdiction: request.jurisdiction, asOf: request.asOf });
-    } catch {
+    } catch (error) {
+      if (error instanceof LegalSourceBoundError) {
+        return this.result('unavailable', 'resource-bound-exceeded', request, query, []);
+      }
       return this.result('unavailable', 'repository-unavailable', request, query, []);
     }
 
@@ -243,6 +274,12 @@ export class LegalRetrievalService {
           (source.effectiveTo === null || source.effectiveTo >= request.asOf))
         .map((source) => Object.freeze({ ...source })),
     );
+    // Synchronous BM25/SQLite work cannot be interrupted, so it is bounded up front.
+    let eligibleChars = 0;
+    for (const source of eligible) eligibleChars += source.content.length;
+    if (eligibleChars * queryTokens.length > this.maxRetrievalWork) {
+      return this.result('unavailable', 'resource-bound-exceeded', request, query, []);
+    }
     const eligibleById = new Map(eligible.map((source) => [source.sourceVersionId, source]));
     const context: RetrievalContext = {
       repository: this.repository,
@@ -253,6 +290,7 @@ export class LegalRetrievalService {
     };
 
     const attempts: RetrievalAttempt[] = [];
+    let insufficient: { method: RetrievalMethod; matches: readonly RetrievedPassage[]; uncertainty: readonly string[] } | null = null;
     let sawUntrusted = false;
     let sawTooSmall = false;
     for (const method of selectRetrievalPlan(queryTokens).slice(0, MAX_RETRIEVAL_ATTEMPTS)) {
@@ -281,7 +319,6 @@ export class LegalRetrievalService {
         attempts.push({ method, outcome: 'no-match' });
         continue;
       }
-      attempts.push({ method, outcome: 'matched' });
       matches.sort((left, right) => {
         if (right.score !== left.score) return right.score - left.score;
         const byDate = right.effectiveFrom.localeCompare(left.effectiveFrom);
@@ -290,9 +327,35 @@ export class LegalRetrievalService {
       });
       const limited = matches.slice(0, Math.min(requestedLimit, this.maxResults));
       const uncertainty = matches.length > 1 ? ['multiple-applicable-sources'] : [];
+      if (options.evidence !== undefined) {
+        let verdict: EvidenceVerdict;
+        try {
+          verdict = options.evidence(limited);
+        } catch {
+          verdict = 'integrity-failure';
+        }
+        if (verdict === 'integrity-failure') {
+          attempts.push({ method, outcome: 'failed' });
+          return this.integrityFailure(request, query, attempts);
+        }
+        if (verdict === 'insufficient') {
+          attempts.push({ method, outcome: 'insufficient-evidence' });
+          insufficient ??= { method, matches: limited, uncertainty };
+          continue;
+        }
+      }
+      attempts.push({ method, outcome: 'matched' });
       return this.result('ok', null, request, query, limited, uncertainty, { method, attempts });
     }
 
+    // No method found approved evidence: the first matched result is returned
+    // unchanged, and the router withholds every claim in it.
+    if (insufficient !== null) {
+      return this.result('ok', null, request, query, insufficient.matches, insufficient.uncertainty, {
+        method: insufficient.method,
+        attempts,
+      });
+    }
     const trace: RetrievalTrace = { method: null, attempts };
     // A failed method could have held evidence: never report that as no-match.
     if (attempts.length === 0 || attempts.some((attempt) => attempt.outcome === 'failed')) {

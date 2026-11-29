@@ -31,6 +31,18 @@ export class LegalSourceIntegrityError extends LegalSourceRepositoryError {
   }
 }
 
+/** A local resource bound was exceeded; the lookup fails closed with no partial result. */
+export class LegalSourceBoundError extends LegalSourceRepositoryError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LegalSourceBoundError';
+  }
+}
+
+/** Bounds on one applicable lookup, checked before checksum validation. */
+export const MAX_APPLICABLE_SOURCES = 500;
+export const MAX_APPLICABLE_CONTENT_CHARS = 1_000_000;
+
 export const MAX_TERM_SEARCH_TERMS = 32;
 export const MAX_TERM_SEARCH_CANDIDATES = 200;
 export const MAX_TERM_SEARCH_TERM_LENGTH = 64;
@@ -185,7 +197,8 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
         AND v.effective_from IS NOT NULL
         AND v.effective_from <= ?
         AND (v.effective_to IS NULL OR v.effective_to >= ?)
-      ORDER BY v.effective_from DESC, v.version_label DESC, v.source_version_id ASC`,
+      ORDER BY v.effective_from DESC, v.version_label DESC, v.source_version_id ASC
+      LIMIT ?`,
   );
   const applicableTermVersions = db.prepare(
     `SELECT v.source_version_id, v.source_id, s.authority, v.title, s.official_url,
@@ -338,7 +351,22 @@ export function createLegalSourceRepository(path: string): LegalSourceRepository
     findApplicable(query) {
       validQuery(query);
       try {
-        return validated(applicableVersions.all(query.jurisdiction, query.asOf, query.asOf) as VersionRow[]);
+        const rows = applicableVersions.all(
+          query.jurisdiction,
+          query.asOf,
+          query.asOf,
+          MAX_APPLICABLE_SOURCES + 1,
+        ) as VersionRow[];
+        // Bounds are checked before checksum hashing so oversize sets do no further work.
+        if (rows.length > MAX_APPLICABLE_SOURCES) {
+          throw new LegalSourceBoundError('applicable source bound exceeded');
+        }
+        let chars = 0;
+        for (const row of rows) chars += row.content.length;
+        if (chars > MAX_APPLICABLE_CONTENT_CHARS) {
+          throw new LegalSourceBoundError('applicable content bound exceeded');
+        }
+        return validated(rows);
       } catch (error) {
         if (error instanceof LegalSourceRepositoryError) throw error;
         throw new LegalSourceRepositoryError(

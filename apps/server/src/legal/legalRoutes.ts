@@ -13,6 +13,7 @@ import { AccountRateLimiter } from './rateLimiter';
 import {
   LegalRetrievalService,
   LegalRetrievalValidationError,
+  type EvidenceGate,
   type LegalRetrievalResult,
   type RetrievedPassage,
 } from './retrievalService';
@@ -153,6 +154,40 @@ function claimStatusFor(assessment: ClaimAssessment | null, supported: boolean):
   return assessment.status === 'supported' ? 'insufficient' : assessment.status;
 }
 
+function assessPassage(
+  claimSupport: ClaimSupportEvaluator | undefined,
+  match: RetrievedPassage,
+  request: LegalRequest,
+  service: LegalRetrievalService,
+): ClaimAssessment | null {
+  return claimSupport?.evaluateApprovedPassage({
+    sourceVersionId: match.sourceVersionId,
+    passageStart: match.passageStart,
+    passageEnd: match.passageEnd,
+    content: match.content,
+    asOf: request.asOf,
+    jurisdiction: request.jurisdiction,
+    servedVersion: (sourceVersionId) => service.sourceVersion(sourceVersionId),
+  }) ?? null;
+}
+
+/**
+ * Evidence-quality fallback: only passages with no approved claim mapping at
+ * all are insufficient. Any assessment (supported, conflicting or withheld)
+ * ends retrieval, so another method can never be used to evade conflicting
+ * or inconsistent evidence. An evaluator error stops retrieval.
+ */
+function evidenceGate(
+  claimSupport: ClaimSupportEvaluator,
+  request: LegalRequest,
+  service: LegalRetrievalService,
+): EvidenceGate {
+  return (matches) =>
+    matches.some((match) => assessPassage(claimSupport, match, request, service) !== null)
+      ? 'accept'
+      : 'insufficient';
+}
+
 function publicResponse(
   result: LegalRetrievalResult,
   request: LegalRequest,
@@ -171,15 +206,7 @@ function publicResponse(
     asOf: result.asOf,
     uncertainty: result.uncertainty,
     matches: result.matches.map((match) => {
-      const assessment = claimSupport?.evaluateApprovedPassage({
-        sourceVersionId: match.sourceVersionId,
-        passageStart: match.passageStart,
-        passageEnd: match.passageEnd,
-        content: match.content,
-        asOf: request.asOf,
-        jurisdiction: request.jurisdiction,
-        servedVersion: (sourceVersionId) => service.sourceVersion(sourceVersionId),
-      }) ?? null;
+      const assessment = assessPassage(claimSupport, match, request, service);
       const supported = wellFormedSupport(assessment, match.content);
       return {
         citationId: `cit_${match.sourceVersionId}_${match.passageStart}_${match.passageEnd}`,
@@ -252,7 +279,10 @@ export function createLegalRouter(options: LegalRouterOptions): Router {
     }
     let result: LegalRetrievalResult;
     try {
-      result = service.search(request);
+      result = service.search(
+        request,
+        options.claimSupport === undefined ? {} : { evidence: evidenceGate(options.claimSupport, request, service) },
+      );
     } catch (error) {
       if (error instanceof LegalRetrievalValidationError) {
         invalid(res);
