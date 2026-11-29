@@ -3,6 +3,7 @@
 Date: 2026-11-29. Original draft base: `33e98318b1a19c035deced3d9266d929d45d74d7`; first draft committed at `886e9d4`.
 Revision 2 (2026-11-29): rewritten to address Codex engine findings B1-B4. The revision is a proposal awaiting Codex re-review; it does not claim that any finding is closed.
 Status: contract-first proposal for independent review. No persistence, API, session or UI work is in this increment. **The engine dependency is pending owner approval. Nothing is installed and no extraction code exists.**
+Revision 3 (2026-11-29): dated amendment in §12 responds to Codex re-review findings B1-R1, B1-R2, B2-R1, B4-R1 and DECISION-R1 and records owner decisions. Where §12 conflicts with §§1-11, §12 governs; the earlier text is preserved for provenance. Revision 3 is a proposal awaiting Codex re-review and does not claim that any finding is closed. Still nothing is installed and no extraction code exists.
 
 ## 1. Scope
 
@@ -129,7 +130,7 @@ Text comes only from PDF.js `TextItem.str` values produced by `page.streamTextCo
 | Generic text PDF (standard 14 fonts, or embedded fonts with usable ToUnicode / standard encodings) | All pages decode | `ready`, every page `textState: 'text'` |
 | Encrypted (any `/Encrypt` in a trailer, including an empty user password that PDF.js would open silently) | Pre-scan trailer check; also PDF.js `PasswordException` | `failed/unsupported/encrypted` |
 | Image-only / no text | Every page's canonical text is empty or whitespace only | `failed/unsupported/no-text` (no OCR) |
-| Mixed (at least one text page and at least one empty page) | Per-page whitespace check | `ready` with `textState: 'no-text'` on those pages and warning `{ code: 'pages-without-text', pages: [...] }`. This is not silent. Fields come only from text pages. *Proposal for review: an alternative is to fail closed (`unsupported/mixed`).* |
+| Mixed (at least one text page and at least one empty page) | Per-page whitespace check | `ready` with `textState: 'no-text'` on those pages and warning `{ code: 'pages-without-text', pages: [...] }`. This is not silent. Fields come only from text pages. *[Revision 3: the fail-closed alternative is withdrawn by owner decision; this row is superseded by §12.4.]* |
 | Form XObjects | PDF.js includes their text as items in page order | Supported, subject to the section 5 acyclic, depth-8 and expanded-work bounds. Otherwise `failed/unsupported/form-xobject` or `too-large/operator-work`. |
 | Interactive AcroForm field values / XFA | `getFieldObjects()` returns any field with a non-empty value, or the document is XFA | `failed/unsupported/interactive-form`. Values held in widget appearances or the form dictionary are not page content and would otherwise be missed silently. |
 | Annotations, attachments, actions, JavaScript, links | Not requested (section 4) | Ignored. They never contribute text and never execute. |
@@ -235,7 +236,433 @@ All fixtures are **synthetic and generated** in test helpers with `pdf-lib`, usi
 
 ## 11. Open items for reviewer and owner decision
 
-1. Mixed text and empty pages: `ready` with an explicit warning (as proposed) versus fail closed.
+1. Mixed text and empty pages: `ready` with an explicit warning (as proposed) versus fail closed. *[Revision 3: decided by the owner (partial extraction with explicit page warnings); see §12.1 and §12.4. Not an open alternative.]*
 2. Whether the Node permission model is adopted once it has been tested with the pinned Node and PDF.js.
 3. The parent contract (`MYRA-L2-extraction-contract.md`) still describes document-level offsets and `pdf-lib` extraction. It needs an aligned revision, with impact analysis, before persistence work. This revision did not edit it, by instruction.
 4. External-memory limitation of the existing `pdfValidation` worker (§5.2), flagged for re-review.
+
+## 12. Amendment — revision 3 (2026-11-29)
+
+Base: `6b122aba463d945dfab31ddad15b70f8596c9816`. This amendment responds to the Codex re-review findings recorded in `docs/evidence/MYRA-L2-extraction-tool-evaluation-2026-11-29.md`: B1-R1, B1-R2, B2-R1, B4-R1 and DECISION-R1. **Every finding stays open until Codex re-reviews this revision.** It does not claim that any control is verified. No dependency is installed, and no code or tests exist.
+
+Superseded by this amendment, with the original text preserved above: the IPC protocol and the `serialization: 'advanced'` and `stdio` launch details (§5.2); the RSS watchdog row and the statement that no OS limit is applied (§5.1, §5.2); the forbidden-API list for `getOperatorList` and the use of `getFieldObjects` (§4, §6); the mixed, no-text, undecodable and control-character rows (§6, §8); the `EngineOutcome` type (§3); and the reason enum (§8). Anything not listed here remains in force.
+
+### 12.1 Owner decisions recorded (2026-11-29, as stated in the owner's assignment)
+
+1. **Conditional approval of `pdfjs-dist@6.5.438`.** The stated facts are: license Apache-2.0; integrity `sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==`; `engines` Node `>=22.13.0`; optional `@napi-rs/canvas`. Conditions recorded here are: an exact pin; a lockfile integrity equal to the value above; the root `engines` floor raised to `>=22.13.0`; `npm audit` recorded at installation; and the optional native addon never loaded (`--no-addons`, proven by test). Installation still follows the §10 gate order. Codex re-review of this revision comes before the dependency commit. *This ordering is the author's reading of "conditional" and needs owner confirmation if the owner intended otherwise.*
+2. **Partial extraction is permitted**, with explicit per-page states and warnings, under the rules in §12.4. The fail-closed alternative for mixed documents is withdrawn.
+3. **The Python/pypdf fallback is deferred.** No second engine is introduced in this increment.
+4. **Windows Job Object containment is required** for the extraction child, under the mechanism in §12.2.
+
+### 12.2 Process-memory containment (B1-R1)
+
+**Response to the finding.** The pre-scan (§5.1) is reclassified as a *deterministic early-reject check*, not a memory bound. pdf-lib may inflate object streams while loading, before any pre-scan cap applies, and PDF.js may decode font and image data while it builds operator lists (§12.4). The RSS watchdog in §5.1 and §5.2 is **removed**, because it cannot fire during synchronous work. The hard ceiling for the extraction process's total committed memory (JS heap, ArrayBuffers, zlib and native allocations) is a Windows Job Object.
+
+**Feasibility evidence, owner-supplied in the assignment.** This revision neither reproduced nor committed it. A PowerShell/.NET P/Invoke launcher created a job with committed process and job memory limits of 256 MiB and `KILL_ON_JOB_CLOSE`. It created the child suspended, assigned the child to the job and resumed it. A Node hello child exited 0 under the 256 MiB limit, and also exited 0 under a 1024 MiB limit. A child allocating 400 MiB under the 256 MiB limit exited 1. This shows practical committed-memory enforcement. **The mechanism is not integrated into or tested in this project.** It is contract evidence, not a production claim.
+
+**Process tree.** The server (Node, never inside the extraction job) spawns the launcher. The launcher also stays outside the job, creates the job and starts the extraction child inside it.
+
+**Required launcher sequence. Any failed step is fail-closed.**
+1. `CreateJobObjectW(NULL, NULL)` creates an unnamed job. The handle is **not inheritable**, because `bInheritHandle` is FALSE in its security attributes and no `DuplicateHandle` is made into the child.
+2. `SetInformationJobObject(JobObjectExtendedLimitInformation)` sets these flags: `JOB_OBJECT_LIMIT_PROCESS_MEMORY` and `JOB_OBJECT_LIMIT_JOB_MEMORY`, both at 268,435,456 bytes; `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`; `JOB_OBJECT_LIMIT_ACTIVE_PROCESS` with `ActiveProcessLimit = 1`, so no descendants are allowed; and `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`. `JOB_OBJECT_LIMIT_BREAKAWAY_OK` and `JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK` must **not** be set.
+3. Read-back: `QueryInformationJobObject` must return exactly those flags and limits. Any difference aborts the sequence.
+4. Associate a job completion port (`JobObjectAssociateCompletionPortInformation`) so that `JOB_OBJECT_MSG_PROCESS_MEMORY_LIMIT`, `JOB_OBJECT_MSG_JOB_MEMORY_LIMIT`, `JOB_OBJECT_MSG_ACTIVE_PROCESS_LIMIT` and `JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO` are observed.
+5. `CreateProcessW` uses `CREATE_SUSPENDED | CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT` and never `CREATE_BREAKAWAY_FROM_JOB`. The application path is the absolute Node executable passed by the server (the server's `process.execPath`), and the command line is built without a shell. `bInheritHandles` is TRUE only together with `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`, which lists exactly the child's stdin-read and stdout-write pipe handles; stderr is the NUL device. The environment block is explicit and minimal: empty, or only `SystemRoot` if a test proves Node needs it. No parent environment and no `.env`-derived value is passed.
+6. `AssignProcessToJobObject(job, child)`, then verify with `IsProcessInJob(child, job) == TRUE` and `IsProcessInJob(launcher, job) == FALSE`.
+7. `ResumeThread` must return 1.
+8. If any of steps 1-7 fails, the launcher calls `TerminateProcess` on the suspended child (if one exists), waits for its handle, closes the job and exits with code `10` (containment-setup), or `11` if `CreateProcessW` itself failed. **The child never runs unless every step succeeded.**
+
+**Termination and exit confirmation.**
+- Job-wide termination: on a control request, on control-pipe EOF (server gone), on a memory-limit or active-process-limit message, or after the child exits, the launcher calls `TerminateJobObject` where the job is still non-empty. It then confirms that the job is empty through `JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO`, or through `JobObjectBasicAccountingInformation.ActiveProcesses == 0`, within 1,000 ms. Only after that does it close the job handle and exit.
+- Closed launcher exit codes: `0` (child exited 0, job empty confirmed); `10` (containment-setup failure); `11` (child spawn failure); `12` (memory-limit message received, job terminated, empty confirmed); `13` (child exited non-zero, empty confirmed); `14` (terminated on control request, empty confirmed); `15` (active-process-limit message received, so a descendant was attempted; terminated, empty confirmed); `16` (invalid launcher arguments). **Any other code**, including the code from a server-side `TerminateProcess` of the launcher or an unhandled runtime exception, means *termination unconfirmed*.
+- Server fallback: if the launcher has not exited within the 2,000 ms grace period after a control request, the server calls `TerminateProcess` on the launcher. Closing its last job handle triggers `KILL_ON_JOB_CLOSE`, but the server did not observe the outcome. It therefore settles `failed/unavailable/termination-unconfirmed` and enters the degraded state from §5.2.
+- The control channel is a third pipe between server and launcher only. The child never receives it. The protocol is one byte, `0x54` ("T"), meaning terminate; EOF also means terminate.
+
+**Platform.** This contract defines containment only for Windows. On any other platform, the engine settles `failed/unavailable/containment-unsupported-platform` without spawning. A Linux or macOS equivalent would need a separate amendment and re-review.
+
+**Interaction with V8 flags.** `--max-old-space-size=96 --max-semi-space-size=8`, `--no-addons` and `--disallow-code-generation-from-strings` are retained. The job limit is the authoritative ceiling, and the V8 flags are defense in depth.
+
+**Launcher inventory and pins (required before implementation).** The builder records the selection in an ADR. Required properties:
+- The launcher source is committed. Choosing between a script and a compiled launcher is a builder ADR decision. An in-box Windows PowerShell 5.1 script with `Add-Type` compiles at runtime and may write temporary files, which the ADR must assess. A small C# console source compiled with the in-box .NET Framework `csc` is reproducible from committed source. No unreproducible binary may be committed. If a compiled artifact is used, its compiler version and SHA-256 are recorded, and the artifact is either rebuilt from source at checkpoint time or hash-verified.
+- Recorded versions: the Windows build, the PowerShell or .NET Framework runtime and compiler version, the Node version (`process.execPath` and `process.version`), the `pdfjs-dist` and `pdf-lib` versions, and the launcher SHA-256.
+- Launcher startup time counts within the 5,000 ms wall budget. If measured startup makes the budget impractical, the limit changes only through an ADR plus re-review, never silently.
+
+**Still OPEN, stated explicitly.** The existing upload validator (`pdfValidation.ts`, a pdf-lib worker thread with `resourceLimits`) runs **in the server process, outside any job**. Its external and native memory exposure during pdf-lib loading is **not** contained by this amendment. It remains an open R13 item, requiring a separate decision and change. A job object also does not bound CPU beyond the wall timeout, disk access, or handle use by a compromised child. The child process is a fault-containment boundary, not a security sandbox.
+
+### 12.3 Bounded result transport (B1-R2)
+
+Node IPC (`fork`, `serialization: 'advanced'`) is **removed**. The launcher is started with `child_process.spawn(launcherPath, args, { stdio: ['pipe','pipe','ignore','pipe'], windowsHide: true, shell: false, env: <minimal> })`. Its stdin and stdout are handed to the child (§12.2 step 5). Pipe 3 is the launcher control channel.
+
+**Input frame (server → child, stdin).** The frame is the ASCII magic `MYI1`, then the length as a uint32 big-endian, then the raw PDF bytes, then the server closes stdin. The child requires 1 ≤ length ≤ 5,242,880, exactly `length` body bytes and EOF immediately after them. Otherwise it writes no result and exits non-zero.
+
+**Result frame (child → server, dedicated stdout pipe).**
+- Format: the ASCII magic `MYR1` (4 bytes), then the body length as a uint32 big-endian (4 bytes), then the body. The body is UTF-8 JSON produced by a single `JSON.stringify(outcome)` with no indentation. The child writes nothing else to stdout. Dependencies' console output cannot reach stdout, because the child entry replaces `console.*` with no-ops and `verbosity: 0` is set. A test proves this.
+- **Bounds:** 2 ≤ body length ≤ 4,194,304 (`MAX_RESULT_FRAME_BYTES`). The aggregate stdout bound is 8 + 4,194,304 bytes for the whole child lifetime. These rules are checked in this order:
+  1. While fewer than 8 bytes have arrived, the server buffers into a fixed 8-byte header buffer only.
+  2. If the magic is wrong → `unavailable/transport-header`. If the declared length is above the maximum → `too-large/result`. If it is below 2 → `transport-header`. All three are decided **before any body buffer is allocated** and before any parse, and each triggers immediate termination (§12.2 control request).
+  3. Only then is exactly `length` bytes allocated (`Buffer.allocUnsafe(length)`, then filled). Chunks are copied in by offset, and the 8-byte header can arrive split across chunks.
+  4. Any byte beyond `8 + length` → `unavailable/transport-trailing`, or `transport-duplicate` if those extra bytes begin with `MYR1`. Either way, immediate termination follows, and the extra bytes are discarded without parsing.
+  5. If stdout ends before `8 + length` bytes → `unavailable/transport-truncated`.
+  6. If stdout ends with zero bytes and the launcher exited 0 → `unavailable/missing-result`.
+- **Decode and parse, only after stdout EOF and a confirmed launcher exit:** `new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })`. A leading BOM, `EF BB BF`, is rejected rather than stripped. Invalid UTF-8, then `JSON.parse` failure, then a **canonical round-trip check** (`JSON.stringify(JSON.parse(body))` must equal the decoded body exactly) are each → `unavailable/transport-malformed`. The round-trip check rejects duplicate keys, whitespace and non-canonical number or escape forms. Strict schema validation follows (§12.5), and any failure there → `unavailable/invalid-result`.
+- **Exactly one complete frame, a clean EOF and a confirmed exit (launcher code `0`)** are all required before an outcome can be accepted. A child that keeps writing is cut off by the aggregate byte bound or the wall timeout, whichever comes first.
+- Late bytes that arrive after settlement are discarded without buffering beyond the current chunk and without parsing.
+
+### 12.4 Per-page states and partial policy (B2-R1, DECISION-R1)
+
+**Every page in 1..`pageCount` has exactly one state.** No page is omitted.
+
+| `state` | Meaning | `text` | Fields from this page |
+|---|---|---|---|
+| `text` | Every text-showing glyph on the page passed the font and glyph checks below | canonical page text, at least one non-whitespace character | yes |
+| `blank` | Confirmed blank: the operator list has no text-showing operator, no image-painting operator, no shading and no path fill or stroke | `""` | no (nothing to extract) |
+| `image-only` | No text-showing operator, but at least one image, shading or path paint (this may be scanned or vector-outlined text; there is no OCR) | `""` | no |
+| `unsupported` | Text is present, but its font type or encoding is outside the supported subset | `""` | no |
+| `uncertain` | Text is present, but decoding cannot be shown to be complete or correct | `""` | no |
+
+Text from `unsupported` and `uncertain` pages is **withheld**, never returned as page text and never matched. This prevents garbled or substituted characters from being presented as fact (R14).
+
+**Detection uses PDF.js inspection plus a structural pdf-lib font walk. It does not rely on U+FFFD alone.**
+1. Safe-config amendment to §4: the engine may call `page.getOperatorList()` (default display intent; it never renders, and no canvas is created) and read font objects through `page.commonObjs`. `getDocument` additionally sets `fontExtraProperties: true` so that the font exports include `toUnicode`, `defaultEncoding`, `differences`, `composite`, `cMap`, `isSymbolicFont` and `isType3Font`. `getFieldObjects()` is **no longer called** (see item 6). *Verification requirement:* the exact export property names and `Glyph` fields (`unicode`, `isInFont`, `originalCharCode`) must be confirmed against the installed 6.5.438 source before implementation. If any of them is absent, every page that contains text settles `uncertain/font-inspection-unavailable`, and this section returns for re-review. Absent properties are never assumed.
+2. **Structural font walk (pdf-lib, dictionary inspection only, not text decoding).** This covers every font resource reachable from each page, including Form XObject resources, within the §5.1 graph bounds. Each font is classified as follows.
+
+   | Font dictionary | Basis or outcome |
+   |---|---|
+   | `/Subtype /Type3` | page `unsupported/type3-font` |
+   | Has a `/ToUnicode` stream | basis `tounicode` (glyph checks still apply) |
+   | Simple font (Type1/MMType1/TrueType) with no `/ToUnicode`, a non-symbolic `/BaseFont` from the standard 14 (excluding Symbol and ZapfDingbats), and `/Encoding` absent, `/WinAnsiEncoding`, `/MacRomanEncoding` or `/StandardEncoding`, or a dictionary with one of those `/BaseEncoding` values whose `/Differences` names are all Adobe Glyph List names or `uniXXXX` / `uXXXX[XX]` forms | basis `standard-encoding` |
+   | Embedded simple non-standard font, no `/ToUnicode`, FontDescriptor `/Flags` nonsymbolic (bit 6 set, bit 3 clear), with a standard named encoding or AGL-only `/Differences` as above | basis `standard-encoding` |
+   | Symbol or ZapfDingbats, or FontDescriptor symbolic flag set, with no `/ToUnicode` | page `uncertain/symbolic-font-no-tounicode` |
+   | `/Differences` containing any non-AGL glyph name (for example `/g17` or `/glyph42`) with no `/ToUnicode` | page `uncertain/nonstandard-glyph-names` |
+   | `/Subtype /Type0` with no `/ToUnicode` and an `Identity-H` or `Identity-V` encoding | page `unsupported/composite-font-no-tounicode` |
+   | `/Subtype /Type0` with no `/ToUnicode` and a predefined CMap name (no `cMapUrl` is supplied) | page `unsupported/cmap-unavailable` |
+   | Embedded font program present (`/FontFile`, `/FontFile2` or `/FontFile3`), but PDF.js export reports `missingFile: true` or a fallback or invalid-font flag | page `uncertain/font-load-fallback` |
+
+   A page whose fonts produce several outcomes takes the most severe one. `unsupported` ranks above `uncertain`, and within each state the earliest row in the table wins, so the result is deterministic. A page whose text-showing operators use only `tounicode` or `standard-encoding` fonts proceeds to the glyph checks. Its `mapping` is `tounicode`, `standard-encoding` or `mixed`.
+3. **Glyph checks (operator list).** These run on every glyph argument of every text-showing operator (`showText`, `showSpacedText`, `nextLineShowText`, `nextLineSetSpacingShowText`) on the page, including inside `paintFormXObjectBegin/End`. A glyph fails if any of the following holds:
+   - its `unicode` is empty (other than a PDF.js space glyph);
+   - it contains U+FFFD, a Private Use Area code point (U+E000–U+F8FF, U+F0000–U+10FFFF), an unpaired surrogate, or a C0/C1 control;
+   - it has `isInFont === false` for an embedded font.
+
+   Any failed glyph → page `uncertain/unmapped-glyphs`. Control characters in text-content items become page `uncertain/control-characters` (the document-level `invalid/control-characters` in §6 is superseded).
+4. **Cross-check.** Take the non-whitespace code points from the operator-list glyph `unicode` values and from the page's `TextItem.str` values, in emission order. Compare them after applying NFKC to both sides (comparison only; output remains NFC per §7.2). Any difference → page `uncertain/text-content-mismatch`. False positives can only make a page uncertain, never extracted, so this is the safe direction. Tests must show that the generic synthetic fixture set does not trigger it.
+5. **Invisible text.** Any text-showing operator under text rendering mode 3 or 7 → page `uncertain/invisible-text`.
+6. **Forms and XFA (structural, pdf-lib).**
+   - `/AcroForm` with an `/XFA` entry → document `failed/unsupported/xfa`.
+   - Walk the `/AcroForm /Fields` tree with a depth of at most 16 and at most 1,000 fields; exceeding either bound → `failed/unsupported/interactive-form`. Any terminal field with a non-empty `/V`, or whose widget has an `/AP` appearance, is located through the widget's `/P` and the page `/Annots` arrays. Each such page becomes `unsupported/form-field-values`. If a valued field cannot be located on a page → document `failed/unsupported/interactive-form`, because the omission would otherwise be silent.
+7. **Other omissions are warned, not silent.** A `text` page that paints images gets warning `images-not-read`. A page with any non-Link annotation that has an `/AP` gets `annotations-not-extracted`.
+8. **Operator bounds** (new): at most 200,000 operators per page and 2,000,000 in total → `failed/too-large/operators`. The operator list is built inside the job. Its memory, including any image decoding that PDF.js performs, is bounded only by the job limit and the wall timeout.
+
+**Document-level outcomes.**
+- `ready` + `completeness: 'complete'`: every page is `text` or `blank`, at least one is `text`, and there is no `images-not-read` or `annotations-not-extracted` warning.
+- `ready` + `completeness: 'partial'`: at least one page is `text`, and either some page is `image-only`, `unsupported` or `uncertain`, or an omission warning is present. Warning `pages-not-extracted` lists every non-`text`, non-`blank` page, and each page carries its own state and reason. Fields come **only** from `text` pages. Withheld pages produce no fields, and no value is inferred for them.
+- `no-usable-text`: no page is `text`. The outcome carries per-page states, warnings (always including `no-usable-text`) and limits only. It carries no page text and no fields. This replaces `failed/unsupported/no-text` and `failed/unsupported/undecodable-text` from §6.
+- No deadlines or other inferences are made under any outcome (R17). The §6 "Mixed" row and `pages-without-text` are superseded.
+
+### 12.5 Closed schemas (B4-R1)
+
+The parent validates every object with **exact key sets**. Unknown keys, missing keys, wrong types and out-of-enum values → `unavailable/invalid-result`. All integers are safe non-negative integers.
+
+```ts
+type EngineOutcome = ReadyOutcome | NoUsableTextOutcome | FailedOutcome;
+
+interface ReadyOutcome {
+  status: 'ready'; completeness: 'complete' | 'partial';
+  extractorVersion: string;      // exactly 'myra-l2-engine/r3+pdfjs-dist@' + installed exact version
+  documentSha256: string;        // ^[0-9a-f]{64}$ and === parent-computed digest
+  pageCount: number;             // 1..50; === pages.length === parent pre-count
+  pages: PageResult[];           // pages[i].page === i + 1
+  fields: Field[];               // 0..200, order and uniqueness below
+  warnings: Warning[];           // 0..16, order below, at most one per code
+  limits: EngineLimits;          // deep-equals the parent's constants
+}
+interface NoUsableTextOutcome {
+  status: 'no-usable-text'; extractorVersion: string; documentSha256: string;
+  pageCount: number; pages: PageResult[];   // no page has state 'text'
+  fields: [];                               // length 0
+  warnings: Warning[];                      // includes { code: 'no-usable-text' }
+  limits: EngineLimits;
+}
+interface FailedOutcome { status: 'failed'; kind: FailureKind; reason: FailureReason } // exactly these 3 keys
+
+type PageBase = { page: number; charStart: number; charEnd: number };  // §7.2 offsets; informational only
+type PageResult =
+  | PageBase & { state: 'text'; text: string; mapping: 'tounicode' | 'standard-encoding' | 'mixed' }
+  | PageBase & { state: 'blank' | 'image-only'; text: '' }
+  | PageBase & { state: 'unsupported'; text: ''; reason: 'type3-font' | 'composite-font-no-tounicode' | 'cmap-unavailable' | 'form-field-values' }
+  | PageBase & { state: 'uncertain'; text: ''; reason: 'unmapped-glyphs' | 'symbolic-font-no-tounicode' | 'nonstandard-glyph-names'
+                 | 'font-load-fallback' | 'text-content-mismatch' | 'invisible-text' | 'control-characters' | 'font-inspection-unavailable' };
+
+type Field =
+  | { id: string; key: FieldKey; state: 'extracted'; value: string;
+      transform: null | { kind: 'date-iso'; normalized: string };       // normalized ^\d{4}-\d{2}-\d{2}$
+      source: { page: number; start: number; end: number; excerpt: string } }
+  | { id: string; key: FieldKey; state: 'unknown'; value: null; transform: null; source: null;
+      unknownReason: 'not-found' | 'not-found-in-extracted-pages' | 'candidates-withheld' };
+
+type Warning =
+  | { code: 'pages-not-extracted' | 'blank-pages' | 'images-not-read' | 'annotations-not-extracted' | 'bidi-controls'; pages: number[] }
+  | { code: 'field-value-too-long' | 'field-unsafe-value' | 'ambiguous-date' | 'invalid-date'; count: number; pages: number[] }
+  | { code: 'no-usable-text' };
+
+interface EngineLimits {   // values are module constants; the parent compares by deep equality
+  maxInputBytes: 5242880; maxPages: 50; maxObjects: 20000; maxStreamDecodedBytes: 2000000;
+  maxAggregateDecodedBytes: 25000000; maxOperatorWorkBytes: 50000000; maxOperatorsPerPage: 200000;
+  maxOperatorsTotal: 2000000; maxTextItems: 100000; maxOutputChars: 200000; maxFields: 200;
+  maxFieldValueChars: 1000; maxResultFrameBytes: 4194304; wallTimeoutMs: 5000;
+  terminationGraceMs: 2000; jobMemoryBytes: 268435456; v8MaxOldSpaceMb: 96;
+}
+```
+
+**Semantics and invariants (checked by the parent).**
+- `text` pages satisfy §7.2. Non-`text` pages have `text === ''` and `charStart === charEnd`. The joined-text offsets are recomputed by the parent and must match.
+- `pages` arrays inside warnings are strictly ascending, unique, at least one element long and in 1..`pageCount`. `count` ≥ 1 and ≥ `pages.length`. `pages-not-extracted.pages` equals exactly the set of `image-only`, `unsupported` and `uncertain` pages. `blank-pages` equals exactly the `blank` set. Each warning is present if and only if its condition holds. Warnings are ordered by the declaration order of the `code` union above.
+- `completeness` must equal the §12.4 rule recomputed by the parent from pages and warnings.
+- **Extracted field:** `source.page` is a `text` page. `0 ≤ start < end ≤ text.length`, on code-point boundaries. `text.slice(start, end) === excerpt === value`, and `value.length ≤ 1000`. `id === 'f-' + page + '-' + start + '-' + end + '-' + key`. `transform` is non-null only for `stated-date` under §12.6, and `normalized` must equal the parent's own recomputation from the excerpt.
+- **Unknown field:** emitted once per `FieldKey` that has zero extracted candidates, with `id === 'u-' + key`. `unknownReason` is `candidates-withheld` if any candidate for that key was withheld (too long or unsafe). Otherwise it is `not-found-in-extracted-pages` when `completeness === 'partial'`, and `not-found` when the result is complete. An unknown entry never asserts absence from withheld pages.
+- **Order:** extracted fields by (`page`, `start`, `end`, `FieldKey` enum order), then unknown fields in `FieldKey` enum order. Within an outcome, `(page, start, end, key)` and `id` are unique.
+- `failed` outcomes never carry text, fields, page states, parser messages, stack traces or paths.
+
+**Failure kinds and reasons (closed; this supersedes §8's enum):**
+- `unsupported`: `encrypted`, `xfa`, `interactive-form`, `filter`, `form-xobject`
+- `invalid`: `input-type`, `malformed`, `parser-disagreement`, `page-text`, `checksum-mismatch`
+- `too-large`: `input-bytes`, `pages`, `objects`, `stream-decoded`, `aggregate-decoded`, `operator-work`, `operators`, `text-items`, `output-chars`, `fields`, `result`, `memory`
+- `timeout`: `wall`
+- `cancelled`: `caller-abort`
+- `busy`: `concurrency`
+- `unavailable`: `degraded`, `containment-unsupported-platform`, `launcher-unavailable`, `spawn-failed`, `containment-setup`, `descendant-process`, `transport-header`, `transport-trailing`, `transport-duplicate`, `transport-truncated`, `transport-malformed`, `missing-result`, `child-crashed`, `input-mutated`, `invalid-result`, `termination-unconfirmed`
+
+The removed reasons are `no-text`, `undecodable-text` and `control-characters` (replaced by page states and `no-usable-text`), `protocol` (split into the `transport-*` reasons) and the watchdog form of `memory` (now taken only from the job notification). Only the child may report the `unsupported`, `invalid/malformed|parser-disagreement|page-text` and child-side `too-large` reasons inside a valid frame. A child-reported reason that is reserved to the parent → `invalid-result`.
+
+### 12.6 Matcher keys, patterns and dates (B4-R1, R17)
+
+`FieldKey` enum, in order: `document-type`, `pre-adverse-notice-marker`, `adverse-notice-marker`, `case-number`, `court-name`, `organization-name`, `stated-date`, `quoted-passage`. There is no `deadline`, `due-date`, `eligibility` or outcome key.
+
+**General rules:**
+- JavaScript `RegExp` with flags `gu` (plus `i` where stated), run over each `text` page separately.
+- Matches are non-overlapping per key, scanning left to right. Different keys may overlap.
+- ` +` means one or more U+0020. A newline never matches inside a pattern, so markers broken across lines are not matched, which is a documented limitation.
+- Spans exclude labels and surrounding whitespace.
+- Patterns must have no nested or ambiguous quantifiers. A test bounds matcher time on a 200,000-character adversarial page.
+
+| Key | Pattern (span = whole match unless a capture is named) |
+|---|---|
+| `document-type` | `/\b(?:investigative consumer report\|consumer report\|background check report)\b/giu` |
+| `pre-adverse-notice-marker` | `/\bpre[- ]?adverse +action +notice\b/giu` |
+| `adverse-notice-marker` | `/(?<!pre[- ]?)\badverse +action +notice\b/giu` (never also emitted where the pre-adverse key matched the same words) |
+| `case-number` | `/\b(?:case\|docket\|reference\|file) +(?:no\.?\|number\|#) *:? *(?<v>[A-Z0-9](?:[A-Z0-9-]{1,38}[A-Z0-9]))\b/giu`; span = `v`, which must contain at least one digit |
+| `court-name` | `/^ *court *: *(?<v>[^\n]{2,200}?) *$/gimu`; span = `v` |
+| `organization-name` | `/^ *(?:employer\|company\|consumer reporting agency\|issued by) *: *(?<v>[^\n]{2,200}?) *$/gimu`; span = `v` |
+| `stated-date` | see below |
+| `quoted-passage` | `/"(?<v>[^"\n]{20,1000})"\|“(?<v2>[^“”\n]{20,1000})”/gu`; span = inner text; unbalanced or nested quotes yield no match; inner text longer than 1,000 is withheld with `field-value-too-long` |
+
+**Stated-date formats.** Every match is a `stated-date`, which is never a deadline. The value is always the excerpt.
+1. ISO: `/\b(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/gu` → `transform.date-iso` if it is a valid Gregorian date.
+2. Month-name forms, case-insensitive, with English full names or the abbreviations `Jan Feb Mar Apr Jun Jul Aug Sep Sept Oct Nov Dec` and an optional trailing `.` on an abbreviation: `Month D, YYYY` and `D Month YYYY`, where D is 1-31 and YYYY is 1900-2099 → `date-iso` if valid.
+3. Numeric: `/\b(\d{1,2})\/(\d{1,2})\/((?:19|20)\d{2})\b/gu` → **never transformed**, because the field order is a locale assumption. If both parts are 1-12 and they differ, the date is counted in `ambiguous-date`.
+
+A calendar-invalid date in forms 1-2 (for example `2026-02-30`), or a form-3 part outside 1-31, is still emitted with the excerpt as its value, `transform: null` and a count in `invalid-date`. Two-digit years, relative dates ("within 5 business days") and computed dates are never matched or derived. Conflicting dates stay as separate candidates. Candidates containing bidi controls are withheld and counted in `field-unsafe-value`.
+
+### 12.7 Lifecycle, precedence and exactly-once settlement (B4-R1)
+
+`extractDocument(input: { bytes: Buffer; documentSha256: string; signal?: AbortSignal }): Promise<EngineOutcome>`. **The promise never rejects.** Every path settles one `EngineOutcome`.
+
+**Pre-spawn checks, in this order; no spawn happens on failure:**
+1. degraded → `unavailable/degraded`
+2. semaphore held → `busy/concurrency`
+3. `signal.aborted` → `cancelled/caller-abort`
+4. `bytes` is not a `Buffer`, or the digest is not a string → `invalid/input-type`
+5. length > 5,242,880 or < 1 → `too-large/input-bytes` or `invalid/input-type`
+6. digest regex or `timingSafeEqual` mismatch → `invalid/checksum-mismatch`
+7. `process.platform !== 'win32'` → `unavailable/containment-unsupported-platform`
+
+Then the semaphore is acquired.
+
+**Spawn.** A launcher `error` event before `spawn` (for example ENOENT or EACCES) → condition `launcher-unavailable`. Launcher exit code `11` → `spawn-failed`, `10` → `containment-setup`, `16` → `containment-setup`.
+
+**Recorded conditions.** While the run is in flight, the parent records conditions in a set and never settles mid-flight. Every termination-triggering condition sends the control request once. Triggering conditions are: abort, wall timer, `too-large/result` or any `transport-*` violation, or the aggregate byte bound.
+
+**Finalization** runs exactly once, when all of the following hold:
+- the launcher `exit` event has been observed, or the grace period has expired and the forced-kill path ran;
+- stdout has closed, or the grace period expired;
+- all timers have been cleared.
+
+The parent then classifies with this **fixed precedence**, highest first, and the first matching condition determines the outcome:
+
+1. `termination-unconfirmed` (launcher exit code not in the closed set, or the forced-kill path ran)
+2. `launcher-unavailable`, `spawn-failed`, `containment-setup`
+3. `descendant-process` (launcher code `15`)
+4. `too-large/memory` (launcher code `12`)
+5. `cancelled/caller-abort`
+6. `timeout/wall`
+7. `too-large/result`, then `transport-header`, `transport-duplicate`, `transport-trailing`, `transport-truncated`
+8. `child-crashed` (launcher code `13`, or code `14` without a parent-recorded reason)
+9. `missing-result` (code `0`, zero stdout bytes)
+10. `transport-malformed`
+11. `input-mutated` (post-exit digest recheck, §7.1)
+12. `invalid-result` (schema or invariant failure, including a child-reported reason reserved to the parent)
+13. the child-reported `failed` outcome from a valid frame
+14. the child's `ready` or `no-usable-text` outcome
+
+**Exactly-once settlement:**
+- A single `settle(outcome)` closure, guarded by a `settled` flag, is the only path that resolves the promise.
+- The semaphore is released in the same synchronous step, **only** for precedence 2-14.
+- On precedence 1, the slot is kept and the engine enters the degraded state. Recovery requires a server restart; there is no automatic recovery.
+- Abort listeners and timers are removed at settlement.
+
+**Late events.** After settlement, a late launcher exit, stdout data, an abort or a timer is ignored and never re-settles. A late exit after `termination-unconfirmed` does **not** clear the degraded state (fail closed). Late stdout bytes are not parsed. Only an in-memory content-free counter records late events, and nothing is logged.
+
+**Wall clock.** The 5,000 ms timer starts immediately before `spawn` and covers launcher startup, containment setup, extraction and frame delivery.
+
+### 12.8 Requirement and risk mapping additions
+
+| Risk / requirement | Contract controls (proposed) | Evidence still required |
+|---|---|---|
+| R10 (framework drift or incompatible dependencies/runtime; AD-02/09) | Exact `pdfjs-dist@6.5.438` pin with integrity match; `engines` `>=22.13.0`; `npm audit` at install and at every checkpoint; recorded versions of Node, the launcher runtime and compiler, and Windows; extractor version string bound to the installed version; property-presence verification for PDF.js font and glyph exports (§12.4 item 1) | Lockfile diff, audit output, version record, and a test that `extractorVersion` equals `require('pdfjs-dist/package.json').version` |
+| R13 (additions) | Job object containment (§12.2); bounded transport (§12.3); operator bounds; validator exposure recorded as OPEN | T-C-*, T-T-*; validator exposure stays OPEN |
+| R14 (additions) | Per-page states; text withheld from unsupported and uncertain pages; `partial` explicit; unknown fields never assert absence | T-P-*, T-S-* |
+| R17 (invented or ambiguous deadlines; FR-13–15, NFR-11, AD-04) | No deadline or due-date key; `stated-date` only, with an exact span; `value === excerpt`; numeric dates never transformed; `ambiguous-date` and `invalid-date` warnings; no relative or computed dates; conflicting dates kept separate; no send or file path in the engine | T-M-3..T-M-8; independent fixtures (`61c6ce4`) for missing and conflicting dates; legal review of interpretation remains required before any real use |
+
+### 12.9 Test matrix additions (prospective; none written or run)
+
+Every test is TDD-prospective (RED observed first; a missing module is not RED). The Windows-only tests run on the Windows dev host. On other platforms, the test asserts the `containment-unsupported-platform` outcome instead.
+
+**Containment (T-C):**
+- T-C-1: a child allocating 400 MiB of external memory (a Buffer, not heap) → `too-large/memory`, the job empty and the slot released.
+- T-C-2: a child under the limit succeeds.
+- T-C-3: each setup step is fault-injected through the launcher test switch (create, set, read-back mismatch, assign, resume) → `containment-setup`, and the child never ran (a sentinel side effect is absent).
+- T-C-4: `IsProcessInJob` shows the server and launcher outside the job and the child inside it.
+- T-C-5: the job handle is not inheritable and there is no breakaway: a child that attempts `CREATE_BREAKAWAY_FROM_JOB` or spawns a descendant → `descendant-process`.
+- T-C-6: killing the launcher (`TerminateProcess`) kills the child through `KILL_ON_JOB_CLOSE`, and the parent settles `termination-unconfirmed` plus degraded.
+- T-C-7: control-pipe EOF terminates the job.
+- T-C-8: the child environment contains only the allowed keys, and stderr is NUL.
+- T-C-9: a missing launcher → `launcher-unavailable`.
+- T-C-10: launcher exit codes outside the closed set → `termination-unconfirmed`.
+- T-C-11: the `--no-addons` and eval-blocked assertions from T-B1-14 are retained under the launcher.
+
+**Transport (T-T):**
+- T-T-1: a frame of exactly 4,194,304 body bytes is accepted.
+- T-T-2: 4,194,305 → `too-large/result`, decided from the header, with a spy showing that no body allocation happened.
+- T-T-3: header and body fragmented into 1-byte chunks, including a split header.
+- T-T-4: wrong magic, or a declared length below 2 → `transport-header`.
+- T-T-5: EOF mid-header and EOF mid-body → `transport-truncated`.
+- T-T-6: a second frame → `transport-duplicate`.
+- T-T-7: a single trailing byte → `transport-trailing`.
+- T-T-8: a child that streams continuously → aggregate bound, terminated.
+- T-T-9: invalid UTF-8, a BOM, non-JSON, a duplicate JSON key and pretty-printed JSON → `transport-malformed`.
+- T-T-10: exit 0 with no output → `missing-result`.
+- T-T-11: a valid frame followed by a non-zero exit → `child-crashed`.
+- T-T-12: console output from the child entry never reaches stdout.
+- T-T-13: an input frame with a bad length, or extra bytes → child non-zero, `child-crashed`.
+
+**Page states (T-P):**
+- T-P-1: a complete multi-page document using standard-14 WinAnsi fonts without ToUnicode → `complete`, mapping `standard-encoding`.
+- T-P-2: embedded subset fonts with ToUnicode → mapping `tounicode`.
+- T-P-3: a confirmed blank page → `blank-pages`, and the result stays `complete`.
+- T-P-4: an image-only page plus text pages → `partial` with `pages-not-extracted`.
+- T-P-5: Type3 → `unsupported/type3-font`.
+- T-P-6: Identity-H without ToUnicode → `unsupported/composite-font-no-tounicode`.
+- T-P-7: a predefined CJK CMap → `cmap-unavailable`.
+- T-P-8: symbolic or ZapfDingbats → `uncertain/symbolic-font-no-tounicode`.
+- T-P-9: `/Differences` with `/g17` → `nonstandard-glyph-names`.
+- T-P-10: a ToUnicode mapping to PUA, and one mapping to the empty string, both **without** U+FFFD → `unmapped-glyphs`.
+- T-P-11: an embedded font with a glyph missing from the font → `unmapped-glyphs` (`isInFont`).
+- T-P-12: text render mode 3 → `invisible-text`.
+- T-P-13: NUL in a ToUnicode target → `uncertain/control-characters`.
+- T-P-14: every page image-only → `no-usable-text` with metadata only.
+- T-P-15: XFA → `failed/unsupported/xfa`.
+- T-P-16: an AcroForm field value on page 2 → page 2 `unsupported/form-field-values`, the other pages extracted, `partial`.
+- T-P-17: an unlocatable valued field → `interactive-form`.
+- T-P-18: a FreeText annotation → `annotations-not-extracted`.
+- T-P-19: withheld pages produce no fields even when their raw PDF.js text would match a pattern.
+- T-P-20: a stubbed PDF.js export without `toUnicode` → `font-inspection-unavailable`.
+- T-P-21: the operator bounds → `too-large/operators`.
+
+**Schema (T-S):** each of the following, injected into a forged frame through the test factory → `invalid-result`:
+- an unknown key at every object level;
+- a missing key;
+- an out-of-enum value for every enum;
+- a wrong `completeness`;
+- `pages-not-extracted` not equal to the derived set;
+- a field on a withheld page;
+- an unknown field with a non-null value or source;
+- a mismatched `normalized` date;
+- a wrong `id`;
+- unsorted fields or warnings;
+- limits that are not deep-equal;
+- a child-reported reason reserved to the parent.
+
+**Lifecycle (T-L):**
+- T-L-1: abort before the call → no spawn.
+- T-L-2: abort mid-run → `cancelled`, exit awaited, slot released.
+- T-L-3: abort and timeout together → `cancelled` (precedence).
+- T-L-4: memory limit and a malformed frame together → `too-large/memory`.
+- T-L-5: an oversized header and a crash → `too-large/result`.
+- T-L-6: a late exit after `termination-unconfirmed` keeps the engine degraded.
+- T-L-7: settle is called exactly once across 1,000 randomized event orderings using a fake launcher.
+- T-L-8: the promise never rejects (a fuzzed fake-launcher harness).
+- T-L-9: each pre-spawn check order is verified with simultaneous violations.
+
+**Matcher (T-M):**
+- T-M-1: positive and negative cases for each key.
+- T-M-2: "Pre-Adverse Action Notice" yields only the pre-adverse marker.
+- T-M-3: the ISO, `Month D, YYYY` and `D Mon. YYYY` forms are transformed.
+- T-M-4: `03/04/2026` → no transform plus `ambiguous-date`.
+- T-M-5: `13/04/2026` → no transform and no ambiguity warning.
+- T-M-6: `2026-02-30` → `invalid-date`.
+- T-M-7: "within 30 days" produces nothing.
+- T-M-8: conflicting dates stay separate.
+- T-M-9: a quoted passage of 1,001 characters → withheld, `candidates-withheld`.
+- T-M-10: bidi in a value → `field-unsafe-value`.
+- T-M-11: unknown reasons in complete versus partial documents.
+- T-M-12: matcher time bound on a 200,000-character adversarial page.
+
+**R10:** a T-R10-1 version-binding test, plus the install and audit record.
+
+### 12.10 Checkpoint and dependency inventories
+
+These are proposed scoped checkpoints. Each is a single commit containing its implementation, tests and dependencies, per `bglad/checkpoint-integrity.mjs` with `requireCleanCheckpoint: true`. PASS is claimed only for an exact commit that has been independently verified, and the final PASS applies only to the final committed snapshot.
+
+| CP | `requiredFiles` (proposed) | `sourceDependencies` | `testDependencies` |
+|---|---|---|---|
+| CP-0 dependency | `package.json` (exact pin, `engines`), lockfile, `docs/evidence/` install and audit record | `pdfjs-dist@6.5.438` (and the resolved optional `@napi-rs/canvas` recorded, never loaded) | none |
+| CP-1 containment | `apps/server/src/private/extractionLauncher/` (committed launcher source, plus a build or hash script if compiled), `apps/server/src/private/extractionContainment.ts`, `extractionContainment.test.ts`, an ADR for the launcher form | Windows Job Object APIs (kernel32), the recorded PowerShell/.NET runtime and compiler, Node `child_process` | existing runner; synthetic allocation and breakaway child fixtures |
+| CP-2 transport | `extractionTransport.ts`, `extractionTransport.test.ts` | Node `stream`, `util.TextDecoder` | existing runner; fake-writer child fixtures |
+| CP-3 child, pre-scan and page states | `extractionEngineChild.mjs`, `extractionPreScan.ts`, `extractionPageState.ts`, their tests, `testFixtures/extractionFixtures.ts` | `pdfjs-dist`, `pdf-lib@1.17.1`, `zlib` | `pdf-lib` generators; the recorded encrypted fixture |
+| CP-4 canonical, matcher and schema | `extractionCanonical.ts`, `extractionMatcher.ts`, `extractionSchema.ts`, their tests | none new | existing runner |
+| CP-5 parent integration | `extractionEngine.ts`, `extractionEngine.test.ts` (lifecycle, precedence, semaphore, degraded state) | all of the above; `uploadValidation.ts` constants; `crypto` | fake launcher harness |
+
+Regression suites from §9 are required at every checkpoint. The independent fixtures branch (`61c6ce4`) is a test-only input that must be committed into the checkpoint that uses it, or referenced by exact commit.
+
+### 12.11 Required parent-contract amendment (before any persistence or API work)
+
+The following change is required, but it is not made here (only this file is in scope). `docs/architecture/MYRA-L2-extraction-contract.md` must receive a dated, reviewed amendment that does the following:
+
+1. **Status mapping.** Map engine `ready` → `ready`, `no-usable-text` → `unsupported` (with page states and warnings stored), `failed/unsupported/*` → `unsupported`, and `failed/{invalid,too-large,timeout}/*` → `error`. `failed/{busy,cancelled}/*` and `failed/unavailable/*` are **not persisted** as a final record (the API returns 503, retryable). A record is never marked `ready` unless the engine returned `ready`.
+2. **Schema.** Add `completeness TEXT CHECK (completeness IN ('complete','partial'))`, required when `status = 'ready'` and NULL otherwise. Add per-page state storage (page, state, reason, mapping). Replace `warnings: string[]` with the typed warnings of §12.5. Add `failureKind` and `failureReason` as closed enums, safe to display.
+3. **Payload.** Make provenance `source.start/end` **page-relative**, replacing the document-level offsets. Make `value` nullable for `unknown`, and add `unknownReason` and `transform`. Add `pageCount` and the per-page `state`. Bind `extractorVersion` to the r3 format.
+4. **Idempotency.** The idempotency key stays (checksum, extractor version). The version change from r3 to a later revision must not reuse earlier records.
+5. **API and UI requirements.** Responses expose `completeness`, per-page state and reason, and warnings. The UI must show a partial-extraction notice that lists non-extracted pages, must never present a withheld page as empty of content, and must keep manual entry available for every page.
+6. **Correction semantics.** Corrections on `unknown` fields must record that the original was unknown with its `unknownReason`, and must never overwrite the source excerpt.
+7. **Engine replacement.** Replace the `pdf-lib extraction` wording with this engine contract by reference.
+8. **Review.** Impact analysis and an independent re-review are required before persistence implementation.
+
+### 12.12 Status of findings in this revision
+
+| Finding | Revision 3 response | Status |
+|---|---|---|
+| B1-R1 | Job object containment (§12.2), watchdog removed, pre-scan reclassified, validator exposure kept OPEN | Proposed; **open pending Codex re-review**; not implemented or tested in project |
+| B1-R2 | Length-prefixed single-frame stdout transport, header-first rejection, aggregate bound (§12.3) | Proposed; open pending re-review |
+| B2-R1 | Structural font walk plus operator-list glyph inspection, cross-check, page states, standard encoding distinguished from unmappable (§12.4) | Proposed; open pending re-review; PDF.js property names unverified until install |
+| B4-R1 | Closed schemas, reasons, lifecycle precedence, matcher, R10/R17, tests, inventories (§§12.5-12.10) | Proposed; open pending re-review |
+| DECISION-R1 | Owner decision recorded (partial with explicit page warnings); alternative removed (§12.1, §12.4) | Owner policy recorded; contract text open pending re-review |
+
+Remaining open items include:
+- the external memory of the upload validator;
+- confirmation of the PDF.js 6.5.438 font and glyph export property names;
+- the launcher form and runtime pin (ADR);
+- whether the 5,000 ms budget holds with launcher startup;
+- the Node permission model (§11 item 2);
+- the parent-contract amendment (§12.11);
+- containment on non-Windows platforms (fail-closed until amended);
+- the owner's confirmation of the install ordering in §12.1 item 1.
