@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import Database from 'better-sqlite3';
-import { loadPrivateKeys, type PrivateKeys } from './crypto';
+import { buildExtractionAad, loadPrivateKeys, openEnvelope, sealEnvelope, type PrivateKeys } from './crypto';
 import { migrateExtractionSchema } from './extractionMigration';
 import { extractPdf } from './extractionCore.mjs';
 import { helveticaDoc } from './testFixtures/extractionFixtures';
@@ -154,11 +154,149 @@ describe('extraction review store CP-P3', () => {
     expect(reviewStore.latest({ ownerId: 'usr_b', extractionId, fieldId: FIELD })).toBeNull();
   });
 
-  it('supports confirm, unknown and revert as distinct append-only states', async () => {
+  it('supports confirm, mark-unknown and revert as distinct append-only states', async () => {
     await harness();
     expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status).toBe('stored');
     expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'revert', expectedDataVersion: 2 }).status).toBe('stored');
-    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: 'u-document-type', action: 'unknown', expectedDataVersion: 3 }).status).toBe('stored');
-    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: 'u-document-type' })).toMatchObject({ action: 'unknown', revision: 4, dataVersion: 4 });
+    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: 'u-document-type', action: 'mark-unknown', expectedDataVersion: 3 }).status).toBe('stored');
+    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: 'u-document-type' })).toMatchObject({ action: 'mark-unknown', revision: 4, dataVersion: 4 });
+  });
+});
+
+describe('extraction review payload provenance (CP-P4 corrections)', () => {
+  function storedExtraction() {
+    const value = extractionStore.readLatest({ ownerId: OWNER, caseId: CASE, documentId: DOC });
+    if (value === null) throw new Error('no extraction');
+    return value;
+  }
+
+  function reviewAad(revision: number, fieldId: string): string {
+    const value = storedExtraction();
+    if (value.outcome.status !== 'ready') throw new Error('not ready');
+    return buildExtractionAad({
+      kind: 'review',
+      ownerId: OWNER,
+      caseId: CASE,
+      documentId: DOC,
+      extractionId,
+      recordId: fieldId,
+      revision,
+      payloadVersion: 1,
+      documentSha256: value.outcome.documentSha256,
+      extractorVersion: EXTRACTOR,
+    });
+  }
+
+  it('records the authenticated original, previous revision and review time', async () => {
+    await harness();
+    const outcome = storedExtraction().outcome;
+    if (outcome.status !== 'ready') throw new Error('not ready');
+    const field = outcome.fields.find((candidate) => candidate.id === FIELD);
+    if (field?.state !== 'extracted') throw new Error('fixture field is not extracted');
+
+    expect(
+      reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status,
+    ).toBe('stored');
+    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: FIELD })).toMatchObject({
+      revision: 2,
+      action: 'confirm',
+      value: null,
+      previousRevision: null,
+      reviewedAt: expect.any(Number),
+      original: {
+        state: 'extracted',
+        unknownReason: null,
+        source: { page: field.source.page, start: field.source.start, end: field.source.end },
+      },
+    });
+
+    expect(
+      reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'correct', value: 'Synthetic corrected value', expectedDataVersion: 2 }).status,
+    ).toBe('stored');
+    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: FIELD })).toMatchObject({
+      revision: 3,
+      previousRevision: 2,
+      action: 'correct',
+      value: 'Synthetic corrected value',
+    });
+
+    const all = reviewStore.readAll({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId });
+    expect(all).not.toBeNull();
+    expect(all!.latest.get(FIELD)).toMatchObject({
+      revision: 3,
+      previousRevision: 2,
+      original: { state: 'extracted' },
+    });
+    expect(all!.counts.get(FIELD)).toBe(2);
+  });
+
+  it('records unknown-field provenance for a correction', async () => {
+    await harness();
+    const outcome = storedExtraction().outcome;
+    if (outcome.status !== 'ready') throw new Error('not ready');
+    const unknown = outcome.fields.find((candidate) => candidate.state === 'unknown');
+    if (unknown === undefined || unknown.state !== 'unknown') throw new Error('no unknown fixture field');
+
+    expect(
+      reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: unknown.id, action: 'correct', value: 'Synthetic notice', expectedDataVersion: 1 }).status,
+    ).toBe('stored');
+    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: unknown.id })).toMatchObject({
+      previousRevision: null,
+      original: { state: 'unknown', unknownReason: unknown.unknownReason, source: null },
+    });
+  });
+
+  it('fails closed on an authenticated review whose original contradicts the extraction', async () => {
+    await harness();
+    expect(
+      reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status,
+    ).toBe('stored');
+    const row = db!
+      .prepare('SELECT payload, created_at FROM private_extraction_reviews WHERE revision = 2')
+      .get() as { payload: Buffer; created_at: number };
+    const aad = reviewAad(2, FIELD);
+    const payload = JSON.parse(openEnvelope(keys, 'extraction', aad, row.payload).toString('utf8')) as {
+      original: { source: { start: number } };
+    } & Record<string, unknown>;
+    expect(payload).toMatchObject({
+      schema: 'psc-ext-review/1',
+      previousRevision: null,
+      reviewedAt: row.created_at,
+      original: { state: 'extracted' },
+    });
+    payload.original.source.start += 1;
+    db!
+      .prepare('UPDATE private_extraction_reviews SET payload = ? WHERE revision = 2')
+      .run(sealEnvelope(keys, 'extraction', aad, Buffer.from(JSON.stringify(payload))));
+
+    expect(() => reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: FIELD })).toThrow(/integrity/i);
+    expect(() => reviewStore.readAll({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId })).toThrow(/integrity/i);
+  });
+
+  it('fails closed on a forged per-field previous-revision chain', async () => {
+    await harness();
+    expect(
+      reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status,
+    ).toBe('stored');
+    expect(
+      reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'correct', value: 'Synthetic corrected value', expectedDataVersion: 2 }).status,
+    ).toBe('stored');
+    const row = db!
+      .prepare('SELECT payload FROM private_extraction_reviews WHERE revision = 3')
+      .get() as { payload: Buffer };
+    const aad = reviewAad(3, FIELD);
+    const payload = JSON.parse(openEnvelope(keys, 'extraction', aad, row.payload).toString('utf8')) as {
+      previousRevision: number | null;
+    } & Record<string, unknown>;
+    expect(payload.previousRevision).toBe(2);
+    payload.previousRevision = null;
+    db!
+      .prepare('UPDATE private_extraction_reviews SET payload = ? WHERE revision = 3')
+      .run(sealEnvelope(keys, 'extraction', aad, Buffer.from(JSON.stringify(payload))));
+
+    expect(() => reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: FIELD })).toThrow(/integrity/i);
+    // The forged chain also fails extraction-read continuity, so readAll fails
+    // closed by returning null instead of a partial list.
+    expect(reviewStore.readAll({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId })).toBeNull();
   });
 });

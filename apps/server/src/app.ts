@@ -41,6 +41,8 @@ export interface AppDependencies {
   privateDocuments?: { router: RequestHandler };
   /** Authenticated legal retrieval API; requires auth middleware. */
   legalRetrieval?: { router: RequestHandler };
+  /** Authenticated extraction API; requires auth middleware. */
+  extraction?: { router: RequestHandler };
   /** Optional readiness signal; absent means no readiness route. */
   privateReady?: () => boolean;
 }
@@ -95,6 +97,7 @@ export function createApp(deps: AppDependencies): Express {
     if (deps.legalRetrieval !== undefined) app.use(deps.legalRetrieval.router);
     app.use(deps.auth.router);
   }
+  if (deps.extraction !== undefined) app.use(deps.extraction.router);
   if (deps.privateDocuments !== undefined) app.use(deps.privateDocuments.router);
 
   app.get('/api/avatar/bootstrap', (req: Request, res: Response) => {

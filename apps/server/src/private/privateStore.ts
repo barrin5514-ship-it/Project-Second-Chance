@@ -59,6 +59,12 @@ export interface NewDocument {
   sha256: string;
 }
 
+/** Derived extraction rows that must be purged in the same deletion transaction (contract §9.1). */
+export interface PrivateExtractionPurge {
+  purgeDocument(input: { ownerId: string; caseId: string; documentId: string }): void;
+  purgeCase(input: { ownerId: string; caseId: string }): void;
+}
+
 export interface PrivateFileOps {
   mkdir(path: string): void;
   writeFile(path: string, data: Buffer): void;
@@ -194,6 +200,8 @@ export function createPrivateStore(options: {
   dataDir: string;
   now?: () => number;
   fileOps?: Partial<PrivateFileOps>;
+  /** Extraction purge hook; required once the extraction schema exists. */
+  extractions?: PrivateExtractionPurge;
 }): PrivateStore {
   const db = options.db;
   const keys = options.keys;
@@ -838,13 +846,36 @@ export function createPrivateStore(options: {
     }
   }
 
+  function extractionPurge(): PrivateExtractionPurge {
+    if (options.extractions !== undefined) return options.extractions;
+    const present =
+      db
+        .prepare(
+          "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'private_extractions'",
+        )
+        .get() !== undefined;
+    // Fail closed: never delete a document while derived extraction data exists
+    // unless the caller supplied the purge hook that removes it.
+    if (present) throw new PrivateStorageError('unavailable');
+    return { purgeDocument: () => undefined, purgeCase: () => undefined };
+  }
+
   function deleteDocument(ownerId: string, caseId: string, id: string): boolean {
     const row = docRow(ownerId, caseId, id);
     if (row === undefined) return false;
-    db.prepare("UPDATE private_documents SET status = 'deleting', updated_at = ? WHERE id = ?").run(
-      now(),
-      id,
-    );
+    const purge = extractionPurge();
+    // §9.1: derived sensitive rows are purged in the same transaction that
+    // marks the document deleting, before any blob removal starts.
+    try {
+      db.transaction(() => {
+        purge.purgeDocument({ ownerId, caseId, documentId: id });
+        db.prepare(
+          "UPDATE private_documents SET status = 'deleting', updated_at = ? WHERE id = ?",
+        ).run(now(), id);
+      })();
+    } catch (error) {
+      throw error instanceof PrivateStorageError ? error : new PrivateStorageError('unavailable');
+    }
     try {
       removeManaged(blobPath(row.blob_name), row.status !== 'ready');
       db.prepare('DELETE FROM private_documents WHERE id = ? AND owner_id = ?').run(id, ownerId);
@@ -861,18 +892,30 @@ export function createPrivateStore(options: {
   function deleteCase(ownerId: string, caseId: string): boolean {
     const row = caseRow(ownerId, caseId);
     if (row === undefined) return false;
-    db.prepare("UPDATE private_cases SET status = 'deleting', updated_at = ? WHERE id = ?").run(
-      now(),
-      caseId,
-    );
+    const purge = extractionPurge();
+    try {
+      db.transaction(() => {
+        purge.purgeCase({ ownerId, caseId });
+        db.prepare(
+          "UPDATE private_cases SET status = 'deleting', updated_at = ? WHERE id = ?",
+        ).run(now(), caseId);
+        const docs = db
+          .prepare('SELECT id FROM private_documents WHERE owner_id = ? AND case_id = ?')
+          .all(ownerId, caseId) as Array<{ id: string }>;
+        for (const doc of docs) {
+          db.prepare(
+            "UPDATE private_documents SET status = 'deleting', updated_at = ? WHERE id = ?",
+          ).run(now(), doc.id);
+        }
+      })();
+    } catch (error) {
+      throw error instanceof PrivateStorageError ? error : new PrivateStorageError('unavailable');
+    }
     try {
       const docs = db
         .prepare('SELECT * FROM private_documents WHERE owner_id = ? AND case_id = ?')
         .all(ownerId, caseId) as DocumentRow[];
       for (const doc of docs) {
-        db.prepare(
-          "UPDATE private_documents SET status = 'deleting', updated_at = ? WHERE id = ?",
-        ).run(now(), doc.id);
         removeManaged(blobPath(doc.blob_name), doc.status !== 'ready');
         db.prepare('DELETE FROM private_documents WHERE id = ? AND owner_id = ?').run(doc.id, ownerId);
       }

@@ -33,6 +33,8 @@ export interface StoredExtraction {
   retryable: boolean;
   dataVersion: number;
   outcome: ChildOutcome | ParentFailure;
+  createdAt: number;
+  updatedAt: number;
 }
 export interface ClaimInput {
   ownerId: string;
@@ -55,7 +57,9 @@ export interface ExtractionStore {
   finalize(input: FinalizeInput): { status: 'stored' | 'not-claimed' };
   discard(input: { attemptId: string; ownerId: string }): boolean;
   readLatest(input: { ownerId: string; caseId: string; documentId: string }): StoredExtraction | null;
+  inProgress(input: { ownerId: string; caseId: string; documentId: string }): boolean;
   purgeDocument(input: { ownerId: string; caseId: string; documentId: string }): void;
+  purgeCase(input: { ownerId: string; caseId: string }): void;
   reconcile(): { removedClaims: number };
 }
 interface DocumentLookup {
@@ -65,6 +69,7 @@ interface ExtractionRow {
   id: string; owner_id: string; case_id: string; document_id: string; extractor_version: string;
   status: 'ready' | 'no-usable-text' | 'failed' | 'processing'; retryable: number; payload: Buffer;
   payload_version: number; document_sha256_binding: Buffer; data_version: number;
+  created_at: number; updated_at: number;
 }
 interface StoredPayload {
   version: 1;
@@ -171,6 +176,7 @@ export function createExtractionStore(options: {
       id: row.id, ownerId: row.owner_id, caseId: row.case_id, documentId: row.document_id,
       extractorVersion: row.extractor_version, status: checked.status, retryable: checked.retryable,
       dataVersion: row.data_version, outcome: checked.outcome,
+      createdAt: row.created_at, updatedAt: row.updated_at,
     };
   }
 
@@ -230,15 +236,32 @@ export function createExtractionStore(options: {
     db.prepare('DELETE FROM private_extraction_processing WHERE attempt_id = ? AND owner_id = ?').run(input.attemptId, input.ownerId).changes === 1;
 
   function reviewContinuity(row: ExtractionRow, documentSha256: string): void {
-    const reviews = db.prepare('SELECT field_id, revision, payload FROM private_extraction_reviews WHERE extraction_id = ? ORDER BY revision ASC').all(row.id) as { field_id: string; revision: number; payload: Buffer }[];
+    const reviews = db.prepare('SELECT field_id, revision, payload, created_at FROM private_extraction_reviews WHERE extraction_id = ? ORDER BY revision ASC').all(row.id) as { field_id: string; revision: number; payload: Buffer; created_at: number }[];
     if (reviews.length !== row.data_version - 1) throw new ExtractionStoreError('integrity');
+    const previousByField = new Map<string, number>();
     for (let index = 0; index < reviews.length; index++) {
       const review = reviews[index]!;
       if (review.revision !== index + 2) throw new ExtractionStoreError('integrity');
       try {
-        const value = JSON.parse(openEnvelope(keys, 'extraction', buildExtractionAad({ kind: 'review', ownerId: row.owner_id, caseId: row.case_id, documentId: row.document_id, extractionId: row.id, recordId: review.field_id, revision: review.revision, payloadVersion: 1, documentSha256, extractorVersion: row.extractor_version }), review.payload).toString('utf8')) as { revision?: unknown; fieldId?: unknown };
-        if (value.revision !== review.revision || value.fieldId !== review.field_id) throw new ExtractionStoreError('integrity');
-      } catch { throw new ExtractionStoreError('integrity'); }
+        const value = JSON.parse(openEnvelope(keys, 'extraction', buildExtractionAad({ kind: 'review', ownerId: row.owner_id, caseId: row.case_id, documentId: row.document_id, extractionId: row.id, recordId: review.field_id, revision: review.revision, payloadVersion: 1, documentSha256, extractorVersion: row.extractor_version }), review.payload).toString('utf8')) as Record<string, unknown>;
+        const payloadKeys = Object.keys(value).sort();
+        const expectedKeys = ['action', 'fieldId', 'original', 'previousRevision', 'reviewedAt', 'revision', 'schema', 'value'].sort();
+        if (
+          payloadKeys.length !== expectedKeys.length ||
+          !expectedKeys.every((key, position) => key === payloadKeys[position]) ||
+          value['schema'] !== 'psc-ext-review/1' ||
+          value['revision'] !== review.revision ||
+          value['fieldId'] !== review.field_id ||
+          value['reviewedAt'] !== review.created_at
+        ) {
+          throw new ExtractionStoreError('integrity');
+        }
+        const expectedPrevious = previousByField.get(review.field_id) ?? null;
+        if (value['previousRevision'] !== expectedPrevious) throw new ExtractionStoreError('integrity');
+        previousByField.set(review.field_id, review.revision);
+      } catch {
+        throw new ExtractionStoreError('integrity');
+      }
     }
   }
   const readLatest = (input: { ownerId: string; caseId: string; documentId: string }): StoredExtraction | null => {
@@ -248,6 +271,17 @@ export function createExtractionStore(options: {
     if (!row) return null;
     reviewContinuity(row, document.sha256);
     return decode(row, document.sha256);
+  };
+
+  const inProgress = (input: { ownerId: string; caseId: string; documentId: string }): boolean => {
+    ownedDocument(input.ownerId, input.caseId, input.documentId);
+    return (
+      db
+        .prepare(
+          'SELECT 1 AS present FROM private_extraction_processing WHERE owner_id = ? AND document_id = ?',
+        )
+        .get(input.ownerId, input.documentId) !== undefined
+    );
   };
 
   const purgeDocument = (input: { ownerId: string; caseId: string; documentId: string }): void => {
@@ -267,5 +301,23 @@ export function createExtractionStore(options: {
     return { removedClaims: result.changes };
   };
 
-  return { claim, finalize, discard, readLatest, purgeDocument, reconcile };
+  // Case-scoped purge. Ownership and readiness are authorized by the caller
+  // (privateStore's case-deletion transaction) before this runs; rows are
+  // scoped by owner and case so a mismatch deletes nothing outside them.
+  const purgeCase = (input: { ownerId: string; caseId: string }): void => {
+    const tx = db.transaction(() => {
+      db.prepare('DELETE FROM private_extraction_reviews WHERE owner_id = ? AND case_id = ?').run(input.ownerId, input.caseId);
+      db.prepare('DELETE FROM private_manual_assertions WHERE owner_id = ? AND case_id = ?').run(input.ownerId, input.caseId);
+      db.prepare(`DELETE FROM private_extraction_invalidation WHERE owner_id = ?
+        AND document_id IN (SELECT id FROM private_documents WHERE owner_id = ? AND case_id = ?)`)
+        .run(input.ownerId, input.ownerId, input.caseId);
+      db.prepare(`DELETE FROM private_extraction_processing WHERE owner_id = ?
+        AND document_id IN (SELECT id FROM private_documents WHERE owner_id = ? AND case_id = ?)`)
+        .run(input.ownerId, input.ownerId, input.caseId);
+      db.prepare('DELETE FROM private_extractions WHERE owner_id = ? AND case_id = ?').run(input.ownerId, input.caseId);
+    });
+    tx();
+  };
+
+  return { claim, finalize, discard, readLatest, inProgress, purgeDocument, purgeCase, reconcile };
 }

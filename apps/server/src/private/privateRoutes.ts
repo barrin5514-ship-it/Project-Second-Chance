@@ -16,6 +16,12 @@ export interface PrivateDependencies {
   router: Router;
 }
 
+/** Post-purge hook used to abort in-flight extraction work (§9.2). */
+export interface PrivateExtractionLifecycle {
+  documentDeleted?: (ownerId: string, caseId: string, documentId: string) => void;
+  caseDeleted?: (ownerId: string, caseId: string) => void;
+}
+
 export const MAX_CONCURRENT_UPLOADS_PER_USER = 2;
 
 interface CaseInput {
@@ -123,8 +129,9 @@ export function createUnavailablePrivateRouter(auth: AuthDependencies): Router {
 export function createPrivateRouter(options: {
   auth: AuthDependencies;
   store: PrivateStore;
+  extractionLifecycle?: PrivateExtractionLifecycle;
 }): Router {
-  const { auth, store } = options;
+  const { auth, store, extractionLifecycle } = options;
   const router = Router();
   const upload = multer({
     storage: multer.memoryStorage(),
@@ -256,12 +263,15 @@ export function createPrivateRouter(options: {
     const ownerId = ownerOf(req);
     if (ownerId === null) return notFound(res);
     if (!confirmed(req.body)) return invalid(res);
+    const caseId = req.params.caseId ?? '';
     try {
-      if (!store.deleteCase(ownerId, req.params.caseId ?? '')) return notFound(res);
+      if (!store.deleteCase(ownerId, caseId)) return notFound(res);
       res.status(204).end();
     } catch (error) {
       if (error instanceof PrivateStorageError) return unavailable(res);
       throw error;
+    } finally {
+      extractionLifecycle?.caseDeleted?.(ownerId, caseId);
     }
   });
 
@@ -387,14 +397,20 @@ export function createPrivateRouter(options: {
       const ownerId = ownerOf(req);
       if (ownerId === null) return notFound(res);
       if (!confirmed(req.body)) return invalid(res);
+      const caseId = req.params.caseId ?? '';
+      const documentId = req.params.documentId ?? '';
       try {
-        if (!store.deleteDocument(ownerId, req.params.caseId ?? '', req.params.documentId ?? '')) {
+        if (!store.deleteDocument(ownerId, caseId, documentId)) {
           return notFound(res);
         }
         res.status(204).end();
       } catch (error) {
         if (error instanceof PrivateStorageError) return unavailable(res);
         throw error;
+      } finally {
+        // §9.2: abort in-flight work after the purge commit. Correctness does
+        // not depend on the abort; the finalization CAS and ready check do.
+        extractionLifecycle?.documentDeleted?.(ownerId, caseId, documentId);
       }
     },
   );

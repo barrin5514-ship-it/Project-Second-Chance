@@ -78,3 +78,15 @@ Add to the existing private SQLite database in one migration transaction:
 - No provider/OCR/manual free-form fields; manual assertions are bounded.
 - R13 remains an open real-user blocker; synthetic-only. Publication-history, process-census, minimum-Node, restore and erasure limitations remain open.
 - This ADR records implementation choices; it is not independent verification or owner merge acceptance.
+
+### CP-P4 addendum — 2026-11-30 (pre-activation corrections)
+
+- **Activation.** `GET /api/extraction/capability` is enabled only when the server-side configuration flag is true, `process.platform === 'win32'` and the engine is not degraded. The degraded signal is the existing read-only `EngineInstance.state().degraded` accessor; no engine contract change was needed. The flag defaults to false, is never derived from a request, and production environment wiring remains CP-P7.
+- **Mounting.** A separate extraction router is mounted through an `AppDependencies.extraction` router dependency before the private-document router. It keeps the existing auth/Origin/CSRF middleware and the contract order: loopback → auth → mutation Origin/CSRF → activation gate → rate limit → content-type/size → body allowlist → resource lookup. The PATCH route-local parser and global-parser bypass stay in CP-P5.
+- **Independent-finding corrections (Codex verification of `d7a7ad4`).** Three contract deviations were corrected inside CP-P4 with regression tests:
+  1. the extraction/review schema now has the contract composite document foreign key with `ON DELETE CASCADE`, plus the `private_documents_identity` unique index required by it;
+  2. the encrypted review payload now records and authenticates the immutable `original` provenance, per-field `previousRevision` chain, `reviewedAt` and `psc-ext-review/1` schema, and `mark-unknown` is the contract action name;
+  3. the migration requires the version-1 base row, and a database that recorded version 2 with the older cascade-less definition fails closed instead of being silently accepted.
+- **Pre-activation schema change.** No real records exist. Synthetic development databases created with the earlier v2 definition are not migrated; they fail closed and must be recreated. This is recorded as a limitation, not a production migration path.
+- **Known parser deviation.** Malformed JSON bodies still reach the application-level parser error and return the app's generic `bad-request` code before authentication, while route-level allowlist violations return `invalid-request`. CP-P5's route-local parser and bypass will align review-body parsing; the deviation is recorded in the CP-P4 evidence.
+

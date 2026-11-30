@@ -11,11 +11,11 @@ function baseDb(): Database.Database {
   value.exec(`
     CREATE TABLE users (id TEXT PRIMARY KEY);
     CREATE TABLE private_cases (id TEXT PRIMARY KEY);
-    CREATE TABLE private_documents (id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES private_cases(id));
+    CREATE TABLE private_documents (id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES private_cases(id), owner_id TEXT NOT NULL REFERENCES users(id));
     CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);
     INSERT INTO users (id) VALUES ('usr_a');
     INSERT INTO private_cases (id) VALUES ('case_a');
-    INSERT INTO private_documents (id, case_id) VALUES ('doc_a', 'case_a');
+    INSERT INTO private_documents (id, case_id, owner_id) VALUES ('doc_a', 'case_a', 'usr_a');
     INSERT INTO schema_migrations (version, applied_at) VALUES (1, 1);
   `);
   return value;
@@ -58,5 +58,41 @@ describe('extraction schema migration v2', () => {
     const missing = new Database(':memory:');
     expect(() => migrateExtractionSchema(missing, 3000)).toThrow(/schema|migration|base/i);
     missing.close();
+  });
+
+  it('requires the version-1 base schema and never advances an empty migration table', () => {
+    db = new Database(':memory:');
+    db.pragma('foreign_keys = ON');
+    db.exec(`
+      CREATE TABLE users (id TEXT PRIMARY KEY);
+      CREATE TABLE private_cases (id TEXT PRIMARY KEY);
+      CREATE TABLE private_documents (id TEXT PRIMARY KEY, case_id TEXT NOT NULL, owner_id TEXT NOT NULL);
+      CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);
+    `);
+    expect(() => migrateExtractionSchema(db!, 1000)).toThrow(/base/i);
+    expect((db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get() as { n: number }).n).toBe(0);
+  });
+
+  it('cascades a deleted document row to its extraction and reviews', () => {
+    db = baseDb();
+    migrateExtractionSchema(db, 1000);
+    db.prepare(`INSERT INTO private_extractions
+      (id, owner_id, case_id, document_id, extractor_version, status, retryable, payload, payload_version, document_sha256_binding, data_version, created_at, updated_at)
+      VALUES ('ext_cascade','usr_a','case_a','doc_a','r4','ready',0,x'00',1,x'00',2,1,1)`).run();
+    db.prepare(`INSERT INTO private_extraction_reviews
+      (id, extraction_id, owner_id, case_id, document_id, field_id, revision, state, payload, payload_version, created_at)
+      VALUES ('rev_cascade','ext_cascade','usr_a','case_a','doc_a','f-1-0-11-document-type',2,'confirmed',x'00',1,1)`).run();
+    db.prepare('DELETE FROM private_documents WHERE id = ?').run('doc_a');
+    expect((db.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n).toBe(0);
+    expect((db.prepare('SELECT COUNT(*) AS n FROM private_extraction_reviews').get() as { n: number }).n).toBe(0);
+  });
+
+  it('fails closed when version 2 is recorded but the cascade-less schema remains', () => {
+    db = baseDb();
+    db.exec(`
+      CREATE TABLE private_extractions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, case_id TEXT NOT NULL, document_id TEXT NOT NULL);
+      INSERT INTO schema_migrations (version, applied_at) VALUES (2, 1);
+    `);
+    expect(() => migrateExtractionSchema(db!, 4000)).toThrow(/mismatch/i);
   });
 });

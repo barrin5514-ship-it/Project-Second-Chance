@@ -3,11 +3,14 @@ import type Database from 'better-sqlite3';
 export const EXTRACTION_SCHEMA_VERSION = 2;
 
 const TABLES = `
+-- Needed for the composite foreign keys below (contract §3.1).
+CREATE UNIQUE INDEX IF NOT EXISTS private_documents_identity
+  ON private_documents(id, case_id, owner_id);
 CREATE TABLE IF NOT EXISTS private_extractions (
   id TEXT PRIMARY KEY,
   owner_id TEXT NOT NULL REFERENCES users(id),
   case_id TEXT NOT NULL REFERENCES private_cases(id),
-  document_id TEXT NOT NULL REFERENCES private_documents(id),
+  document_id TEXT NOT NULL,
   extractor_version TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('ready','partial','no-usable-text','failed','processing')),
   retryable INTEGER NOT NULL DEFAULT 0 CHECK (retryable IN (0,1)),
@@ -17,21 +20,25 @@ CREATE TABLE IF NOT EXISTS private_extractions (
   data_version INTEGER NOT NULL DEFAULT 1 CHECK (data_version >= 1),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  UNIQUE (document_id, extractor_version)
+  UNIQUE (document_id, extractor_version),
+  FOREIGN KEY (document_id, case_id, owner_id)
+    REFERENCES private_documents(id, case_id, owner_id) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS private_extraction_reviews (
   id TEXT PRIMARY KEY,
   extraction_id TEXT NOT NULL REFERENCES private_extractions(id) ON DELETE CASCADE,
   owner_id TEXT NOT NULL REFERENCES users(id),
   case_id TEXT NOT NULL REFERENCES private_cases(id),
-  document_id TEXT NOT NULL REFERENCES private_documents(id),
+  document_id TEXT NOT NULL,
   field_id TEXT NOT NULL,
   revision INTEGER NOT NULL CHECK (revision >= 1),
   state TEXT NOT NULL CHECK (state IN ('confirmed','corrected','unknown','reverted')),
   payload BLOB NOT NULL,
   payload_version INTEGER NOT NULL DEFAULT 1 CHECK (payload_version >= 1),
   created_at INTEGER NOT NULL,
-  UNIQUE (extraction_id, field_id, revision)
+  UNIQUE (extraction_id, field_id, revision),
+  FOREIGN KEY (document_id, case_id, owner_id)
+    REFERENCES private_documents(id, case_id, owner_id) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS private_manual_assertions (
   id TEXT PRIMARY KEY,
@@ -89,7 +96,13 @@ export function migrateExtractionSchema(
   }
   const current = (db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get() as { v: number | null }).v ?? 0;
   if (current > EXTRACTION_SCHEMA_VERSION) throw new Error('extraction-migration-version-unsupported');
-  if (current >= EXTRACTION_SCHEMA_VERSION) return { from: current, to: current, changed: false };
+  // Contract §3.1: version 1 must already exist; an empty migration table is not
+  // a base schema and must never be advanced past it.
+  if (current < 1) throw new Error('extraction-migration-base-missing');
+  if (current >= EXTRACTION_SCHEMA_VERSION) {
+    verifyExtractionSchema(db);
+    return { from: current, to: current, changed: false };
+  }
   for (const table of ['users', 'private_cases', 'private_documents']) {
     if (!hasTable(db, table)) throw new Error('extraction-migration-base-missing');
   }
@@ -99,5 +112,31 @@ export function migrateExtractionSchema(
       .run(EXTRACTION_SCHEMA_VERSION, now);
   });
   apply();
+  verifyExtractionSchema(db);
   return { from: current, to: EXTRACTION_SCHEMA_VERSION, changed: true };
+}
+
+/**
+ * A database that recorded version 2 with an older, cascade-less definition is
+ * not silently accepted: it fails closed and must be recreated. This guard was
+ * added before any real data existed (synthetic-only checkpoints).
+ */
+function verifyExtractionSchema(db: Database.Database): void {
+  const index = db
+    .prepare(
+      "SELECT 1 AS present FROM sqlite_master WHERE type = 'index' AND name = 'private_documents_identity'",
+    )
+    .get();
+  const foreignKeys = db
+    .prepare("PRAGMA foreign_key_list('private_extractions')")
+    .all() as Array<{ table?: string; from?: string; on_delete?: string }>;
+  const cascades =
+    index !== undefined &&
+    foreignKeys.some(
+      (key) =>
+        key.table === 'private_documents' &&
+        key.from === 'document_id' &&
+        key.on_delete === 'CASCADE',
+    );
+  if (!cascades) throw new Error('extraction-migration-schema-mismatch');
 }
