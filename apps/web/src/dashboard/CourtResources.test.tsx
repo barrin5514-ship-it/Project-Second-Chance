@@ -29,6 +29,17 @@ describe('CourtResources (guided official lookup, FR-26)', () => {
     expect(screen.getAllByRole('link')).toHaveLength(OFFICIAL_COURT_LOOKUPS.length);
   });
 
+  it('groups the state pages under their own level-2 heading so they are not filed under the how-to steps', () => {
+    render(<CourtResources />);
+    const pages = screen.getByRole('region', { name: 'Official court record pages' });
+    expect(within(pages).getByRole('heading', { level: 2, name: 'Official court record pages' })).toBeInTheDocument();
+    for (const resource of OFFICIAL_COURT_LOOKUPS) {
+      expect(within(pages).getByRole('heading', { level: 3, name: resource.state })).toBeInTheDocument();
+    }
+    const steps = screen.getByRole('region', { name: 'How to look yourself' });
+    expect(within(steps).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+  });
+
   it('warns that a name match is not proof of identity and that access and fees are set by the court', () => {
     render(<CourtResources />);
     expect(screen.getByText(/a name match does not prove a record is yours/i)).toBeInTheDocument();

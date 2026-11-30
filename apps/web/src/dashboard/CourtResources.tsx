@@ -14,8 +14,10 @@ export interface OfficialCourtLookup {
 /**
  * Official court-record pages recorded as verified in
  * docs/research/E0-S2-court-access-matrix.md (sources C1 and C6, checked
- * 2026-11-23). Fee amounts are deliberately not repeated here: they change,
- * and the official page is what counts.
+ * 2026-11-23). The Georgia fee note rests on source C3 (one provider's fee
+ * terms, current applicability unconfirmed), hence "may". Fee amounts are
+ * deliberately not repeated here: they change, and the official page is what
+ * counts.
  */
 export const OFFICIAL_COURT_LOOKUPS: readonly OfficialCourtLookup[] = [
   {
@@ -26,7 +28,7 @@ export const OFFICIAL_COURT_LOOKUPS: readonly OfficialCourtLookup[] = [
     sourceRef: 'E0-S2 court access matrix, source C1',
     notes: [
       'The page lists which online provider each court uses. There is no single statewide search box.',
-      'You need an account with that court’s provider to search, and some providers charge fees.',
+      'You need an account with that court’s provider to search, and some providers may charge fees.',
     ],
   },
   {
@@ -43,8 +45,7 @@ export const OFFICIAL_COURT_LOOKUPS: readonly OfficialCourtLookup[] = [
 ];
 
 function formatChecked(iso: string): string {
-  const [year, month, day] = iso.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-GB', {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -81,6 +82,7 @@ function LookupCard({ resource }: { resource: OfficialCourtLookup }): JSX.Elemen
  */
 export default function CourtResources(): JSX.Element {
   const stepsId = useId();
+  const pagesId = useId();
   const helpId = useId();
   return (
     <div className="court">
@@ -102,12 +104,15 @@ export default function CourtResources(): JSX.Element {
         </ol>
       </section>
 
-      <div className="dash-grid court-grid">
-        {OFFICIAL_COURT_LOOKUPS.map((resource) => (
-          <LookupCard key={resource.state} resource={resource} />
-        ))}
-      </div>
-      <p className="court-checked">Pages, rules and fees can change. The official page is what counts.</p>
+      <section aria-labelledby={pagesId}>
+        <h2 id={pagesId}>Official court record pages</h2>
+        <div className="dash-grid court-grid">
+          {OFFICIAL_COURT_LOOKUPS.map((resource) => (
+            <LookupCard key={resource.state} resource={resource} />
+          ))}
+        </div>
+        <p className="court-checked">Pages, rules and fees can change. The official page is what counts.</p>
+      </section>
 
       <section className="review-notice" aria-labelledby={helpId}>
         <h3 id={helpId}>Can't find anything or can't get access?</h3>

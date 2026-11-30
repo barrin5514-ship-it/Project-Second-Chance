@@ -5,7 +5,9 @@ import ActionPlan from './ActionPlan';
 import { createSyntheticExtractionClient, SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID } from './extractionClient';
 
 function renderPlan(client = createSyntheticExtractionClient()) {
-  const onNavigate = vi.fn();
+  // Like the real shell, the handler takes over the click so jsdom does not
+  // attempt a page navigation.
+  const onNavigate = vi.fn((_to: unknown, event: { preventDefault: () => void }) => event.preventDefault());
   render(<ActionPlan client={client} hrefFor={(to) => `/dashboard/${to}`} onNavigate={onNavigate} />);
   return { onNavigate };
 }
@@ -29,9 +31,9 @@ describe('ActionPlan', () => {
     const list = await screen.findByRole('list', { name: 'Your action plan' });
     const items = within(list).getAllByRole('listitem');
     expect(items).toHaveLength(7);
-    expect(within(items[0]).getByRole('heading', { name: 'Check the 3 details Myra found' })).toBeInTheDocument();
-    expect(within(items[0]).getByText('From your review')).toBeInTheDocument();
-    expect(within(items[6]).getByText('General step')).toBeInTheDocument();
+    expect(within(items[0]!).getByRole('heading', { name: 'Check the 3 details Myra found' })).toBeInTheDocument();
+    expect(within(items[0]!).getByText('From your review')).toBeInTheDocument();
+    expect(within(items[6]!).getByText('General step')).toBeInTheDocument();
   });
 
   it('asks for the review first when nothing has been reviewed yet', async () => {

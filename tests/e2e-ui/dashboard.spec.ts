@@ -251,7 +251,15 @@ test.describe('narrow viewports and the floating assistant', () => {
   for (const viewport of NARROW) {
     test(`no horizontal scrolling at ${viewport.width}px on every view`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      for (const path of ['/dashboard', '/dashboard/review', '/dashboard/employment-notice', '/dashboard/assistant']) {
+      for (const path of [
+        '/dashboard',
+        '/dashboard/review',
+        '/dashboard/employment-notice',
+        '/dashboard/action-plan',
+        '/dashboard/court-records',
+        '/dashboard/privacy',
+        '/dashboard/assistant',
+      ]) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expectNoHorizontalOverflow(page);
@@ -300,6 +308,119 @@ test.describe('narrow viewports and the floating assistant', () => {
     await expect(panel).toHaveCount(0);
     await expect(opener).toBeFocused();
   });
+});
+
+test.describe('action plan, court records help and privacy (UI-only)', () => {
+  test('the action plan follows the in-page review, ticks by keyboard and keeps nothing after a reload', async ({
+    page,
+    baseURL,
+  }) => {
+    const offenders = guardNetwork(page, baseURL!);
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/dashboard/review');
+    await runReview(page);
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /action plan/i }).click();
+    await expect(page).toHaveURL(/\/dashboard\/action-plan$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+
+    const plan = page.getByRole('list', { name: 'Your action plan' });
+    await expect(plan.getByRole('heading', { name: 'Check the 3 details Myra found' })).toBeVisible();
+    await expect(page.getByText(/possible steps, not legal advice/i)).toBeVisible();
+    await expect(page.locator('.dash-main')).not.toContainText(/you are eligible|your deadline is|you must file by/i);
+
+    const box = page.getByRole('checkbox', { name: 'Mark done: Check the 3 details Myra found' });
+    await box.focus();
+    await page.keyboard.press('Space');
+    await expect(box).toBeChecked();
+    await expect(page.getByRole('status').filter({ hasText: /steps marked done/ })).toHaveText('1 of 7 steps marked done');
+
+    // Ticks and the fictional review live only in this page.
+    await page.reload();
+    await expect(page.getByRole('heading', { name: /review the fictional sample notice/i })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /steps marked done/ })).toHaveText(/^0 of /);
+
+    await page.getByRole('link', { name: 'Open the official lookup guide' }).click();
+    await expect(page).toHaveURL(/\/dashboard\/court-records$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Finding court records');
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    expect(offenders).toEqual([]);
+  });
+
+  test('the court records guide only links out to official pages in a new tab and runs no search', async ({
+    page,
+    baseURL,
+  }) => {
+    const offenders = guardNetwork(page, baseURL!);
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/dashboard/court-records');
+    await expect(page.getByText(/myra does not search court records/i)).toBeVisible();
+    const pages = page.getByRole('region', { name: 'Official court record pages' });
+    const links = pages.getByRole('link');
+    await expect(links).toHaveCount(2);
+    for (const link of await links.all()) {
+      await expect(link).toHaveAttribute('href', /^https:\/\//);
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(link).toHaveAccessibleName(/opens in a new tab/i);
+    }
+    await expect(page.locator('.dash-main').getByRole('textbox')).toHaveCount(0);
+    await expect(page.locator('.dash-main').getByRole('searchbox')).toHaveCount(0);
+    await expectUniqueIds(page);
+    // Showing the guide fetches nothing from the courts.
+    expect(offenders).toEqual([]);
+  });
+
+  test('privacy keeps AI sharing off with no control, and clearing removes the in-page review', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/dashboard/review');
+    await runReview(page);
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await nav.getByRole('link', { name: /privacy/i }).click();
+
+    const ai = page.getByRole('region', { name: 'Sharing with an AI service' });
+    await expect(ai).toContainText('Off');
+    await expect(ai).toContainText('Pending owner decision');
+    await expect(ai.getByRole('checkbox')).toHaveCount(0);
+    await expect(ai.getByRole('switch')).toHaveCount(0);
+    await expect(ai.getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Your documents' })).toContainText('Not connected in this preview');
+
+    const clear = page.getByRole('region', { name: 'Clear this preview' });
+    await clear.getByRole('button', { name: 'Clear the fictional review' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(clear.getByRole('status')).toHaveText(/fictional review was cleared from this page/i);
+    await expectUniqueIds(page);
+
+    await nav.getByRole('link', { name: /document review/i }).click();
+    await expect(page.getByText(/has not been reviewed yet/i)).toBeVisible();
+    await expect(page.getByRole('group', { name: /organization name/i })).toHaveCount(0);
+  });
+
+  for (const viewport of [...NARROW, DESKTOP]) {
+    test(`the floating Ask Myra button never covers a focused control on the new views at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto('/dashboard/review');
+      await runReview(page);
+      const nav = page.getByRole('navigation', { name: 'Main' });
+      // Minimum tab stops with the sidebar collapsed: the menu toggle, the
+      // view's own controls and the Ask Myra button. Privacy has only one
+      // control of its own (the clear button), so its floor is 3.
+      const views = [
+        { name: /action plan/i, minStops: 10 },
+        { name: /court records help/i, minStops: 4 },
+        { name: /privacy/i, minStops: 3 },
+      ];
+      for (const { name, minStops } of views) {
+        // Below the 52rem breakpoint the sidebar sits behind the menu toggle.
+        if (viewport.width < 832) await page.getByRole('button', { name: 'Menu' }).click();
+        await nav.getByRole('link', { name }).click();
+        await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+        expect(await expectFocusNeverObscured(page)).toBeGreaterThanOrEqual(minStops);
+      }
+    });
+  }
 });
 
 test.describe('reduced motion', () => {

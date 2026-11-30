@@ -32,13 +32,13 @@ describe('buildActionPlan', () => {
       ...GENERAL,
     ]);
     const byId = Object.fromEntries(steps.map((s) => [s.id, s]));
-    expect(byId['check-details'].title).toBe('Check the 3 details Myra found');
-    expect(byId['find-case-number'].title).toBe('Look for the case or reference number yourself');
-    expect(byId['read-pages'].title).toBe('Read pages 2 and 3 yourself');
+    expect(byId['check-details']!.title).toBe('Check the 3 details Myra found');
+    expect(byId['find-case-number']!.title).toBe('Look for the case or reference number yourself');
+    expect(byId['read-pages']!.title).toBe('Read pages 2 and 3 yourself');
     for (const id of ['check-details', 'find-case-number', 'read-pages', 'compare-dates']) {
-      expect(byId[id].origin).toBe('your-review');
+      expect(byId[id]!.origin).toBe('your-review');
     }
-    for (const id of GENERAL) expect(byId[id].origin).toBe('general');
+    for (const id of GENERAL) expect(byId[id]!.origin).toBe('general');
   });
 
   it('drops the checking step once every found detail is confirmed or corrected', () => {
@@ -97,7 +97,7 @@ describe('buildActionPlan', () => {
   it.each(['stale', 'deleted', 'unavailable'] as const)('falls back to general steps when the review is %s', (kind) => {
     const steps = buildActionPlan({ kind });
     expect(steps.map((s) => s.id)).toEqual(['review-unavailable', ...GENERAL]);
-    expect(steps[0].detail).toMatch(/only general steps/i);
+    expect(steps[0]!.detail).toMatch(/only general steps/i);
   });
 
   it('links steps only to in-app pages', () => {
