@@ -40,6 +40,7 @@ export interface ClaimInput {
   documentId: string;
   documentSha256: string;
   extractorVersion: string;
+  retry?: boolean;
 }
 export type ClaimResult =
   | { kind: 'claimed'; attemptId: string }
@@ -105,7 +106,7 @@ function validatePayload(raw: unknown, documentSha256: string, extractorVersion:
   if (value.version !== 1 || value.documentSha256 !== documentSha256 || value.extractorVersion !== extractorVersion) {
     throw new ExtractionStoreError('integrity');
   }
-  if (value.retryable !== (value.outcome && isTimeout(value.outcome))) throw new ExtractionStoreError('integrity');
+  if (value.retryable !== isTimeout(value.outcome)) throw new ExtractionStoreError('integrity');
   if (isTimeout(value.outcome)) {
     if (value.status !== 'failed' || value.retryable !== true) throw new ExtractionStoreError('integrity');
   } else {
@@ -177,7 +178,19 @@ export function createExtractionStore(options: {
     const document = ownedDocument(input.ownerId, input.caseId, input.documentId);
     const existing = db.prepare('SELECT * FROM private_extractions WHERE owner_id = ? AND case_id = ? AND document_id = ? AND extractor_version = ?')
       .get(input.ownerId, input.caseId, input.documentId, input.extractorVersion) as ExtractionRow | undefined;
-    if (existing) return { kind: 'replay', record: decode(existing, document!.sha256) };
+    if (existing) {
+      const record = decode(existing, document!.sha256);
+      if (input.retry === true && record.status === 'failed' && record.retryable) {
+        const attemptId = newId('attempt');
+        const tx = db.transaction(() => {
+          db.prepare('DELETE FROM private_extractions WHERE id = ? AND owner_id = ?').run(record.id, input.ownerId);
+          db.prepare('INSERT INTO private_extraction_processing (attempt_id, owner_id, document_id, started_at) VALUES (?, ?, ?, ?)').run(attemptId, input.ownerId, input.documentId, now());
+        });
+        tx();
+        return { kind: 'claimed', attemptId };
+      }
+      return { kind: 'replay', record };
+    }
     const claimRow = db.prepare('SELECT attempt_id FROM private_extraction_processing WHERE owner_id = ? AND document_id = ?')
       .get(input.ownerId, input.documentId) as { attempt_id: string } | undefined;
     if (claimRow) return { kind: 'busy' };

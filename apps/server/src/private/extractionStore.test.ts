@@ -145,6 +145,15 @@ describe('extraction store CP-P2', () => {
     });
     expect(original.status).toBe('stored');
   });
+  it('allows only an explicit retry to replace a persisted retryable timeout', async () => {
+    const sha = 'a'.repeat(64);
+    await claimAndFinalize(sha, { status: 'failed', outcome: { status: 'failed', kind: 'timeout', reason: 'wall' }, retryable: true, documentSha256: sha, extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438' });
+    const replay = store!.claim({ ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: sha, extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438' });
+    expect(replay.kind).toBe('replay');
+    const retry = store!.claim({ ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: sha, extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438', retry: true });
+    expect(retry.kind).toBe('claimed');
+    expect((db!.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n).toBe(0);
+  });
   it('is idempotent on replay and discards a claim on every non-final path', async () => {
     const sha = 'a'.repeat(64);
     const first = await claimAndFinalize(sha);

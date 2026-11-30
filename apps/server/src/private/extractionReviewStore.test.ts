@@ -12,7 +12,7 @@ const OWNER = 'usr_a';
 const CASE = 'case_a';
 const DOC = 'doc_a';
 const EXTRACTOR = 'myra-l2-engine/r4+pdfjs-dist@6.5.438';
-const FIELD = 'f-1-0-11-document-type';
+const FIELD = 'f-1-10-35-pre-adverse-notice-marker';
 
 let db: Database.Database | undefined;
 let keys: PrivateKeys;
@@ -41,7 +41,7 @@ async function harness(): Promise<void> {
   keys = loadPrivateKeys('test-keys', { allowCreate: true });
   migrateExtractionSchema(db, 1000);
   let sha = '';
-  const bytes = await helveticaDoc([['Synthetic notice text', 'Date: 2026-06-01']]);
+  const bytes = await helveticaDoc([['Synthetic pre-adverse action notice'], ['Date: 2026-06-01']]);
   sha = createHash('sha256').update(bytes).digest('hex');
   const privateStore = {
     getDocument(ownerId: string, caseId: string, id: string) {
@@ -61,7 +61,7 @@ async function harness(): Promise<void> {
   const stored = extractionStore.readLatest({ ownerId: OWNER, caseId: CASE, documentId: DOC });
   expect(stored).not.toBeNull();
   extractionId = stored!.id;
-  reviewStore = createExtractionReviewStore({ db, keys, privateStore, now: () => 3000 });
+  reviewStore = createExtractionReviewStore({ db, keys, privateStore, extractionStore, now: () => 3000 });
 }
 
 afterEach(() => {
@@ -73,17 +73,17 @@ afterEach(() => {
 describe('extraction review store CP-P3', () => {
   it('appends encrypted corrections/revisions and advances the extraction data version exactly once', async () => {
     await harness();
-    const one = reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'correct', value: 'Warehouse supervisor', expectedDataVersion: 1 });
+    const one = reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'correct', value: 'Synthetic corrected value', expectedDataVersion: 1 });
     expect(one).toMatchObject({ status: 'stored', revision: 2, dataVersion: 2 });
     const raw = db!.prepare('SELECT payload FROM private_extraction_reviews').get() as { payload: Buffer };
-    expect(raw.payload.includes(Buffer.from('Warehouse supervisor'))).toBe(false);
-    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: FIELD })).toMatchObject({ action: 'correct', value: 'Warehouse supervisor', revision: 2 });
+    expect(raw.payload.includes(Buffer.from('Synthetic corrected value'))).toBe(false);
+    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: FIELD })).toMatchObject({ action: 'correct', value: 'Synthetic corrected value', revision: 2 });
   });
 
   it('rejects stale writes without changing data_version and preserves append-only history', async () => {
     await harness();
     expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status).toBe('stored');
-    const stale = reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'unknown', expectedDataVersion: 1 });
+    const stale = reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 });
     expect(stale).toMatchObject({ status: 'version-conflict', dataVersion: 2 });
     expect((db!.prepare('SELECT data_version FROM private_extractions WHERE id = ?').get(extractionId) as { data_version: number }).data_version).toBe(2);
     expect((db!.prepare('SELECT COUNT(*) AS n FROM private_extraction_reviews').get() as { n: number }).n).toBe(1);
@@ -97,6 +97,25 @@ describe('extraction review store CP-P3', () => {
     expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: 'f-1-0-11-personal-notes', action: 'confirm', expectedDataVersion: 1 }).status).toBe('invalid-field');
   });
 
+  it('rejects invented fields and confirmation of a field the extractor marked unknown', async () => {
+    await harness();
+    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: 'f-99-999999-999999-document-type', action: 'confirm', expectedDataVersion: 1 }).status).toBe('invalid-field');
+    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: 'u-document-type', action: 'confirm', expectedDataVersion: 1 }).status).toBe('invalid-field');
+  });
+
+  it('refuses to review an extraction that no longer authenticates', async () => {
+    await harness();
+    db!.prepare("UPDATE private_extractions SET status = 'failed'").run();
+    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status).toBe('not-found');
+  });
+
+  it('rejects a gap in review history', async () => {
+    await harness();
+    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status).toBe('stored');
+    db!.prepare('DELETE FROM private_extraction_reviews WHERE revision = 2').run();
+    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 2 }).status).toBe('not-found');
+    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: FIELD })).toBeNull();
+  });
   it('does not let a foreign owner or extractor read or append reviews', async () => {
     await harness();
     expect(reviewStore.addReview({ ownerId: 'usr_b', caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status).toBe('not-found');
@@ -107,7 +126,7 @@ describe('extraction review store CP-P3', () => {
     await harness();
     expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status).toBe('stored');
     expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'revert', expectedDataVersion: 2 }).status).toBe('stored');
-    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'unknown', expectedDataVersion: 3 }).status).toBe('stored');
-    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: FIELD })).toMatchObject({ action: 'unknown', revision: 4, dataVersion: 4 });
+    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: 'u-document-type', action: 'unknown', expectedDataVersion: 3 }).status).toBe('stored');
+    expect(reviewStore.latest({ ownerId: OWNER, extractionId, fieldId: 'u-document-type' })).toMatchObject({ action: 'unknown', revision: 4, dataVersion: 4 });
   });
 });
