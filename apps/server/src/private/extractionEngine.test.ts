@@ -145,14 +145,18 @@ describe('lifecycle with a fake launcher', () => {
 
   it('T-B1-11 a second call during the first → busy; a call after the first settles succeeds', async () => {
     let done!: () => void;
-    const { engine } = fakeEngine((p) => { done = () => p.finish(0, frame(readyOutcome)); });
+    let call = 0;
+    const { engine } = fakeEngine((p) => {
+      call++;
+      if (call === 1) done = () => p.finish(0, frame(readyOutcome));
+      else p.finish(0, frame(readyOutcome));
+    });
     const first = engine.extractDocument(input());
     expect(await engine.extractDocument(input())).toEqual(failed('busy', 'concurrency'));
     await new Promise((r) => setImmediate(r));
     done();
     expect((await first).status).toBe('ready');
-    const { engine: again } = fakeEngine((p) => p.finish(0, frame(readyOutcome)));
-    expect((await again.extractDocument(input())).status).toBe('ready');
+    expect((await engine.extractDocument(input())).status).toBe('ready');
   });
 
   it('T-L-2 abort mid-run → control byte sent, exit awaited, cancelled, slot released', async () => {

@@ -7,6 +7,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { ChildProcess } from 'node:child_process';
+import type { Writable, Readable } from 'node:stream';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENGINE_LIMITS } from './extractionLimits.mjs';
@@ -65,7 +66,7 @@ function violationFailure(violation: TransportViolation): EngineFailure {
   return failed('unavailable', violation);
 }
 
-export function createExtractionEngineForTest(options: TestEngineOptions = {}): EngineInstance {
+export function createExtractionEngine(options: TestEngineOptions = {}): EngineInstance {
   const platform = options.platform ?? process.platform;
   const childScript = options.childScript ?? DEFAULT_CHILD;
   const wallTimeoutMs = options.wallTimeoutMs ?? ENGINE_LIMITS.wallTimeoutMs;
@@ -91,15 +92,17 @@ export function createExtractionEngineForTest(options: TestEngineOptions = {}): 
   function run(proc: ChildProcess, snapshot: Buffer, expectedDigest: string, input: ExtractInput): Promise<EngineOutcome> {
     return new Promise<EngineOutcome>((resolve) => {
       const reader = new ResultFrameReader();
-      const stdout = proc.stdout;
-      const stdin = proc.stdin;
-      const control = (proc as ChildProcess & { control?: NodeJS.WritableStream }).control;
+      const stdout = proc.stdout as Readable | null;
+      const stdin = proc.stdin as Writable | null;
+      const stdioControl = (proc.stdio?.[3] ?? undefined) as Writable | undefined;
+      const control = (stdioControl ?? (proc as ChildProcess & { control?: Writable }).control) as Writable | undefined;
       let settled = false;
       let exitCode: number | null = null;
       let stdoutEnded = false;
-      let parentReason: 'abort' | 'timeout' | null = null;
+      let abortRequested = false;
+      let timeoutRequested = false;
+      let forcedKill = false;
       let transportViolation: TransportViolation | null = null;
-      let alreadyKilled = false;
       let wallTimer: NodeJS.Timeout | null = null;
       let graceTimer: NodeJS.Timeout | null = null;
 
@@ -109,11 +112,17 @@ export function createExtractionEngineForTest(options: TestEngineOptions = {}): 
         wallTimer = null;
         graceTimer = null;
       };
+      const cleanStreams = () => {
+        for (const stream of [stdin, stdout, control]) {
+          try { stream?.destroy(); } catch { /* already closed */ }
+        }
+      };
       const finish = (outcome: EngineOutcome, next?: { degraded?: boolean; keepInFlight?: boolean }) => {
         if (settled) return;
         settled = true;
         clearTimers();
         input.signal?.removeEventListener('abort', onAbort);
+        cleanStreams();
         settle(resolve, outcome, next);
       };
       const isNeverSpawned = (error: Error & { syscall?: string; code?: string }, hadSpawn = false): boolean =>
@@ -131,16 +140,11 @@ export function createExtractionEngineForTest(options: TestEngineOptions = {}): 
       proc.on('error', (error: Error & { syscall?: string; code?: string }) => {
         if (settled) { lateEvents += 1; return; }
         if (isNeverSpawned(error, sawSpawn)) {
-          // Node does not guarantee exit/close after a spawn failure; this is
-          // a separate terminal path with no timer or degraded state.
+          // A confirmed spawn failure is a terminal path: no exit event is guaranteed.
           finish(failed('unavailable', 'launcher-unavailable'));
           return;
         }
-        if (graceTimer !== null) return;
-        graceTimer = setTimeout(() => {
-          if (settled) return;
-          finish(failed('unavailable', 'termination-unconfirmed'), { degraded: true, keepInFlight: true });
-        }, terminationGraceMs);
+        startGrace();
       });
       proc.on('exit', (code: number | null) => {
         if (settled) { lateEvents += 1; return; }
@@ -151,7 +155,12 @@ export function createExtractionEngineForTest(options: TestEngineOptions = {}): 
         if (settled) { lateEvents += 1; return; }
         if (transportViolation !== null) return;
         const violation = reader.push(chunk);
-        if (violation !== null) transportViolation = violation;
+        if (violation !== null) {
+          transportViolation = violation;
+          // Stop consuming child resources immediately; the wall timer is not
+          // the response to an already-detected transport violation.
+          requestTermination();
+        }
       });
       stdout?.on('end', () => {
         if (settled) { lateEvents += 1; return; }
@@ -161,27 +170,37 @@ export function createExtractionEngineForTest(options: TestEngineOptions = {}): 
       stdout?.on('error', () => {
         if (!settled) transportViolation = transportViolation ?? 'transport-truncated';
       });
+      control?.on('error', () => { /* late control-pipe errors are contained */ });
       stdin?.on('error', () => {
-        if (!settled) finish(failed('unavailable', 'launcher-unavailable'));
+        if (settled) return;
+        if (proc.pid === undefined) finish(failed('unavailable', 'launcher-unavailable'));
+        else requestTermination();
       });
 
       function onAbort(): void {
-        if (settled || parentReason !== null) return;
-        parentReason = 'abort';
-        try { control?.write(controlByte); } catch { /* classified below */ }
+        if (settled) return;
+        abortRequested = true;
+        requestTermination();
+      }
+
+      function requestTermination(): void {
+        if (settled) return;
+        try { control?.write(controlByte); } catch { /* grace/kill path below */ }
         startGrace();
       }
 
       function startGrace(): void {
-        if (graceTimer !== null) return;
+        if (settled || graceTimer !== null) return;
         graceTimer = setTimeout(() => {
+          graceTimer = null;
           if (settled) return;
-          if (!alreadyKilled) {
-            alreadyKilled = true;
-            try { proc.kill(); } catch { /* observed below */ }
+          if (!forcedKill) {
+            forcedKill = true;
+            try { proc.kill(); } catch { /* termination may still be observed */ }
           }
-          // Do not wait forever for a process that refuses termination.
+          // A forced kill is never reported as a cancelled/timed-out success.
           graceTimer = setTimeout(() => {
+            graceTimer = null;
             if (!settled) finish(failed('unavailable', 'termination-unconfirmed'), { degraded: true, keepInFlight: true });
           }, terminationGraceMs);
         }, terminationGraceMs);
@@ -189,33 +208,29 @@ export function createExtractionEngineForTest(options: TestEngineOptions = {}): 
 
       function maybeClassify(): void {
         if (settled) return;
-        // A frame is provisional until both stdout EOF and exit are observed.
         if (exitCode === null || !stdoutEnded) return;
         const code = exitCode;
-        const parent = parentReason;
 
-        if (code === LAUNCHER_EXIT.memoryLimit) {
-          finish(failed('too-large', 'memory'));
+        // A process we had to kill is never treated as a normal completion.
+        if (forcedKill) {
+          finish(failed('unavailable', 'termination-unconfirmed'), { degraded: true, keepInFlight: true });
           return;
         }
+        // A resource/containment exit is a definite classification even when a
+        // malformed frame is also present (T-L-4/T-L-5).
+        if (code === LAUNCHER_EXIT.memoryLimit) { finish(failed('too-large', 'memory')); return; }
         if (code === LAUNCHER_EXIT.containmentSetup || code === LAUNCHER_EXIT.invalidArguments) {
           finish(failed('unavailable', 'containment-setup'));
           return;
         }
-        if (code === LAUNCHER_EXIT.spawnFailed) {
-          finish(failed('unavailable', 'spawn-failed'));
-          return;
-        }
-        if (code === LAUNCHER_EXIT.descendant) {
-          finish(failed('unavailable', 'descendant-process'));
-          return;
-        }
-        if (code === LAUNCHER_EXIT.terminated) {
-          if (parent === 'abort') finish(failed('cancelled', 'caller-abort'));
-          else if (parent === 'timeout') finish(failed('timeout', 'wall'));
-          else finish(failed('unavailable', 'child-crashed'));
-          return;
-        }
+        if (code === LAUNCHER_EXIT.spawnFailed) { finish(failed('unavailable', 'spawn-failed')); return; }
+        if (code === LAUNCHER_EXIT.descendant) { finish(failed('unavailable', 'descendant-process')); return; }
+
+        // Cancellation outranks timeout and child exit classifications.
+        if (abortRequested) { finish(failed('cancelled', 'caller-abort')); return; }
+        if (timeoutRequested) { finish(failed('timeout', 'wall')); return; }
+
+        if (code === LAUNCHER_EXIT.terminated) { finish(failed('unavailable', 'child-crashed')); return; }
         if (code === LAUNCHER_EXIT.childNonZero) {
           if (transportViolation !== null) finish(violationFailure(transportViolation));
           else finish(failed('unavailable', 'child-crashed'));
@@ -225,50 +240,34 @@ export function createExtractionEngineForTest(options: TestEngineOptions = {}): 
           finish(failed('unavailable', 'termination-unconfirmed'), { degraded: true, keepInFlight: true });
           return;
         }
-        if (parent !== null) {
-          finish(parent === 'abort' ? failed('cancelled', 'caller-abort') : failed('timeout', 'wall'));
-          return;
-        }
+        // Transport malformation is definitive and outranks input mutation.
+        if (transportViolation !== null) { finish(violationFailure(transportViolation)); return; }
+        const end = reader.end();
+        if (end.kind === 'violation') { finish(violationFailure(end.violation)); return; }
         if (digestOf(input.bytes) !== expectedDigest) {
           finish(failed('unavailable', 'input-mutated'));
           return;
         }
-        if (transportViolation !== null) {
-          finish(violationFailure(transportViolation));
-          return;
-        }
-        const end = reader.end();
-        if (end.kind === 'violation') {
-          finish(violationFailure(end.violation));
-          return;
-        }
         const decoded = decodeFrameBody(end.body);
-        if (!decoded.ok) {
-          finish(failed('unavailable', 'transport-malformed'));
-          return;
-        }
+        if (!decoded.ok) { finish(failed('unavailable', 'transport-malformed')); return; }
         const validated = validateChildOutcome(decoded.value, { documentSha256: expectedDigest });
-        if (!validated.ok) {
-          finish(failed('unavailable', 'invalid-result'));
-          return;
-        }
+        if (!validated.ok) { finish(failed('unavailable', 'invalid-result')); return; }
         finish(validated.outcome as unknown as EngineOutcome);
       }
 
-      // Attach the control/wall budget before writing, then send exactly one frame.
       input.signal?.addEventListener('abort', onAbort, { once: true });
       if (input.signal?.aborted === true) onAbort();
       wallTimer = setTimeout(() => {
-        if (settled || parentReason !== null) return;
-        parentReason = 'timeout';
-        try { control?.write(controlByte); } catch { /* classified after grace */ }
-        startGrace();
+        if (settled) return;
+        timeoutRequested = true;
+        requestTermination();
       }, wallTimeoutMs);
       try {
         stdin?.write(inputFrame(snapshot));
         stdin?.end();
       } catch {
-        finish(failed('unavailable', 'launcher-unavailable'));
+        if (proc.pid === undefined) finish(failed('unavailable', 'launcher-unavailable'));
+        else requestTermination();
       }
     });
   }
@@ -289,16 +288,26 @@ export function createExtractionEngineForTest(options: TestEngineOptions = {}): 
       }
       if (platform !== 'win32') return failed('unavailable', 'containment-unsupported-platform');
 
+      inFlight = true;
       let spawned: SpawnContainedResult;
       try {
         spawned = spawn({ nodePath: process.execPath, childScript });
       } catch {
+        inFlight = false;
         return failed('unavailable', 'launcher-unavailable');
       }
-      if (!spawned.ok) return failed('unavailable', spawned.reason);
-      inFlight = true;
+      if (!spawned.ok) {
+        inFlight = false;
+        return failed('unavailable', spawned.reason);
+      }
       return run(spawned.proc, snapshot, expectedDigest, input);
     },
     state: () => ({ degraded, inFlight, settleCalls, lateEvents }),
   };
 }
+
+/** Test-only named factory; production must use createExtractionEngine/extractDocument. */
+export const createExtractionEngineForTest = createExtractionEngine;
+
+const defaultEngine = createExtractionEngine();
+export const extractDocument = (input: ExtractInput): Promise<EngineOutcome> => defaultEngine.extractDocument(input);

@@ -1,7 +1,11 @@
 // Contained extraction child (contract §12.3/§13). This file runs only inside
 // the Job Object via the PowerShell launcher. It reads one bounded MYI1 input
 // frame, calls the local extraction core and writes one bounded MYR1 result frame.
-import { extractPdf } from './extractionCore.mjs';
+// Suppress library/console noise: stdout is reserved for exactly one result frame.
+for (const method of ['log', 'info', 'warn', 'error', 'debug', 'trace']) {
+  console[method] = () => {};
+}
+const { extractPdf } = await import('./extractionCore.mjs');
 
 const MAX_INPUT_BYTES = 5_242_880; // matches ENGINE_LIMITS.maxInputBytes
 const MAX_FRAME_BYTES = 4_194_304;

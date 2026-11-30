@@ -29,11 +29,13 @@ These steps follow contract §12.2 steps 1-8. Every failure before the child res
 **Deviation from §12.2 step 5, recorded for review.** The handle list has three entries, not two. The third is the `NUL` handle used for the child's stderr. The contract requires stderr to be the NUL device but lists only two handles. A NUL device handle carries no data channel.
 
 **Monitoring and exit codes (closed set, §12.2).** A background thread reads the control pipe one byte at a time. Either `0x54` or EOF sets a terminate request. The main loop waits on the completion port and the child handle. The resulting exit code is chosen in this order:
-1. memory-limit message → `12`;
-2. active-process-limit message (a descendant was attempted) → `15`;
+1. active-process-limit message (a descendant was attempted) → `15`;
+2. memory-limit message → `12`;
 3. terminate request → `14`;
 4. child exit `0` → `0`;
 5. any other child exit → `13`.
+
+*Dated correction (2026-11-29):* the original list placed memory before descendant. Contract §12.7 requires descendant precedence; the implementation and this correction put descendant first.
 
 Before it exits, the launcher calls `TerminateJobObject` and must observe `ActiveProcesses == 0` (basic accounting) within 1,000 ms. Otherwise, or on any unexpected exception after the child exists, it exits `20`. Code `20` is outside the closed set, so the server treats it as *termination unconfirmed*. `KILL_ON_JOB_CLOSE` still applies when the launcher process ends.
 
