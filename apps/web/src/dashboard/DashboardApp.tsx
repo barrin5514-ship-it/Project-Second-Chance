@@ -218,7 +218,12 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
   );
 }
 
-function FloatingAssistant(): JSX.Element {
+/**
+ * The "Ask Myra" button and its panel sit in the page layout, above the main
+ * content, rather than fixed over it: closed or open, they never cover reading
+ * text or a focused control at any width or scroll position.
+ */
+function AssistantDock(): JSX.Element {
   const [open, setOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -235,14 +240,25 @@ function FloatingAssistant(): JSX.Element {
   };
 
   return (
-    <div className="floating-assistant">
+    <div className="assistant-dock">
+      <button
+        ref={openerRef}
+        type="button"
+        className="assistant-dock-button"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => (open ? close() : setOpen(true))}
+      >
+        <MyraPortrait size={32} decorative />
+        <span>Ask Myra</span>
+      </button>
       {open ? (
         <div
           id={panelId}
           role="dialog"
           aria-modal="false"
           aria-labelledby={titleId}
-          className="floating-panel"
+          className="assistant-dock-panel"
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.stopPropagation();
@@ -250,7 +266,7 @@ function FloatingAssistant(): JSX.Element {
             }
           }}
         >
-          <div className="floating-header">
+          <div className="assistant-dock-header">
             <MyraPortrait size={40} decorative />
             <h2 id={titleId}>Ask Myra</h2>
             <button ref={closeRef} type="button" className="button-quiet" onClick={close}>
@@ -260,17 +276,6 @@ function FloatingAssistant(): JSX.Element {
           <AssistantPanel compact />
         </div>
       ) : null}
-      <button
-        ref={openerRef}
-        type="button"
-        className="floating-button"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => (open ? close() : setOpen(true))}
-      >
-        <MyraPortrait size={32} decorative />
-        <span>Ask Myra</span>
-      </button>
     </div>
   );
 }
@@ -278,7 +283,7 @@ function FloatingAssistant(): JSX.Element {
 /**
  * Dashboard Option 3: sidebar navigation, a welcoming Myra presence, the
  * document review screen, the employment-notice journey, a dedicated
- * assistant page and a floating assistant. UI-only with fictional data.
+ * assistant page and a docked "Ask Myra" assistant. UI-only with fictional data.
  */
 export default function DashboardApp({ client, initialView = 'home' }: DashboardAppProps): JSX.Element {
   // Each "clear the preview" bumps the generation and swaps in a fresh
@@ -364,6 +369,8 @@ export default function DashboardApp({ client, initialView = 'home' }: Dashboard
         <p className="dash-sidebar-note">No legal advice. Nothing is sent or filed.</p>
       </nav>
 
+      {view !== 'assistant' ? <AssistantDock /> : null}
+
       <main id="dash-main" className="dash-main">
         <h1 ref={headingRef} tabIndex={-1}>
           {TITLES[view]}
@@ -385,8 +392,6 @@ export default function DashboardApp({ client, initialView = 'home' }: Dashboard
           </section>
         ) : null}
       </main>
-
-      {view !== 'assistant' ? <FloatingAssistant /> : null}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
 import { createAvatarConnection, type ConversationLike } from './connection';
@@ -192,7 +192,12 @@ describe('browser adapter to server, one mint per explicit Start', () => {
     expect(attemptId).not.toBeNull();
 
     // Only after the SDK connected does the browser report the conversation.
-    expect(await serverSaysActive(harness, attemptId as string)).toBe(true);
+    // The report is fire-and-forget, so wait for it rather than for a fixed
+    // 25 ms: under full-suite CPU load the request can take longer to land.
+    await vi.waitFor(async () => expect(await serverSaysActive(harness, attemptId as string)).toBe(true), {
+      timeout: 5_000,
+      interval: 25,
+    });
 
     // Past the token-start deadline the conversation is still the active one.
     nowMs += 600_000;

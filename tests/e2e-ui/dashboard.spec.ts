@@ -42,7 +42,7 @@ async function expectUniqueIds(page: Page): Promise<void> {
 
 /**
  * Tabs through every focusable control and checks that no focused control
- * (with room for its focus ring) sits under the floating "Ask Myra" button.
+ * (with room for its focus ring) sits under the "Ask Myra" button.
  * Returns how many controls were checked.
  */
 async function expectFocusNeverObscured(page: Page): Promise<number> {
@@ -61,8 +61,10 @@ async function expectFocusNeverObscured(page: Page): Promise<number> {
       if (el === null || el === document.body || seen.has(el)) return { done: true } as const;
       seen.add(el);
       const label = `${el.tagName} "${el.textContent?.trim().slice(0, 40) ?? ''}"`;
-      const fab = document.querySelector('.floating-button');
-      if (fab === null || fab.closest('.floating-assistant')?.contains(el)) return { done: false, label, overlap: false } as const;
+      const fab = document.querySelector('.assistant-dock-button');
+      // A missing button would make this check vacuous, so it counts as a failure.
+      if (fab === null) return { done: false, label: `${label} (Ask Myra button not found)`, overlap: true } as const;
+      if (fab.closest('.assistant-dock')?.contains(el)) return { done: false, label, overlap: false } as const;
       const ring = 5; // 3px outline + 2px offset
       const a = el.getBoundingClientRect();
       const b = fab.getBoundingClientRect();
@@ -76,6 +78,56 @@ async function expectFocusNeverObscured(page: Page): Promise<number> {
   }
   expect(obscured).toEqual([]);
   return checked;
+}
+
+/**
+ * Scrolls the page from top to bottom in steps and, at every step, checks
+ * that no line of reading text inside the main content is painted under the
+ * Ask Myra button or its open panel. Text is measured per rendered line
+ * (Range client rects), so a partly covered line counts. Returns how many
+ * scroll positions were checked.
+ */
+async function expectAssistantNeverCoversText(page: Page): Promise<number> {
+  const result = await page.evaluate(async () => {
+    const covered: string[] = [];
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    const main = document.getElementById('dash-main')!;
+    const step = Math.max(40, Math.floor(window.innerHeight / 3));
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    let positions = 0;
+    for (let y = 0; ; y = Math.min(y + step, max)) {
+      window.scrollTo(0, y);
+      await frame();
+      positions += 1;
+      const opener = Array.from(document.querySelectorAll('button')).filter(
+        (b) => b.textContent?.trim() === 'Ask Myra',
+      );
+      const dock = [...opener, ...Array.from(document.querySelectorAll('[role="dialog"]'))]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0);
+      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        if ((node.textContent ?? '').trim() === '') continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const r of Array.from(range.getClientRects())) {
+          if (r.width === 0 || r.bottom <= 0 || r.top >= window.innerHeight) continue;
+          for (const d of dock) {
+            if (r.left < d.right && r.right > d.left && r.top < d.bottom && r.bottom > d.top) {
+              covered.push(`y=${y}: "${(node.textContent ?? '').trim().slice(0, 40)}"`);
+            }
+          }
+        }
+      }
+      if (y >= max) break;
+    }
+    // The opener must be found, or the check is vacuous.
+    const found = Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Ask Myra');
+    return { covered: [...new Set(covered)], positions, found };
+  });
+  expect(result.found).toBe(true);
+  expect(result.covered).toEqual([]);
+  return result.positions;
 }
 
 async function runReview(page: Page): Promise<void> {
@@ -293,6 +345,36 @@ test.describe('narrow viewports and the floating assistant', () => {
     await runReview(page);
     expect(await expectFocusNeverObscured(page)).toBeGreaterThan(10);
   });
+
+  for (const viewport of [...NARROW, DESKTOP]) {
+    test(`the Ask Myra assistant never covers reading text, closed or open, at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      for (const path of [
+        '/dashboard',
+        '/dashboard/employment-notice',
+        '/dashboard/action-plan',
+        '/dashboard/court-records',
+        '/dashboard/privacy',
+      ]) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        expect(await expectAssistantNeverCoversText(page)).toBeGreaterThanOrEqual(1);
+      }
+      await page.goto('/dashboard/review');
+      await runReview(page);
+      // The review is long at every width, so this walk really scrolls.
+      expect(await expectAssistantNeverCoversText(page)).toBeGreaterThan(2);
+
+      await page.getByRole('button', { name: 'Ask Myra' }).click();
+      const panel = page.getByRole('dialog', { name: 'Ask Myra' });
+      await expect(panel).toBeVisible();
+      await panel.getByRole('button', { name: /what does the review screen show/i }).click();
+      expect(await expectAssistantNeverCoversText(page)).toBeGreaterThan(2);
+      await expectNoHorizontalOverflow(page);
+    });
+  }
 
   test('the floating panel opens with focus inside, and Escape returns focus to the opener', async ({ page }) => {
     await page.setViewportSize(NARROW[1]);
