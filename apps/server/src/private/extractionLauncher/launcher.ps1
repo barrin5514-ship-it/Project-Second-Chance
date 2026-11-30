@@ -264,25 +264,31 @@ public static class PscJobLauncher
             }
             bool empty = TerminateAndConfirmEmpty(job);
             if (!empty) return 20;
-            if (memory) return 12;
             if (descendant) return 15;
+            if (memory) return 12;
             if (!childExited) return 14;
             uint code; if (!GetExitCodeProcess(pi.hProcess, out code)) return 20;
             return code == 0 ? 0 : 13;
         }
         catch (SetupFailure f)
         {
-            if (pi.hProcess != IntPtr.Zero) { TerminateProcess(pi.hProcess, 1); WaitForSingleObject(pi.hProcess, 1000); }
+            if (pi.hProcess != IntPtr.Zero)
+            {
+                if (!TerminateProcess(pi.hProcess, 1)) return 20;
+                if (WaitForSingleObject(pi.hProcess, 1000) != 0) return 20;
+            }
             return childResumed ? 20 : f.Code;
         }
         catch (Exception)
         {
-            if (!childResumed)
+            if (pi.hProcess != IntPtr.Zero)
             {
-                if (pi.hProcess != IntPtr.Zero) { TerminateProcess(pi.hProcess, 1); WaitForSingleObject(pi.hProcess, 1000); }
-                return pi.hProcess == IntPtr.Zero ? 10 : 10;
+                // A setup failure may have left the child outside the job.
+                // Do not report a confirmed setup code unless termination is observed.
+                if (!TerminateProcess(pi.hProcess, 1)) return 20;
+                if (WaitForSingleObject(pi.hProcess, 1000) != 0) return 20;
             }
-            return 20;
+            return childResumed ? 20 : 10;
         }
         finally
         {

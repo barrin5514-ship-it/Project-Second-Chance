@@ -1,4 +1,4 @@
-// Parent-side launcher helpers for the contained extraction child (ADR-0005; contract §12.2, §14.1).
+﻿// Parent-side launcher helpers for the contained extraction child (ADR-0005; contract Â§12.2, Â§14.1).
 // This module never parses document bytes. Lifecycle, precedence and settlement belong to CP-5.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 export const LAUNCHER_PATH = join(here, 'extractionLauncher', 'launcher.ps1');
 /** SHA-256 of the committed launcher.ps1; verified before every spawn. Update deliberately with the script. */
-export const LAUNCHER_SHA256 = '0c8aac739ab79b9ebdc8b253fd44594f31c69c9ad1509f8b25e737f043b3f895';
+export const LAUNCHER_SHA256 = '1f61842739a49940e8cda47e9da3cb2ee008bd0f34c2822f7bca35f05c865193';
 
 /**
  * Names libuv always injects into a spawned child's environment on Windows (measured; ADR-0005).
@@ -23,7 +23,7 @@ export const LAUNCHER_ENV_ALLOWLIST: readonly string[] = Object.freeze([
 
 export type LauncherTestFault = 'none' | 'create' | 'set' | 'readback' | 'assign' | 'resume' | 'compile';
 
-/** Closed launcher exit codes (contract §12.2). Any other code means termination unconfirmed. */
+/** Closed launcher exit codes (contract Â§12.2). Any other code means termination unconfirmed. */
 export const LAUNCHER_EXIT = Object.freeze({
   ok: 0, containmentSetup: 10, spawnFailed: 11, memoryLimit: 12, childNonZero: 13, terminated: 14, descendant: 15, invalidArguments: 16,
 });
@@ -60,10 +60,10 @@ export function verifyLauncher(path: string, expectedSha256: string): boolean {
 export type SpawnContainedResult = { ok: true; proc: ChildProcess } | { ok: false; reason: 'launcher-unavailable' };
 
 /**
- * Verifies the launcher pin, then spawns powershell.exe → launcher → contained child.
- * stdio: [stdin → child input, stdout ← child result, stderr ignored, control pipe].
+ * Verifies the launcher pin, then spawns powershell.exe â†’ launcher â†’ contained child.
+ * stdio: [stdin â†’ child input, stdout â† child result, stderr ignored, control pipe].
  * `launcherPath`/`expectedSha256` overrides exist for tests; CP-5 uses the committed defaults.
- * A synchronous spawn throw is reported as launcher-unavailable (contract §13.3).
+ * A synchronous spawn throw is reported as launcher-unavailable (contract Â§13.3).
  */
 export function spawnContained(opts: { nodePath: string; childScript: string; testFault?: LauncherTestFault; launcherPath?: string; expectedSha256?: string }): SpawnContainedResult {
   const launcherPath = opts.launcherPath ?? LAUNCHER_PATH;

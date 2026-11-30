@@ -187,7 +187,7 @@ describe('lifecycle with a fake launcher', () => {
 
   it('T-B3-5 input mutated by the caller during extraction → input-mutated', async () => {
     const own = Buffer.from(bytes);
-    const { engine } = fakeEngine((p) => { own[own.length - 1] ^= 0xff; p.finish(0, frame(readyOutcome)); });
+    const { engine } = fakeEngine((p) => { own[own.length - 1]! ^= 0xff; p.finish(0, frame(readyOutcome)); });
     expect(await engine.extractDocument({ bytes: own, documentSha256: digest })).toEqual(failed('unavailable', 'input-mutated'));
   });
 });

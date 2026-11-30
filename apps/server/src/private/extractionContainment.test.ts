@@ -129,6 +129,70 @@ windowsOnly('PowerShell Job Object launcher (T-C / T-PS)', () => {
     }, 30_000);
   }
 
+  it('T-PS-8 the child does not inherit the launcher control pipe as fd 3', async () => {
+    const r = await run(fixture('handle-isolation.mjs'), Buffer.from('x'));
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout.toString('utf8'))).toEqual({ controlVisible: false });
+  }, 30_000);
+
+  it('T-PS-7b setup faults never execute the child (sentinel side effect)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'psc-l2-sentinel-'));
+    const sentinel = join(dir, 'ran.txt');
+    const child = join(dir, 'sentinel.mjs');
+    writeFileSync(child, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(sentinel)}, 'ran');\n`);
+    try {
+      for (const fault of ['create', 'set', 'readback', 'assign', 'resume', 'compile'] as const) {
+        const r = await run(child, Buffer.from('x'), { testFault: fault });
+        expect(r.code).toBe(10);
+        expect(() => readFileSync(sentinel)).toThrow();
+      }
+      const normal = await run(child, Buffer.from('x'));
+      expect(normal.code).toBe(0);
+      expect(readFileSync(sentinel, 'utf8')).toBe('ran');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+
+  it('T-PS-3b the launcher itself receives only allow-listed environment names', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'psc-l2-env-'));
+    const script = join(dir, 'env.ps1');
+    writeFileSync(script, [
+      'param($NodePath, $ChildScript, $TestFault)',
+      '$names = [Environment]::GetEnvironmentVariables().Keys | Sort-Object',
+      '[Console]::Out.Write(($names -join ","))',
+      'exit 0',
+    ].join('\n'));
+    const expectedSha = createHash('sha256').update(readFileSync(script)).digest('hex');
+    const sentinel = process.env.PSC_SENTINEL_SECRET;
+    process.env.PSC_SENTINEL_SECRET = 'synthetic-sentinel';
+    try {
+      const res = spawnContained({ nodePath: process.execPath, childScript: fixture('echo.mjs'), launcherPath: script, expectedSha256: expectedSha });
+      expect(res.ok).toBe(true);
+      if (!res.ok) return;
+      const proc = res.proc;
+      const out: Buffer[] = [];
+      proc.stdout!.on('data', (c: Buffer) => out.push(c));
+      const exited = new Promise<number | null>((resolve, reject) => {
+        proc.on('error', reject);
+        proc.on('exit', resolve);
+      });
+      proc.stdin!.end();
+      const code = await exited;
+      expect(code).toBe(0);
+      const names = Buffer.concat(out).toString('utf8').split(',').filter(Boolean).sort();
+      // PowerShell 5.1 adds these three non-secret runtime variables itself;
+      // they are documented in ADR-0005, not supplied by the parent.
+      const powershellAdded = ['PSExecutionPolicyPreference', 'PSMODULEPATH', 'PathEXT'];
+      expect(names).toEqual([...LAUNCHER_ENV_ALLOWLIST, ...powershellAdded].sort());
+      expect(names).not.toContain('PSC_SENTINEL_SECRET');
+    } finally {
+      if (sentinel === undefined) delete process.env.PSC_SENTINEL_SECRET; else process.env.PSC_SENTINEL_SECRET = sentinel;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   it('T-PS-5 startup plus a hello run stays well within the 5,000 ms wall budget on this host (measurement, not sufficiency)', async () => {
     const times: number[] = [];
     for (let i = 0; i < 3; i++) times.push((await run(fixture('echo.mjs'), Buffer.from('x'))).ms);
