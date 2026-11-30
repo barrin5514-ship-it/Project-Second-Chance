@@ -106,7 +106,7 @@ type EngineOutcome =
 | Fields | 200 | Matcher, rechecked in the parent | `failed/too-large/fields` |
 | Field value | 1,000 code units | Matcher. A longer match is not emitted and adds a counted warning `field-value-too-long`. | warning (not silent) |
 | IPC result message | 4 MiB serialized | Parent, checked before parsing | `failed/too-large/result` |
-| Wall clock per request (spawn → exit observed) | 5,000 ms | Parent timer | `failed/timeout/wall` |
+| Wall clock per request (spawn → exit observed) | 8,000 ms | Parent timer | `failed/timeout/wall` |
 | Child V8 heap | `--max-old-space-size=96 --max-semi-space-size=8` | Child launch flags | V8 OOM → crash → `failed/unavailable/child-crashed` |
 | Child RSS watchdog | 256 MiB | Child self-check interval (best effort) | Child exits with a dedicated code → `failed/too-large/memory` |
 | Concurrency | **1 in-flight extraction per server process**, which implies at most 1 per account. A second request fails fast with no queue. | Parent semaphore held until child exit is observed | `failed/busy/concurrency` |
@@ -287,7 +287,7 @@ Superseded by this amendment, with the original text preserved above: the IPC pr
 **Launcher inventory and pins (required before implementation).** The builder records the selection in an ADR. Required properties:
 - The launcher source is committed. Choosing between a script and a compiled launcher is a builder ADR decision. An in-box Windows PowerShell 5.1 script with `Add-Type` compiles at runtime and may write temporary files, which the ADR must assess. A small C# console source compiled with the in-box .NET Framework `csc` is reproducible from committed source. No unreproducible binary may be committed. If a compiled artifact is used, its compiler version and SHA-256 are recorded, and the artifact is either rebuilt from source at checkpoint time or hash-verified.
 - Recorded versions: the Windows build, the PowerShell or .NET Framework runtime and compiler version, the Node version (`process.execPath` and `process.version`), the `pdfjs-dist` and `pdf-lib` versions, and the launcher SHA-256.
-- Launcher startup time counts within the 5,000 ms wall budget. If measured startup makes the budget impractical, the limit changes only through an ADR plus re-review, never silently.
+- Launcher startup time counts within the 8,000 ms wall budget (owner-approved 2026-11-29). Any further change requires an ADR plus re-review, never silently.
 
 **Still OPEN, stated explicitly.** The existing upload validator (`pdfValidation.ts`, a pdf-lib worker thread with `resourceLimits`) runs **in the server process, outside any job**. Its external and native memory exposure during pdf-lib loading is **not** contained by this amendment. It remains an open R13 item, requiring a separate decision and change. A job object also does not bound CPU beyond the wall timeout, disk access, or handle use by a compromised child. The child process is a fault-containment boundary, not a security sandbox.
 
@@ -411,7 +411,7 @@ interface EngineLimits {   // values are module constants; the parent compares b
   maxInputBytes: 5242880; maxPages: 50; maxObjects: 20000; maxStreamDecodedBytes: 2000000;
   maxAggregateDecodedBytes: 25000000; maxOperatorWorkBytes: 50000000; maxOperatorsPerPage: 200000;
   maxOperatorsTotal: 2000000; maxTextItems: 100000; maxOutputChars: 200000; maxFields: 200;
-  maxFieldValueChars: 1000; maxResultFrameBytes: 4194304; wallTimeoutMs: 5000;
+  maxFieldValueChars: 1000; maxResultFrameBytes: 4194304; wallTimeoutMs: 8000;
   terminationGraceMs: 2000; jobMemoryBytes: 268435456; v8MaxOldSpaceMb: 96;
 }
 ```
@@ -514,7 +514,7 @@ The parent then classifies with this **fixed precedence**, highest first, and th
 
 **Late events.** After settlement, a late launcher exit, stdout data, an abort or a timer is ignored and never re-settles. A late exit after `termination-unconfirmed` does **not** clear the degraded state (fail closed). Late stdout bytes are not parsed. Only an in-memory content-free counter records late events, and nothing is logged.
 
-**Wall clock.** The 5,000 ms timer starts immediately before `spawn` and covers launcher startup, containment setup, extraction and frame delivery.
+**Wall clock.** The 8,000 ms timer starts immediately before `spawn` and covers launcher startup, containment setup, extraction and frame delivery.
 
 ### 12.8 Requirement and risk mapping additions
 
@@ -663,7 +663,7 @@ Remaining open items include:
 - the external memory of the upload validator;
 - confirmation of the PDF.js 6.5.438 font and glyph export property names;
 - the launcher form and runtime pin (ADR);
-- whether the 5,000 ms budget holds with launcher startup;
+- whether the 8,000 ms budget holds with launcher startup;
 - the Node permission model (§11 item 2);
 - the parent-contract amendment (§12.11);
 - containment on non-Windows platforms (fail-closed until amended);
@@ -908,7 +908,7 @@ Base: `8fd857f` (feature/myra-l2-document-extraction HEAD at amendment time). Th
 |---|---|---|
 | Launcher form (partial-evidence blocking finding 2) | Owner decision: PowerShell Add-Type launcher; compiled helper rejected (§14.1) | Owner decision recorded; **open pending ADR, measurement, Codex re-review and implementation verification** |
 | B1-R1 / CP-1 containment | Requirements restated for the PowerShell launcher (§14.1) | Open; no containment test has passed |
-| Wall budget | 5,000 ms retained; any change only by proposal plus Codex and owner review (§14.1) | Open pending measurement |
+| Wall budget | 8,000 ms owner-approved 2026-11-29; all other bounds unchanged | Approved; implementation test pending |
 | B2-R1-residual oracle sufficiency (§13.1) | Owner decision: equivalent oracle without `baseEncodingName` (§14.2) | Owner decision recorded; **open pending Codex re-review and implementation verification** |
 
 Remaining open items:

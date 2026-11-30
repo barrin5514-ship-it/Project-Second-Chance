@@ -58,3 +58,5 @@ Before it exits, the launcher calls `TerminateJobObject` and must observe `Activ
 - The upload validator (`pdfValidation.ts`) still parses with pdf-lib in the server process, outside any job. This stays an OPEN R13 item (§12.2, §13.2).
 - Containment exists only on Windows. Other platforms fail closed with `containment-unsupported-platform` (CP-5).
 - `-ExecutionPolicy Bypass` applies only to this process. No machine or user policy is changed.
+
+**Dated owner decision (2026-11-29): wall budget 8,000 ms.** The extraction wall budget is raised from 5,000 ms to 8,000 ms because launcher startup counts inside it and measured cold/loaded startup reached ~2.7 s; real extraction cases reached ~5.0�5.1 s under load. The 256 MiB Job Object limits, page/input/output/field/work bounds, concurrency guard, fail-closed outcomes and cleanup requirements are unchanged. This ADR's earlier 5,000 ms measurements remain historical and are not rewritten.

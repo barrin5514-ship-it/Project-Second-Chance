@@ -193,11 +193,11 @@ windowsOnly('PowerShell Job Object launcher (T-C / T-PS)', () => {
     }
   }, 30_000);
 
-  it('T-PS-5 startup plus a hello run stays well within the 5,000 ms wall budget on this host (measurement, not sufficiency)', async () => {
+  it('T-PS-5 startup plus a hello run stays well within the 8,000 ms wall budget on this host (measurement, not sufficiency)', async () => {
     const times: number[] = [];
     for (let i = 0; i < 3; i++) times.push((await run(fixture('echo.mjs'), Buffer.from('x'))).ms);
     times.sort((a, b) => a - b);
     console.info(`[T-PS-5] launcher+hello ms sorted=${JSON.stringify(times)}`);
-    expect(times[times.length - 1]).toBeLessThan(5_000);
+    expect(times[times.length - 1]).toBeLessThan(8_000);
   }, 60_000);
 });

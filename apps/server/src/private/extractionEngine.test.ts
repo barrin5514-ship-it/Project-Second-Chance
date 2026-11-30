@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ChildProcess } from 'node:child_process';
 import { createExtractionEngine, createExtractionEngineForTest, type EngineOutcome, type SpawnFn, type TestEngineOptions } from './extractionEngine';
+import { ENGINE_LIMITS } from './extractionLimits.mjs';
 import { extractPdf } from './extractionCore.mjs';
 import { spawnContained } from './extractionContainment';
 import { helveticaDoc, pageCountDoc, paddedDoc } from './testFixtures/extractionFixtures';
@@ -208,6 +209,13 @@ describe('lifecycle with a fake launcher', () => {
     expect(spawnCalls()).toBe(1);
   });
 
+  it('T-B1-9b the approved wall budget allows a 5.5 s extraction', async () => {
+    const { engine } = fakeEngine((p) => {
+      setTimeout(() => p.finish(0, frame(readyOutcome)), 5_500);
+    }, { wallTimeoutMs: ENGINE_LIMITS.wallTimeoutMs, terminationGraceMs: 300 });
+    expect(await engine.extractDocument(input())).toMatchObject({ status: 'ready' });
+  }, 20_000);
+
   it('T-L-9b a malformed signal is rejected before spawn', async () => {
     const { engine, spawnCalls } = fakeEngine((p) => p.finish(0, frame(readyOutcome)));
     expect(await engine.extractDocument({ ...input(), signal: {} as AbortSignal })).toEqual(failed('invalid', 'input-type'));
@@ -396,7 +404,7 @@ const windowsOnly = process.platform === 'win32' ? describe : describe.skip;
 windowsOnly('end-to-end through the PowerShell Job Object launcher and the real child (Windows)', () => {
   const real = () => createExtractionEngineForTest();
 
-  it('standard Helvetica → ready with exact page text and spans, within the 5,000 ms wall budget', async () => {
+  it('standard Helvetica → ready with exact page text and spans, within the 8,000 ms wall budget', async () => {
     const started = Date.now();
     const out = await real().extractDocument(input());
     const ms = Date.now() - started;
