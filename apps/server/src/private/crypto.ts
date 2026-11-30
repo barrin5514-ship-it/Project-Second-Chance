@@ -1,6 +1,7 @@
 import {
   createCipheriv,
   createDecipheriv,
+  createHmac,
   hkdfSync,
   randomBytes,
 } from 'node:crypto';
@@ -25,6 +26,8 @@ export interface PrivateKeys {
   keyId: string;
   metadataKey: Buffer;
   blobKey: Buffer;
+  extractionKey: Buffer;
+  extractionIndexKey: Buffer;
 }
 
 interface KeyFile {
@@ -154,6 +157,8 @@ export function loadPrivateKeys(
     keyId: master.keyId,
     metadataKey: derive('metadata-key-v1'),
     blobKey: derive('blob-key-v1'),
+    extractionKey: derive('extraction-key-v1'),
+    extractionIndexKey: derive('extraction-index-key-v1'),
   };
 }
 
@@ -169,11 +174,11 @@ export function buildAad(
 
 export function sealEnvelope(
   keys: PrivateKeys,
-  kind: 'metadata' | 'blob',
+  kind: 'metadata' | 'blob' | 'extraction',
   aad: string,
   plaintext: Buffer,
 ): Buffer {
-  const key = kind === 'metadata' ? keys.metadataKey : keys.blobKey;
+  const key = kind === 'metadata' ? keys.metadataKey : kind === 'blob' ? keys.blobKey : keys.extractionKey;
   const keyId = Buffer.from(keys.keyId, 'utf8');
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
@@ -192,7 +197,7 @@ export function sealEnvelope(
 
 export function openEnvelope(
   keys: PrivateKeys,
-  kind: 'metadata' | 'blob',
+  kind: 'metadata' | 'blob' | 'extraction',
   aad: string,
   envelope: Buffer,
 ): Buffer {
@@ -213,7 +218,7 @@ export function openEnvelope(
 
     const keyId = envelope.subarray(keyIdStart, ivStart).toString('utf8');
     if (keyId !== keys.keyId) throw cryptoError();
-    const key = kind === 'metadata' ? keys.metadataKey : keys.blobKey;
+    const key = kind === 'metadata' ? keys.metadataKey : kind === 'blob' ? keys.blobKey : keys.extractionKey;
     const iv = envelope.subarray(ivStart, tagStart);
     const tag = envelope.subarray(tagStart, ciphertextStart);
     const ciphertext = envelope.subarray(ciphertextStart);
@@ -226,4 +231,13 @@ export function openEnvelope(
     if (error instanceof Error && error.message.includes('integrity')) throw error;
     throw cryptoError();
   }
+}
+export interface ExtractionAadInput { kind: 'payload' | 'review' | 'manual-assertion'; ownerId: string; caseId: string; documentId: string; extractionId: string; recordId?: string; revision?: number; payloadVersion: number; documentSha256: string; extractorVersion: string; }
+export function buildExtractionAad(input: ExtractionAadInput): string {
+  return JSON.stringify(['psc1', 'extraction', input.kind, input.ownerId, input.caseId, input.documentId, input.extractionId, input.recordId ?? null, input.revision ?? 0, input.payloadVersion, input.documentSha256, input.extractorVersion]);
+}
+export function documentBinding(keys: PrivateKeys, documentId: string, documentSha256: string, extractorVersion: string): Buffer {
+  return createHmac('sha256', keys.extractionIndexKey)
+    .update(JSON.stringify(['psc1', 'extraction-binding', documentId, documentSha256, extractorVersion]), 'utf8')
+    .digest();
 }

@@ -8,6 +8,8 @@ import {
   loadPrivateKeys,
   openEnvelope,
   sealEnvelope,
+  buildExtractionAad,
+  documentBinding,
   type PrivateKeys,
 } from './crypto';
 
@@ -112,5 +114,49 @@ describe('private envelope crypto', () => {
     expect(raw).toContain(master.keyId);
     expect(raw).not.toContain(CANARY);
     rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('extraction key separation and canonical binding', () => {
+  it('derives four distinct purpose keys and never falls through from extraction to document keys', () => {
+    const keys = loadPrivateKeys(tempDir(), { allowCreate: true });
+    expect(keys.extractionKey).toHaveLength(32);
+    expect(keys.extractionIndexKey).toHaveLength(32);
+    expect(new Set([keys.metadataKey.toString('hex'), keys.blobKey.toString('hex'), keys.extractionKey.toString('hex'), keys.extractionIndexKey.toString('hex')]).size).toBe(4);
+    const aad = buildExtractionAad({
+      kind: 'payload', ownerId: 'usr_a', caseId: 'case_a', documentId: 'doc_a',
+      extractionId: 'ext_a', payloadVersion: 1, documentSha256: 'f'.repeat(64),
+      extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438',
+    });
+    const payload = sealEnvelope(keys, 'extraction', aad, Buffer.from('fictional evidence'));
+    expect(openEnvelope(keys, 'extraction', aad, payload).toString('utf8')).toBe('fictional evidence');
+    expect(() => openEnvelope(keys, 'metadata', aad, payload)).toThrow(/integrity|auth|key/i);
+    expect(() => openEnvelope(keys, 'blob', aad, payload)).toThrow(/integrity|auth|key/i);
+  });
+
+  it('uses a canonical JSON-array AAD binding every extraction dimension', () => {
+    const base = {
+      kind: 'review' as const, ownerId: 'usr_a', caseId: 'case_a', documentId: 'doc_a',
+      extractionId: 'ext_a', recordId: 'f-1-0-10-document-type', revision: 3, payloadVersion: 2,
+      documentSha256: 'a'.repeat(64), extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438',
+    };
+    expect(buildExtractionAad(base)).toBe(JSON.stringify(['psc1', 'extraction', 'review', 'usr_a', 'case_a', 'doc_a', 'ext_a', 'f-1-0-10-document-type', 3, 2, 'a'.repeat(64), 'myra-l2-engine/r4+pdfjs-dist@6.5.438']));
+    for (const changed of [
+      { ...base, kind: 'payload' as const },
+      { ...base, ownerId: 'usr_b' }, { ...base, caseId: 'case_b' }, { ...base, documentId: 'doc_b' },
+      { ...base, extractionId: 'ext_b' }, { ...base, recordId: 'f-2-0-10-document-type' },
+      { ...base, revision: 4 }, { ...base, payloadVersion: 3 }, { ...base, documentSha256: 'b'.repeat(64) },
+      { ...base, extractorVersion: 'r5' },
+    ]) expect(buildExtractionAad(changed)).not.toBe(buildExtractionAad(base));
+  });
+
+  it('computes a purpose-separated HMAC document binding over document/checksum/version', () => {
+    const keys = loadPrivateKeys(tempDir(), { allowCreate: true });
+    const one = documentBinding(keys, 'doc_a', 'c'.repeat(64), 'r4');
+    expect(one).toStrictEqual(documentBinding(keys, 'doc_a', 'c'.repeat(64), 'r4'));
+    expect(one).not.toEqual(documentBinding(keys, 'doc_b', 'c'.repeat(64), 'r4'));
+    expect(one).not.toEqual(documentBinding(keys, 'doc_a', 'd'.repeat(64), 'r4'));
+    expect(one).not.toEqual(documentBinding(keys, 'doc_a', 'c'.repeat(64), 'r5'));
+    expect(one).toHaveLength(32);
   });
 });
