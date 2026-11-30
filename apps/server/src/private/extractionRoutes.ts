@@ -446,6 +446,25 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     'fields',
   ]);
 
+  // F-07: outcomes the engine returns before it spawns a child process. These
+  // must not consume a start, even though the route reserved and marked one.
+  const PRE_SPAWN_REFUSALS = new Set([
+    'busy/concurrency',
+    'unavailable/degraded',
+    'unavailable/launcher-unavailable',
+    'unavailable/spawn-failed',
+    'unavailable/containment-unsupported-platform',
+    'unavailable/containment-setup',
+    'invalid/input-type',
+    'invalid/checksum-mismatch',
+    'too-large/input-bytes',
+  ]);
+
+  function isPreSpawnRefusal(outcome: EngineOutcome): boolean {
+    if (outcome.status !== 'failed') return false;
+    return PRE_SPAWN_REFUSALS.has(`${outcome.kind}/${outcome.reason}`);
+  }
+
   function classifyOutcome(outcome: EngineOutcome, documentSha256: string): Settled {
     const base = { documentSha256, extractorVersion: EXTRACTOR_VERSION };
     if (outcome.status === 'ready' || outcome.status === 'no-usable-text') {
@@ -639,7 +658,13 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
         );
         // F-07: the reserved start is consumed only now that an engine run is
         // actually about to happen; earlier failures refund it via discard().
-        if (!options.extractionStore.markStarted({ attemptId, ownerId })) {
+        let startMarked = false;
+        try {
+          startMarked = options.extractionStore.markStarted({ attemptId, ownerId });
+        } catch {
+          cleanupDegraded = true;
+        }
+        if (!startMarked) {
           unregister();
           discard();
           res.status(503).json({ error: 'unavailable' });
@@ -660,6 +685,14 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           return;
         }
         unregister();
+        if (isPreSpawnRefusal(outcome)) {
+          // Engine-side busy/degraded/launcher refusals never started a run.
+          try {
+            options.extractionStore.refundStart({ attemptId, ownerId });
+          } catch {
+            cleanupDegraded = true;
+          }
+        }
 
         // §7.1(a): nothing is persisted for a session revoked during the run.
         if (!auth.isAuthorized(req)) {

@@ -1186,6 +1186,87 @@ describe('extraction API (CP-P4)', () => {
     expect(h.engine.calls).toHaveLength(1);
   });
 
+  it('refunds engine pre-spawn refusals so busy/degraded requests do not consume budget (F-07)', async () => {
+    const h = await harness({
+      enabled: true,
+      startRateLimit: { limit: 1, windowMs: 60_000 },
+    });
+    const alice = await account(h, 'extract-prespawn@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+
+    h.engine.respond = async () => ({ status: 'failed', kind: 'busy', reason: 'concurrency' });
+    const busy = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(busy.status).toBe(503);
+    expect(busy.body).toEqual({ error: 'extraction-busy' });
+
+    h.engine.respond = async () => ({ status: 'failed', kind: 'unavailable', reason: 'degraded' });
+    const degraded = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(degraded.status).toBe(503);
+    expect(degraded.body).toEqual({ error: 'extraction-unavailable' });
+
+    // With a budget of one, both refusals must have been refunded.
+    h.engine.respond = async () => fixture.outcome;
+    const stored = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(stored.status).toBe(200);
+    expect(stored.body.extraction).toMatchObject({ status: 'ready' });
+    expect(h.engine.calls).toHaveLength(3);
+  });
+
+  it('fails closed and degrades capability when the start marker fails (F-02)', async () => {
+    const h = await harness({ enabled: true });
+    const alice = await account(h, 'extract-start-marker@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    h.engine.respond = async () => fixture.outcome;
+    h.extractionStore.markStarted = () => {
+      throw new Error('database unavailable');
+    };
+
+    const response = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ error: 'unavailable' });
+    expect(h.engine.calls).toHaveLength(0);
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    expect(countRows(h, 'private_extraction_processing')).toBe(0);
+
+    const capability = await alice.agent.get('/api/extraction/capability').set('Host', HOST);
+    expect(capability.status).toBe(200);
+    expect(capability.body).toMatchObject({ enabled: false, reason: 'degraded' });
+    const read = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(read.status).toBe(503);
+    expect(read.body).toEqual({ error: 'extraction-inactive' });
+  });
+
+  it('fails closed with Retry-After when the start-counter store fails (F-07)', async () => {
+    const h = await harness({ enabled: true });
+    const alice = await account(h, 'extract-counter@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    h.engine.respond = async () => fixture.outcome;
+    h.auth.accountStore.db.exec('DROP TABLE private_extraction_rate_windows');
+
+    const response = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ error: 'extraction-unavailable' });
+    expect(response.headers['retry-after']).toBe('60');
+    expect(h.engine.calls).toHaveLength(0);
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    expect(countRows(h, 'private_extraction_processing')).toBe(0);
+  });
+
+  it('leaves unrelated routes without extraction response headers', async () => {
+    const h = await harness({ enabled: true });
+    const health = await request(h.app).get('/api/health').set('Host', HOST);
+    expect(health.status).toBe(200);
+    expect(health.headers['x-content-type-options']).toBeUndefined();
+  });
+
   it('never serves an older extractor generation and deletes it on re-extraction (T-I-7)', async () => {
     const h = await harness({ enabled: true });
     const alice = await account(h, 'extract-upgrade@example.test');

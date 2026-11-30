@@ -58,6 +58,8 @@ export interface ExtractionStore {
   claim(input: ClaimInput): ClaimResult;
   /** F-07: mark the reserved start as an actual engine start (never refunded afterwards). */
   markStarted(input: { attemptId: string; ownerId: string }): boolean;
+  /** F-07: refund a reservation for a run that never started (pre-spawn engine refusal). */
+  refundStart(input: { attemptId: string; ownerId: string }): boolean;
   finalize(input: FinalizeInput): { status: 'stored' | 'not-claimed' };
   discard(input: { attemptId: string; ownerId: string }): boolean;
   readLatest(input: { ownerId: string; caseId: string; documentId: string }): StoredExtraction | null;
@@ -283,6 +285,19 @@ export function createExtractionStore(options: {
     db.prepare('UPDATE private_extraction_reservations SET started = 1 WHERE attempt_id = ? AND owner_id = ?')
       .run(input.attemptId, input.ownerId).changes === 1;
 
+  /** Refunds a reservation exactly once and removes it; the engine refused before spawning. */
+  const refundStart = (input: { attemptId: string; ownerId: string }): boolean =>
+    db.transaction((): boolean => {
+      const reservation = db
+        .prepare('SELECT owner_id, scope, window_start FROM private_extraction_reservations WHERE attempt_id = ? AND owner_id = ?')
+        .get(input.attemptId, input.ownerId) as Pick<ReservationRow, 'owner_id' | 'scope' | 'window_start'> | undefined;
+      if (reservation === undefined) return false;
+      refundReservation(reservation);
+      db.prepare('DELETE FROM private_extraction_reservations WHERE attempt_id = ? AND owner_id = ?')
+        .run(input.attemptId, input.ownerId);
+      return true;
+    })();
+
   const finalize = (input: FinalizeInput): { status: 'stored' | 'not-claimed' } => {
     const claimRow = db.prepare('SELECT attempt_id, owner_id, document_id FROM private_extraction_processing WHERE attempt_id = ?').get(input.attemptId) as { attempt_id: string; owner_id: string; document_id: string } | undefined;
     if (!claimRow || claimRow.owner_id !== input.ownerId || claimRow.document_id !== input.documentId) {
@@ -438,5 +453,5 @@ export function createExtractionStore(options: {
     tx();
   };
 
-  return { claim, markStarted, finalize, discard, readLatest, inProgress, purgeDocument, purgeCase, reconcile };
+  return { claim, markStarted, refundStart, finalize, discard, readLatest, inProgress, purgeDocument, purgeCase, reconcile };
 }

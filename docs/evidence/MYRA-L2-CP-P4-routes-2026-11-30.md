@@ -82,6 +82,15 @@ Claude Code independently reviewed commit `62ae758` and returned **CHANGES_REQUI
 
 These correction tests were written with the correction; the failure conditions were reproduced first by the independent reviewer's probes, not by a prospective RED in this session. The review-payload provenance corrections earlier in this document did have prospective RED (4/4 failed).
 
+### Second correction pass after Claude re-review of `37064b6` (F1–F4)
+
+The focused re-review returned CHANGES_REQUIRED again with one medium defect and three low findings. They are corrected in the third commit of this checkpoint:
+
+- **F1 (medium): engine-side pre-spawn refusals consumed an F-07 start.** `markStarted` ran before the engine call, and the engine can refuse without spawning (busy/concurrency, degraded, launcher unavailable/spawn failed, containment setup/platform, invalid input/checksum, too-large input bytes). A second account could therefore exhaust its budget while another account's run was in flight. Correction: the route classifies pre-spawn refusal outcomes and calls a new `refundStart`, which refunds and removes the reservation exactly once (a second call is a no-op). Regression: with a budget of one, a busy refusal and a degraded refusal are each refunded and the next real start succeeds.
+- **F2 (low): a throwing `markStarted` leaked the abort-registry entry.** The call is now wrapped; a failure unregisters the controller, abandons the attempt, and degrades capability (fail closed). Regression: a forced `markStarted` failure returns 503, persists nothing, reports capability `enabled:false, reason:"degraded"` and blocks reads with `extraction-inactive`.
+- **F3 (low): missing fail-closed tests.** Added: counter-store failure returns 503 `extraction-unavailable` with `Retry-After: 60` and no engine call; refund is exactly once (second `refundStart` is false and never double-decrements); the 429 `Retry-After` equals whole seconds to the next fixed UTC window and the window resets at its boundary; extraction response headers do not leak onto unrelated routes. Still untested and recorded as limitations: chunked/gzip body over 64 decoded bytes and the 408 read timer.
+- **F4 (low): ADR overclaim.** The ADR now says pre-spawn refusals are refunded and counter failure is tested, and records that `extractionStore.reconcile()` is not yet invoked by startup (CP-P7), so restart refunds are proven at store level only.
+
 ### Corrected-tree gate rerun (final CP-P4 correction snapshot)
 
 After the actual-review corrections above were implemented:
@@ -90,13 +99,21 @@ After the actual-review corrections above were implemented:
 - API: **799/799 passed**, 228 s.
 - Typecheck PASS; build PASS; `npm audit` and `npm audit --omit=dev` 0 vulnerabilities; publication safety, publication tests, secret verification and secret tests PASS. Publication history still reports only the pre-existing unrelated `19c3e8a` blocker on `wip/a7-claude-unverified`.
 
+### Third gate rerun (after F1–F4 corrections)
+
+- Full maintained: **1039/1039 passed**, 337 s (adds pre-spawn refund, start-marker failure, counter failure, window-boundary, refund-once and header-scoping tests).
+- API: **805/805 passed**, 243 s.
+- Typecheck PASS; build PASS; audits 0; publication safety, publication tests and secret verification PASS. Publication history retains only the pre-existing unrelated `19c3e8a` blocker.
+
 
 ## Known limits and deviations
 
 - **Parser scope.** F-06/F-11 are implemented for the extract mutation route in this checkpoint. The PATCH review route's route-local parser and global-parser bypass remain CP-P5 scope.
 - The response bound and oversized-serialization path are proven with an injected small limit; the 2 MiB default is a configuration constant, not exercised at full size.
 - Real-engine integration (`T-E-1/T-E-2`), production configuration wiring, the single-process lock, and the capability runtime default-off proof belong to CP-P7.
-- PATCH review (CP-P5) and case context (CP-P6) are not implemented in this checkpoint.
+- **Startup reconciliation not wired yet.** Production startup calls `privateStore.reconcile()` only; `extractionStore.reconcile()` (stale-row deletion and unstarted-reservation refunds) is proven at store level and belongs to CP-P7 wiring.
+- **Untested fail-closed paths.** The F-06 decoded bound for chunked/gzip bodies without Content-Length and the 408 read timer are implemented but not directly tested; the 2 MiB response bound is proven with an injected limit only.
+- PATCH review (CP-P5) and case context (CP-P6) are not implemented in this checkpoint, including the PATCH 60/minute limiter and its parser bypass.
 - No UI/API integration exists yet; the dashboard remains UI-only synthetic.
 - R12 tail-rollback, restore/erasure (R18/R19), R13 real-user upload containment and publication-history limitations remain open.
 - Host-load observation: during this session the machine reached 100% CPU (parallel Claude Playwright work). Under that load, heavy private suites exceeded their per-test timeouts; the same suites passed cleanly on an idle host and on the corrected-tree rerun. No timeout was hidden.

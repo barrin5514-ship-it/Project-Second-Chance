@@ -275,4 +275,61 @@ describe('extraction store CP-P2', () => {
       .map((row) => row.extractor_version);
     expect(versions).toEqual([currentVersion]);
   });
+
+  it('refunds a pre-spawn reservation exactly once and keeps the budget (F-07)', () => {
+    const h = harness('a'.repeat(64), { limit: 1, windowMs: 60_000 });
+    const meta = { ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: 'a'.repeat(64), extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438' };
+    const one = h.store.claim(meta);
+    expect(one.kind).toBe('claimed');
+    if (one.kind !== 'claimed') throw new Error('claim failed');
+    expect(h.store.markStarted({ attemptId: one.attemptId, ownerId: OWNER })).toBe(true);
+    expect(h.store.refundStart({ attemptId: one.attemptId, ownerId: OWNER })).toBe(true);
+    h.store.discard({ attemptId: one.attemptId, ownerId: OWNER });
+    expect(
+      (h.db.prepare('SELECT used FROM private_extraction_rate_windows').get() as { used: number }).used,
+    ).toBe(0);
+
+    const two = h.store.claim(meta);
+    expect(two.kind).toBe('claimed');
+    if (two.kind !== 'claimed') throw new Error('claim failed after refund');
+    expect(h.store.refundStart({ attemptId: two.attemptId, ownerId: OWNER })).toBe(true);
+    h.store.discard({ attemptId: two.attemptId, ownerId: OWNER });
+    // A second refund never decrements the counter again.
+    expect(h.store.refundStart({ attemptId: two.attemptId, ownerId: OWNER })).toBe(false);
+    expect(
+      (h.db.prepare('SELECT used FROM private_extraction_rate_windows').get() as { used: number }).used,
+    ).toBe(0);
+    const three = h.store.claim(meta);
+    expect(three.kind).toBe('claimed');
+    if (three.kind === 'claimed') h.store.discard({ attemptId: three.attemptId, ownerId: OWNER });
+  });
+
+  it('reports whole seconds to the next fixed UTC window and resets there (F-07)', () => {
+    const h = harness('a'.repeat(64));
+    let clock = NOW;
+    const clocked = createExtractionStore({
+      db: h.db,
+      keys: h.keys,
+      privateStore: h.privateStore,
+      now: () => clock,
+      rateLimit: { limit: 1, windowMs: 60_000 },
+    });
+    const meta = { ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: 'a'.repeat(64), extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438' };
+    const first = clocked.claim(meta);
+    expect(first.kind).toBe('claimed');
+    if (first.kind !== 'claimed') throw new Error('claim failed');
+    clocked.markStarted({ attemptId: first.attemptId, ownerId: OWNER });
+    clocked.discard({ attemptId: first.attemptId, ownerId: OWNER });
+
+    const limited = clocked.claim(meta);
+    expect(limited).toMatchObject({ kind: 'rate-limited' });
+    if (limited.kind !== 'rate-limited') throw new Error('not rate limited');
+    const windowStart = Math.floor(NOW / 60_000) * 60_000;
+    expect(limited.retryAfterSeconds).toBe(
+      Math.max(1, Math.ceil((windowStart + 60_000 - NOW) / 1000)),
+    );
+
+    clock = windowStart + 60_000 + 1;
+    expect(clocked.claim(meta).kind).toBe('claimed');
+  });
 });
