@@ -145,6 +145,11 @@ describe('extraction store CP-P2', () => {
     });
     expect(original.status).toBe('stored');
   });
+  it('fails closed when the extraction read sees missing review history', async () => {
+    await claimAndFinalize('a'.repeat(64));
+    db!.prepare('UPDATE private_extractions SET data_version = 2').run();
+    expect(() => store!.readLatest({ ownerId: OWNER, caseId: CASE, documentId: DOC })).toThrow(/integrity|unavailable/i);
+  });
   it('allows only an explicit retry to replace a persisted retryable timeout', async () => {
     const sha = 'a'.repeat(64);
     await claimAndFinalize(sha, { status: 'failed', outcome: { status: 'failed', kind: 'timeout', reason: 'wall' }, retryable: true, documentSha256: sha, extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438' });

@@ -228,11 +228,25 @@ export function createExtractionStore(options: {
   const discard = (input: { attemptId: string; ownerId: string }): boolean =>
     db.prepare('DELETE FROM private_extraction_processing WHERE attempt_id = ? AND owner_id = ?').run(input.attemptId, input.ownerId).changes === 1;
 
+  function reviewContinuity(row: ExtractionRow, documentSha256: string): void {
+    const reviews = db.prepare('SELECT field_id, revision, payload FROM private_extraction_reviews WHERE extraction_id = ? ORDER BY revision ASC').all(row.id) as { field_id: string; revision: number; payload: Buffer }[];
+    if (reviews.length !== row.data_version - 1) throw new ExtractionStoreError('integrity');
+    for (let index = 0; index < reviews.length; index++) {
+      const review = reviews[index]!;
+      if (review.revision !== index + 2) throw new ExtractionStoreError('integrity');
+      try {
+        const value = JSON.parse(openEnvelope(keys, 'extraction', buildExtractionAad({ kind: 'review', ownerId: row.owner_id, caseId: row.case_id, documentId: row.document_id, extractionId: row.id, recordId: review.field_id, revision: review.revision, payloadVersion: 1, documentSha256, extractorVersion: row.extractor_version }), review.payload).toString('utf8')) as { revision?: unknown; fieldId?: unknown };
+        if (value.revision !== review.revision || value.fieldId !== review.field_id) throw new ExtractionStoreError('integrity');
+      } catch { throw new ExtractionStoreError('integrity'); }
+    }
+  }
   const readLatest = (input: { ownerId: string; caseId: string; documentId: string }): StoredExtraction | null => {
     const document = ownedDocument(input.ownerId, input.caseId, input.documentId);
     const row = db.prepare('SELECT * FROM private_extractions WHERE owner_id = ? AND case_id = ? AND document_id = ? ORDER BY created_at DESC LIMIT 1')
       .get(input.ownerId, input.caseId, input.documentId) as ExtractionRow | undefined;
-    return row ? decode(row, document!.sha256) : null;
+    if (!row) return null;
+    reviewContinuity(row, document.sha256);
+    return decode(row, document.sha256);
   };
 
   const purgeDocument = (input: { ownerId: string; caseId: string; documentId: string }): void => {

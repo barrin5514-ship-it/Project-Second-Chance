@@ -30,7 +30,7 @@ interface ReviewPayload { version: 1; fieldId: string; revision: number; action:
 const MAX_FIELD_REVIEWS = 50;
 const MAX_EXTRACTION_REVIEWS = 2000;
 const FIELD_RE = /^(?:f-[1-9]\d?-\d{1,6}-\d{1,6}|u)-(.+)$/;
-const FORBIDDEN_TEXT_RE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\u200e\u200f\uFFFD\uE000-\uF8FF\u{f0000}-\u{10ffff}]/u;
+const FORBIDDEN_TEXT_RE = /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\u200e\u200f\uFFFD\uE000-\uF8FF\u{f0000}-\u{10ffff}]/u;
 const id = (prefix: string) => `${prefix}_${randomBytes(16).toString('hex')}`;
 
 function validField(fieldId: string): boolean {
@@ -49,9 +49,12 @@ function wellFormed(value: string): boolean {
   }
   return true;
 }
-function validValue(value: unknown): value is string {
-  return typeof value === 'string' && value.length >= 1 && value.length <= 1000 &&
-    wellFormed(value) && !isWhitespaceOnly(value) && !hasBidiControls(value) && !FORBIDDEN_TEXT_RE.test(value);
+function normalizeValue(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length < 1 || value.length > 1000) return null;
+  const normalized = value.normalize('NFC');
+  if (!wellFormed(normalized) || normalized.length < 1 || normalized.length > 1000 ||
+    isWhitespaceOnly(normalized) || hasBidiControls(normalized) || FORBIDDEN_TEXT_RE.test(normalized)) return null;
+  return normalized;
 }
 
 export function createExtractionReviewStore(options: {
@@ -81,10 +84,18 @@ export function createExtractionReviewStore(options: {
     }
   }
 
-  function continuity(extractionId: string, dataVersion: number): boolean {
-    const rows = db.prepare('SELECT revision FROM private_extraction_reviews WHERE extraction_id = ? ORDER BY revision ASC').all(extractionId) as { revision: number }[];
+  function continuity(extractionId: string, dataVersion: number, documentSha256: string, extractorVersion: string): boolean {
+    const rows = db.prepare('SELECT * FROM private_extraction_reviews WHERE extraction_id = ? ORDER BY revision ASC').all(extractionId) as ReviewRow[];
     if (rows.length !== dataVersion - 1) return false;
-    return rows.every((row, index) => row.revision === index + 2);
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index]!;
+      if (row.revision !== index + 2) return false;
+      try {
+        const payload = JSON.parse(openEnvelope(keys, 'extraction', aad({ extractionId, ownerId: row.owner_id, caseId: row.case_id, documentId: row.document_id, documentSha256, extractorVersion }, row.revision, row.field_id), row.payload).toString('utf8')) as ReviewPayload;
+        if (payload.version !== 1 || payload.fieldId !== row.field_id || payload.revision !== row.revision) return false;
+      } catch { return false; }
+    }
+    return true;
   }
 
   function resolveField(extraction: StoredExtraction, fieldId: string, action: ReviewAction): boolean {
@@ -93,7 +104,7 @@ export function createExtractionReviewStore(options: {
     const fields = (extraction.outcome as { fields?: { id: string; state: string; key: string }[] }).fields ?? [];
     const field = fields.find((f) => f.id === fieldId);
     if (!field) return false;
-    if (field.state === 'unknown') return action === 'unknown' || action === 'revert';
+    if (field.state === 'unknown') return action === 'unknown' || action === 'revert' || action === 'correct';
     if (field.state === 'extracted') return action !== 'unknown';
     return false;
   }
@@ -101,7 +112,7 @@ export function createExtractionReviewStore(options: {
     if (!['confirm', 'correct', 'unknown', 'revert'].includes(input.action)) return { status: 'invalid-value' };
     if (!validField(input.fieldId)) return { status: 'invalid-field' };
     if (input.action === 'correct') {
-      if (!validValue(input.value)) return { status: 'invalid-value' };
+      if (normalizeValue(input.value) === null) return { status: 'invalid-value' };
     } else if (input.value !== undefined) {
       return { status: 'invalid-value' };
     }
@@ -113,14 +124,14 @@ export function createExtractionReviewStore(options: {
     if (row.data_version !== input.expectedDataVersion || !Number.isSafeInteger(input.expectedDataVersion) || input.expectedDataVersion < 1) {
       return { status: 'version-conflict', dataVersion: row.data_version };
     }
-    if (!continuity(input.extractionId, row.data_version)) return { status: 'not-found' };
     const document = privateStore.getDocument(input.ownerId, input.caseId, input.documentId)!;
+    if (!continuity(input.extractionId, row.data_version, document.sha256, row.extractor_version)) return { status: 'not-found' };
     const fieldCount = (db.prepare('SELECT COUNT(*) AS n FROM private_extraction_reviews WHERE extraction_id = ? AND field_id = ?').get(input.extractionId, input.fieldId) as { n: number }).n;
     const totalCount = (db.prepare('SELECT COUNT(*) AS n FROM private_extraction_reviews WHERE extraction_id = ?').get(input.extractionId) as { n: number }).n;
     if (fieldCount >= MAX_FIELD_REVIEWS || totalCount >= MAX_EXTRACTION_REVIEWS) return { status: 'review-limit' };
     const revision = input.expectedDataVersion + 1;
     const state = input.action === 'confirm' ? 'confirmed' : input.action === 'correct' ? 'corrected' : input.action === 'unknown' ? 'unknown' : 'reverted';
-    const payload: ReviewPayload = { version: 1, fieldId: input.fieldId, revision, action: input.action, value: input.action === 'correct' ? input.value! : null };
+    const payload: ReviewPayload = { version: 1, fieldId: input.fieldId, revision, action: input.action, value: input.action === 'correct' ? normalizeValue(input.value)! : null };
     const envelope = sealEnvelope(keys, 'extraction', aad({ extractionId: input.extractionId, ownerId: input.ownerId, caseId: input.caseId, documentId: input.documentId, documentSha256: document.sha256, extractorVersion: row.extractor_version }, revision, input.fieldId), Buffer.from(JSON.stringify(payload), 'utf8'));
     const tx = db.transaction((): ReviewResult => {
       const updated = db.prepare('UPDATE private_extractions SET data_version = ?, updated_at = ? WHERE id = ? AND data_version = ? AND status = ?')
@@ -138,8 +149,16 @@ export function createExtractionReviewStore(options: {
   const latest = (input: { ownerId: string; extractionId: string; fieldId: string }): ReviewRecord | null => {
     const extractionRow = db.prepare('SELECT * FROM private_extractions WHERE id = ? AND owner_id = ?').get(input.extractionId, input.ownerId) as ExtractionRow | undefined;
     if (!extractionRow) return null;
-    const auth = authenticated({ ownerId: input.ownerId, caseId: extractionRow.case_id, documentId: extractionRow.document_id, extractionId: input.extractionId });
-    if (!auth || auth.dataVersion !== extractionRow.data_version || !continuity(input.extractionId, extractionRow.data_version)) return null;
+    let auth: StoredExtraction | null;
+    try {
+      auth = extractionStore.readLatest({ ownerId: input.ownerId, caseId: extractionRow.case_id, documentId: extractionRow.document_id });
+    } catch {
+      throw new Error('extraction-review-integrity');
+    }
+    const authDocument = privateStore.getDocument(extractionRow.owner_id, extractionRow.case_id, extractionRow.document_id);
+    if (!authDocument) return null;
+    if (!auth || auth.id !== input.extractionId || auth.dataVersion !== extractionRow.data_version) return null;
+    if (!continuity(input.extractionId, extractionRow.data_version, authDocument.sha256, extractionRow.extractor_version)) throw new Error('extraction-review-integrity');
     if (!resolveField(auth, input.fieldId, 'confirm')) {
       // Unknown fields may be read as unknown/revert; field membership must still be authenticated.
       if (!resolveField(auth, input.fieldId, 'revert')) return null;
