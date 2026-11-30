@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -109,5 +110,55 @@ describe('Myra assistant', () => {
   it('hides the floating button on the dedicated assistant page', () => {
     renderApp('assistant');
     expect(screen.queryByRole('button', { name: /ask myra/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('focus on first load', () => {
+  it('does not steal focus on the first render, even under StrictMode', () => {
+    render(
+      <StrictMode>
+        <DashboardApp client={createSyntheticExtractionClient()} initialView="review" />
+      </StrictMode>,
+    );
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
+});
+
+describe('Document review preview states (UI-only)', () => {
+  it('offers clearly labelled fictional preview states', async () => {
+    renderApp('review');
+    const group = await screen.findByRole('radiogroup', { name: /fictional preview state/i });
+    expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? r.closest('label')?.textContent)).toEqual([
+      expect.stringMatching(/sample notice/i),
+      expect.stringMatching(/after a reader update/i),
+      expect.stringMatching(/no readable text/i),
+    ]);
+    expect(within(group).getByRole('radio', { name: /sample notice/i })).toBeChecked();
+  });
+
+  it('shows the upgrade warning without outdated values and re-runs only on request', async () => {
+    renderApp('review');
+    await userEvent.click(await screen.findByRole('radio', { name: /after a reader update/i }));
+    const notice = await screen.findByRole('region', { name: /document reader was updated/i });
+    expect(screen.queryByText('Example Widgets Co. (fictional)')).not.toBeInTheDocument();
+    await userEvent.click(within(notice).getByRole('button', { name: /remove the earlier review and run it again/i }));
+    expect(await screen.findByRole('group', { name: /organization name/i })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /document reader was updated/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /review what myra found/i })).toHaveFocus();
+  });
+
+  it('shows the unsupported state with manual entry pending an owner decision', async () => {
+    renderApp('review');
+    await userEvent.click(await screen.findByRole('radio', { name: /no readable text/i }));
+    expect(await screen.findByText('Pending owner decision')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('moves focus to the results heading after running the review', async () => {
+    renderApp('review');
+    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    await screen.findByRole('group', { name: /organization name/i });
+    expect(screen.getByRole('heading', { name: /review what myra found/i })).toHaveFocus();
   });
 });

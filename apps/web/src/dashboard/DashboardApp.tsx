@@ -3,11 +3,14 @@ import AssistantPanel from './AssistantPanel';
 import DocumentReview from './DocumentReview';
 import EmploymentJourney from './EmploymentJourney';
 import MyraPortrait from './MyraPortrait';
+import UpgradeNotice from './UpgradeNotice';
 import {
   createSyntheticExtractionClient,
+  createSyntheticScenarioClient,
   SYNTHETIC_CASE_ID,
   SYNTHETIC_DOCUMENT_ID,
   type ExtractionReviewClient,
+  type SyntheticScenario,
 } from './extractionClient';
 import type { ExtractionLoad } from './extractionTypes';
 import './dashboard.css';
@@ -50,44 +53,105 @@ export interface DashboardAppProps {
   initialView?: DashboardView;
 }
 
+const PREVIEW_STATES: readonly { scenario: SyntheticScenario; label: string }[] = [
+  { scenario: 'sample', label: 'Sample notice' },
+  { scenario: 'reader-updated', label: 'After a reader update' },
+  { scenario: 'no-readable-text', label: 'No readable text' },
+];
+
 function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element {
+  const [scenario, setScenario] = useState<SyntheticScenario>('sample');
+  const synthetic = client.mode === 'ui-only-synthetic';
+  // The sample keeps the shared client so the journey and review agree; the
+  // other fictional states each get their own in-memory double.
+  const active = useMemo(
+    () => (!synthetic || scenario === 'sample' ? client : createSyntheticScenarioClient(scenario)),
+    [client, synthetic, scenario],
+  );
   const [load, setLoad] = useState<ExtractionLoad>({ kind: 'loading' });
+  const [busy, setBusy] = useState(false);
+  // Results that appear because the user acted get focus; a passive load does not.
+  const [userActed, setUserActed] = useState(false);
+  const stateName = useId();
 
   useEffect(() => {
-    let active = true;
-    client.loadLatest(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID).then(
-      (result) => active && setLoad(result),
-      () => active && setLoad({ kind: 'unavailable' }),
+    let current = true;
+    setLoad({ kind: 'loading' });
+    setUserActed(false);
+    active.loadLatest(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID).then(
+      (result) => current && setLoad(result),
+      () => current && setLoad({ kind: 'unavailable' }),
     );
     return () => {
-      active = false;
+      current = false;
     };
-  }, [client]);
+  }, [active]);
 
-  const run = async () => {
-    setLoad({ kind: 'loading' });
+  const act = async (action: () => Promise<ExtractionLoad>) => {
+    setBusy(true);
+    setUserActed(true);
     try {
-      setLoad(await client.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID));
+      setLoad(await action());
     } catch {
       setLoad({ kind: 'unavailable' });
+    } finally {
+      setBusy(false);
     }
   };
+  const run = () => act(() => active.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID));
+  const dismiss = () => act(() => active.acknowledgeUpgradeNotice(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID));
 
+  let body: JSX.Element;
   if (load.kind === 'loading') {
-    return <p role="status">Loading…</p>;
-  }
-  if (load.kind === 'none') {
-    return (
+    body = <p role="status">Loading…</p>;
+  } else if (load.kind === 'none') {
+    body = (
       <div className="dash-card">
         <p>The fictional sample notice has not been reviewed yet.</p>
-        <button type="button" onClick={() => void run()}>
+        <button type="button" disabled={busy} onClick={() => void run()}>
           Run the fictional review
         </button>
       </div>
     );
+  } else if (load.kind === 'upgrade-invalidated') {
+    body = <UpgradeNotice notice={load.notice} busy={busy} onRerun={() => void run()} onDismiss={() => void dismiss()} />;
+  } else {
+    const key = load.kind === 'loaded' ? `${load.extraction.id}-${load.extraction.dataVersion}` : load.kind;
+    body = (
+      <DocumentReview
+        key={key}
+        client={active}
+        caseId={SYNTHETIC_CASE_ID}
+        initialLoad={load}
+        focusHeadingOnMount={userActed}
+      />
+    );
   }
-  const key = load.kind === 'loaded' ? `${load.extraction.id}-${load.extraction.dataVersion}` : load.kind;
-  return <DocumentReview key={key} client={client} caseId={SYNTHETIC_CASE_ID} initialLoad={load} />;
+
+  return (
+    <>
+      {synthetic ? (
+        <fieldset className="preview-states">
+          <legend>Fictional preview state (UI-only)</legend>
+          <div role="radiogroup" aria-label="Fictional preview state" className="preview-state-options">
+            {PREVIEW_STATES.map((option) => (
+              <label key={option.scenario}>
+                <input
+                  type="radio"
+                  name={stateName}
+                  value={option.scenario}
+                  checked={scenario === option.scenario}
+                  onChange={() => setScenario(option.scenario)}
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      {body}
+    </>
+  );
 }
 
 function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTMLAnchorElement>) => void }): JSX.Element {
@@ -205,7 +269,7 @@ export default function DashboardApp({ client, initialView = 'home' }: Dashboard
   const [view, setView] = useState<DashboardView>(initialView);
   const [menuOpen, setMenuOpen] = useState(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const firstRender = useRef(true);
+  const focusedView = useRef<DashboardView>(initialView);
   const navId = useId();
 
   useEffect(() => {
@@ -214,11 +278,12 @@ export default function DashboardApp({ client, initialView = 'home' }: Dashboard
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // Focus the new heading only when the view actually changes. Comparing with
+  // the last view (not a first-render flag) keeps StrictMode's repeated
+  // mount effects from stealing focus on page load.
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (focusedView.current === view) return;
+    focusedView.current = view;
     headingRef.current?.focus();
   }, [view]);
 

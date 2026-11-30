@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -75,5 +76,16 @@ describe('EmploymentJourney', () => {
     await goToEvidence();
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }));
     expect(screen.getByRole('heading', { name: /step 1 of 5/i })).toHaveFocus();
+  });
+});
+
+describe('EmploymentJourney focus on first load', () => {
+  it('does not steal focus on the first render, even under StrictMode', () => {
+    render(
+      <StrictMode>
+        <EmploymentJourney client={createSyntheticExtractionClient()} />
+      </StrictMode>,
+    );
+    expect(document.body).toHaveFocus();
   });
 });

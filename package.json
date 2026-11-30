@@ -14,6 +14,7 @@
     "pretest:e2e:expiry": "node scripts/check-test-isolation.mjs",
     "test:e2e:absolute-expiry": "playwright test -c playwright.absolute-expiry.config.ts",
     "pretest:e2e:absolute-expiry": "node scripts/check-test-isolation.mjs",
+    "test:e2e:ui": "playwright test -c playwright.ui.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "vite build",
     "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",

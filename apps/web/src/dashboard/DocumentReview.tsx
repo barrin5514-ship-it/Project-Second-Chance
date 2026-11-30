@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { ExtractionReviewClient } from './extractionClient';
 import {
   MAX_CORRECTION_CHARS,
@@ -9,6 +9,7 @@ import {
   type PageView,
   type ReadyExtraction,
   type UnknownReason,
+  type UnsupportedExtraction,
   type WarningView,
 } from './extractionTypes';
 
@@ -17,6 +18,8 @@ export interface DocumentReviewProps {
   caseId: string;
   initialLoad: ExtractionLoad;
   onUpdated?: (extraction: ReadyExtraction) => void;
+  /** Set when the results appear because of a user action, so focus is not lost. */
+  focusHeadingOnMount?: boolean;
 }
 
 export const FIELD_LABELS: Record<FieldKey, string> = {
@@ -44,6 +47,8 @@ const SAFE_LOAD_COPY = {
   stale: 'The saved review no longer matches the document, so it is not shown. Please run the review again.',
   deleted: 'This document is no longer available. Nothing from it is shown.',
   unavailable: 'The results cannot be shown right now. The original document is unchanged.',
+  'upgrade-invalidated':
+    "Myra's document reader was updated, so the earlier review is not shown. The original document is unchanged.",
 } as const;
 
 function describeWithheldPage(page: PageView): string {
@@ -113,6 +118,23 @@ function FieldCard({ field, busy, onChange }: FieldCardProps): JSX.Element {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [draftError, setDraftError] = useState<string | null>(null);
+  const editButtonRef = useRef<HTMLButtonElement | null>(null);
+  // After a save, cancel or state change the button the user pressed may be
+  // gone or disabled; return focus to this field's edit button once the card
+  // has re-rendered and is no longer busy, so focus is never dropped.
+  const wantsFocus = useRef(false);
+  const [, setFocusRequest] = useState(0);
+  const requestFocus = () => {
+    wantsFocus.current = true;
+    setFocusRequest((n) => n + 1);
+  };
+
+  useEffect(() => {
+    if (wantsFocus.current && !busy && !editing && editButtonRef.current !== null) {
+      wantsFocus.current = false;
+      editButtonRef.current.focus();
+    }
+  });
 
   const shown = field.state === 'corrected' ? field.correctedValue : field.state === 'unknown' ? null : field.originalValue;
 
@@ -133,7 +155,21 @@ function FieldCard({ field, busy, onChange }: FieldCardProps): JSX.Element {
       setDraftError(`Keep it to ${MAX_CORRECTION_CHARS} characters or fewer.`);
       return;
     }
-    if (await onChange(field, { state: 'corrected', value })) setEditing(false);
+    if (await onChange(field, { state: 'corrected', value })) {
+      setEditing(false);
+      requestFocus();
+    }
+  };
+
+  const cancel = () => {
+    setEditing(false);
+    requestFocus();
+  };
+
+  const changeState = (change: FieldChange) => {
+    void onChange(field, change).then((ok) => {
+      if (ok) requestFocus();
+    });
   };
 
   return (
@@ -167,7 +203,18 @@ function FieldCard({ field, busy, onChange }: FieldCardProps): JSX.Element {
       ) : null}
 
       {editing ? (
-        <form className="field-edit" onSubmit={submit} noValidate>
+        <form
+          className="field-edit"
+          onSubmit={submit}
+          noValidate
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              cancel();
+            }
+          }}
+        >
           <label htmlFor={inputId}>Corrected {label.toLowerCase()}</label>
           <input
             id={inputId}
@@ -188,7 +235,7 @@ function FieldCard({ field, busy, onChange }: FieldCardProps): JSX.Element {
             <button type="submit" disabled={busy}>
               Save correction
             </button>
-            <button type="button" className="button-quiet" onClick={() => setEditing(false)}>
+            <button type="button" className="button-quiet" onClick={cancel}>
               Cancel
             </button>
           </div>
@@ -196,21 +243,21 @@ function FieldCard({ field, busy, onChange }: FieldCardProps): JSX.Element {
       ) : (
         <div className="field-actions">
           {field.state === 'unknown' && field.originalValue === null ? (
-            <button type="button" disabled={busy} onClick={startEditing}>
+            <button ref={editButtonRef} type="button" disabled={busy} onClick={startEditing}>
               Enter it yourself
             </button>
           ) : (
             <>
               {field.state !== 'confirmed' ? (
-                <button type="button" disabled={busy} onClick={() => void onChange(field, { state: 'confirmed' })}>
+                <button type="button" disabled={busy} onClick={() => changeState({ state: 'confirmed' })}>
                   This is correct
                 </button>
               ) : null}
-              <button type="button" className="button-secondary" disabled={busy} onClick={startEditing}>
+              <button ref={editButtonRef} type="button" className="button-secondary" disabled={busy} onClick={startEditing}>
                 Correct this
               </button>
               {field.state !== 'unknown' ? (
-                <button type="button" className="button-quiet" disabled={busy} onClick={() => void onChange(field, { state: 'unknown' })}>
+                <button type="button" className="button-quiet" disabled={busy} onClick={() => changeState({ state: 'unknown' })}>
                   Not in this document
                 </button>
               ) : null}
@@ -325,13 +372,62 @@ function ReadyView({
 }
 
 /**
+ * A document with no readable text. Typing details by hand for such a
+ * document needs a manual-assertion path the contract does not have (review
+ * finding F-09, OWNER DECISION REQUIRED), so the preview offers no input and
+ * makes no claim that manual entry works.
+ */
+function UnsupportedView({ extraction }: { extraction: UnsupportedExtraction }): JSX.Element {
+  const manualHeadingId = useId();
+  const withheld = extraction.pages.filter((p) => p.state !== 'text' && p.state !== 'blank');
+  return (
+    <>
+      <p role="status" className="review-status">
+        No readable text was found in this document, so nothing was filled in automatically. This can happen with
+        scanned pages; there is no text recognition in this tool.
+      </p>
+      {withheld.length > 0 ? (
+        <ul className="review-warnings">
+          {withheld.map((page) => (
+            <li key={page.page}>{`Page ${page.page} ${describeWithheldPage(page)}`}</li>
+          ))}
+        </ul>
+      ) : null}
+      <section className="review-notice manual-entry-pending" aria-labelledby={manualHeadingId}>
+        <h3 id={manualHeadingId}>Typing the details yourself</h3>
+        <p>
+          <span className="pending-badge">Pending owner decision</span>
+        </p>
+        <p>
+          Entering details by hand for a document with no readable text is not available. Whether and how it will work
+          is waiting on a project owner decision, so this preview has nowhere to type them and nothing would be saved.
+        </p>
+        <p>Your original document is unchanged. Please read it yourself in the meantime.</p>
+      </section>
+    </>
+  );
+}
+
+/**
  * Presentational review of one extraction. Every value is a candidate the
  * owner checks; nothing here is a legal finding, a verified deadline or a
  * decision. Stale, deleted and unavailable states never show old content.
  */
-export default function DocumentReview({ client, caseId, initialLoad, onUpdated }: DocumentReviewProps): JSX.Element {
+export default function DocumentReview({
+  client,
+  caseId,
+  initialLoad,
+  onUpdated,
+  focusHeadingOnMount = false,
+}: DocumentReviewProps): JSX.Element {
   const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
   const [load, setLoad] = useState<ExtractionLoad>(initialLoad);
+
+  useEffect(() => {
+    if (focusHeadingOnMount) headingRef.current?.focus();
+    // Mount only: later updates keep focus where the user is working.
+  }, []);
 
   let body: JSX.Element;
   if (load.kind !== 'loaded') {
@@ -347,15 +443,7 @@ export default function DocumentReview({ client, caseId, initialLoad, onUpdated 
       </p>
     );
   } else if (load.extraction.status === 'unsupported') {
-    body = (
-      <>
-        <p role="status" className="review-status">
-          No readable text was found in this document, so nothing was filled in automatically. This can happen with
-          scanned pages; there is no text recognition in this tool.
-        </p>
-        <p>You can still type the details yourself once manual entry is connected; it is not part of this preview.</p>
-      </>
-    );
+    body = <UnsupportedView extraction={load.extraction} />;
   } else {
     body = (
       <ReadyView
@@ -370,7 +458,9 @@ export default function DocumentReview({ client, caseId, initialLoad, onUpdated 
 
   return (
     <section className="review" aria-labelledby={headingId}>
-      <h2 id={headingId}>Review what Myra found</h2>
+      <h2 id={headingId} ref={headingRef} tabIndex={-1}>
+        Review what Myra found
+      </h2>
       {client.mode === 'ui-only-synthetic' ? (
         <p className="ui-only-label">
           UI-only preview with fictional data. Not connected to a server, and no real records are used.

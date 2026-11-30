@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 interface MyraPortraitProps {
   size?: number;
   /** Decorative copies (next to a visible "Myra" label) are hidden from assistive tech. */
@@ -10,6 +12,9 @@ interface MyraPortraitProps {
  * live avatar, and every place it appears also says Myra is an AI.
  */
 export default function MyraPortrait({ size = 96, decorative = false, className }: MyraPortraitProps): JSX.Element {
+  // Unique per portrait: several portraits share a page, and duplicate ids
+  // are invalid. React's ids contain colons, which url(#…) must not see.
+  const gradientId = `myra-bg-${useId().replace(/:/g, '')}`;
   const a11y = decorative
     ? { 'aria-hidden': true as const }
     : { role: 'img', 'aria-label': 'Myra, an AI guide (illustration)' };
@@ -23,12 +28,12 @@ export default function MyraPortrait({ size = 96, decorative = false, className 
       {...a11y}
     >
       <defs>
-        <linearGradient id="myra-bg" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#f6dccb" />
           <stop offset="1" stopColor="#d9ece4" />
         </linearGradient>
       </defs>
-      <circle cx="60" cy="60" r="60" fill="url(#myra-bg)" />
+      <circle cx="60" cy="60" r="60" fill={`url(#${gradientId})`} />
       {/* hair, back */}
       <path d="M30 62c0-24 13-38 30-38s30 14 30 38c0 14-4 26-8 32H38c-4-6-8-18-8-32z" fill="#3b2a25" />
       {/* shoulders */}

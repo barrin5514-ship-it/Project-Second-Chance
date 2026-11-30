@@ -92,9 +92,26 @@ export interface ErrorExtraction extends ExtractionBase {
 export type Extraction = ReadyExtraction | UnsupportedExtraction | ErrorExtraction;
 
 /**
+ * Extractor-version invalidation notice (owner decision OD-3, review finding
+ * F-08). After an engine upgrade the older results and the owner's reviews are
+ * deleted, never migrated; the owner must be warned before reviews are
+ * removed and must choose to re-run. UI-ONLY PROPOSAL: the persistence
+ * contract requires a non-sensitive persisted notice but has not fixed its
+ * API shape. It carries no values, no versions the user needs, only phase
+ * and a count.
+ */
+export interface UpgradeInvalidationNotice {
+  /** `removal-pending`: reviews still exist and are removed only on re-run. `removed`: already deleted. */
+  phase: 'removal-pending' | 'removed';
+  /** How many fields the owner had confirmed or corrected; null when not known. */
+  reviewedFieldCount: number | null;
+}
+
+/**
  * Everything the review screen can be asked to show. `stale` means the
  * stored record no longer matches the document's checksum/version; `deleted`
  * means the document or case is gone. Neither may show old content.
+ * `upgrade-invalidated` never carries outdated values either.
  */
 export type ExtractionLoad =
   | { kind: 'loading' }
@@ -102,6 +119,7 @@ export type ExtractionLoad =
   | { kind: 'stale' }
   | { kind: 'deleted' }
   | { kind: 'unavailable' }
+  | { kind: 'upgrade-invalidated'; notice: UpgradeInvalidationNotice }
   | { kind: 'loaded'; extraction: Extraction };
 
 export type FieldChange =

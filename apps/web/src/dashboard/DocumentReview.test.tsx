@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import DocumentReview from './DocumentReview';
@@ -141,7 +141,7 @@ describe('DocumentReview', () => {
     expect(screen.queryByText(/timeout/i)).not.toBeInTheDocument();
   });
 
-  it('shows an unsupported document with manual entry still possible', async () => {
+  it('shows an unsupported document with manual entry marked pending an owner decision (F-09)', async () => {
     const { client } = await loadedClient();
     const base = syntheticEmploymentNotice();
     renderReview(client, {
@@ -154,6 +154,54 @@ describe('DocumentReview', () => {
       },
     });
     expect(screen.getByRole('status')).toHaveTextContent(/no readable text/i);
-    expect(screen.getByText(/you can still type the details yourself/i)).toBeInTheDocument();
+    const pending = screen.getByRole('region', { name: /typing the details yourself/i });
+    expect(within(pending).getByText('Pending owner decision')).toBeInTheDocument();
+    expect(pending).toHaveTextContent(/not available/i);
+    expect(screen.queryByText(/you can still type the details yourself/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /enter it yourself|save/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/page 1 contains images only/i)).toBeInTheDocument();
+  });
+
+  it('moves focus to the results heading when asked to', async () => {
+    const { client, load } = await loadedClient();
+    render(<DocumentReview client={client} caseId={SYNTHETIC_CASE_ID} initialLoad={load} focusHeadingOnMount />);
+    expect(screen.getByRole('heading', { name: /review what myra found/i })).toHaveFocus();
+  });
+
+  it('does not move focus on mount by default', async () => {
+    const { client, load } = await loadedClient();
+    renderReview(client, load);
+    expect(document.body).toHaveFocus();
+  });
+
+  it('cancels a correction with Escape and returns focus to the edit button', async () => {
+    const { client, load } = await loadedClient();
+    renderReview(client, load);
+    const org = screen.getByRole('group', { name: /organization name/i });
+    await userEvent.click(within(org).getByRole('button', { name: /correct this/i }));
+    expect(within(org).getByRole('textbox')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(within(org).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(org).getByRole('button', { name: /correct this/i })).toHaveFocus();
+  });
+
+  it('returns focus to the edit button after a correction is saved', async () => {
+    const { client, load } = await loadedClient();
+    renderReview(client, load);
+    const org = screen.getByRole('group', { name: /organization name/i });
+    await userEvent.click(within(org).getByRole('button', { name: /correct this/i }));
+    await userEvent.type(within(org).getByRole('textbox'), ' Ltd{Enter}');
+    expect(await within(org).findByText(/you corrected this/i)).toBeInTheDocument();
+    await waitFor(() => expect(within(org).getByRole('button', { name: /correct this/i })).toHaveFocus());
+  });
+
+  it('keeps focus inside the field after confirming removes the confirm button', async () => {
+    const { client, load } = await loadedClient();
+    renderReview(client, load);
+    const org = screen.getByRole('group', { name: /organization name/i });
+    await userEvent.click(within(org).getByRole('button', { name: /this is correct/i }));
+    expect(await within(org).findByText(/you confirmed this/i)).toBeInTheDocument();
+    await waitFor(() => expect(within(org).getByRole('button', { name: /correct this/i })).toHaveFocus());
   });
 });

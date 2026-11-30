@@ -47,15 +47,14 @@ export default function EmploymentJourney({ client }: EmploymentJourneyProps): J
   const [extraction, setExtraction] = useState<Extraction | null>(null);
   const [readProblem, setReadProblem] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const firstRender = useRef(true);
+  const focusedStep = useRef<Step>(1);
 
   // Move focus to the new step's heading so keyboard and screen-reader users
-  // land on the change. Never on the first render: that would steal focus.
+  // land on the change. Never on the first render: that would steal focus
+  // (a first-render flag is not enough under StrictMode's repeated effects).
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (focusedStep.current === step) return;
+    focusedStep.current = step;
     headingRef.current?.focus();
   }, [step]);
 
