@@ -1,0 +1,1781 @@
+{
+  "date": "2026-11-30",
+  "base": "bcc92d8fa39ec61d82a857891b116ec30d1c0aa0",
+  "branch": "feature/myra-l2-tps6c-diagnosis",
+  "attribution": "Codex investigator; working-tree checks only",
+  "manifest": {
+    "apps/server/src/private/testFixtures/containment/descendant.mjs": "1aea0d6dcf8d65c0d7c6189628ccb18cba05f8f37d46959eb263cd7abadd7c73",
+    "apps/server/src/private/extractionLauncher/launcher.ps1": "7d5b148e3f58e63647fd378cc20de077bfc3e0b0d233642862adf7d0b2d382f2",
+    "apps/server/src/private/extractionContainment.ts": "7e3b26f6aebd1b04d570c2a52cc8e166caf88a3730007fdd227202485401e36b",
+    "apps/server/src/private/extractionContainment.test.ts": "af8d587a0269dde473ef9de411dce8d61c729e27ff3b6f8c635ddbe225ba6ec5",
+    "apps/server/src/private/extractionNativeIndependent.test.ts": "d7c67826e978da187add821343600c384bf1543b278807124a25534f90fae7b3",
+    "scripts/diagnostics/tps6c.mjs": "2f2f009eacd868e1527eb389ca51a31ed943ff18b779d7dab3ea7969d28f2c7f",
+    "scripts/diagnostics/tps6c-repeat.mjs": "368f097773f5569830b96a7356a7b07ad1864be5c3f3c8689cf4fc0fe73e63b4",
+    "package-lock.json": "41490cd29a5d9f4f6db981a958a811b7eaf115f574ace730e422a9f22dddfdcb"
+  },
+  "samples": {
+    "trace": {
+      "count": 15,
+      "codes": {
+        "13": 3,
+        "15": 12
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 15,
+          "signal": null,
+          "ms": 2677,
+          "stdout": "{\"phase\":\"start\",\"pid\":30068,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=30068\r\nTRACE msg=6 pid=33440\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=30068\r\nTRACE msg=7 pid=33440\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 15,
+          "signal": null,
+          "ms": 1533,
+          "stdout": "{\"phase\":\"start\",\"pid\":39260,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=39260\r\nTRACE msg=6 pid=28916\r\nTRACE msg=3 pid=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 3,
+          "code": 15,
+          "signal": null,
+          "ms": 1725,
+          "stdout": "{\"phase\":\"start\",\"pid\":37556,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=37556\r\nTRACE msg=6 pid=14276\r\nTRACE msg=3 pid=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 4,
+          "code": 15,
+          "signal": null,
+          "ms": 2630,
+          "stdout": "{\"phase\":\"start\",\"pid\":34124,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=34124\r\nTRACE msg=6 pid=26944\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=34124\r\nTRACE msg=7 pid=26944\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 5,
+          "code": 15,
+          "signal": null,
+          "ms": 1750,
+          "stdout": "{\"phase\":\"start\",\"pid\":7964,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=7964\r\nTRACE msg=6 pid=20792\r\nTRACE msg=3 pid=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 6,
+          "code": 15,
+          "signal": null,
+          "ms": 2836,
+          "stdout": "{\"phase\":\"start\",\"pid\":36420,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=36420\r\nTRACE msg=6 pid=30172\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=36420\r\nTRACE msg=7 pid=30172\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 7,
+          "code": 13,
+          "signal": null,
+          "ms": 2876,
+          "stdout": "{\"phase\":\"start\",\"pid\":728,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=728\r\nTRACE msg=6 pid=22164\r\nTRACE msg=7 pid=728\r\nTRACE msg=7 pid=22164\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 8,
+          "code": 15,
+          "signal": null,
+          "ms": 1869,
+          "stdout": "{\"phase\":\"start\",\"pid\":27480,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=27480\r\nTRACE msg=6 pid=3760\r\nTRACE msg=3 pid=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 9,
+          "code": 15,
+          "signal": null,
+          "ms": 2697,
+          "stdout": "{\"phase\":\"start\",\"pid\":38328,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=38328\r\nTRACE msg=6 pid=15192\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=38328\r\nTRACE msg=7 pid=15192\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 10,
+          "code": 15,
+          "signal": null,
+          "ms": 1883,
+          "stdout": "{\"phase\":\"start\",\"pid\":29540,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=29540\r\nTRACE msg=6 pid=1512\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=29540\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 11,
+          "code": 15,
+          "signal": null,
+          "ms": 1706,
+          "stdout": "{\"phase\":\"start\",\"pid\":1416,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=1416\r\nTRACE msg=6 pid=36184\r\nTRACE msg=3 pid=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 12,
+          "code": 13,
+          "signal": null,
+          "ms": 2737,
+          "stdout": "{\"phase\":\"start\",\"pid\":8212,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=8212\r\nTRACE msg=6 pid=14840\r\nTRACE msg=7 pid=8212\r\nTRACE msg=7 pid=14840\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 13,
+          "code": 15,
+          "signal": null,
+          "ms": 1516,
+          "stdout": "{\"phase\":\"start\",\"pid\":25596,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=25596\r\nTRACE msg=6 pid=16804\r\nTRACE msg=3 pid=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 14,
+          "code": 13,
+          "signal": null,
+          "ms": 2816,
+          "stdout": "{\"phase\":\"start\",\"pid\":29388,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=29388\r\nTRACE msg=6 pid=27312\r\nTRACE msg=7 pid=29388\r\nTRACE msg=7 pid=27312\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 15,
+          "code": 15,
+          "signal": null,
+          "ms": 2772,
+          "stdout": "{\"phase\":\"start\",\"pid\":27484,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=27484\r\nTRACE msg=6 pid=26468\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=27484\r\nTRACE msg=7 pid=26468\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE empty=True\r\n"
+        }
+      ]
+    },
+    "accounting": {
+      "count": 12,
+      "codes": {
+        "13": 1,
+        "15": 11
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 15,
+          "signal": null,
+          "ms": 1720,
+          "stdout": "{\"phase\":\"start\",\"pid\":7544,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=7544\r\nTRACE msg=6 pid=18724\r\nTRACE msg=3 pid=0\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 15,
+          "signal": null,
+          "ms": 1808,
+          "stdout": "{\"phase\":\"start\",\"pid\":22696,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=22696\r\nTRACE msg=6 pid=4028\r\nTRACE msg=3 pid=0\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 3,
+          "code": 15,
+          "signal": null,
+          "ms": 1666,
+          "stdout": "{\"phase\":\"start\",\"pid\":25540,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=25540\r\nTRACE msg=6 pid=39304\r\nTRACE msg=3 pid=0\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 4,
+          "code": 15,
+          "signal": null,
+          "ms": 2644,
+          "stdout": "{\"phase\":\"start\",\"pid\":36892,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=36892\r\nTRACE msg=6 pid=21540\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=36892\r\nTRACE msg=7 pid=21540\r\nTRACE msg=4 pid=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 5,
+          "code": 13,
+          "signal": null,
+          "ms": 2535,
+          "stdout": "{\"phase\":\"start\",\"pid\":19572,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=19572\r\nTRACE msg=6 pid=26040\r\nTRACE msg=7 pid=19572\r\nTRACE msg=7 pid=26040\r\nTRACE msg=4 pid=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 6,
+          "code": 15,
+          "signal": null,
+          "ms": 2532,
+          "stdout": "{\"phase\":\"start\",\"pid\":8540,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=8540\r\nTRACE msg=6 pid=29364\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=8540\r\nTRACE accounting total=2 active=1 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=1\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 7,
+          "code": 15,
+          "signal": null,
+          "ms": 2731,
+          "stdout": "{\"phase\":\"start\",\"pid\":35052,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=35052\r\nTRACE msg=6 pid=19252\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=35052\r\nTRACE msg=7 pid=19252\r\nTRACE accounting total=2 active=1 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=1\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 8,
+          "code": 15,
+          "signal": null,
+          "ms": 2873,
+          "stdout": "{\"phase\":\"start\",\"pid\":32796,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=32796\r\nTRACE msg=6 pid=30100\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=32796\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 9,
+          "code": 15,
+          "signal": null,
+          "ms": 2444,
+          "stdout": "{\"phase\":\"start\",\"pid\":37984,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=37984\r\nTRACE msg=6 pid=32312\r\nTRACE msg=3 pid=0\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 10,
+          "code": 15,
+          "signal": null,
+          "ms": 2231,
+          "stdout": "{\"phase\":\"start\",\"pid\":26268,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=26268\r\nTRACE msg=6 pid=5836\r\nTRACE msg=3 pid=0\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 11,
+          "code": 15,
+          "signal": null,
+          "ms": 3193,
+          "stdout": "{\"phase\":\"start\",\"pid\":15008,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=15008\r\nTRACE msg=6 pid=7216\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=15008\r\nTRACE msg=7 pid=7216\r\nTRACE msg=4 pid=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 12,
+          "code": 15,
+          "signal": null,
+          "ms": 1535,
+          "stdout": "{\"phase\":\"start\",\"pid\":24152,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=24152\r\nTRACE msg=6 pid=12748\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=24152\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        }
+      ]
+    },
+    "detached": {
+      "count": 10,
+      "codes": {
+        "13": 1,
+        "15": 9
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 13,
+          "signal": null,
+          "ms": 3715,
+          "stdout": "{\"phase\":\"start\",\"pid\":36316,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=36316\r\nTRACE msg=6 pid=36692\r\nTRACE msg=7 pid=36316\r\nTRACE msg=7 pid=36692\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 15,
+          "signal": null,
+          "ms": 1821,
+          "stdout": "{\"phase\":\"start\",\"pid\":27912,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=27912\r\nTRACE msg=6 pid=37116\r\nTRACE msg=3 pid=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 3,
+          "code": 15,
+          "signal": null,
+          "ms": 2811,
+          "stdout": "{\"phase\":\"start\",\"pid\":20604,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=20604\r\nTRACE msg=6 pid=19596\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=20604\r\nTRACE msg=7 pid=19596\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 4,
+          "code": 15,
+          "signal": null,
+          "ms": 1780,
+          "stdout": "{\"phase\":\"start\",\"pid\":29508,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=29508\r\nTRACE msg=6 pid=26944\r\nTRACE msg=3 pid=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 5,
+          "code": 15,
+          "signal": null,
+          "ms": 1633,
+          "stdout": "{\"phase\":\"start\",\"pid\":25260,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=25260\r\nTRACE msg=6 pid=35344\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=25260\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 6,
+          "code": 15,
+          "signal": null,
+          "ms": 2666,
+          "stdout": "{\"phase\":\"start\",\"pid\":29104,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=29104\r\nTRACE msg=6 pid=36984\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=29104\r\nTRACE msg=7 pid=36984\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 7,
+          "code": 15,
+          "signal": null,
+          "ms": 1838,
+          "stdout": "{\"phase\":\"start\",\"pid\":336,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=336\r\nTRACE msg=6 pid=12716\r\nTRACE msg=3 pid=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 8,
+          "code": 15,
+          "signal": null,
+          "ms": 2744,
+          "stdout": "{\"phase\":\"start\",\"pid\":39824,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=39824\r\nTRACE msg=6 pid=33420\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=39824\r\nTRACE msg=7 pid=33420\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 9,
+          "code": 15,
+          "signal": null,
+          "ms": 2529,
+          "stdout": "{\"phase\":\"start\",\"pid\":32848,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=32848\r\nTRACE msg=6 pid=26716\r\nTRACE msg=3 pid=0\r\nTRACE msg=7 pid=32848\r\nTRACE msg=7 pid=26716\r\nTRACE msg=4 pid=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 10,
+          "code": 15,
+          "signal": null,
+          "ms": 1485,
+          "stdout": "{\"phase\":\"start\",\"pid\":22380,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=22380\r\nTRACE msg=6 pid=34036\r\nTRACE msg=3 pid=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE empty=True\r\n"
+        }
+      ]
+    },
+    "hello": {
+      "count": 2,
+      "codes": {
+        "0": 2
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 0,
+          "signal": null,
+          "ms": 2718,
+          "stdout": "{\"argvFlags\":[\"--disallow-code-generation-from-strings\",\"--max-old-space-size=96\",\"--max-semi-space-size=8\",\"--no-addons\"],\"envKeys\":[],\"eval\":\"blocked\",\"fn\":\"blocked\",\"addons\":\"disabled\",\"inputBytes\":1,\"inputSha256\":\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\"}",
+          "stderr": "TRACE msg=6 pid=34104 image=node.exe\r\nTRACE msg=6 pid=22476 image=conhost.exe\r\nTRACE msg=7 pid=34104 image=query-failed\r\nTRACE msg=7 pid=22476 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 0,
+          "signal": null,
+          "ms": 2884,
+          "stdout": "{\"argvFlags\":[\"--disallow-code-generation-from-strings\",\"--max-old-space-size=96\",\"--max-semi-space-size=8\",\"--no-addons\"],\"envKeys\":[],\"eval\":\"blocked\",\"fn\":\"blocked\",\"addons\":\"disabled\",\"inputBytes\":1,\"inputSha256\":\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\"}",
+          "stderr": "TRACE msg=6 pid=16036 image=node.exe\r\nTRACE msg=6 pid=38444 image=conhost.exe\r\nTRACE msg=7 pid=16036 image=query-failed\r\nTRACE msg=7 pid=38444 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        }
+      ]
+    },
+    "hide": {
+      "count": 20,
+      "codes": {
+        "13": 6,
+        "15": 14
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 15,
+          "signal": null,
+          "ms": 2277,
+          "stdout": "{\"phase\":\"start\",\"pid\":33032,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=33032 image=node.exe\r\nTRACE msg=6 pid=36248 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=33032 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 15,
+          "signal": null,
+          "ms": 3342,
+          "stdout": "{\"phase\":\"start\",\"pid\":33776,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=33776 image=node.exe\r\nTRACE msg=6 pid=37476 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=33776 image=query-failed\r\nTRACE msg=7 pid=37476 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 3,
+          "code": 15,
+          "signal": null,
+          "ms": 2070,
+          "stdout": "{\"phase\":\"start\",\"pid\":12136,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=12136 image=node.exe\r\nTRACE msg=6 pid=39828 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 4,
+          "code": 15,
+          "signal": null,
+          "ms": 2218,
+          "stdout": "{\"phase\":\"start\",\"pid\":22164,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=22164 image=node.exe\r\nTRACE msg=6 pid=12140 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=22164 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 5,
+          "code": 15,
+          "signal": null,
+          "ms": 3374,
+          "stdout": "{\"phase\":\"start\",\"pid\":37304,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=37304 image=node.exe\r\nTRACE msg=6 pid=22148 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=37304 image=query-failed\r\nTRACE msg=7 pid=22148 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 6,
+          "code": 15,
+          "signal": null,
+          "ms": 3065,
+          "stdout": "{\"phase\":\"start\",\"pid\":35264,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=35264 image=node.exe\r\nTRACE msg=6 pid=20428 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=35264 image=query-failed\r\nTRACE msg=7 pid=20428 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 7,
+          "code": 15,
+          "signal": null,
+          "ms": 2185,
+          "stdout": "{\"phase\":\"start\",\"pid\":17976,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=17976 image=node.exe\r\nTRACE msg=6 pid=37276 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 8,
+          "code": 15,
+          "signal": null,
+          "ms": 2818,
+          "stdout": "{\"phase\":\"start\",\"pid\":26916,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=26916 image=node.exe\r\nTRACE msg=6 pid=14616 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=26916 image=query-failed\r\nTRACE msg=7 pid=14616 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 9,
+          "code": 15,
+          "signal": null,
+          "ms": 1513,
+          "stdout": "{\"phase\":\"start\",\"pid\":4348,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=4348 image=node.exe\r\nTRACE msg=6 pid=25132 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=4348 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 10,
+          "code": 13,
+          "signal": null,
+          "ms": 2581,
+          "stdout": "{\"phase\":\"start\",\"pid\":36212,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=36212 image=node.exe\r\nTRACE msg=6 pid=23376 image=conhost.exe\r\nTRACE msg=7 pid=36212 image=query-failed\r\nTRACE msg=7 pid=23376 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 11,
+          "code": 15,
+          "signal": null,
+          "ms": 2730,
+          "stdout": "{\"phase\":\"start\",\"pid\":20124,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=20124 image=node.exe\r\nTRACE msg=6 pid=37376 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=20124 image=query-failed\r\nTRACE msg=7 pid=37376 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 12,
+          "code": 15,
+          "signal": null,
+          "ms": 2850,
+          "stdout": "{\"phase\":\"start\",\"pid\":21520,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=21520 image=node.exe\r\nTRACE msg=6 pid=26632 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=21520 image=query-failed\r\nTRACE msg=7 pid=26632 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 13,
+          "code": 15,
+          "signal": null,
+          "ms": 2618,
+          "stdout": "{\"phase\":\"start\",\"pid\":33576,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=33576 image=node.exe\r\nTRACE msg=6 pid=32924 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=33576 image=query-failed\r\nTRACE msg=7 pid=32924 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 14,
+          "code": 15,
+          "signal": null,
+          "ms": 1742,
+          "stdout": "{\"phase\":\"start\",\"pid\":28972,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=28972 image=node.exe\r\nTRACE msg=6 pid=38144 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 15,
+          "code": 13,
+          "signal": null,
+          "ms": 2807,
+          "stdout": "{\"phase\":\"start\",\"pid\":27120,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=27120 image=node.exe\r\nTRACE msg=6 pid=39320 image=conhost.exe\r\nTRACE msg=7 pid=27120 image=query-failed\r\nTRACE msg=7 pid=39320 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 16,
+          "code": 13,
+          "signal": null,
+          "ms": 2747,
+          "stdout": "{\"phase\":\"start\",\"pid\":10180,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=10180 image=node.exe\r\nTRACE msg=6 pid=26936 image=conhost.exe\r\nTRACE msg=7 pid=10180 image=query-failed\r\nTRACE msg=7 pid=26936 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 17,
+          "code": 13,
+          "signal": null,
+          "ms": 2754,
+          "stdout": "{\"phase\":\"start\",\"pid\":35112,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=35112 image=node.exe\r\nTRACE msg=6 pid=3724 image=conhost.exe\r\nTRACE msg=7 pid=35112 image=query-failed\r\nTRACE msg=7 pid=3724 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 18,
+          "code": 13,
+          "signal": null,
+          "ms": 2636,
+          "stdout": "{\"phase\":\"start\",\"pid\":25716,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=25716 image=node.exe\r\nTRACE msg=6 pid=28840 image=conhost.exe\r\nTRACE msg=7 pid=25716 image=query-failed\r\nTRACE msg=7 pid=28840 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 19,
+          "code": 13,
+          "signal": null,
+          "ms": 2641,
+          "stdout": "{\"phase\":\"start\",\"pid\":36276,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"EINVAL\",\"errno\":-4071,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=36276 image=node.exe\r\nTRACE msg=6 pid=4412 image=conhost.exe\r\nTRACE msg=7 pid=36276 image=query-failed\r\nTRACE msg=7 pid=4412 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 20,
+          "code": 15,
+          "signal": null,
+          "ms": 1474,
+          "stdout": "{\"phase\":\"start\",\"pid\":37408,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=37408 image=node.exe\r\nTRACE msg=6 pid=33032 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=37408 image=query-failed\r\nTRACE accounting total=2 active=1 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=1\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        }
+      ]
+    },
+    "env": {
+      "count": 30,
+      "codes": {
+        "15": 30
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 15,
+          "signal": null,
+          "ms": 1865,
+          "stdout": "{\"phase\":\"start\",\"pid\":22648,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=22648 image=node.exe\r\nTRACE msg=6 pid=34920 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 15,
+          "signal": null,
+          "ms": 1764,
+          "stdout": "{\"phase\":\"start\",\"pid\":31492,\"uv\":\"1.52.1\"}\n",
+          "stderr": "TRACE msg=6 pid=31492 image=node.exe\r\nTRACE msg=6 pid=33128 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 3,
+          "code": 15,
+          "signal": null,
+          "ms": 2131,
+          "stdout": "{\"phase\":\"start\",\"pid\":39608,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=39608 image=node.exe\r\nTRACE msg=6 pid=26460 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 4,
+          "code": 15,
+          "signal": null,
+          "ms": 2126,
+          "stdout": "{\"phase\":\"start\",\"pid\":35264,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=35264 image=node.exe\r\nTRACE msg=6 pid=36524 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=35264 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 5,
+          "code": 15,
+          "signal": null,
+          "ms": 1867,
+          "stdout": "{\"phase\":\"start\",\"pid\":17976,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=17976 image=node.exe\r\nTRACE msg=6 pid=32276 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=17976 image=query-failed\r\nTRACE msg=7 pid=32276 image=unavailable\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 6,
+          "code": 15,
+          "signal": null,
+          "ms": 1633,
+          "stdout": "{\"phase\":\"start\",\"pid\":31500,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=31500 image=node.exe\r\nTRACE msg=6 pid=22872 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 7,
+          "code": 15,
+          "signal": null,
+          "ms": 1555,
+          "stdout": "{\"phase\":\"start\",\"pid\":23264,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=23264 image=node.exe\r\nTRACE msg=6 pid=26232 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=23264 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 8,
+          "code": 15,
+          "signal": null,
+          "ms": 1615,
+          "stdout": "{\"phase\":\"start\",\"pid\":32248,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=32248 image=node.exe\r\nTRACE msg=6 pid=27480 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 9,
+          "code": 15,
+          "signal": null,
+          "ms": 1582,
+          "stdout": "{\"phase\":\"start\",\"pid\":30136,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=30136 image=node.exe\r\nTRACE msg=6 pid=32448 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 10,
+          "code": 15,
+          "signal": null,
+          "ms": 1588,
+          "stdout": "{\"phase\":\"start\",\"pid\":33832,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=33832 image=node.exe\r\nTRACE msg=6 pid=23936 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 11,
+          "code": 15,
+          "signal": null,
+          "ms": 1684,
+          "stdout": "{\"phase\":\"start\",\"pid\":29056,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=29056 image=node.exe\r\nTRACE msg=6 pid=13924 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=29056 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 12,
+          "code": 15,
+          "signal": null,
+          "ms": 1878,
+          "stdout": "{\"phase\":\"start\",\"pid\":31948,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=31948 image=node.exe\r\nTRACE msg=6 pid=5768 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=31948 image=query-failed\r\nTRACE accounting total=2 active=1 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=1\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 13,
+          "code": 15,
+          "signal": null,
+          "ms": 3559,
+          "stdout": "{\"phase\":\"start\",\"pid\":23184,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=23184 image=node.exe\r\nTRACE msg=6 pid=24924 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=23184 image=query-failed\r\nTRACE msg=7 pid=24924 image=unavailable\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 14,
+          "code": 15,
+          "signal": null,
+          "ms": 1784,
+          "stdout": "{\"phase\":\"start\",\"pid\":32072,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=32072 image=node.exe\r\nTRACE msg=6 pid=14864 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=32072 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 15,
+          "code": 15,
+          "signal": null,
+          "ms": 1503,
+          "stdout": "{\"phase\":\"start\",\"pid\":5684,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=5684 image=node.exe\r\nTRACE msg=6 pid=24468 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 16,
+          "code": 15,
+          "signal": null,
+          "ms": 1451,
+          "stdout": "{\"phase\":\"start\",\"pid\":37200,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=37200 image=node.exe\r\nTRACE msg=6 pid=9292 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=37200 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 17,
+          "code": 15,
+          "signal": null,
+          "ms": 2335,
+          "stdout": "{\"phase\":\"start\",\"pid\":15408,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=15408 image=node.exe\r\nTRACE msg=6 pid=27320 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=15408 image=query-failed\r\nTRACE msg=7 pid=27320 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 18,
+          "code": 15,
+          "signal": null,
+          "ms": 1345,
+          "stdout": "{\"phase\":\"start\",\"pid\":27608,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=27608 image=node.exe\r\nTRACE msg=6 pid=23060 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 19,
+          "code": 15,
+          "signal": null,
+          "ms": 1539,
+          "stdout": "{\"phase\":\"start\",\"pid\":6096,\"uv\":\"1.52.1\"}\n",
+          "stderr": "TRACE msg=6 pid=6096 image=node.exe\r\nTRACE msg=6 pid=36920 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 20,
+          "code": 15,
+          "signal": null,
+          "ms": 1630,
+          "stdout": "{\"phase\":\"start\",\"pid\":32144,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=32144 image=node.exe\r\nTRACE msg=6 pid=36676 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 21,
+          "code": 15,
+          "signal": null,
+          "ms": 2401,
+          "stdout": "{\"phase\":\"start\",\"pid\":20180,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=20180 image=node.exe\r\nTRACE msg=6 pid=33260 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=20180 image=query-failed\r\nTRACE msg=7 pid=33260 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 22,
+          "code": 15,
+          "signal": null,
+          "ms": 1189,
+          "stdout": "{\"phase\":\"start\",\"pid\":18896,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=18896 image=node.exe\r\nTRACE msg=6 pid=28048 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=18896 image=query-failed\r\nTRACE msg=7 pid=28048 image=query-failed\r\nTRACE accounting total=2 active=1 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=1\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 23,
+          "code": 15,
+          "signal": null,
+          "ms": 1195,
+          "stdout": "{\"phase\":\"start\",\"pid\":33248,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=33248 image=node.exe\r\nTRACE msg=6 pid=32800 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 24,
+          "code": 15,
+          "signal": null,
+          "ms": 1463,
+          "stdout": "{\"phase\":\"start\",\"pid\":26716,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=26716 image=node.exe\r\nTRACE msg=6 pid=13604 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 25,
+          "code": 15,
+          "signal": null,
+          "ms": 1210,
+          "stdout": "{\"phase\":\"start\",\"pid\":25124,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=25124 image=node.exe\r\nTRACE msg=6 pid=35364 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=25124 image=query-failed\r\nTRACE msg=7 pid=35364 image=query-failed\r\nTRACE accounting total=2 active=1 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=1\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 26,
+          "code": 15,
+          "signal": null,
+          "ms": 1196,
+          "stdout": "{\"phase\":\"start\",\"pid\":26344,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=26344 image=node.exe\r\nTRACE msg=6 pid=32008 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 27,
+          "code": 15,
+          "signal": null,
+          "ms": 2328,
+          "stdout": "{\"phase\":\"start\",\"pid\":39180,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=39180 image=node.exe\r\nTRACE msg=6 pid=27356 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=39180 image=query-failed\r\nTRACE msg=7 pid=27356 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=4 childExited=True descendant=True active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 28,
+          "code": 15,
+          "signal": null,
+          "ms": 1234,
+          "stdout": "{\"phase\":\"start\",\"pid\":24504,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=24504 image=node.exe\r\nTRACE msg=6 pid=17976 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 29,
+          "code": 15,
+          "signal": null,
+          "ms": 1242,
+          "stdout": "{\"phase\":\"start\",\"pid\":28148,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=28148 image=node.exe\r\nTRACE msg=6 pid=31500 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=28148 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 30,
+          "code": 15,
+          "signal": null,
+          "ms": 1680,
+          "stdout": "{\"phase\":\"start\",\"pid\":3696,\"uv\":\"1.52.1\"}\n{\"phase\":\"sync-error\",\"code\":\"UNKNOWN\",\"errno\":-4094,\"syscall\":\"spawn\"}\n",
+          "stderr": "TRACE msg=6 pid=3696 image=node.exe\r\nTRACE msg=6 pid=34532 image=conhost.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE msg=7 pid=3696 image=query-failed\r\nTRACE accounting total=2 active=2 terminated=0\r\nTRACE exit=4 childExited=False descendant=True active=2\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        }
+      ]
+    },
+    "poison": {
+      "count": 3,
+      "codes": {
+        "11": 3
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 11,
+          "signal": null,
+          "ms": 1094,
+          "stdout": "",
+          "stderr": "TRACE CreateProcessW error=87\r\n"
+        },
+        {
+          "run": 2,
+          "code": 11,
+          "signal": null,
+          "ms": 1045,
+          "stdout": "",
+          "stderr": "TRACE CreateProcessW error=87\r\n"
+        },
+        {
+          "run": 3,
+          "code": 11,
+          "signal": null,
+          "ms": 1069,
+          "stdout": "",
+          "stderr": "TRACE CreateProcessW error=87\r\n"
+        }
+      ]
+    },
+    "native-good": {
+      "count": 5,
+      "codes": {
+        "15": 5
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 15,
+          "signal": null,
+          "ms": 1219,
+          "stdout": "",
+          "stderr": "TRACE second-CreateProcessW success=False error=1816\r\nTRACE msg=6 pid=36828 image=node.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=1 active=1 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=1\r\nTRACE accounting total=1 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 15,
+          "signal": null,
+          "ms": 1136,
+          "stdout": "",
+          "stderr": "TRACE second-CreateProcessW success=False error=1816\r\nTRACE msg=6 pid=37696 image=node.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=1 active=1 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=1\r\nTRACE accounting total=1 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 3,
+          "code": 15,
+          "signal": null,
+          "ms": 1218,
+          "stdout": "",
+          "stderr": "TRACE second-CreateProcessW success=False error=1816\r\nTRACE msg=6 pid=27108 image=node.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=1 active=1 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=1\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 4,
+          "code": 15,
+          "signal": null,
+          "ms": 1142,
+          "stdout": "",
+          "stderr": "TRACE second-CreateProcessW success=False error=1816\r\nTRACE msg=6 pid=38728 image=node.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=1 active=1 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=1\r\nTRACE accounting total=1 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 5,
+          "code": 15,
+          "signal": null,
+          "ms": 1172,
+          "stdout": "",
+          "stderr": "TRACE second-CreateProcessW success=False error=1816\r\nTRACE msg=6 pid=22068 image=node.exe\r\nTRACE msg=3 pid=0 image=unavailable\r\nTRACE accounting total=1 active=1 terminated=0\r\nTRACE exit=259 childExited=False descendant=True active=1\r\nTRACE accounting total=1 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        }
+      ]
+    },
+    "native-poison": {
+      "count": 5,
+      "codes": {
+        "0": 5
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 0,
+          "signal": null,
+          "ms": 2309,
+          "stdout": "{\"argvFlags\":[\"--disallow-code-generation-from-strings\",\"--max-old-space-size=96\",\"--max-semi-space-size=8\",\"--no-addons\"],\"envKeys\":[],\"eval\":\"blocked\",\"fn\":\"blocked\",\"addons\":\"disabled\",\"inputBytes\":1,\"inputSha256\":\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\"}",
+          "stderr": "TRACE second-CreateProcessW success=False error=87\r\nTRACE msg=6 pid=35328 image=node.exe\r\nTRACE msg=6 pid=39460 image=conhost.exe\r\nTRACE msg=7 pid=35328 image=query-failed\r\nTRACE msg=7 pid=39460 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 0,
+          "signal": null,
+          "ms": 2304,
+          "stdout": "{\"argvFlags\":[\"--disallow-code-generation-from-strings\",\"--max-old-space-size=96\",\"--max-semi-space-size=8\",\"--no-addons\"],\"envKeys\":[],\"eval\":\"blocked\",\"fn\":\"blocked\",\"addons\":\"disabled\",\"inputBytes\":1,\"inputSha256\":\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\"}",
+          "stderr": "TRACE second-CreateProcessW success=False error=87\r\nTRACE msg=6 pid=36968 image=node.exe\r\nTRACE msg=6 pid=36892 image=conhost.exe\r\nTRACE msg=7 pid=36968 image=query-failed\r\nTRACE msg=7 pid=36892 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 3,
+          "code": 0,
+          "signal": null,
+          "ms": 2380,
+          "stdout": "{\"argvFlags\":[\"--disallow-code-generation-from-strings\",\"--max-old-space-size=96\",\"--max-semi-space-size=8\",\"--no-addons\"],\"envKeys\":[],\"eval\":\"blocked\",\"fn\":\"blocked\",\"addons\":\"disabled\",\"inputBytes\":1,\"inputSha256\":\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\"}",
+          "stderr": "TRACE second-CreateProcessW success=False error=87\r\nTRACE msg=6 pid=37016 image=node.exe\r\nTRACE msg=6 pid=23348 image=conhost.exe\r\nTRACE msg=7 pid=37016 image=query-failed\r\nTRACE msg=7 pid=23348 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 4,
+          "code": 0,
+          "signal": null,
+          "ms": 2313,
+          "stdout": "{\"argvFlags\":[\"--disallow-code-generation-from-strings\",\"--max-old-space-size=96\",\"--max-semi-space-size=8\",\"--no-addons\"],\"envKeys\":[],\"eval\":\"blocked\",\"fn\":\"blocked\",\"addons\":\"disabled\",\"inputBytes\":1,\"inputSha256\":\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\"}",
+          "stderr": "TRACE second-CreateProcessW success=False error=87\r\nTRACE msg=6 pid=39692 image=node.exe\r\nTRACE msg=6 pid=31784 image=conhost.exe\r\nTRACE msg=7 pid=39692 image=query-failed\r\nTRACE msg=7 pid=31784 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 5,
+          "code": 0,
+          "signal": null,
+          "ms": 2319,
+          "stdout": "{\"argvFlags\":[\"--disallow-code-generation-from-strings\",\"--max-old-space-size=96\",\"--max-semi-space-size=8\",\"--no-addons\"],\"envKeys\":[],\"eval\":\"blocked\",\"fn\":\"blocked\",\"addons\":\"disabled\",\"inputBytes\":1,\"inputSha256\":\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\"}",
+          "stderr": "TRACE second-CreateProcessW success=False error=87\r\nTRACE msg=6 pid=36404 image=node.exe\r\nTRACE msg=6 pid=20820 image=conhost.exe\r\nTRACE msg=7 pid=36404 image=query-failed\r\nTRACE msg=7 pid=20820 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=2 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        }
+      ]
+    },
+    "relaxed-empty": {
+      "count": 10,
+      "codes": {
+        "0": 10
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 0,
+          "signal": null,
+          "ms": 2703,
+          "stdout": "{\"phase\":\"start\",\"pid\":21264,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":28972}\n{\"phase\":\"spawn\",\"pid\":28972}\n",
+          "stderr": "TRACE msg=6 pid=21264 image=node.exe\r\nTRACE msg=6 pid=36852 image=conhost.exe\r\nTRACE msg=6 pid=28972 image=node.exe\r\nTRACE msg=7 pid=21264 image=query-failed\r\nTRACE msg=7 pid=36852 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 0,
+          "signal": null,
+          "ms": 2113,
+          "stdout": "{\"phase\":\"start\",\"pid\":27316,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":32400}\n{\"phase\":\"spawn\",\"pid\":32400}\n",
+          "stderr": "TRACE msg=6 pid=27316 image=node.exe\r\nTRACE msg=6 pid=30264 image=conhost.exe\r\nTRACE msg=6 pid=32400 image=node.exe\r\nTRACE msg=7 pid=27316 image=query-failed\r\nTRACE msg=7 pid=30264 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 3,
+          "code": 0,
+          "signal": null,
+          "ms": 2383,
+          "stdout": "{\"phase\":\"start\",\"pid\":35716,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":38932}\n{\"phase\":\"spawn\",\"pid\":38932}\n",
+          "stderr": "TRACE msg=6 pid=35716 image=node.exe\r\nTRACE msg=6 pid=30296 image=conhost.exe\r\nTRACE msg=6 pid=38932 image=node.exe\r\nTRACE msg=7 pid=35716 image=query-failed\r\nTRACE msg=7 pid=30296 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 4,
+          "code": 0,
+          "signal": null,
+          "ms": 2089,
+          "stdout": "{\"phase\":\"start\",\"pid\":15628,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":24568}\n{\"phase\":\"spawn\",\"pid\":24568}\n",
+          "stderr": "TRACE msg=6 pid=15628 image=node.exe\r\nTRACE msg=6 pid=21968 image=conhost.exe\r\nTRACE msg=6 pid=24568 image=query-failed\r\nTRACE msg=7 pid=15628 image=query-failed\r\nTRACE msg=7 pid=21968 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 5,
+          "code": 0,
+          "signal": null,
+          "ms": 2459,
+          "stdout": "{\"phase\":\"start\",\"pid\":29508,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":27572}\n{\"phase\":\"spawn\",\"pid\":27572}\n",
+          "stderr": "TRACE msg=6 pid=29508 image=node.exe\r\nTRACE msg=6 pid=39712 image=conhost.exe\r\nTRACE msg=6 pid=27572 image=node.exe\r\nTRACE msg=7 pid=29508 image=query-failed\r\nTRACE msg=7 pid=39712 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 6,
+          "code": 0,
+          "signal": null,
+          "ms": 2204,
+          "stdout": "{\"phase\":\"start\",\"pid\":1672,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":20512}\n{\"phase\":\"spawn\",\"pid\":20512}\n",
+          "stderr": "TRACE msg=6 pid=1672 image=node.exe\r\nTRACE msg=6 pid=27084 image=conhost.exe\r\nTRACE msg=6 pid=20512 image=node.exe\r\nTRACE msg=7 pid=1672 image=query-failed\r\nTRACE msg=7 pid=27084 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 7,
+          "code": 0,
+          "signal": null,
+          "ms": 2227,
+          "stdout": "{\"phase\":\"start\",\"pid\":20612,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":10100}\n{\"phase\":\"spawn\",\"pid\":10100}\n",
+          "stderr": "TRACE msg=6 pid=20612 image=node.exe\r\nTRACE msg=6 pid=37408 image=conhost.exe\r\nTRACE msg=6 pid=10100 image=node.exe\r\nTRACE msg=7 pid=20612 image=query-failed\r\nTRACE msg=7 pid=37408 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 8,
+          "code": 0,
+          "signal": null,
+          "ms": 2223,
+          "stdout": "{\"phase\":\"start\",\"pid\":28076,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":28688}\n{\"phase\":\"spawn\",\"pid\":28688}\n",
+          "stderr": "TRACE msg=6 pid=28076 image=node.exe\r\nTRACE msg=6 pid=36676 image=conhost.exe\r\nTRACE msg=6 pid=28688 image=node.exe\r\nTRACE msg=7 pid=28076 image=query-failed\r\nTRACE msg=7 pid=36676 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 9,
+          "code": 0,
+          "signal": null,
+          "ms": 2333,
+          "stdout": "{\"phase\":\"start\",\"pid\":25468,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":9928}\n{\"phase\":\"spawn\",\"pid\":9928}\n",
+          "stderr": "TRACE msg=6 pid=25468 image=node.exe\r\nTRACE msg=6 pid=8680 image=conhost.exe\r\nTRACE msg=6 pid=9928 image=node.exe\r\nTRACE msg=7 pid=25468 image=query-failed\r\nTRACE msg=7 pid=8680 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 10,
+          "code": 0,
+          "signal": null,
+          "ms": 2865,
+          "stdout": "{\"phase\":\"start\",\"pid\":23040,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":4164}\n{\"phase\":\"spawn\",\"pid\":4164}\n",
+          "stderr": "TRACE msg=6 pid=23040 image=node.exe\r\nTRACE msg=6 pid=28660 image=conhost.exe\r\nTRACE msg=6 pid=4164 image=node.exe\r\nTRACE msg=7 pid=23040 image=query-failed\r\nTRACE msg=7 pid=28660 image=unavailable\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        }
+      ]
+    },
+    "relaxed-env": {
+      "count": 5,
+      "codes": {
+        "0": 5
+      },
+      "runs": [
+        {
+          "run": 1,
+          "code": 0,
+          "signal": null,
+          "ms": 2617,
+          "stdout": "{\"phase\":\"start\",\"pid\":34692,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":33940}\n{\"phase\":\"spawn\",\"pid\":33940}\n",
+          "stderr": "TRACE msg=6 pid=34692 image=node.exe\r\nTRACE msg=6 pid=27136 image=conhost.exe\r\nTRACE msg=6 pid=33940 image=node.exe\r\nTRACE msg=7 pid=34692 image=query-failed\r\nTRACE msg=7 pid=27136 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 2,
+          "code": 0,
+          "signal": null,
+          "ms": 2763,
+          "stdout": "{\"phase\":\"start\",\"pid\":28524,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":29420}\n{\"phase\":\"spawn\",\"pid\":29420}\n",
+          "stderr": "TRACE msg=6 pid=28524 image=node.exe\r\nTRACE msg=6 pid=34860 image=conhost.exe\r\nTRACE msg=6 pid=29420 image=node.exe\r\nTRACE msg=7 pid=28524 image=query-failed\r\nTRACE msg=7 pid=34860 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 3,
+          "code": 0,
+          "signal": null,
+          "ms": 2712,
+          "stdout": "{\"phase\":\"start\",\"pid\":28512,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":32636}\n{\"phase\":\"spawn\",\"pid\":32636}\n",
+          "stderr": "TRACE msg=6 pid=28512 image=node.exe\r\nTRACE msg=6 pid=37412 image=conhost.exe\r\nTRACE msg=6 pid=32636 image=node.exe\r\nTRACE msg=7 pid=28512 image=query-failed\r\nTRACE msg=7 pid=37412 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 4,
+          "code": 0,
+          "signal": null,
+          "ms": 2610,
+          "stdout": "{\"phase\":\"start\",\"pid\":7784,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":35660}\n{\"phase\":\"spawn\",\"pid\":35660}\n",
+          "stderr": "TRACE msg=6 pid=7784 image=node.exe\r\nTRACE msg=6 pid=23668 image=conhost.exe\r\nTRACE msg=6 pid=35660 image=node.exe\r\nTRACE msg=7 pid=7784 image=query-failed\r\nTRACE msg=7 pid=23668 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        },
+        {
+          "run": 5,
+          "code": 0,
+          "signal": null,
+          "ms": 3019,
+          "stdout": "{\"phase\":\"start\",\"pid\":33884,\"uv\":\"1.52.1\"}\n{\"phase\":\"returned\",\"pid\":688}\n{\"phase\":\"spawn\",\"pid\":688}\n",
+          "stderr": "TRACE msg=6 pid=33884 image=node.exe\r\nTRACE msg=6 pid=39864 image=conhost.exe\r\nTRACE msg=6 pid=688 image=node.exe\r\nTRACE msg=7 pid=33884 image=query-failed\r\nTRACE msg=7 pid=39864 image=query-failed\r\nTRACE msg=4 pid=0 image=unavailable\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE exit=0 childExited=True descendant=False active=0\r\nTRACE accounting total=3 active=0 terminated=0\r\nTRACE empty=True\r\n"
+        }
+      ]
+    }
+  },
+  "batches": {
+    "baseline-focused": {
+      "label": "baseline-focused",
+      "count": 5,
+      "full": false,
+      "results": [
+        {
+          "run": 1,
+          "code": 0,
+          "signal": null,
+          "ms": 3528,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 2,
+          "code": 0,
+          "signal": null,
+          "ms": 3462,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 3,
+          "code": 0,
+          "signal": null,
+          "ms": 3452,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 4,
+          "code": 0,
+          "signal": null,
+          "ms": 3549,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 5,
+          "code": 0,
+          "signal": null,
+          "ms": 3561,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        }
+      ]
+    },
+    "baseline-focused-20": {
+      "label": "baseline-focused-20",
+      "count": 20,
+      "full": false,
+      "results": [
+        {
+          "run": 1,
+          "code": 0,
+          "signal": null,
+          "ms": 4634,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 2,
+          "code": 1,
+          "signal": null,
+          "ms": 4527,
+          "tests": 19,
+          "passed": 0,
+          "failed": 1,
+          "pending": 18,
+          "failures": [
+            {
+              "title": "T-PS-6c/T-C-5 a descendant spawn attempt → launcher code 15",
+              "message": "AssertionError: expected 13 to be 15 // Object.is equality"
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "code": 0,
+          "signal": null,
+          "ms": 3449,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 4,
+          "code": 0,
+          "signal": null,
+          "ms": 3638,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 5,
+          "code": 0,
+          "signal": null,
+          "ms": 4615,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 6,
+          "code": 0,
+          "signal": null,
+          "ms": 3699,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 7,
+          "code": 1,
+          "signal": null,
+          "ms": 4442,
+          "tests": 19,
+          "passed": 0,
+          "failed": 1,
+          "pending": 18,
+          "failures": [
+            {
+              "title": "T-PS-6c/T-C-5 a descendant spawn attempt → launcher code 15",
+              "message": "AssertionError: expected 13 to be 15 // Object.is equality"
+            }
+          ]
+        },
+        {
+          "run": 8,
+          "code": 1,
+          "signal": null,
+          "ms": 4538,
+          "tests": 19,
+          "passed": 0,
+          "failed": 1,
+          "pending": 18,
+          "failures": [
+            {
+              "title": "T-PS-6c/T-C-5 a descendant spawn attempt → launcher code 15",
+              "message": "AssertionError: expected 13 to be 15 // Object.is equality"
+            }
+          ]
+        },
+        {
+          "run": 9,
+          "code": 0,
+          "signal": null,
+          "ms": 4569,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 10,
+          "code": 1,
+          "signal": null,
+          "ms": 4554,
+          "tests": 19,
+          "passed": 0,
+          "failed": 1,
+          "pending": 18,
+          "failures": [
+            {
+              "title": "T-PS-6c/T-C-5 a descendant spawn attempt → launcher code 15",
+              "message": "AssertionError: expected 13 to be 15 // Object.is equality"
+            }
+          ]
+        },
+        {
+          "run": 11,
+          "code": 0,
+          "signal": null,
+          "ms": 3521,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 12,
+          "code": 0,
+          "signal": null,
+          "ms": 4465,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 13,
+          "code": 0,
+          "signal": null,
+          "ms": 3538,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 14,
+          "code": 0,
+          "signal": null,
+          "ms": 4797,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 15,
+          "code": 0,
+          "signal": null,
+          "ms": 3509,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 16,
+          "code": 0,
+          "signal": null,
+          "ms": 4396,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 17,
+          "code": 1,
+          "signal": null,
+          "ms": 4354,
+          "tests": 19,
+          "passed": 0,
+          "failed": 1,
+          "pending": 18,
+          "failures": [
+            {
+              "title": "T-PS-6c/T-C-5 a descendant spawn attempt → launcher code 15",
+              "message": "AssertionError: expected 13 to be 15 // Object.is equality"
+            }
+          ]
+        },
+        {
+          "run": 18,
+          "code": 0,
+          "signal": null,
+          "ms": 3685,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 19,
+          "code": 0,
+          "signal": null,
+          "ms": 3843,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 20,
+          "code": 0,
+          "signal": null,
+          "ms": 5311,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        }
+      ]
+    },
+    "corrected-focused-30": {
+      "label": "corrected-focused-30",
+      "count": 30,
+      "full": false,
+      "results": [
+        {
+          "run": 1,
+          "code": 0,
+          "signal": null,
+          "ms": 5140,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 2,
+          "code": 0,
+          "signal": null,
+          "ms": 7228,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 3,
+          "code": 0,
+          "signal": null,
+          "ms": 8342,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 4,
+          "code": 0,
+          "signal": null,
+          "ms": 6805,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 5,
+          "code": 0,
+          "signal": null,
+          "ms": 7457,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 6,
+          "code": 0,
+          "signal": null,
+          "ms": 6596,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 7,
+          "code": 0,
+          "signal": null,
+          "ms": 5618,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 8,
+          "code": 0,
+          "signal": null,
+          "ms": 4804,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 9,
+          "code": 0,
+          "signal": null,
+          "ms": 5205,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 10,
+          "code": 0,
+          "signal": null,
+          "ms": 5929,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 11,
+          "code": 0,
+          "signal": null,
+          "ms": 4928,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 12,
+          "code": 0,
+          "signal": null,
+          "ms": 5512,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 13,
+          "code": 0,
+          "signal": null,
+          "ms": 5837,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 14,
+          "code": 0,
+          "signal": null,
+          "ms": 6313,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 15,
+          "code": 0,
+          "signal": null,
+          "ms": 7450,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 16,
+          "code": 0,
+          "signal": null,
+          "ms": 7199,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 17,
+          "code": 0,
+          "signal": null,
+          "ms": 6437,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 18,
+          "code": 0,
+          "signal": null,
+          "ms": 4489,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 19,
+          "code": 0,
+          "signal": null,
+          "ms": 4954,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 20,
+          "code": 0,
+          "signal": null,
+          "ms": 5361,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 21,
+          "code": 0,
+          "signal": null,
+          "ms": 5143,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 22,
+          "code": 0,
+          "signal": null,
+          "ms": 5072,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 23,
+          "code": 0,
+          "signal": null,
+          "ms": 5223,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 24,
+          "code": 0,
+          "signal": null,
+          "ms": 6460,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 25,
+          "code": 0,
+          "signal": null,
+          "ms": 6645,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 26,
+          "code": 0,
+          "signal": null,
+          "ms": 6017,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 27,
+          "code": 0,
+          "signal": null,
+          "ms": 6605,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 28,
+          "code": 0,
+          "signal": null,
+          "ms": 6497,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 29,
+          "code": 0,
+          "signal": null,
+          "ms": 4855,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        },
+        {
+          "run": 30,
+          "code": 0,
+          "signal": null,
+          "ms": 4916,
+          "tests": 19,
+          "passed": 1,
+          "failed": 0,
+          "pending": 18,
+          "failures": []
+        }
+      ]
+    },
+    "corrected-native-2": {
+      "label": "corrected-native-2",
+      "count": 2,
+      "full": true,
+      "results": [
+        {
+          "run": 1,
+          "code": 0,
+          "signal": null,
+          "ms": 116914,
+          "tests": 37,
+          "passed": 37,
+          "failed": 0,
+          "pending": 0,
+          "failures": []
+        },
+        {
+          "run": 2,
+          "code": 0,
+          "signal": null,
+          "ms": 108757,
+          "tests": 37,
+          "passed": 37,
+          "failed": 0,
+          "pending": 0,
+          "failures": []
+        }
+      ]
+    }
+  },
+  "stableBaselineNative": {
+    "tests": 37,
+    "passed": 37,
+    "failed": 0,
+    "exit": 0
+  },
+  "rejectedAccountingCandidate": {
+    "tests": 38,
+    "passed": 18,
+    "failed": 20,
+    "exit": 1
+  },
+  "invalidLineEndingRun": {
+    "tests": 37,
+    "passed": 15,
+    "failed": 22,
+    "exit": 1,
+    "validBehavioralEvidence": false
+  },
+  "maintainedSuite": {
+    "command": "node node_modules/vitest/vitest.mjs run --no-cache --maxWorkers=1 --reporter=json",
+    "files": 65,
+    "tests": 981,
+    "passed": 981,
+    "failed": 0,
+    "pending": 0,
+    "exit": 0
+  },
+  "publication": {
+    "currentScanExit": 0,
+    "currentTests": {
+      "passed": 12,
+      "exit": 0
+    },
+    "historyScanExit": 1,
+    "historyFinding": {
+      "commit": "19c3e8ab5ca2",
+      "path": ".probe-a7/out.txt",
+      "category": "session-cookie"
+    },
+    "historyTests": {
+      "passed": 8,
+      "exit": 0
+    }
+  },
+  "limitations": {
+    "commit": "External Git index is not writable; HEAD unchanged.",
+    "certification": "Working-tree investigator checks only; independent committed verification and separate review remain open.",
+    "cleanup": "Automatic approval review rejected generated synthetic-key cleanup with reason blocked by policy; untracked output remains.",
+    "initialPublicationHelpers": "First invocation inherited OS temp; later invocations used workspace-local TEMP/TMP.",
+    "nativeObservation": "Actual failing Node heap bytes not intercepted; native control errors and version-tagged source support mechanism.",
+    "processCensus": "CIM observation denied; no broader census certification."
+  }
+}
