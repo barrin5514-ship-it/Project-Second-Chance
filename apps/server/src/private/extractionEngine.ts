@@ -5,7 +5,7 @@
  * transport/schema validation, containment exit classification and exactly-once
  * settlement.
  */
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { ChildProcess } from 'node:child_process';
 import type { Writable, Readable } from 'node:stream';
 import { dirname, join } from 'node:path';
@@ -66,7 +66,7 @@ function violationFailure(violation: TransportViolation): EngineFailure {
   return failed('unavailable', violation);
 }
 
-export function createExtractionEngine(options: TestEngineOptions = {}): EngineInstance {
+function buildEngine(options: TestEngineOptions = {}): EngineInstance {
   const platform = options.platform ?? process.platform;
   const childScript = options.childScript ?? DEFAULT_CHILD;
   const wallTimeoutMs = options.wallTimeoutMs ?? ENGINE_LIMITS.wallTimeoutMs;
@@ -89,7 +89,7 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
     resolve(outcome);
   }
 
-  function run(proc: ChildProcess, snapshot: Buffer, expectedDigest: string, input: ExtractInput): Promise<EngineOutcome> {
+  function run(proc: ChildProcess, snapshot: Buffer, expectedDigest: string, input: ExtractInput, deadline: number): Promise<EngineOutcome> {
     return new Promise<EngineOutcome>((resolve) => {
       const reader = new ResultFrameReader();
       const stdout = proc.stdout as Readable | null;
@@ -293,7 +293,7 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
         if (settled) return;
         timeoutRequested = true;
         requestTermination();
-      }, wallTimeoutMs);
+      }, Math.max(0, deadline - Date.now()));
       try {
         stdin?.write(inputFrame(snapshot));
         stdin?.end();
@@ -308,18 +308,25 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
     async extractDocument(input: ExtractInput): Promise<EngineOutcome> {
       if (degraded) return failed('unavailable', 'degraded');
       if (inFlight) return failed('busy', 'concurrency');
-      if (input?.signal?.aborted === true) return failed('cancelled', 'caller-abort');
       if (typeof input !== 'object' || input === null) return failed('invalid', 'input-type');
+      if (input.signal !== undefined && (typeof input.signal !== 'object' || input.signal === null ||
+        typeof input.signal.addEventListener !== 'function' || typeof input.signal.removeEventListener !== 'function')) {
+        return failed('invalid', 'input-type');
+      }
+      if (input.signal?.aborted === true) return failed('cancelled', 'caller-abort');
       if (!Buffer.isBuffer(input.bytes) || input.bytes.length === 0) return failed('invalid', 'input-type');
       if (typeof input.documentSha256 !== 'string') return failed('invalid', 'input-type');
       if (input.bytes.length > ENGINE_LIMITS.maxInputBytes) return failed('too-large', 'input-bytes');
       const snapshot = Buffer.from(input.bytes);
       const expectedDigest = digestOf(snapshot);
-      if (!SHA256.test(input.documentSha256) || input.documentSha256 !== expectedDigest) {
+      const supplied = SHA256.test(input.documentSha256) ? Buffer.from(input.documentSha256, 'hex') : null;
+      const expected = Buffer.from(expectedDigest, 'hex');
+      if (supplied === null || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
         return failed('invalid', 'checksum-mismatch');
       }
       if (platform !== 'win32') return failed('unavailable', 'containment-unsupported-platform');
 
+      const deadline = Date.now() + wallTimeoutMs;
       inFlight = true;
       let spawned: SpawnContainedResult;
       try {
@@ -332,14 +339,21 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
         inFlight = false;
         return failed('unavailable', spawned.reason);
       }
-      return run(spawned.proc, snapshot, expectedDigest, input);
+      return run(spawned.proc, snapshot, expectedDigest, input, deadline);
     },
     state: () => ({ degraded, inFlight, settleCalls, lateEvents }),
   };
 }
 
 /** Test-only named factory; production must use createExtractionEngine/extractDocument. */
-export const createExtractionEngineForTest = createExtractionEngine;
+export function createExtractionEngineForTest(options: TestEngineOptions = {}): EngineInstance {
+  return buildEngine(options);
+}
+
+/** Production export: no caller-controlled spawn, script, platform or timeout overrides. */
+export function createExtractionEngine(): EngineInstance {
+  return buildEngine();
+}
 
 const defaultEngine = createExtractionEngine();
 export const extractDocument = (input: ExtractInput): Promise<EngineOutcome> => defaultEngine.extractDocument(input);

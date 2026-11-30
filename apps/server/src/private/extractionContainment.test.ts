@@ -129,7 +129,7 @@ windowsOnly('PowerShell Job Object launcher (T-C / T-PS)', () => {
     }, 30_000);
   }
 
-  it('T-PS-8 the child does not inherit the launcher control pipe as fd 3', async () => {
+  it('T-PS-8 the child cannot see fd 3 as a CRT stdio handle (not a full native-handle proof)', async () => {
     const r = await run(fixture('handle-isolation.mjs'), Buffer.from('x'));
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout.toString('utf8'))).toEqual({ controlVisible: false });

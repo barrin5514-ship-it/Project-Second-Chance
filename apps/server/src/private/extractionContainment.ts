@@ -1,4 +1,4 @@
-﻿// Parent-side launcher helpers for the contained extraction child (ADR-0005; contract Â§12.2, Â§14.1).
+// Parent-side launcher helpers for the contained extraction child (ADR-0005; contract 12.2, 14.1).
 // This module never parses document bytes. Lifecycle, precedence and settlement belong to CP-5.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -23,7 +23,7 @@ export const LAUNCHER_ENV_ALLOWLIST: readonly string[] = Object.freeze([
 
 export type LauncherTestFault = 'none' | 'create' | 'set' | 'readback' | 'assign' | 'resume' | 'compile';
 
-/** Closed launcher exit codes (contract Â§12.2). Any other code means termination unconfirmed. */
+/** Closed launcher exit codes (contract 12.2). Any other code means termination unconfirmed. */
 export const LAUNCHER_EXIT = Object.freeze({
   ok: 0, containmentSetup: 10, spawnFailed: 11, memoryLimit: 12, childNonZero: 13, terminated: 14, descendant: 15, invalidArguments: 16,
 });
@@ -60,10 +60,10 @@ export function verifyLauncher(path: string, expectedSha256: string): boolean {
 export type SpawnContainedResult = { ok: true; proc: ChildProcess } | { ok: false; reason: 'launcher-unavailable' };
 
 /**
- * Verifies the launcher pin, then spawns powershell.exe â†’ launcher â†’ contained child.
- * stdio: [stdin â†’ child input, stdout â† child result, stderr ignored, control pipe].
+ * Verifies the launcher pin, then spawns powershell.exe  launcher  contained child.
+ * stdio: [stdin  child input, stdout  child result, stderr ignored, control pipe].
  * `launcherPath`/`expectedSha256` overrides exist for tests; CP-5 uses the committed defaults.
- * A synchronous spawn throw is reported as launcher-unavailable (contract Â§13.3).
+ * A synchronous spawn throw is reported as launcher-unavailable (contract 13.3).
  */
 export function spawnContained(opts: { nodePath: string; childScript: string; testFault?: LauncherTestFault; launcherPath?: string; expectedSha256?: string }): SpawnContainedResult {
   const launcherPath = opts.launcherPath ?? LAUNCHER_PATH;

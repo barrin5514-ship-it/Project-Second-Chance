@@ -20,7 +20,7 @@ export function canonicalPageText(items) {
 
 // C0 except \n, DEL and C1 → control-characters; U+FFFD, PUA and lone surrogates → unmapped-glyphs.
 const CONTROL_RE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/u;
-const UNMAPPED_RE = /[�-\u{f0000}-\u{10ffff}]/u;
+const UNMAPPED_RE = /[\uFFFD\uE000-\uF8FF\u{f0000}-\u{10ffff}]/u;
 export function pageTextIssue(text) {
   if (CONTROL_RE.test(text)) return 'control-characters';
   if (!text.isWellFormed() || UNMAPPED_RE.test(text)) return 'unmapped-glyphs';

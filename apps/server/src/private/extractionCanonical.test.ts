@@ -21,7 +21,7 @@ describe('canonical page text (§7.2)', () => {
 
   it('T-B3-7/T-P-13 C0/C1/DEL/NUL → control-characters; U+FFFD, PUA, unpaired surrogates → unmapped-glyphs; clean text → null', () => {
     for (const s of ['a\u0000b', 'a\u0007', 'a\u007f', 'a\u0085', 'a\tb', 'a\rb', 'a\fb']) expect([s, pageTextIssue(s)]).toEqual([s, 'control-characters']);
-    for (const s of ['a�', 'a', 'a\u{F0000}', 'a\ud800', 'a\udc00b']) expect([s, pageTextIssue(s)]).toEqual([s, 'unmapped-glyphs']);
+    for (const s of ['a\uFFFD', 'a\uE000', 'a\u{F0000}', 'a\ud800', 'a\udc00b']) expect([s, pageTextIssue(s)]).toEqual([s, 'unmapped-glyphs']);
     expect(pageTextIssue('Line 1\nLine 2 \u{1F600} é')).toBeNull();
   });
 

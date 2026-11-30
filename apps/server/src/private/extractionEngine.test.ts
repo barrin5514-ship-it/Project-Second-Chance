@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ChildProcess } from 'node:child_process';
-import { createExtractionEngineForTest, type EngineOutcome, type SpawnFn, type TestEngineOptions } from './extractionEngine';
+import { createExtractionEngine, createExtractionEngineForTest, type EngineOutcome, type SpawnFn, type TestEngineOptions } from './extractionEngine';
 import { extractPdf } from './extractionCore.mjs';
 import { spawnContained } from './extractionContainment';
 import { helveticaDoc, pageCountDoc, paddedDoc } from './testFixtures/extractionFixtures';
@@ -208,6 +208,17 @@ describe('lifecycle with a fake launcher', () => {
     expect(spawnCalls()).toBe(1);
   });
 
+  it('T-L-9b a malformed signal is rejected before spawn', async () => {
+    const { engine, spawnCalls } = fakeEngine((p) => p.finish(0, frame(readyOutcome)));
+    expect(await engine.extractDocument({ ...input(), signal: {} as AbortSignal })).toEqual(failed('invalid', 'input-type'));
+    expect(spawnCalls()).toBe(0);
+  });
+
+  it('the production factory accepts no caller overrides', () => {
+    expect(createExtractionEngine.length).toBe(0);
+  });
+
+
   it('T-B1-11 a second call during the first → busy; a call after the first settles succeeds', async () => {
     let done!: () => void;
     let call = 0;
@@ -385,7 +396,7 @@ const windowsOnly = process.platform === 'win32' ? describe : describe.skip;
 windowsOnly('end-to-end through the PowerShell Job Object launcher and the real child (Windows)', () => {
   const real = () => createExtractionEngineForTest();
 
-  it('standard Helvetica → ready with exact page text and spans, within the 5,000 ms wall budget; console noise never reaches stdout', async () => {
+  it('standard Helvetica → ready with exact page text and spans, within the 5,000 ms wall budget', async () => {
     const started = Date.now();
     const out = await real().extractDocument(input());
     const ms = Date.now() - started;
