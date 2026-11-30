@@ -1,0 +1,125 @@
+import { randomBytes } from 'node:crypto';
+import type Database from 'better-sqlite3';
+import { buildExtractionAad, openEnvelope, sealEnvelope, type PrivateKeys } from './crypto';
+import { FIELD_KEYS, hasBidiControls, isWhitespaceOnly } from './extractionCanonical.mjs';
+
+export type ReviewAction = 'confirm' | 'correct' | 'unknown' | 'revert';
+export interface ReviewInput {
+  ownerId: string; caseId: string; documentId: string; extractionId: string; fieldId: string;
+  action: ReviewAction; value?: string; expectedDataVersion: number;
+}
+export interface ReviewRecord {
+  id: string; extractionId: string; fieldId: string; revision: number; dataVersion: number;
+  action: ReviewAction; value: string | null;
+}
+export type ReviewResult =
+  | { status: 'stored'; revision: number; dataVersion: number }
+  | { status: 'version-conflict'; dataVersion: number }
+  | { status: 'invalid-value' | 'invalid-field' | 'not-found' | 'not-reviewable' | 'review-limit' };
+export interface ExtractionReviewStore {
+  addReview(input: ReviewInput): ReviewResult;
+  latest(input: { ownerId: string; extractionId: string; fieldId: string }): ReviewRecord | null;
+}
+interface DocLookup { getDocument(ownerId: string, caseId: string, id: string): { id: string; caseId: string; ownerId: string; status: string; sha256: string } | null }
+interface ExtractionRow { id: string; owner_id: string; case_id: string; document_id: string; extractor_version: string; status: string; data_version: number }
+interface ReviewRow { id: string; extraction_id: string; owner_id: string; case_id: string; document_id: string; field_id: string; revision: number; state: string; payload: Buffer; payload_version: number; created_at: number }
+interface ReviewPayload { version: 1; fieldId: string; revision: number; action: ReviewAction; value: string | null }
+
+const MAX_FIELD_REVIEWS = 50;
+const MAX_EXTRACTION_REVIEWS = 2000;
+const FIELD_RE = /^(?:f-[1-9]\d?-\d{1,6}-\d{1,6}|u)-(.+)$/;
+const FORBIDDEN_TEXT_RE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\u200e\u200f\uFFFD\uE000-\uF8FF\u{f0000}-\u{10ffff}]/u;
+const id = (prefix: string) => `${prefix}_${randomBytes(16).toString('hex')}`;
+
+function validField(fieldId: string): boolean {
+  const match = FIELD_RE.exec(fieldId);
+  return match !== null && (FIELD_KEYS as readonly string[]).includes(match[1]!);
+}
+
+function wellFormed(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      i++;
+    } else if (code >= 0xdc00 && code <= 0xdfff) return false;
+  }
+  return true;
+}
+function validValue(value: unknown): value is string {
+  return typeof value === 'string' && value.length >= 1 && value.length <= 1000 &&
+    wellFormed(value) && !isWhitespaceOnly(value) && !hasBidiControls(value) && !FORBIDDEN_TEXT_RE.test(value);
+}
+
+export function createExtractionReviewStore(options: {
+  db: Database.Database; keys: PrivateKeys; privateStore: DocLookup; now?: () => number;
+}): ExtractionReviewStore {
+  const { db, keys, privateStore } = options;
+  const now = options.now ?? Date.now;
+
+  function extraction(ownerId: string, caseId: string, documentId: string, extractionId: string): ExtractionRow | null {
+    const row = db.prepare('SELECT * FROM private_extractions WHERE id = ? AND owner_id = ? AND case_id = ? AND document_id = ? AND status = ?')
+      .get(extractionId, ownerId, caseId, documentId, 'ready') as ExtractionRow | undefined;
+    if (!row) return null;
+    const document = privateStore.getDocument(ownerId, caseId, documentId);
+    return document && document.ownerId === ownerId && document.caseId === caseId && document.status === 'ready' ? row : null;
+  }
+
+  function aad(row: { extractionId: string; ownerId: string; caseId: string; documentId: string; documentSha256: string; extractorVersion: string }, revision: number, fieldId: string): string {
+    return buildExtractionAad({ kind: 'review', ownerId: row.ownerId, caseId: row.caseId, documentId: row.documentId, extractionId: row.extractionId, recordId: fieldId, revision, payloadVersion: 1, documentSha256: row.documentSha256, extractorVersion: row.extractorVersion });
+  }
+
+  const addReview = (input: ReviewInput): ReviewResult => {
+    if (!validField(input.fieldId)) return { status: 'invalid-field' };
+    if (input.action === 'correct') {
+      if (!validValue(input.value)) return { status: 'invalid-value' };
+    } else if (input.value !== undefined) {
+      return { status: 'invalid-value' };
+    }
+    const row = extraction(input.ownerId, input.caseId, input.documentId, input.extractionId);
+    if (!row) return { status: 'not-found' };
+    if (row.data_version !== input.expectedDataVersion || !Number.isSafeInteger(input.expectedDataVersion) || input.expectedDataVersion < 1) {
+      return { status: 'version-conflict', dataVersion: row.data_version };
+    }
+    const document = privateStore.getDocument(input.ownerId, input.caseId, input.documentId)!;
+    const fieldCount = (db.prepare('SELECT COUNT(*) AS n FROM private_extraction_reviews WHERE extraction_id = ? AND field_id = ?').get(input.extractionId, input.fieldId) as { n: number }).n;
+    const totalCount = (db.prepare('SELECT COUNT(*) AS n FROM private_extraction_reviews WHERE extraction_id = ?').get(input.extractionId) as { n: number }).n;
+    if (fieldCount >= MAX_FIELD_REVIEWS || totalCount >= MAX_EXTRACTION_REVIEWS) return { status: 'review-limit' };
+    const revision = input.expectedDataVersion + 1;
+    const state = input.action === 'confirm' ? 'confirmed' : input.action === 'correct' ? 'corrected' : input.action === 'unknown' ? 'unknown' : 'reverted';
+    const payload: ReviewPayload = { version: 1, fieldId: input.fieldId, revision, action: input.action, value: input.action === 'correct' ? input.value! : null };
+    const envelope = sealEnvelope(keys, 'extraction', aad({ extractionId: input.extractionId, ownerId: input.ownerId, caseId: input.caseId, documentId: input.documentId, documentSha256: document.sha256, extractorVersion: row.extractor_version }, revision, input.fieldId), Buffer.from(JSON.stringify(payload), 'utf8'));
+    const tx = db.transaction((): ReviewResult => {
+      const updated = db.prepare('UPDATE private_extractions SET data_version = ?, updated_at = ? WHERE id = ? AND data_version = ? AND status = ?')
+        .run(revision, now(), input.extractionId, input.expectedDataVersion, 'ready');
+      if (updated.changes !== 1) return { status: 'version-conflict', dataVersion: (db.prepare('SELECT data_version FROM private_extractions WHERE id = ?').get(input.extractionId) as { data_version: number }).data_version };
+      db.prepare(`INSERT INTO private_extraction_reviews
+        (id, extraction_id, owner_id, case_id, document_id, field_id, revision, state, payload, payload_version, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`)
+        .run(id('rev'), input.extractionId, input.ownerId, input.caseId, input.documentId, input.fieldId, revision, state, envelope, now());
+      return { status: 'stored', revision, dataVersion: revision };
+    });
+    return tx();
+  };
+
+  const latest = (input: { ownerId: string; extractionId: string; fieldId: string }): ReviewRecord | null => {
+    const extractionRow = db.prepare('SELECT * FROM private_extractions WHERE id = ? AND owner_id = ?').get(input.extractionId, input.ownerId) as ExtractionRow | undefined;
+    if (!extractionRow) return null;
+    const document = privateStore.getDocument(extractionRow.owner_id, extractionRow.case_id, extractionRow.document_id);
+    if (!document || document.status !== 'ready') return null;
+    const row = db.prepare('SELECT * FROM private_extraction_reviews WHERE extraction_id = ? AND owner_id = ? AND field_id = ? ORDER BY revision DESC LIMIT 1')
+      .get(input.extractionId, input.ownerId, input.fieldId) as ReviewRow | undefined;
+    if (!row) return null;
+    let payload: ReviewPayload;
+    try {
+      payload = JSON.parse(openEnvelope(keys, 'extraction', aad({ extractionId: extractionRow.id, ownerId: extractionRow.owner_id, caseId: extractionRow.case_id, documentId: extractionRow.document_id, documentSha256: document.sha256, extractorVersion: extractionRow.extractor_version }, row.revision, row.field_id), row.payload).toString('utf8')) as ReviewPayload;
+    } catch {
+      throw new Error('extraction-review-integrity');
+    }
+    if (payload.version !== 1 || payload.fieldId !== row.field_id || payload.revision !== row.revision) throw new Error('extraction-review-integrity');
+    return { id: row.id, extractionId: row.extraction_id, fieldId: row.field_id, revision: row.revision, dataVersion: extractionRow.data_version, action: payload.action, value: payload.value };
+  };
+
+  return { addReview, latest };
+}
