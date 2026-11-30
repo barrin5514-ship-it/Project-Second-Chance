@@ -33,6 +33,7 @@ public static class PscJobLauncher
     const int STD_INPUT_HANDLE = -10;
     const int STD_OUTPUT_HANDLE = -11;
     static readonly IntPtr PROC_THREAD_ATTRIBUTE_HANDLE_LIST = (IntPtr)0x00020002;
+    static readonly IntPtr PROC_THREAD_ATTRIBUTE_JOB_LIST = (IntPtr)0x0002000D;
     static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
 
     const uint LIMIT_ACTIVE_PROCESS = 0x00000008;
@@ -140,7 +141,7 @@ public static class PscJobLauncher
 
     public static int Run(string nodePath, string childScript, string fault)
     {
-        IntPtr job = IntPtr.Zero, port = IntPtr.Zero, attrs = IntPtr.Zero, nul = IntPtr.Zero, env = IntPtr.Zero, handles = IntPtr.Zero;
+        IntPtr job = IntPtr.Zero, port = IntPtr.Zero, attrs = IntPtr.Zero, nul = IntPtr.Zero, env = IntPtr.Zero, handles = IntPtr.Zero, jobListPtr = IntPtr.Zero;
         PROCESS_INFORMATION pi = new PROCESS_INFORMATION();
         bool childResumed = false;
         try
@@ -195,10 +196,17 @@ public static class PscJobLauncher
             Marshal.WriteIntPtr(handles, IntPtr.Size, hOut);
             Marshal.WriteIntPtr(handles, 2 * IntPtr.Size, nul);
             IntPtr attrSize = IntPtr.Zero;
-            InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref attrSize);
+            InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref attrSize);
             attrs = Marshal.AllocHGlobal(attrSize);
-            Require(InitializeProcThreadAttributeList(attrs, 1, 0, ref attrSize), fault, "-");
+            Require(InitializeProcThreadAttributeList(attrs, 2, 0, ref attrSize), fault, "-");
             Require(UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles, (IntPtr)(3 * IntPtr.Size), IntPtr.Zero, IntPtr.Zero), fault, "-");
+            // Assign the child to the job at creation, closing the otherwise
+            // unavoidable window between CreateProcessW and AssignProcessToJobObject.
+            // UpdateProcThreadAttribute expects a pointer to the job handle, not the
+            // handle value itself; keep the pointer alive through CreateProcessW.
+            jobListPtr = Marshal.AllocHGlobal(IntPtr.Size);
+            Marshal.WriteIntPtr(jobListPtr, 0, job);
+            Require(UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST, jobListPtr, (IntPtr)IntPtr.Size, IntPtr.Zero, IntPtr.Zero), fault, "assign");
 
             // Explicit, empty Unicode environment block: no inherited variables.
             env = Marshal.AllocHGlobal(4);
@@ -217,7 +225,6 @@ public static class PscJobLauncher
                 CREATE_SUSPENDED | CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,
                 env, cwd, ref si, out pi)) throw new SetupFailure(11);
 
-            Require(AssignProcessToJobObject(job, pi.hProcess), fault, "assign");
             bool childIn, selfIn;
             Require(IsProcessInJob(pi.hProcess, job, out childIn) && childIn, fault, "-");
             Require(IsProcessInJob(GetCurrentProcess(), job, out selfIn) && !selfIn, fault, "-");
@@ -294,6 +301,7 @@ public static class PscJobLauncher
         {
             if (attrs != IntPtr.Zero) { DeleteProcThreadAttributeList(attrs); Marshal.FreeHGlobal(attrs); }
             if (handles != IntPtr.Zero) Marshal.FreeHGlobal(handles);
+            if (jobListPtr != IntPtr.Zero) Marshal.FreeHGlobal(jobListPtr);
             if (env != IntPtr.Zero) Marshal.FreeHGlobal(env);
             if (nul != IntPtr.Zero && nul != INVALID_HANDLE_VALUE) CloseHandle(nul);
             if (pi.hThread != IntPtr.Zero) CloseHandle(pi.hThread);
