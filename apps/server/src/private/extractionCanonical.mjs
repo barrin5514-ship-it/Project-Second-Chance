@@ -27,7 +27,7 @@ export function pageTextIssue(text) {
   return null;
 }
 
-const BIDI_RE = /[‪-‮⁦-⁩‎‏]/u;
+const BIDI_RE = /[\u202a-\u202e\u2066-\u2069\u200e\u200f]/u;
 export const hasBidiControls = (text) => BIDI_RE.test(text);
 export const isWhitespaceOnly = (text) => !/\S/u.test(text);
 

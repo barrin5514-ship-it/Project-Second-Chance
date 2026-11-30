@@ -103,6 +103,8 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
       let timeoutRequested = false;
       let forcedKill = false;
       let transportViolation: TransportViolation | null = null;
+      let alreadyKilled = false;
+      let controlSent = false;
       let wallTimer: NodeJS.Timeout | null = null;
       let graceTimer: NodeJS.Timeout | null = null;
 
@@ -168,7 +170,11 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
         maybeClassify();
       });
       stdout?.on('error', () => {
-        if (!settled) transportViolation = transportViolation ?? 'transport-truncated';
+        if (settled) return;
+        transportViolation = transportViolation ?? 'transport-truncated';
+        stdoutEnded = true;
+        requestTermination();
+        maybeClassify();
       });
       control?.on('error', () => { /* late control-pipe errors are contained */ });
       stdin?.on('error', () => {
@@ -185,7 +191,10 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
 
       function requestTermination(): void {
         if (settled) return;
-        try { control?.write(controlByte); } catch { /* grace/kill path below */ }
+        if (!controlSent) {
+          controlSent = true;
+          try { control?.write(controlByte); } catch { /* grace/kill path below */ }
+        }
         startGrace();
       }
 
@@ -216,6 +225,17 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
           finish(failed('unavailable', 'termination-unconfirmed'), { degraded: true, keepInFlight: true });
           return;
         }
+        // Any exit outside the closed set means containment termination was not
+        // confirmed; this outranks cancellation and timeout classification.
+        const closedCodes: readonly number[] = [
+          LAUNCHER_EXIT.ok, LAUNCHER_EXIT.containmentSetup, LAUNCHER_EXIT.spawnFailed,
+          LAUNCHER_EXIT.memoryLimit, LAUNCHER_EXIT.childNonZero, LAUNCHER_EXIT.terminated,
+          LAUNCHER_EXIT.descendant, LAUNCHER_EXIT.invalidArguments,
+        ];
+        if (!closedCodes.includes(code)) {
+          finish(failed('unavailable', 'termination-unconfirmed'), { degraded: true, keepInFlight: true });
+          return;
+        }
         // A resource/containment exit is a definite classification even when a
         // malformed frame is also present (T-L-4/T-L-5).
         if (code === LAUNCHER_EXIT.memoryLimit) { finish(failed('too-large', 'memory')); return; }
@@ -230,26 +250,26 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
         if (abortRequested) { finish(failed('cancelled', 'caller-abort')); return; }
         if (timeoutRequested) { finish(failed('timeout', 'wall')); return; }
 
-        if (code === LAUNCHER_EXIT.terminated) { finish(failed('unavailable', 'child-crashed')); return; }
-        if (code === LAUNCHER_EXIT.childNonZero) {
+        if (code === LAUNCHER_EXIT.terminated) {
           if (transportViolation !== null) finish(violationFailure(transportViolation));
           else finish(failed('unavailable', 'child-crashed'));
           return;
         }
-        if (code !== LAUNCHER_EXIT.ok) {
-          finish(failed('unavailable', 'termination-unconfirmed'), { degraded: true, keepInFlight: true });
+        if (code === LAUNCHER_EXIT.childNonZero) {
+          if (transportViolation !== null) finish(violationFailure(transportViolation));
+          else finish(failed('unavailable', 'child-crashed'));
           return;
         }
         // Transport malformation is definitive and outranks input mutation.
         if (transportViolation !== null) { finish(violationFailure(transportViolation)); return; }
         const end = reader.end();
         if (end.kind === 'violation') { finish(violationFailure(end.violation)); return; }
+        const decoded = decodeFrameBody(end.body);
+        if (!decoded.ok) { finish(failed('unavailable', 'transport-malformed')); return; }
         if (digestOf(input.bytes) !== expectedDigest) {
           finish(failed('unavailable', 'input-mutated'));
           return;
         }
-        const decoded = decodeFrameBody(end.body);
-        if (!decoded.ok) { finish(failed('unavailable', 'transport-malformed')); return; }
         const validated = validateChildOutcome(decoded.value, { documentSha256: expectedDigest });
         if (!validated.ok) { finish(failed('unavailable', 'invalid-result')); return; }
         finish(validated.outcome as unknown as EngineOutcome);

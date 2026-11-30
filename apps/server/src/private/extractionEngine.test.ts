@@ -135,6 +135,59 @@ describe('lifecycle with a fake launcher', () => {
     });
   }
 
+  it('F1/F2/F3/F4/F5 combined lifecycle precedence regressions', async () => {
+    // Exit 20 means containment could not confirm termination; it outranks abort.
+    {
+      const ac = new AbortController();
+      const { engine } = fakeEngine((p) => {
+        p.control.on('data', () => p.finish(20, frame(readyOutcome)));
+        ac.abort();
+      });
+      expect(await engine.extractDocument(input({ signal: ac.signal }))).toEqual(failed('unavailable', 'termination-unconfirmed'));
+      expect(engine.state()).toMatchObject({ degraded: true, settleCalls: 1 });
+    }
+    // A recorded transport failure survives exit 14 child-crashed classification.
+    for (const [out, want] of [
+      [Buffer.from([0x58, 0x58, 0x58, 0x58, 0, 0, 0, 0x02, 0x78, 0x78]), failed('unavailable', 'transport-header')],
+      [(() => { const h = Buffer.from('MYR1\0\0\0\0'); h.writeUInt32BE(4_194_305, 4); return h; })(), failed('too-large', 'result')],
+    ] as const) {
+      const { engine, procs } = fakeEngine((p) => p.finish(14, out));
+      expect(await engine.extractDocument(input())).toEqual(want);
+      expect(procs[0]!.controlBytes).toEqual([0x54]);
+    }
+    // Malformed frame outranks a mutated caller buffer.
+    {
+      const own = Buffer.from(bytes);
+      const { engine } = fakeEngine((p) => {
+        own[own.length - 1]! ^= 0xff;
+        const body = Buffer.from(JSON.stringify(readyOutcome, null, 1));
+        const h = Buffer.from('MYR1\0\0\0\0');
+        h.writeUInt32BE(body.length, 4);
+        p.finish(0, Buffer.concat([h, body]));
+      });
+      expect(await engine.extractDocument({ bytes: own, documentSha256: digest })).toEqual(failed('unavailable', 'transport-malformed'));
+    }
+    // A stdout error triggers termination and retains its transport violation.
+    {
+      const { engine, procs } = fakeEngine((p) => {
+        p.stdout.destroy(new Error('synthetic stream error'));
+        p.emit('exit', 14, null);
+      });
+      expect(await engine.extractDocument(input())).toEqual(failed('unavailable', 'transport-truncated'));
+      expect(procs[0]!.controlBytes).toEqual([0x54]);
+    }
+    // Timeout followed by abort sends exactly one control byte; abort wins.
+    {
+      const ac = new AbortController();
+      const { engine, procs } = fakeEngine((p) => {
+        setTimeout(() => { ac.abort(); p.finish(14); }, 5);
+      }, { wallTimeoutMs: 1, terminationGraceMs: 200 });
+      expect(await engine.extractDocument(input({ signal: ac.signal }))).toEqual(failed('cancelled', 'caller-abort'));
+      expect(procs[0]!.controlBytes).toEqual([0x54]);
+    }
+  });
+
+
   it('T-C-10 a launcher exit code outside the closed set → termination-unconfirmed, then degraded without spawning', async () => {
     const { engine, spawnCalls } = fakeEngine((p) => p.finish(3221226356, frame(readyOutcome)));
     expect(await engine.extractDocument(input())).toEqual(failed('unavailable', 'termination-unconfirmed'));

@@ -26,7 +26,7 @@ describe('canonical page text (§7.2)', () => {
   });
 
   it('detects bidi controls and whitespace-only text', () => {
-    for (const c of ['‪', '‮', '⁦', '⁩', '‎', '‏']) expect(hasBidiControls(`x${c}y`)).toBe(true);
+    for (const c of ['\u202a', '\u202e', '\u2066', '\u2069', '\u200e', '\u200f']) expect(hasBidiControls(`x${c}y`)).toBe(true);
     expect(hasBidiControls('plain')).toBe(false);
     expect(isWhitespaceOnly(' \n ')).toBe(true);
     expect(isWhitespaceOnly(' a ')).toBe(false);
@@ -138,7 +138,7 @@ describe('matcher (§12.6)', () => {
   });
 
   it('T-M-10/T-B3-8 a bidi control inside a value withholds it with field-unsafe-value', () => {
-    const r = one('Court: Example ‮Court');
+    const r = one('Court: Example \u202eCourt');
     expect(byKey(r.fields, 'court-name')).toEqual([]);
     expect(r.fields.find((f) => f.id === 'u-court-name')).toMatchObject({ unknownReason: 'candidates-withheld' });
     expect(r.warnings).toEqual([{ code: 'field-unsafe-value', count: 1, pages: [1] }]);
