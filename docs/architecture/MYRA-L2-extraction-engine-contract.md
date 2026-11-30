@@ -663,7 +663,7 @@ Remaining open items include:
 - the external memory of the upload validator;
 - confirmation of the PDF.js 6.5.438 font and glyph export property names;
 - the launcher form and runtime pin (ADR);
-- whether the 8,000 ms budget holds with launcher startup;
+- whether the 5,000 ms budget holds with launcher startup (revision-3 historical item; superseded by §15);
 - the Node permission model (§11 item 2);
 - the parent-contract amendment (§12.11);
 - containment on non-Windows platforms (fail-closed until amended);
@@ -908,7 +908,7 @@ Base: `8fd857f` (feature/myra-l2-document-extraction HEAD at amendment time). Th
 |---|---|---|
 | Launcher form (partial-evidence blocking finding 2) | Owner decision: PowerShell Add-Type launcher; compiled helper rejected (§14.1) | Owner decision recorded; **open pending ADR, measurement, Codex re-review and implementation verification** |
 | B1-R1 / CP-1 containment | Requirements restated for the PowerShell launcher (§14.1) | Open; no containment test has passed |
-| Wall budget | 8,000 ms owner-approved 2026-11-29; all other bounds unchanged | Approved; implementation test pending |
+| Wall budget | Revision 5 retained 5,000 ms; change requires proposal plus Codex and owner review | Superseded by the dated 2026-11-29 8,000 ms amendment (§15) |
 | B2-R1-residual oracle sufficiency (§13.1) | Owner decision: equivalent oracle without `baseEncodingName` (§14.2) | Owner decision recorded; **open pending Codex re-review and implementation verification** |
 
 Remaining open items:
@@ -920,3 +920,8 @@ Remaining open items:
 - the upload-validator R13 exposure.
 
 Claude wrote this amendment at the owner's direction. It is not an independent review of its own text and certifies nothing.
+
+
+## 15. Dated amendment — owner-approved 8,000 ms wall budget (2026-11-29)
+
+Revision 5 retained 5,000 ms. On 2026-11-29 the owner approved an 8,000 ms per-request extraction wall budget because launcher startup is charged inside the interval and measured startup reached ~2.7 s under load; real extraction cases reached ~5.0–5.1 s. The 256 MiB Job Object committed-memory limits, all page/input/output/field/work bounds, process-wide concurrency, fail-closed outcomes and cleanup requirements remain unchanged. The timer starts once immediately before spawn; there is no reset or extension path. A prospective behavioral test failed at 5,000 ms with a child completing at 5.5 s and passed after the constant changed to 8,000 ms. This amendment preserves the revision-5 historical value in the table above; the live EngineLimits value and operative wall statements are 8,000 ms. Further changes require a new ADR plus owner and independent review.

@@ -350,9 +350,11 @@ export function createExtractionEngineForTest(options: TestEngineOptions = {}): 
   return buildEngine(options);
 }
 
-/** Production export: no caller-controlled spawn, script, platform or timeout overrides. */
+/** Production export: one process-wide engine, no caller overrides. */
+let productionEngine: EngineInstance | null = null;
 export function createExtractionEngine(): EngineInstance {
-  return buildEngine();
+  if (productionEngine === null) productionEngine = buildEngine();
+  return productionEngine;
 }
 
 const defaultEngine = createExtractionEngine();

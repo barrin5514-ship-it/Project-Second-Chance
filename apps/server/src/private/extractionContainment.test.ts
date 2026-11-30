@@ -193,7 +193,7 @@ windowsOnly('PowerShell Job Object launcher (T-C / T-PS)', () => {
     }
   }, 30_000);
 
-  it('T-PS-5 startup plus a hello run stays well within the 8,000 ms wall budget on this host (measurement, not sufficiency)', async () => {
+  it('T-PS-5 startup plus a hello run is measured against the 8,000 ms budget on this host', async () => {
     const times: number[] = [];
     for (let i = 0; i < 3; i++) times.push((await run(fixture('echo.mjs'), Buffer.from('x'))).ms);
     times.sort((a, b) => a - b);

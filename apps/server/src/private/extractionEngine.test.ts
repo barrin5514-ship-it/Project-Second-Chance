@@ -222,8 +222,10 @@ describe('lifecycle with a fake launcher', () => {
     expect(spawnCalls()).toBe(0);
   });
 
-  it('the production factory accepts no caller overrides', () => {
-    expect(createExtractionEngine.length).toBe(0);
+  it('the production factory is a process-wide singleton and the budget is pinned', () => {
+    expect(createExtractionEngine()).toBe(createExtractionEngine());
+    expect(ENGINE_LIMITS.wallTimeoutMs).toBe(8_000);
+    expect(ENGINE_LIMITS.terminationGraceMs).toBe(2_000);
   });
 
 
@@ -404,11 +406,12 @@ const windowsOnly = process.platform === 'win32' ? describe : describe.skip;
 windowsOnly('end-to-end through the PowerShell Job Object launcher and the real child (Windows)', () => {
   const real = () => createExtractionEngineForTest();
 
-  it('standard Helvetica → ready with exact page text and spans, within the 8,000 ms wall budget', async () => {
+  it('standard Helvetica completes with exact page text and spans and stays within the 8,000 ms budget', async () => {
     const started = Date.now();
     const out = await real().extractDocument(input());
     const ms = Date.now() - started;
     console.info(`[CP-5 e2e] helvetica ms=${ms}`);
+    expect(ms).toBeLessThan(8_000);
     expect(out).toEqual(readyOutcome);
     expect(out.status === 'ready' && out.pages[0]!.text).toBe('Synthetic page\nDate: 2026-06-01');
   }, 30_000);
