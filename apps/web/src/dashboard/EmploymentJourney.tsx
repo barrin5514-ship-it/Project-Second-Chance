@@ -1,0 +1,256 @@
+import { useEffect, useRef, useState } from 'react';
+import DocumentReview, { FIELD_LABELS } from './DocumentReview';
+import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, type ExtractionReviewClient } from './extractionClient';
+import type { Extraction, PageView, ReadyExtraction } from './extractionTypes';
+
+export interface EmploymentJourneyProps {
+  client: ExtractionReviewClient;
+}
+
+type Step = 1 | 2 | 3 | 4 | 5;
+
+const STEP_NAMES: Record<Step, string> = {
+  1: 'Add the notice',
+  2: 'Reading the notice',
+  3: 'Look at the evidence',
+  4: 'Check and correct',
+  5: 'Summary and next steps',
+};
+
+const STEPS: Step[] = [1, 2, 3, 4, 5];
+
+function describePage(page: PageView): string {
+  switch (page.state) {
+    case 'text':
+      return 'read';
+    case 'blank':
+      return 'blank';
+    case 'image-only':
+      return 'not read (images only, no text recognition)';
+    default:
+      return 'not read (text could not be read reliably)';
+  }
+}
+
+function withheldPages(extraction: Extraction): number[] {
+  if (extraction.status === 'error') return [];
+  return extraction.pages.filter((p) => p.state !== 'text' && p.state !== 'blank').map((p) => p.page);
+}
+
+/**
+ * Guided journey for a fictional employment notice (for example a
+ * pre-adverse action notice). UI-only: the sample is synthetic, nothing is
+ * uploaded, sent or filed, and no legal decision or deadline is produced.
+ */
+export default function EmploymentJourney({ client }: EmploymentJourneyProps): JSX.Element {
+  const [step, setStep] = useState<Step>(1);
+  const [extraction, setExtraction] = useState<Extraction | null>(null);
+  const [readProblem, setReadProblem] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const firstRender = useRef(true);
+
+  // Move focus to the new step's heading so keyboard and screen-reader users
+  // land on the change. Never on the first render: that would steal focus.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [step]);
+
+  const read = async () => {
+    setStep(2);
+    setReadProblem(null);
+    try {
+      const load = await client.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID);
+      if (load.kind === 'loaded') {
+        setExtraction(load.extraction);
+        setStep(3);
+        return;
+      }
+    } catch {
+      // Fall through to the safe message below.
+    }
+    setReadProblem('The sample notice could not be read right now. Nothing was saved.');
+  };
+
+  const ready: ReadyExtraction | null = extraction?.status === 'ready' ? extraction : null;
+  const back = (to: Step) => () => setStep(to);
+
+  let content: JSX.Element;
+  switch (step) {
+    case 1:
+      content = (
+        <>
+          <p>
+            An employment notice is a letter from an employer or a background-check company, for example a notice
+            before or after a decision based on a background report.
+          </p>
+          <p className="journey-boundary">
+            <strong>Fictional sample only.</strong> Real documents cannot be added here. This preview uses an invented
+            notice so you can see how the review works.
+          </p>
+          <button type="button" onClick={() => void read()}>
+            Use the fictional sample notice
+          </button>
+        </>
+      );
+      break;
+    case 2:
+      content =
+        readProblem === null ? (
+          <p role="status" className="journey-processing">
+            <span className="journey-spinner" aria-hidden="true" />
+            Myra is reading the fictional notice on this device…
+          </p>
+        ) : (
+          <>
+            <p role="alert" className="review-alert">
+              {readProblem}
+            </p>
+            <div className="journey-actions">
+              <button type="button" onClick={() => void read()}>
+                Try again
+              </button>
+              <button type="button" className="button-quiet" onClick={back(1)}>
+                Back
+              </button>
+            </div>
+          </>
+        );
+      break;
+    case 3:
+      content = (
+        <>
+          {extraction !== null && extraction.status !== 'error' ? (
+            <ul aria-label="Pages in this document" className="journey-pages">
+              {extraction.pages.map((page) => (
+                <li key={page.page} className={`page-${page.state}`}>
+                  {`Page ${page.page} — ${describePage(page)}`}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>This document could not be read this time.</p>
+          )}
+          {ready !== null ? (
+            <>
+              <h3>What was found</h3>
+              <ul className="journey-found">
+                {ready.fields
+                  .filter((f) => f.source !== null)
+                  .map((f) => (
+                    <li key={f.id}>
+                      {`${FIELD_LABELS[f.key]}: “${f.source!.excerpt}” (page ${f.source!.page})`}
+                    </li>
+                  ))}
+              </ul>
+            </>
+          ) : null}
+          <div className="journey-actions">
+            <button type="button" onClick={() => setStep(4)}>
+              Continue to check and correct
+            </button>
+            <button type="button" className="button-quiet" onClick={back(1)}>
+              Back
+            </button>
+          </div>
+        </>
+      );
+      break;
+    case 4:
+      content = (
+        <>
+          {extraction !== null ? (
+            <DocumentReview
+              client={client}
+              caseId={SYNTHETIC_CASE_ID}
+              initialLoad={{ kind: 'loaded', extraction }}
+              onUpdated={setExtraction}
+            />
+          ) : null}
+          <div className="journey-actions">
+            <button type="button" onClick={() => setStep(5)}>
+              Continue to summary
+            </button>
+            <button type="button" className="button-quiet" onClick={back(3)}>
+              Back
+            </button>
+          </div>
+        </>
+      );
+      break;
+    case 5: {
+      const checked = ready?.fields.filter((f) => f.state === 'confirmed' || f.state === 'corrected') ?? [];
+      const unchecked = ready?.fields.filter((f) => f.state === 'extracted' || (f.state === 'unknown' && f.originalValue === null)) ?? [];
+      const notRead = extraction !== null ? withheldPages(extraction) : [];
+      content = (
+        <>
+          <h3>Details you checked</h3>
+          {checked.length > 0 ? (
+            <ul aria-label="Details you checked">
+              {checked.map((f) => (
+                <li key={f.id}>
+                  {`${FIELD_LABELS[f.key]}: ${f.state === 'corrected' ? f.correctedValue : f.originalValue}`}
+                  {f.state === 'corrected' ? ' (your correction)' : ' (you confirmed)'}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>You have not checked any details yet.</p>
+          )}
+          {unchecked.length > 0 ? (
+            <p>
+              {unchecked.length === 1 ? '1 detail still needs checking.' : `${unchecked.length} details still need checking.`}
+            </p>
+          ) : null}
+          {notRead.length > 0 ? (
+            <p className="review-notice-inline">
+              {`${notRead.length === 1 ? 'Page' : 'Pages'} ${notRead.join(', ')} ${notRead.length === 1 ? 'was' : 'were'} not read. Please read ${notRead.length === 1 ? 'it' : 'them'} yourself.`}
+            </p>
+          ) : null}
+
+          <h3>Possible next steps</h3>
+          <ul className="journey-next">
+            <li>Read the whole notice yourself, including any pages that were not read.</li>
+            <li>Keep the original notice somewhere safe and compare any dates in it against the original.</li>
+            <li>If you have questions about what the notice means for you, a legal aid organization or a qualified lawyer can help.</li>
+          </ul>
+          <p className="journey-boundary">
+            Myra does not decide eligibility or work out deadlines, and nothing has been sent or filed.
+          </p>
+          <div className="journey-actions">
+            <button type="button" className="button-quiet" onClick={back(4)}>
+              Back
+            </button>
+          </div>
+        </>
+      );
+      break;
+    }
+  }
+
+  return (
+    <section className="journey" aria-label="Employment notice journey">
+      <ol aria-label="Progress" className="journey-progress">
+        {STEPS.map((s) => (
+          <li
+            key={s}
+            aria-current={s === step ? 'step' : undefined}
+            className={s < step ? 'is-done' : s === step ? 'is-current' : undefined}
+          >
+            <span className="journey-progress-number" aria-hidden="true">
+              {s}
+            </span>
+            <span className="journey-progress-name">{STEP_NAMES[s]}</span>
+          </li>
+        ))}
+      </ol>
+      <h2 ref={headingRef} tabIndex={-1} className="journey-heading">
+        {`Step ${step} of 5: ${STEP_NAMES[step]}`}
+      </h2>
+      {content}
+    </section>
+  );
+}

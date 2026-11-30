@@ -105,6 +105,9 @@ export default function FoundationLanding({
         <p>
           <a href="/legal">Open the synthetic legal information demo</a>
         </p>
+        <p>
+          <a href="/dashboard">Open the Myra dashboard preview (UI-only, fictional)</a>
+        </p>
       </section>
 
       <footer className="foundation-footer">

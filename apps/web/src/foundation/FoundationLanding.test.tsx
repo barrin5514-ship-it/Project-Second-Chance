@@ -46,6 +46,15 @@ describe('foundation landing', () => {
     expect(screen.getByRole('link', { name: /mira/i })).toHaveAttribute('href', '/mira');
   });
 
+  it('links to the UI-only Myra dashboard preview', () => {
+    const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
+    render(<FoundationLanding loadHealth={loadHealth} />);
+    expect(screen.getByRole('link', { name: /myra dashboard preview \(ui-only, fictional\)/i })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
+  });
+
   it('reports that the local API check is in progress', () => {
     const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
     render(<FoundationLanding loadHealth={loadHealth} />);

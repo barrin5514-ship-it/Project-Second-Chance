@@ -30,6 +30,30 @@ if (path === '/account') {
       <CasesPage />
     </StrictMode>,
   );
+} else if (path === '/dashboard' || path.startsWith('/dashboard/')) {
+  // UI-only dashboard preview: fictional data through a synthetic client
+  // double; no extraction API or provider is called.
+  void import('./dashboard/DashboardApp')
+    .then((dashboard) => {
+      root.render(
+        <StrictMode>
+          <dashboard.default initialView={dashboard.viewFromPath(path)} />
+        </StrictMode>,
+      );
+    })
+    .catch(() => {
+      root.render(
+        <StrictMode>
+          <main className="foundation-page">
+            <h1>Dashboard preview unavailable</h1>
+            <p role="alert">The dashboard preview could not be loaded.</p>
+            <p>
+              <a href="/">Back to the foundation page</a>
+            </p>
+          </main>
+        </StrictMode>,
+      );
+    });
 } else if (path === '/mira') {
   // The separately approved Mira connection test is opt-in: load its page and
   // the provider SDK only here, never on the foundation landing.

@@ -1,0 +1,113 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import DashboardApp, { viewFromPath } from './DashboardApp';
+import { createSyntheticExtractionClient } from './extractionClient';
+
+afterEach(() => {
+  window.history.replaceState(null, '', '/');
+});
+
+function renderApp(initialView: Parameters<typeof DashboardApp>[0]['initialView'] = 'home') {
+  return render(<DashboardApp client={createSyntheticExtractionClient()} initialView={initialView} />);
+}
+
+describe('viewFromPath', () => {
+  it.each([
+    ['/dashboard', 'home'],
+    ['/dashboard/review', 'review'],
+    ['/dashboard/employment-notice', 'employment'],
+    ['/dashboard/assistant', 'assistant'],
+    ['/dashboard/unknown', 'home'],
+  ])('maps %s to %s', (path, view) => {
+    expect(viewFromPath(path)).toBe(view);
+  });
+});
+
+describe('DashboardApp shell', () => {
+  it('always shows the fictional-data boundary', () => {
+    renderApp();
+    expect(screen.getByText(/fictional data only/i)).toBeInTheDocument();
+  });
+
+  it('has a labelled sidebar with the current page marked', () => {
+    renderApp();
+    const nav = screen.getByRole('navigation', { name: /main/i });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual([
+      expect.stringMatching(/dashboard/i),
+      expect.stringMatching(/document review/i),
+      expect.stringMatching(/employment notice/i),
+      expect.stringMatching(/myra/i),
+    ]);
+    expect(within(nav).getByRole('link', { name: /dashboard/i })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('switches views from the sidebar, updates the address and focuses the new heading', async () => {
+    renderApp();
+    const nav = screen.getByRole('navigation', { name: /main/i });
+    await userEvent.click(within(nav).getByRole('link', { name: /employment notice/i }));
+    expect(screen.getByRole('heading', { level: 1, name: /employment notice/i })).toHaveFocus();
+    expect(window.location.pathname).toBe('/dashboard/employment-notice');
+    expect(within(nav).getByRole('link', { name: /employment notice/i })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('toggles the navigation menu for small screens with an expanded state', async () => {
+    renderApp();
+    const toggle = screen.getByRole('button', { name: /menu/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
+describe('Dashboard home', () => {
+  it('welcomes the user with Myra, clearly identified as an AI', () => {
+    renderApp();
+    expect(screen.getByRole('img', { name: /myra/i })).toBeInTheDocument();
+    expect(screen.getByText(/i'm myra/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/an ai/i).length).toBeGreaterThan(0);
+  });
+
+  it('offers the employment-notice journey as a next action', async () => {
+    renderApp();
+    await userEvent.click(screen.getByRole('link', { name: /start the employment notice walkthrough/i }));
+    expect(screen.getByRole('heading', { name: /step 1 of 5/i })).toBeInTheDocument();
+  });
+});
+
+describe('Document review view', () => {
+  it('runs the fictional review on request and shows the results', async () => {
+    renderApp('review');
+    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    expect(await screen.findByRole('group', { name: /organization name/i })).toBeInTheDocument();
+  });
+});
+
+describe('Myra assistant', () => {
+  it('has a dedicated page with pre-written answers and no AI connection', async () => {
+    renderApp('assistant');
+    expect(screen.getByRole('heading', { level: 1, name: /myra/i })).toBeInTheDocument();
+    expect(screen.getByText(/answers here are pre-written/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /is a date in my notice a deadline/i }));
+    const log = screen.getByRole('log');
+    expect(within(log).getByText(/i do not work out deadlines/i)).toBeInTheDocument();
+  });
+
+  it('opens from the floating button, closes with Escape and returns focus', async () => {
+    renderApp();
+    const opener = screen.getByRole('button', { name: /ask myra/i });
+    expect(opener).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(opener);
+    const dialog = screen.getByRole('dialog', { name: /myra/i });
+    expect(within(dialog).getByRole('button', { name: /close/i })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
+  it('hides the floating button on the dedicated assistant page', () => {
+    renderApp('assistant');
+    expect(screen.queryByRole('button', { name: /ask myra/i })).not.toBeInTheDocument();
+  });
+});
