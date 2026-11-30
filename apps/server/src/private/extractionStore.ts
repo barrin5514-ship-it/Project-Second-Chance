@@ -188,6 +188,10 @@ export function createExtractionStore(options: {
   };
 
   const finalize = (input: FinalizeInput): { status: 'stored' | 'not-claimed' } => {
+    const claimRow = db.prepare('SELECT attempt_id, owner_id, document_id FROM private_extraction_processing WHERE attempt_id = ?').get(input.attemptId) as { attempt_id: string; owner_id: string; document_id: string } | undefined;
+    if (!claimRow || claimRow.owner_id !== input.ownerId || claimRow.document_id !== input.documentId) {
+      return { status: 'not-claimed' };
+    }
     const document = ownedDocument(input.ownerId, input.caseId, input.documentId);
     if (document.sha256 !== input.documentSha256) throw new ExtractionStoreError('integrity');
     const payload = payloadFor(input.outcome);
@@ -196,8 +200,8 @@ export function createExtractionStore(options: {
     const envelope = sealEnvelope(keys, 'extraction', aad({ id, owner_id: input.ownerId, case_id: input.caseId, document_id: input.documentId, extractor_version: input.extractorVersion }, 1, input.documentSha256), Buffer.from(JSON.stringify(payload), 'utf8'));
     const binding = documentBinding(keys, input.documentId, input.documentSha256, input.extractorVersion);
     const tx = db.transaction(() => {
-      const claimed = db.prepare('DELETE FROM private_extraction_processing WHERE attempt_id = ? AND owner_id = ?')
-        .run(input.attemptId, input.ownerId);
+      const claimed = db.prepare('DELETE FROM private_extraction_processing WHERE attempt_id = ? AND owner_id = ? AND document_id = ?')
+        .run(input.attemptId, input.ownerId, input.documentId);
       if (claimed.changes !== 1) return { status: 'not-claimed' as const };
       db.prepare(`INSERT INTO private_extractions
         (id, owner_id, case_id, document_id, extractor_version, status, retryable, payload, payload_version, document_sha256_binding, data_version, created_at, updated_at)

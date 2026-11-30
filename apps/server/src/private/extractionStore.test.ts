@@ -33,7 +33,7 @@ function base(): Database.Database {
     INSERT INTO users (id) VALUES ('usr_a'), ('usr_b');
     INSERT INTO private_cases (id, owner_id) VALUES ('case_a','usr_a'), ('case_b','usr_b');
     INSERT INTO private_documents (id, case_id, owner_id, status) VALUES
-      ('doc_a','case_a','usr_a','ready'), ('doc_b','case_b','usr_b','ready');
+      ('doc_a','case_a','usr_a','ready'), ('doc_c','case_a','usr_a','ready'), ('doc_b','case_b','usr_b','ready');
     INSERT INTO schema_migrations (version, applied_at) VALUES (1, 1);
   `);
   return value;
@@ -128,6 +128,23 @@ describe('extraction store CP-P2', () => {
     expect(() => store!.readLatest({ ownerId: 'usr_b', caseId: CASE, documentId: DOC })).toThrow(/not-found|unavailable/i);
   });
 
+  it('refuses to finalize a different document using another attempt id and preserves the claim', async () => {
+    const { store: s } = harness();
+    const claim = s.claim({ ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: 'a'.repeat(64), extractorVersion: 'r4' });
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('not claimed');
+    const mismatch = s.finalize({
+      attemptId: claim.attemptId, ownerId: OWNER, caseId: CASE, documentId: 'doc_c', documentSha256: 'b'.repeat(64), extractorVersion: 'r4',
+      outcome: { status: 'failed', outcome: { status: 'failed', kind: 'timeout', reason: 'wall' }, retryable: true, documentSha256: 'b'.repeat(64), extractorVersion: 'r4' },
+    });
+    expect(mismatch.status).toBe('not-claimed');
+    expect((db!.prepare('SELECT COUNT(*) AS n FROM private_extraction_processing').get() as { n: number }).n).toBe(1);
+    const original = s.finalize({
+      attemptId: claim.attemptId, ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: 'a'.repeat(64), extractorVersion: 'r4',
+      outcome: { status: 'failed', outcome: { status: 'failed', kind: 'timeout', reason: 'wall' }, retryable: true, documentSha256: 'a'.repeat(64), extractorVersion: 'r4' },
+    });
+    expect(original.status).toBe('stored');
+  });
   it('is idempotent on replay and discards a claim on every non-final path', async () => {
     const sha = 'a'.repeat(64);
     const first = await claimAndFinalize(sha);
