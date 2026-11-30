@@ -7,7 +7,7 @@ This document records builder evidence only. It is not independent verification 
 ## Scope delivered
 
 - `GET /api/extraction/capability`: authenticated read-only capability with the server-side activation flag, win32 requirement and the engine's read-only degraded accessor; the flag cannot be changed by any request.
-- `POST /api/cases/:caseId/documents/:documentId/extractions`: synchronous claim/engine/finalize flow, replay without a second engine call, explicit retry only for a persisted retryable wall timeout, OD-5 rate limiting (10 starts / account / 10 min), 64-byte body bound, `{}` / `{"retry":true}` allowlist, Content-Type 415, request-size 413, busy 409 with `Retry-After`, the contract §4.1 outcome mapping and §6.8 error matrix, session re-checks before persistence and before send, abort-signal registry.
+- `POST /api/cases/:caseId/documents/:documentId/extractions`: synchronous claim/engine/finalize flow, replay without a second engine call, explicit retry only for a persisted retryable wall timeout, F-07 engine-start reservation (10 starts / account / 10 min, fixed SQLite windows, refund when no engine starts), 64-byte body bound, `{}` / `{"retry":true}` allowlist, Content-Type 415, request-size 413, busy 409 with `Retry-After`, the contract §4.1 outcome mapping and §6.8 error matrix, session re-checks before persistence and before send, abort-signal registry.
 - `GET /api/cases/:caseId/documents/:documentId/extractions/latest`: `PublicExtraction` or `null` (+ `inProgress` for a processing claim), authenticated review states, 2 MiB response bound, tamper/binding failures as 503 `unavailable`, identical 404 semantics.
 - Deletion lifecycle: document/case deletion purges extraction, review, manual-assertion, invalidation and processing rows in the same transaction that marks `deleting`; a blob-removal failure leaves no derived rows; in-flight work is aborted after the purge. This closes the CP-P2/CP-P3 deletion-integration deferral recorded in `MYRA-L2-CP-P2-store-2026-11-30.md`.
 - Store/review-read additions: `StoredExtraction.createdAt/updatedAt`, `ExtractionStore.inProgress`, `ExtractionStore.purgeCase`, `ExtractionReviewStore.readAll` (authenticated, per-field latest + revision counts).
@@ -37,7 +37,7 @@ All routes were written against a throwing skeleton (`501 not-implemented`), so 
 
 Interim failures during GREEN work were fixed without weakening assertions: failure-only records needed no review read, engine promise rejection had to map to `extraction-unavailable`, `invalid/input-type` to generic `unavailable`, and the heavy mapping test needed an explicit 60 s test timeout.
 
-Independent-finding regressions in `extractionMigration.test.ts` were added after the correction; their failure mode was independently reproduced by Codex on `d7a7ad4` (document delete raised a foreign-key constraint; empty migration table advanced to 2), so no prospective-RED claim is made for those two.
+Independent-finding regressions in `extractionMigration.test.ts` were added after the correction. Their failure modes were independently reproduced before the fix (Codex on `d7a7ad4`: direct document delete raised a foreign-key constraint; empty migration table advanced to 2). No prospective-RED claim is made for those migration tests; they are post-correction regression coverage.
 
 ## Tests/commands used
 
@@ -69,17 +69,36 @@ Run 2026-11-30 on the machine at times 85–100% external CPU load (owner browse
 - Typecheck PASS. Build PASS (existing chunk-size warning only). `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities. Publication safety scanner and secret scanner PASS. Publication-history scanner still reports the pre-existing `19c3e8a` blocker, which is on `wip/a7-claude-unverified`, not on this branch.
 - Source hygiene is part of the full suite: production modules do not import `createExtractionEngineForTest`, and this checkpoint adds no data-bearing logging.
 
-<!-- API_RERUN_SLOT -->
+## Correction addendum after actual Claude independent review (2026-11-30)
+
+Claude Code independently reviewed commit `62ae758` and returned **CHANGES_REQUIRED** (verdict and file:line findings preserved in the session review; the review is not owner acceptance). Two high-severity defects and several contract deviations were reproduced with diagnostic probes. They are corrected in the correction commit that contains this addendum, and the earlier claims in this document that they were already satisfied were overstated:
+
+1. **Deletion retry for `error` documents (high).** `purgeDocument` required a `ready` document, so once the purge hook was wired a document already in `error` could never be deleted (503 forever). Probe: first delete failed on unlink, second delete with unlink working still returned 503. Correction: purge is scoped by owner/case/document without a readiness precondition, while authorization still comes from the privateStore deletion transaction. Regression: route test "can retry deletion of a document left in the error state".
+2. **Older extractor-version rows were served (high, T-I-7).** Reads had no `extractor_version` filter, finalize did not delete other generations, and reconcile only removed processing claims. Probe: a stored `old-engine/r1` row was returned by GET latest; after a current extract both rows remained. Correction: reads and the retry pre-check are bound to the current generation; finalize deletes other-generation rows and reviews in its transaction; reconcile removes stale/non-ready generations. Regressions: store test plus route test "never serves an older extractor generation and deletes it on re-extraction".
+3. **F-07 start reservation (medium, binding §18).** The earlier in-memory limiter counted every authenticated POST (replays, 404 probes, malformed bodies) and would reset on restart. Probe: two 404 probes consumed a budget of two. Correction: starts are reserved atomically at claim in `private_extraction_rate_windows`, marked started immediately before the engine call, refunded exactly once when no engine run starts, retained across restart, and counter/database failure fails closed with 503 `extraction-unavailable` and `Retry-After`. Regressions: store tests for reservation/refund/restart/reconcile plus route tests for start-only counting and refund.
+4. **F-06/F-11 parser ordering (medium, binding §18).** POST extract previously used the global pre-auth parser; malformed JSON by an unauthenticated caller returned 400 instead of 401, 413 was checked before 415, and chunked bodies could bypass the 64-byte bound. Correction: `app.ts` bypasses the global parser for the extraction mutation path (case-insensitive, trailing-slash tolerant); the route parses locally after auth/Origin/CSRF/activation with a 64-byte decoded bound and a 5 s read timer; 415 precedes 413 and parser failures normalize to `invalid-request`. Regressions: route test covers 415-before-413, authenticated malformed 400, unauthenticated malformed 401 and a noncanonical path still 401.
+5. **F-02 outer cleanup and header scoping (low).** The handler now tracks the claimed attempt and discards it on every unexpected exit; a cleanup failure marks the router degraded so capability fails closed until restart. Response headers are attached per extraction route instead of to every request passing through the mounted router.
+6. **Test key hygiene (low).** Store/review tests now use per-test `mkdtemp` key directories instead of writing `test-keys/` into the repository root.
+
+These correction tests were written with the correction; the failure conditions were reproduced first by the independent reviewer's probes, not by a prospective RED in this session. The review-payload provenance corrections earlier in this document did have prospective RED (4/4 failed).
+
+### Corrected-tree gate rerun (final CP-P4 correction snapshot)
+
+After the actual-review corrections above were implemented:
+
+- Full maintained: **1033/1033 passed**, 302 s (new tests: F-07 start-only budget, reservation refund, T-I-7 version binding, error-document deletion retry, parser ordering).
+- API: **799/799 passed**, 228 s.
+- Typecheck PASS; build PASS; `npm audit` and `npm audit --omit=dev` 0 vulnerabilities; publication safety, publication tests, secret verification and secret tests PASS. Publication history still reports only the pre-existing unrelated `19c3e8a` blocker on `wip/a7-claude-unverified`.
 
 
 ## Known limits and deviations
 
-- **Malformed JSON deviation.** The global 1 KiB parser still runs before authentication for the extract route (`{}` / `{"retry":true}` only). Malformed JSON therefore produces the application-level `bad-request` error boundary before auth, while allowlist violations produce `invalid-request`. CP-P5's route-local PATCH parser and bypass does not change this extract-route behavior; it is recorded as a deviation from the §6.8 row.
+- **Parser scope.** F-06/F-11 are implemented for the extract mutation route in this checkpoint. The PATCH review route's route-local parser and global-parser bypass remain CP-P5 scope.
 - The response bound and oversized-serialization path are proven with an injected small limit; the 2 MiB default is a configuration constant, not exercised at full size.
 - Real-engine integration (`T-E-1/T-E-2`), production configuration wiring, the single-process lock, and the capability runtime default-off proof belong to CP-P7.
 - PATCH review (CP-P5) and case context (CP-P6) are not implemented in this checkpoint.
 - No UI/API integration exists yet; the dashboard remains UI-only synthetic.
 - R12 tail-rollback, restore/erasure (R18/R19), R13 real-user upload containment and publication-history limitations remain open.
-- Host-load observation: during this session the machine reached 100% CPU (parallel Claude Playwright work). Under that load, heavy private suites exceeded their per-test timeouts; the same suites passed cleanly on an idle host earlier. Gates are re-run after the parallel job completes and any timeout is reported, not hidden.
+- Host-load observation: during this session the machine reached 100% CPU (parallel Claude Playwright work). Under that load, heavy private suites exceeded their per-test timeouts; the same suites passed cleanly on an idle host and on the corrected-tree rerun. No timeout was hidden.
 - No provider transmission, real records, owner-runtime access, push, merge, deployment or publication occurred.
-- This checkpoint has not been independently verified yet; Codex's `d7a7ad4` verdict remains BLOCKED/CHANGES_REQUIRED until re-verification of the exact CP-P4 commit.
+- This checkpoint has not yet been independently verified at its correction commit. Claude's actual review of `62ae758` returned CHANGES_REQUIRED; the correction commit containing this addendum must be verified by Codex and re-reviewed before CP-P2/P3/P4 can be called accepted.

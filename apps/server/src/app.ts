@@ -76,8 +76,14 @@ export function createApp(deps: AppDependencies): Express {
   // before authentication/Origin/CSRF checks.
   const isLegalRetrievalPath = (value: string): boolean =>
     value.replace(/\/+$/, '').toLowerCase() === '/api/legal/retrieve';
+  // F-06: every extraction mutation route parses its body locally after auth,
+  // Origin/CSRF and activation. Trailing-slash and case-insensitive variants must
+  // not slip into the pre-authentication global parser.
+  const EXTRACTION_MUTATION_PATH = /^\/api\/cases\/[^/]+\/documents\/[^/]+\/extractions$/;
+  const isExtractionMutationPath = (value: string): boolean =>
+    EXTRACTION_MUTATION_PATH.test(value.replace(/\/+$/, '').toLowerCase());
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (isLegalRetrievalPath(req.path)) {
+    if (isLegalRetrievalPath(req.path) || isExtractionMutationPath(req.path)) {
       next();
       return;
     }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
@@ -69,7 +69,7 @@ interface HarnessOptions {
   enabled?: boolean;
   platform?: string;
   responseLimitBytes?: number;
-  extractionRateLimit?: { windowMs?: number; limit?: number };
+  startRateLimit?: { windowMs?: number; limit?: number };
   fileOps?: Partial<PrivateFileOps>;
 }
 
@@ -111,7 +111,12 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
     },
   });
   migrateExtractionSchema(auth.accountStore.db);
-  const extractionStore = createExtractionStore({ db: auth.accountStore.db, keys, privateStore: store });
+  const extractionStore = createExtractionStore({
+    db: auth.accountStore.db,
+    keys,
+    privateStore: store,
+    ...(options.startRateLimit === undefined ? {} : { rateLimit: options.startRateLimit }),
+  });
   purgeBridge = extractionStore;
   const reviewStore = createExtractionReviewStore({
     db: auth.accountStore.db,
@@ -133,9 +138,6 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
     ...(options.responseLimitBytes === undefined
       ? {}
       : { responseLimitBytes: options.responseLimitBytes }),
-    ...(options.extractionRateLimit === undefined
-      ? {}
-      : { extractionRateLimit: options.extractionRateLimit }),
   });
   const app = createApp({
     hasApiKey: false,
@@ -792,7 +794,7 @@ describe('extraction API (CP-P4)', () => {
   });
 
   it('enforces the extract body allowlist, media type and request bound before lookup', async () => {
-    const h = await harness({ enabled: true, extractionRateLimit: { limit: 100 } });
+    const h = await harness({ enabled: true });
     const alice = await account(h, 'extract-body@example.test');
     const caseId = await createCase(alice.agent, alice.token);
     const fixture = await readyFixture();
@@ -838,15 +840,55 @@ describe('extraction API (CP-P4)', () => {
     expect(tooLarge.status).toBe(413);
     expect(tooLarge.body).toEqual({ error: 'payload-too-large' });
 
+    // F-11 precedence: Content-Type 415 is decided before the size 413.
+    const oversizedWrongType = await alice.agent
+      .post(extractPath(caseId, document.id))
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .set('Content-Type', 'text/plain')
+      .send('x'.repeat(100));
+    expect(oversizedWrongType.status).toBe(415);
+    expect(oversizedWrongType.body).toEqual({ error: 'unsupported-media-type' });
+
+    // F-06: the mutation path bypasses the global parser, so malformed JSON is
+    // rejected only after authentication and is normalized locally.
+    const malformed = await alice.agent
+      .post(extractPath(caseId, document.id))
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body).toEqual({ error: 'invalid-request' });
+
+    const anonymous = request.agent(h.app);
+    const unauthenticatedMalformed = await anonymous
+      .post(extractPath(caseId, document.id))
+      .set('Host', HOST)
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(unauthenticatedMalformed.status).toBe(401);
+
+    // A trailing-slash/case variant must not reach the global parser before auth.
+    const noncanonical = await anonymous
+      .post(`/API/CASES/${caseId}/DOCUMENTS/${document.id}/EXTRACTIONS/`)
+      .set('Host', HOST)
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(noncanonical.status).toBe(401);
+
     expect(h.engine.calls).toHaveLength(0);
     expect(countRows(h, 'private_extractions')).toBe(0);
     expect(countRows(h, 'private_extraction_processing')).toBe(0);
     expectSafeHeaders(wrongMediaType);
     expectSafeHeaders(tooLarge);
+    expectSafeHeaders(malformed);
   });
 
   it('maps engine outcomes to the contract status and error matrix', async () => {
-    const h = await harness({ enabled: true, extractionRateLimit: { limit: 100 } });
+    const h = await harness({ enabled: true });
     const alice = await account(h, 'extract-mapping@example.test');
     const caseId = await createCase(alice.agent, alice.token);
     const fixture = await readyFixture();
@@ -1057,23 +1099,47 @@ describe('extraction API (CP-P4)', () => {
     expect(countRows(h, 'private_extractions')).toBe(0);
   });
 
-  it('rate-limits starts per account (OD-5)', async () => {
+  it('counts only actual engine starts against the F-07 budget', async () => {
     const h = await harness({
       enabled: true,
-      extractionRateLimit: { limit: 2, windowMs: 60_000 },
+      startRateLimit: { limit: 2, windowMs: 60_000 },
     });
     const alice = await account(h, 'extract-rate@example.test');
     const caseId = await createCase(alice.agent, alice.token);
     const fixture = await readyFixture();
     const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
-    h.engine.respond = async () => fixture.outcome;
+    h.engine.respond = async () => ({ status: 'failed', kind: 'timeout', reason: 'wall' });
 
-    expect((await extractRequest(alice.agent, alice.token, caseId, document.id)).status).toBe(200);
-    expect((await extractRequest(alice.agent, alice.token, caseId, document.id)).status).toBe(200);
-    const limited = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    const first = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(first.status).toBe(200);
+    expect(first.body.extraction).toMatchObject({ status: 'error', retryable: true });
+    expect(h.engine.calls).toHaveLength(1);
+
+    // A replay is served without a start and without consuming the budget.
+    const replay = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(replay.status).toBe(200);
+    expect(replay.body).toMatchObject({ replayed: true });
+    expect(h.engine.calls).toHaveLength(1);
+
+    const second = await extractRequest(alice.agent, alice.token, caseId, document.id, {
+      retry: true,
+    });
+    expect(second.status).toBe(200);
+    expect(second.body.extraction).toMatchObject({ status: 'error', retryable: true });
+    expect(h.engine.calls).toHaveLength(2);
+
+    // Budget exhausted: only an actual start is refused, and a malformed body is
+    // still a request-validation error rather than a budget error.
+    const limited = await extractRequest(alice.agent, alice.token, caseId, document.id, {
+      retry: true,
+    });
     expect(limited.status).toBe(429);
     expect(limited.body).toEqual({ error: 'rate-limited' });
     expect(Number(limited.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+    expect(h.engine.calls).toHaveLength(2);
+    expect(
+      (await extractRequest(alice.agent, alice.token, caseId, document.id, { extra: 1 })).status,
+    ).toBe(400);
     expect(
       (await alice.agent.get('/api/extraction/capability').set('Host', HOST)).status,
     ).toBe(200);
@@ -1084,8 +1150,138 @@ describe('extraction API (CP-P4)', () => {
     ).toBe(200);
   });
 
+  it('refunds a start reservation when no engine run starts (F-07)', async () => {
+    let failOnce = true;
+    const h = await harness({
+      enabled: true,
+      startRateLimit: { limit: 1, windowMs: 60_000 },
+      fileOps: {
+        readFile: (path) => {
+          if (failOnce) {
+            failOnce = false;
+            throw new Error('blob temporarily unavailable');
+          }
+          return readFileSync(path);
+        },
+      },
+    });
+    const alice = await account(h, 'extract-refund@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    h.engine.respond = async () => fixture.outcome;
+
+    // The first claim cannot read the blob, so no engine starts and the
+    // reservation must be refunded exactly once.
+    const failedOpen = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(failedOpen.status).toBe(503);
+    expect(h.engine.calls).toHaveLength(0);
+    expect(countRows(h, 'private_extraction_processing')).toBe(0);
+    expect(countRows(h, 'private_extraction_reservations')).toBe(0);
+
+    // With a budget of one, the refund makes this start possible.
+    const stored = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(stored.status).toBe(200);
+    expect(stored.body.extraction).toMatchObject({ status: 'ready' });
+    expect(h.engine.calls).toHaveLength(1);
+  });
+
+  it('never serves an older extractor generation and deletes it on re-extraction (T-I-7)', async () => {
+    const h = await harness({ enabled: true });
+    const alice = await account(h, 'extract-upgrade@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    const oldVersion = 'myra-l2-engine/r3+old';
+    const oldMeta = {
+      ownerId: alice.id,
+      caseId,
+      documentId: document.id,
+      documentSha256: fixture.sha256,
+      extractorVersion: oldVersion,
+    };
+    const claim = h.extractionStore.claim(oldMeta);
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('old claim failed');
+    h.extractionStore.markStarted({ attemptId: claim.attemptId, ownerId: alice.id });
+    expect(
+      h.extractionStore.finalize({
+        ...oldMeta,
+        attemptId: claim.attemptId,
+        outcome: { ...storedOutcome(fixture.outcome, fixture.sha256), extractorVersion: oldVersion },
+      }).status,
+    ).toBe('stored');
+
+    // The old row is present but is never served by the store or the API.
+    expect(
+      (h.auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n,
+    ).toBe(1);
+    expect(h.extractionStore.readLatest({ ownerId: alice.id, caseId, documentId: document.id })).toBeNull();
+    const oldRead = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(oldRead.status).toBe(200);
+    expect(oldRead.body.extraction).toBeNull();
+
+    h.engine.respond = async () => fixture.outcome;
+    const reextract = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(reextract.status).toBe(200);
+    expect(reextract.body.extraction).toMatchObject({ status: 'ready' });
+    const rows = h.auth.accountStore.db
+      .prepare('SELECT extractor_version FROM private_extractions')
+      .all() as Array<{ extractor_version: string }>;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.extractor_version).toBe(EXTRACTOR_VERSION);
+  });
+
+  it('can retry deletion of a document left in the error state (contract §9.1)', async () => {
+    let failOnce = true;
+    const h = await harness({
+      enabled: true,
+      fileOps: {
+        unlink: (path) => {
+          if (failOnce) {
+            failOnce = false;
+            throw new Error('sharing violation');
+          }
+          unlinkSync(path);
+        },
+      },
+    });
+    const alice = await account(h, 'delete-retry@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    storeExtraction(h, alice.id, caseId, document.id, fixture.sha256, fixture.outcome);
+
+    const first = await alice.agent
+      .delete(`/api/cases/${caseId}/documents/${document.id}`)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .send({ confirm: true });
+    expect(first.status).toBe(503);
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    const errorRow = h.auth.accountStore.db
+      .prepare('SELECT status FROM private_documents WHERE id = ?')
+      .get(document.id) as { status: string };
+    expect(errorRow.status).toBe('error');
+
+    const retry = await alice.agent
+      .delete(`/api/cases/${caseId}/documents/${document.id}`)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .send({ confirm: true });
+    expect(retry.status).toBe(204);
+    const remaining = h.auth.accountStore.db
+      .prepare('SELECT COUNT(*) AS n FROM private_documents WHERE id = ?')
+      .get(document.id) as { n: number };
+    expect(remaining.n).toBe(0);
+  });
+
   it('re-checks authorization after the engine settles and stores nothing', async () => {
-    const h = await harness({ enabled: true, extractionRateLimit: { limit: 100 } });
+    const h = await harness({ enabled: true });
     const alice = await account(h, 'extract-revoked@example.test');
     const caseId = await createCase(alice.agent, alice.token);
     const fixture = await readyFixture();
@@ -1253,7 +1449,7 @@ describe('extraction deletion lifecycle (CP-P4)', () => {
   });
 
   it('aborts an in-flight extraction on document deletion and persists nothing', async () => {
-    const h = await harness({ enabled: true, extractionRateLimit: { limit: 100 } });
+    const h = await harness({ enabled: true });
     const alice = await account(h, 'delete-in-flight@example.test');
     const caseId = await createCase(alice.agent, alice.token);
     const fixture = await readyFixture();

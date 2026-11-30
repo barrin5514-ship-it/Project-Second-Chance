@@ -1,10 +1,9 @@
 // MYRA-L2 CP-P4 extraction API routes (capability, extract, read).
 // Behavior is implemented incrementally under prospective TDD; every handler
 // fails closed until its behavior exists. Route order follows contract §6.1.
-import type { Request, RequestHandler, Response, Router } from 'express';
+import express, { type Request, type RequestHandler, type Response, type Router } from 'express';
 import { Router as createRouter } from 'express';
 import { SESSION_REFERENCE_HEADER, type AuthDependencies } from '../auth/auth';
-import { AccountRateLimiter } from '../legal/rateLimiter';
 import type { PrivateStore } from './privateStore';
 import {
   ExtractionStoreError,
@@ -44,7 +43,6 @@ export interface ExtractionRouterOptions {
   platform?: string;
   now?: () => number;
   responseLimitBytes?: number;
-  extractionRateLimit?: { windowMs?: number; limit?: number };
 }
 
 export type CapabilityReason = 'disabled' | 'platform-unsupported' | 'degraded';
@@ -251,9 +249,11 @@ function methodNotAllowed(allow: string): RequestHandler {
 export function createExtractionRouter(options: ExtractionRouterOptions): Router {
   const { auth } = options;
   const platform = options.platform ?? process.platform;
+  // F-02: a cleanup failure leaves readiness fail-closed until a restart repairs it.
+  let cleanupDegraded = false;
 
   const capabilityState = (): ExtractionCapability => {
-    const degraded = options.engine.state().degraded;
+    const degraded = options.engine.state().degraded || cleanupDegraded;
     const enabled = options.enabled && platform === 'win32' && !degraded;
     const reason: CapabilityReason | null = enabled
       ? null
@@ -369,24 +369,46 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     sendSuccess(req, res, body);
   }
 
-  const extractionLimiter = new AccountRateLimiter({
-    windowMs: options.extractionRateLimit?.windowMs ?? 10 * 60_000,
-    limit: options.extractionRateLimit?.limit ?? 10,
-  });
-
-  /** Contract §6.1: extract bodies are `{}` or `{"retry":true}`, bounded to 64 bytes. */
+  /** F-06/F-11: parse the bounded extract body locally, after auth/Origin/CSRF/activation. */
+  const extractBodyParser = express.json({ limit: '64b', strict: true, type: 'application/json' });
+  const hasRequestBody = (req: Request): boolean => {
+    const length = req.headers['content-length'];
+    if (typeof length === 'string' && Number(length) > 0) return true;
+    return req.headers['transfer-encoding'] !== undefined;
+  };
+  /** Contract §18 F-11 order: Content-Type 415, then decoded-size 413, then local parsing. */
   const extractRequestBound: RequestHandler = (req, res, next) => {
+    if (hasRequestBody(req) && !req.is('application/json')) {
+      res.status(415).json({ error: 'unsupported-media-type' });
+      return;
+    }
     const raw = req.headers['content-length'];
     const length = typeof raw === 'string' ? Number(raw) : 0;
     if (Number.isFinite(length) && length > 64) {
       res.status(413).json({ error: 'payload-too-large' });
       return;
     }
-    if (length > 0 && !req.is('application/json')) {
-      res.status(415).json({ error: 'unsupported-media-type' });
-      return;
-    }
-    next();
+    const timer = setTimeout(() => {
+      if (!res.headersSent && !res.destroyed) res.status(408).json({ error: 'invalid-request' });
+    }, 5_000);
+    const clear = (): void => clearTimeout(timer);
+    res.once('finish', clear);
+    res.once('close', clear);
+    extractBodyParser(req, res, (error?: unknown) => {
+      clear();
+      if (res.headersSent || res.destroyed) return;
+      if (error === undefined || error === null) {
+        next();
+        return;
+      }
+      const status = (error as { status?: unknown }).status;
+      if (status === 413) {
+        res.status(413).json({ error: 'payload-too-large' });
+        return;
+      }
+      // Normalize parser failures to the closed error contract (F-06/F-11).
+      res.status(400).json({ error: 'invalid-request' });
+    });
   };
 
   function retryBody(value: unknown): { ok: true; retry: boolean } | { ok: false } {
@@ -492,20 +514,32 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
   ];
 
   const router = createRouter();
-  router.use(headers);
 
-  router.get('/api/extraction/capability', ...readAuth, (req, res) => {
+  router.get('/api/extraction/capability', headers, ...readAuth, (req, res) => {
     sendSuccess(req, res, capabilityState());
   });
-  router.all('/api/extraction/capability', methodNotAllowed('GET'));
+  router.all('/api/extraction/capability', headers, methodNotAllowed('GET'));
 
   router.post(
     '/api/cases/:caseId/documents/:documentId/extractions',
+    headers,
     ...mutateAuth,
     requireActive,
-    extractionLimiter.middleware,
     extractRequestBound,
     async (req, res) => {
+      let ownedAttempt: { attemptId: string; ownerId: string } | null = null;
+      // F-02: attempt-owned cleanup on every non-final exit. A cleanup failure
+      // leaves readiness fail-closed until restart reconciliation repairs it.
+      const abandonAttempt = (): void => {
+        const attempt = ownedAttempt;
+        ownedAttempt = null;
+        if (attempt === null) return;
+        try {
+          options.extractionStore.discard(attempt);
+        } catch {
+          cleanupDegraded = true;
+        }
+      };
       try {
         const ownerId = ownerOf(req);
         if (ownerId === null) return notFound(res);
@@ -553,9 +587,20 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           if (error instanceof ExtractionStoreError && error.reason === 'not-found') {
             return notFound(res);
           }
+          if (error instanceof ExtractionStoreError && error.reason === 'rate') {
+            // F-07: counter/database failure fails closed, never unlimited.
+            res.setHeader('Retry-After', '60');
+            res.status(503).json({ error: 'extraction-unavailable' });
+            return;
+          }
           return unavailable(res);
         }
 
+        if (claim.kind === 'rate-limited') {
+          res.setHeader('Retry-After', String(claim.retryAfterSeconds));
+          res.status(429).json({ error: 'rate-limited' });
+          return;
+        }
         if (claim.kind === 'busy') {
           res.setHeader('Retry-After', '5');
           res.status(409).json({ error: 'extraction-in-progress' });
@@ -571,13 +616,8 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
         }
 
         const attemptId = claim.attemptId;
-        const discard = (): void => {
-          try {
-            options.extractionStore.discard({ attemptId, ownerId });
-          } catch {
-            // Claim cleanup is best effort; finalization CAS remains the guard.
-          }
-        };
+        ownedAttempt = { attemptId, ownerId };
+        const discard = (): void => abandonAttempt();
 
         let bytes: Buffer;
         try {
@@ -597,6 +637,14 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           documentId,
           controller,
         );
+        // F-07: the reserved start is consumed only now that an engine run is
+        // actually about to happen; earlier failures refund it via discard().
+        if (!options.extractionStore.markStarted({ attemptId, ownerId })) {
+          unregister();
+          discard();
+          res.status(503).json({ error: 'unavailable' });
+          return;
+        }
         let outcome: EngineOutcome;
         try {
           outcome = await options.engine.extractDocument({
@@ -665,6 +713,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
         }
 
         // §7.1(b): re-check immediately before sending the stored response.
+        ownedAttempt = null;
         if (!auth.isAuthorized(req)) {
           auth.rejectUnauthorized(req, res);
           return;
@@ -678,6 +727,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
         if (stored === null) return unavailable(res);
         sendExtraction(req, res, ownerId, caseId, documentId, stored, false);
       } catch {
+        abandonAttempt();
         if (!res.headersSent && !res.destroyed) {
           res.status(503).json({ error: 'unavailable' });
         }
@@ -686,11 +736,13 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
   );
   router.all(
     '/api/cases/:caseId/documents/:documentId/extractions',
+    headers,
     methodNotAllowed('POST'),
   );
 
   router.get(
     '/api/cases/:caseId/documents/:documentId/extractions/latest',
+    headers,
     ...readAuth,
     requireActive,
     (req, res) => {
@@ -741,6 +793,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
   );
   router.all(
     '/api/cases/:caseId/documents/:documentId/extractions/latest',
+    headers,
     methodNotAllowed('GET'),
   );
 

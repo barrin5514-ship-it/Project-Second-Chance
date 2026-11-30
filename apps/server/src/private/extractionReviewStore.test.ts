@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { buildExtractionAad, loadPrivateKeys, openEnvelope, sealEnvelope, type PrivateKeys } from './crypto';
 import { migrateExtractionSchema } from './extractionMigration';
@@ -16,6 +19,7 @@ const FIELD = 'f-1-10-35-pre-adverse-notice-marker';
 
 let db: Database.Database | undefined;
 let keys: PrivateKeys;
+let keyDir: string | undefined;
 let extractionStore: ExtractionStore;
 let reviewStore: ExtractionReviewStore;
 let extractionId: string;
@@ -38,7 +42,8 @@ function base(): Database.Database {
 
 async function harness(): Promise<void> {
   db = base();
-  keys = loadPrivateKeys('test-keys', { allowCreate: true });
+  keyDir = mkdtempSync(join(tmpdir(), 'psc-ext-review-keys-'));
+  keys = loadPrivateKeys(keyDir, { allowCreate: true });
   migrateExtractionSchema(db, 1000);
   let sha = '';
   const bytes = await helveticaDoc([['Synthetic pre-adverse action notice'], ['Date: 2026-06-01']]);
@@ -67,6 +72,10 @@ async function harness(): Promise<void> {
 afterEach(() => {
   db?.close();
   db = undefined;
+  if (keyDir !== undefined) {
+    rmSync(keyDir, { recursive: true, force: true });
+    keyDir = undefined;
+  }
   delete (globalThis as Record<string, unknown>)['reviewDone'];
 });
 

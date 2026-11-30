@@ -10,6 +10,7 @@ import {
 } from './crypto';
 import { validateChildOutcome } from './extractionSchema';
 import type { ChildOutcome } from './extractionCore.mjs';
+import { EXTRACTOR_VERSION } from './extractionLimits.mjs';
 
 export interface ParentFailure {
   status: 'failed';
@@ -47,6 +48,7 @@ export interface ClaimInput {
 export type ClaimResult =
   | { kind: 'claimed'; attemptId: string }
   | { kind: 'busy' }
+  | { kind: 'rate-limited'; retryAfterSeconds: number }
   | { kind: 'replay'; record: StoredExtraction };
 export interface FinalizeInput extends ClaimInput {
   attemptId: string;
@@ -54,13 +56,15 @@ export interface FinalizeInput extends ClaimInput {
 }
 export interface ExtractionStore {
   claim(input: ClaimInput): ClaimResult;
+  /** F-07: mark the reserved start as an actual engine start (never refunded afterwards). */
+  markStarted(input: { attemptId: string; ownerId: string }): boolean;
   finalize(input: FinalizeInput): { status: 'stored' | 'not-claimed' };
   discard(input: { attemptId: string; ownerId: string }): boolean;
   readLatest(input: { ownerId: string; caseId: string; documentId: string }): StoredExtraction | null;
   inProgress(input: { ownerId: string; caseId: string; documentId: string }): boolean;
   purgeDocument(input: { ownerId: string; caseId: string; documentId: string }): void;
   purgeCase(input: { ownerId: string; caseId: string }): void;
-  reconcile(): { removedClaims: number };
+  reconcile(): { removedClaims: number; refundedReservations: number; removedStale: number };
 }
 interface DocumentLookup {
   getDocument(ownerId: string, caseId: string, id: string): { id: string; caseId: string; ownerId: string; status: string; sha256: string } | null;
@@ -81,11 +85,14 @@ interface StoredPayload {
 }
 
 export class ExtractionStoreError extends Error {
-  constructor(readonly reason: 'not-found' | 'busy' | 'integrity' | 'invalid') {
+  constructor(readonly reason: 'not-found' | 'busy' | 'integrity' | 'invalid' | 'rate') {
     super(`extraction-${reason}`);
   }
 }
 
+const START_SCOPE = 'extract-start';
+const DEFAULT_START_LIMIT = 10;
+const DEFAULT_START_WINDOW_MS = 10 * 60_000;
 const newId = (prefix: string): string => `${prefix}_${randomBytes(16).toString('hex')}`;
 const isTimeout = (value: unknown): value is ParentFailure =>
   typeof value === 'object' && value !== null &&
@@ -126,14 +133,23 @@ function validatePayload(raw: unknown, documentSha256: string, extractorVersion:
   return value as StoredPayload;
 }
 
+interface ReservationRow { attempt_id: string; owner_id: string; scope: string; window_start: number; started: number }
+
 export function createExtractionStore(options: {
   db: Database.Database;
   keys: PrivateKeys;
   privateStore: DocumentLookup;
   now?: () => number;
+  /** F-07: the extraction-start budget counts actual engine starts only. */
+  rateLimit?: { limit?: number; windowMs?: number };
+  /** Current extractor generation; reads and reconciliation are bound to it. */
+  extractorVersion?: string;
 }): ExtractionStore {
   const { db, keys, privateStore } = options;
   const now = options.now ?? Date.now;
+  const currentExtractorVersion = options.extractorVersion ?? EXTRACTOR_VERSION;
+  const startLimit = options.rateLimit?.limit ?? DEFAULT_START_LIMIT;
+  const startWindowMs = options.rateLimit?.windowMs ?? DEFAULT_START_WINDOW_MS;
   db.pragma('foreign_keys = ON');
 
   function ownedDocument(ownerId: string, caseId: string, documentId: string): NonNullable<ReturnType<DocumentLookup['getDocument']>> {
@@ -180,32 +196,92 @@ export function createExtractionStore(options: {
     };
   }
 
+  function windowFor(time: number): number {
+    return Math.floor(time / startWindowMs) * startWindowMs;
+  }
+  function retryAfterSeconds(windowStart: number, time: number): number {
+    return Math.max(1, Math.ceil((windowStart + startWindowMs - time) / 1000));
+  }
+  function refundReservation(reservation: { owner_id: string; scope: string; window_start: number }): void {
+    db.prepare(
+      `UPDATE private_extraction_rate_windows
+       SET used = CASE WHEN used > 0 THEN used - 1 ELSE 0 END
+       WHERE owner_id = ? AND scope = ? AND window_start = ?`,
+    ).run(reservation.owner_id, reservation.scope, reservation.window_start);
+  }
+  /** Settles and removes attempt reservations for a scope predicate (refund only if never started). */
+  function settleReservations(where: string, params: unknown[]): void {
+    const rows = db
+      .prepare(`SELECT owner_id, scope, window_start, started FROM private_extraction_reservations WHERE ${where}`)
+      .all(...params) as Array<Pick<ReservationRow, 'owner_id' | 'scope' | 'window_start' | 'started'>>;
+    for (const row of rows) if (row.started === 0) refundReservation(row);
+    db.prepare(`DELETE FROM private_extraction_reservations WHERE ${where}`).run(...params);
+  }
+  function reserveStart(ownerId: string, time: number): { ok: true } | { ok: false; retry: number } {
+    const windowStart = windowFor(time);
+    try {
+      const row = db
+        .prepare('SELECT used FROM private_extraction_rate_windows WHERE owner_id = ? AND scope = ? AND window_start = ?')
+        .get(ownerId, START_SCOPE, windowStart) as { used: number } | undefined;
+      if ((row?.used ?? 0) >= startLimit) {
+        return { ok: false, retry: retryAfterSeconds(windowStart, time) };
+      }
+      db.prepare(
+        `INSERT INTO private_extraction_rate_windows (owner_id, scope, window_start, used)
+         VALUES (?, ?, ?, 1)
+         ON CONFLICT(owner_id, scope, window_start) DO UPDATE SET used = used + 1`,
+      ).run(ownerId, START_SCOPE, windowStart);
+      db.prepare('DELETE FROM private_extraction_rate_windows WHERE owner_id = ? AND scope = ? AND window_start < ?')
+        .run(ownerId, START_SCOPE, windowStart - startWindowMs);
+      return { ok: true };
+    } catch {
+      // Counter/database failure must fail closed (F-07), never silently unlimited.
+      throw new ExtractionStoreError('rate');
+    }
+  }
+
   const claim = (input: ClaimInput): ClaimResult => {
-    const document = ownedDocument(input.ownerId, input.caseId, input.documentId);
+    ownedDocument(input.ownerId, input.caseId, input.documentId);
+    const time = now();
     const existing = db.prepare('SELECT * FROM private_extractions WHERE owner_id = ? AND case_id = ? AND document_id = ? AND extractor_version = ?')
       .get(input.ownerId, input.caseId, input.documentId, input.extractorVersion) as ExtractionRow | undefined;
     if (existing) {
-      reviewContinuity(existing, document!.sha256);
-      const record = decode(existing, document!.sha256);
+      const document = ownedDocument(input.ownerId, input.caseId, input.documentId);
+      reviewContinuity(existing, document.sha256);
+      const record = decode(existing, document.sha256);
       if (input.retry === true && record.status === 'failed' && record.retryable) {
-        const attemptId = newId('attempt');
-        const tx = db.transaction(() => {
+        return db.transaction((): ClaimResult => {
+          const reservation = reserveStart(input.ownerId, time);
+          if (!reservation.ok) return { kind: 'rate-limited', retryAfterSeconds: reservation.retry };
+          const attemptId = newId('attempt');
           db.prepare('DELETE FROM private_extractions WHERE id = ? AND owner_id = ?').run(record.id, input.ownerId);
-          db.prepare('INSERT INTO private_extraction_processing (attempt_id, owner_id, document_id, started_at) VALUES (?, ?, ?, ?)').run(attemptId, input.ownerId, input.documentId, now());
-        });
-        tx();
-        return { kind: 'claimed', attemptId };
+          db.prepare('INSERT INTO private_extraction_processing (attempt_id, owner_id, document_id, started_at) VALUES (?, ?, ?, ?)')
+            .run(attemptId, input.ownerId, input.documentId, time);
+          db.prepare('INSERT INTO private_extraction_reservations (attempt_id, owner_id, scope, window_start, started) VALUES (?, ?, ?, ?, 0)')
+            .run(attemptId, input.ownerId, START_SCOPE, windowFor(time));
+          return { kind: 'claimed', attemptId };
+        })();
       }
       return { kind: 'replay', record };
     }
-    const claimRow = db.prepare('SELECT attempt_id FROM private_extraction_processing WHERE owner_id = ? AND document_id = ?')
-      .get(input.ownerId, input.documentId) as { attempt_id: string } | undefined;
-    if (claimRow) return { kind: 'busy' };
-    const attemptId = newId('attempt');
-    db.prepare('INSERT INTO private_extraction_processing (attempt_id, owner_id, document_id, started_at) VALUES (?, ?, ?, ?)')
-      .run(attemptId, input.ownerId, input.documentId, now());
-    return { kind: 'claimed', attemptId };
+    return db.transaction((): ClaimResult => {
+      const claimRow = db.prepare('SELECT attempt_id FROM private_extraction_processing WHERE owner_id = ? AND document_id = ?')
+        .get(input.ownerId, input.documentId) as { attempt_id: string } | undefined;
+      if (claimRow) return { kind: 'busy' };
+      const reservation = reserveStart(input.ownerId, time);
+      if (!reservation.ok) return { kind: 'rate-limited', retryAfterSeconds: reservation.retry };
+      const attemptId = newId('attempt');
+      db.prepare('INSERT INTO private_extraction_processing (attempt_id, owner_id, document_id, started_at) VALUES (?, ?, ?, ?)')
+        .run(attemptId, input.ownerId, input.documentId, time);
+      db.prepare('INSERT INTO private_extraction_reservations (attempt_id, owner_id, scope, window_start, started) VALUES (?, ?, ?, ?, 0)')
+        .run(attemptId, input.ownerId, START_SCOPE, windowFor(time));
+      return { kind: 'claimed', attemptId };
+    })();
   };
+
+  const markStarted = (input: { attemptId: string; ownerId: string }): boolean =>
+    db.prepare('UPDATE private_extraction_reservations SET started = 1 WHERE attempt_id = ? AND owner_id = ?')
+      .run(input.attemptId, input.ownerId).changes === 1;
 
   const finalize = (input: FinalizeInput): { status: 'stored' | 'not-claimed' } => {
     const claimRow = db.prepare('SELECT attempt_id, owner_id, document_id FROM private_extraction_processing WHERE attempt_id = ?').get(input.attemptId) as { attempt_id: string; owner_id: string; document_id: string } | undefined;
@@ -227,13 +303,23 @@ export function createExtractionStore(options: {
         (id, owner_id, case_id, document_id, extractor_version, status, retryable, payload, payload_version, document_sha256_binding, data_version, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1, ?, ?)`)
         .run(id, input.ownerId, input.caseId, input.documentId, input.extractorVersion, input.outcome.status, input.outcome.retryable ? 1 : 0, envelope, binding, now(), now());
+      // The engine ran, so the reservation is settled without a refund.
+      db.prepare('DELETE FROM private_extraction_reservations WHERE attempt_id = ? AND owner_id = ?')
+        .run(input.attemptId, input.ownerId);
+      // §5.5: older extractor-version rows and their reviews are deleted on finalize.
+      db.prepare('DELETE FROM private_extractions WHERE document_id = ? AND extractor_version <> ?')
+        .run(input.documentId, input.extractorVersion);
       return { status: 'stored' as const };
     });
     return tx();
   };
 
   const discard = (input: { attemptId: string; ownerId: string }): boolean =>
-    db.prepare('DELETE FROM private_extraction_processing WHERE attempt_id = ? AND owner_id = ?').run(input.attemptId, input.ownerId).changes === 1;
+    db.transaction((): boolean => {
+      settleReservations('attempt_id = ? AND owner_id = ?', [input.attemptId, input.ownerId]);
+      return db.prepare('DELETE FROM private_extraction_processing WHERE attempt_id = ? AND owner_id = ?')
+        .run(input.attemptId, input.ownerId).changes === 1;
+    })();
 
   function reviewContinuity(row: ExtractionRow, documentSha256: string): void {
     const reviews = db.prepare('SELECT field_id, revision, payload, created_at FROM private_extraction_reviews WHERE extraction_id = ? ORDER BY revision ASC').all(row.id) as { field_id: string; revision: number; payload: Buffer; created_at: number }[];
@@ -266,8 +352,9 @@ export function createExtractionStore(options: {
   }
   const readLatest = (input: { ownerId: string; caseId: string; documentId: string }): StoredExtraction | null => {
     const document = ownedDocument(input.ownerId, input.caseId, input.documentId);
-    const row = db.prepare('SELECT * FROM private_extractions WHERE owner_id = ? AND case_id = ? AND document_id = ? ORDER BY created_at DESC LIMIT 1')
-      .get(input.ownerId, input.caseId, input.documentId) as ExtractionRow | undefined;
+    // §5.5/T-I-7: only the current extractor generation is ever served.
+    const row = db.prepare('SELECT * FROM private_extractions WHERE owner_id = ? AND case_id = ? AND document_id = ? AND extractor_version = ? ORDER BY created_at DESC, id DESC LIMIT 1')
+      .get(input.ownerId, input.caseId, input.documentId, currentExtractorVersion) as ExtractionRow | undefined;
     if (!row) return null;
     reviewContinuity(row, document.sha256);
     return decode(row, document.sha256);
@@ -285,8 +372,15 @@ export function createExtractionStore(options: {
   };
 
   const purgeDocument = (input: { ownerId: string; caseId: string; documentId: string }): void => {
-    ownedDocument(input.ownerId, input.caseId, input.documentId);
+    // Deliberately does not require a ready document: deletion must also work for
+    // an `error`/`deleting` document being retried (contract §9.1). Ownership is
+    // required by the privateStore deletion transaction that calls this.
     const tx = db.transaction(() => {
+      const attempts = db.prepare('SELECT attempt_id FROM private_extraction_processing WHERE owner_id = ? AND document_id = ?')
+        .all(input.ownerId, input.documentId) as Array<{ attempt_id: string }>;
+      for (const attempt of attempts) {
+        settleReservations('attempt_id = ? AND owner_id = ?', [attempt.attempt_id, input.ownerId]);
+      }
       db.prepare('DELETE FROM private_extraction_reviews WHERE owner_id = ? AND case_id = ? AND document_id = ?').run(input.ownerId, input.caseId, input.documentId);
       db.prepare('DELETE FROM private_manual_assertions WHERE owner_id = ? AND case_id = ? AND document_id = ?').run(input.ownerId, input.caseId, input.documentId);
       db.prepare('DELETE FROM private_extraction_invalidation WHERE owner_id = ? AND document_id = ?').run(input.ownerId, input.documentId);
@@ -296,16 +390,41 @@ export function createExtractionStore(options: {
     tx();
   };
 
-  const reconcile = (): { removedClaims: number } => {
-    const result = db.prepare('DELETE FROM private_extraction_processing').run();
-    return { removedClaims: result.changes };
-  };
+  const reconcile = (): { removedClaims: number; refundedReservations: number; removedStale: number } =>
+    db.transaction(() => {
+      const reservations = db
+        .prepare('SELECT owner_id, scope, window_start, started FROM private_extraction_reservations')
+        .all() as Array<Pick<ReservationRow, 'owner_id' | 'scope' | 'window_start' | 'started'>>;
+      let refundedReservations = 0;
+      for (const reservation of reservations) {
+        if (reservation.started === 0) {
+          refundReservation(reservation);
+          refundedReservations += 1;
+        }
+      }
+      db.prepare('DELETE FROM private_extraction_reservations').run();
+      const removedClaims = db.prepare('DELETE FROM private_extraction_processing').run().changes;
+      // §5.7: stale processing rows are gone; non-ready bindings and old extractor
+      // generations are never served, so they are removed at startup too.
+      const removedStale = db.prepare(`DELETE FROM private_extractions
+        WHERE extractor_version <> ?
+           OR document_id NOT IN (SELECT id FROM private_documents WHERE status = 'ready')
+           OR case_id NOT IN (SELECT id FROM private_cases WHERE status = 'ready')`)
+        .run(currentExtractorVersion).changes;
+      return { removedClaims, refundedReservations, removedStale };
+    })();
 
   // Case-scoped purge. Ownership and readiness are authorized by the caller
   // (privateStore's case-deletion transaction) before this runs; rows are
   // scoped by owner and case so a mismatch deletes nothing outside them.
   const purgeCase = (input: { ownerId: string; caseId: string }): void => {
     const tx = db.transaction(() => {
+      const attempts = db.prepare(`SELECT attempt_id FROM private_extraction_processing WHERE owner_id = ?
+        AND document_id IN (SELECT id FROM private_documents WHERE owner_id = ? AND case_id = ?)`)
+        .all(input.ownerId, input.ownerId, input.caseId) as Array<{ attempt_id: string }>;
+      for (const attempt of attempts) {
+        settleReservations('attempt_id = ? AND owner_id = ?', [attempt.attempt_id, input.ownerId]);
+      }
       db.prepare('DELETE FROM private_extraction_reviews WHERE owner_id = ? AND case_id = ?').run(input.ownerId, input.caseId);
       db.prepare('DELETE FROM private_manual_assertions WHERE owner_id = ? AND case_id = ?').run(input.ownerId, input.caseId);
       db.prepare(`DELETE FROM private_extraction_invalidation WHERE owner_id = ?
@@ -319,5 +438,5 @@ export function createExtractionStore(options: {
     tx();
   };
 
-  return { claim, finalize, discard, readLatest, inProgress, purgeDocument, purgeCase, reconcile };
+  return { claim, markStarted, finalize, discard, readLatest, inProgress, purgeDocument, purgeCase, reconcile };
 }

@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { loadPrivateKeys, type PrivateKeys } from './crypto';
 import { migrateExtractionSchema } from './extractionMigration';
@@ -16,11 +19,11 @@ const OWNER = 'usr_a';
 const CASE = 'case_a';
 const DOC = 'doc_a';
 const NOW = 1_700_000_000_000;
-const KEY_DIR = 'test-keys';
 
 let db: Database.Database | undefined;
 let store: ExtractionStore | undefined;
 let keys: PrivateKeys;
+let keyDir: string | undefined;
 
 function base(): Database.Database {
   const value = new Database(':memory:');
@@ -39,9 +42,10 @@ function base(): Database.Database {
   return value;
 }
 
-function harness(documentSha256 = 'a'.repeat(64)): { store: ExtractionStore; keys: PrivateKeys; db: Database.Database } {
+function harness(documentSha256 = 'a'.repeat(64), rateLimit?: { limit?: number; windowMs?: number }): { store: ExtractionStore; keys: PrivateKeys; db: Database.Database; privateStore: { getDocument(ownerId: string, caseId: string, id: string): { id: string; caseId: string; ownerId: string; status: string; sha256: string } | null } } {
   db = base();
-  keys = loadPrivateKeys(KEY_DIR, { allowCreate: true });
+  keyDir = mkdtempSync(join(tmpdir(), 'psc-ext-store-keys-'));
+  keys = loadPrivateKeys(keyDir, { allowCreate: true });
   migrateExtractionSchema(db, NOW);
   const docs = new Map([
     [`${OWNER}:${CASE}:${DOC}`, { id: DOC, caseId: CASE, ownerId: OWNER, status: 'ready' as const, originalName: 'fictional.pdf', mimeType: 'application/pdf', size: 10, sha256: documentSha256, createdAt: 1 }],
@@ -56,15 +60,20 @@ function harness(documentSha256 = 'a'.repeat(64)): { store: ExtractionStore; key
     keys,
     privateStore,
     now: () => NOW,
+    ...(rateLimit === undefined ? {} : { rateLimit }),
   });
   store = created;
-  return { store: created, keys, db };
+  return { store: created, keys, db, privateStore };
 }
 
 afterEach(() => {
   db?.close();
   db = undefined;
   store = undefined;
+  if (keyDir !== undefined) {
+    rmSync(keyDir, { recursive: true, force: true });
+    keyDir = undefined;
+  }
 });
 
 async function readyOutcome(): Promise<StoredOutcome> {
@@ -164,5 +173,106 @@ describe('extraction store CP-P2', () => {
     const first = await claimAndFinalize(sha);
     const replay = store!.claim({ ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: sha, extractorVersion: first.extractorVersion });
     expect(replay.kind).toBe('replay');
+  });
+
+  it('reserves only actual engine starts and keeps the fixed window across restart (F-07)', async () => {
+    const h = harness('a'.repeat(64), { limit: 2, windowMs: 60_000 });
+    const meta = { ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: 'a'.repeat(64), extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438' };
+    for (let index = 0; index < 2; index += 1) {
+      const claim = h.store.claim(meta);
+      expect(claim.kind).toBe('claimed');
+      if (claim.kind !== 'claimed') throw new Error('claim failed');
+      expect(h.store.markStarted({ attemptId: claim.attemptId, ownerId: OWNER })).toBe(true);
+      h.store.discard({ attemptId: claim.attemptId, ownerId: OWNER });
+    }
+    const limited = h.store.claim(meta);
+    expect(limited).toMatchObject({ kind: 'rate-limited' });
+    if (limited.kind !== 'rate-limited') throw new Error('not rate limited');
+    expect(limited.retryAfterSeconds).toBeGreaterThanOrEqual(1);
+
+    const relaunched = createExtractionStore({
+      db: h.db,
+      keys: h.keys,
+      privateStore: h.privateStore,
+      now: () => NOW,
+      rateLimit: { limit: 2, windowMs: 60_000 },
+    });
+    expect(relaunched.claim(meta)).toMatchObject({ kind: 'rate-limited' });
+  });
+
+  it('refunds a reservation exactly once when no engine run starts (F-07)', async () => {
+    const h = harness('a'.repeat(64), { limit: 1, windowMs: 60_000 });
+    const meta = { ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: 'a'.repeat(64), extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438' };
+    const one = h.store.claim(meta);
+    expect(one.kind).toBe('claimed');
+    if (one.kind !== 'claimed') throw new Error('claim failed');
+    h.store.discard({ attemptId: one.attemptId, ownerId: OWNER });
+
+    const two = h.store.claim(meta);
+    expect(two.kind).toBe('claimed');
+    if (two.kind !== 'claimed') throw new Error('claim failed after refund');
+    expect(h.store.markStarted({ attemptId: two.attemptId, ownerId: OWNER })).toBe(true);
+    h.store.discard({ attemptId: two.attemptId, ownerId: OWNER });
+    // Started work is never refunded.
+    expect(h.store.claim(meta)).toMatchObject({ kind: 'rate-limited' });
+  });
+
+  it('refunds an unfinalized reservation and clears processing on reconcile (F-02/F-07)', async () => {
+    const h = harness('a'.repeat(64), { limit: 1, windowMs: 60_000 });
+    const meta = { ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: 'a'.repeat(64), extractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438' };
+    const claim = h.store.claim(meta);
+    expect(claim.kind).toBe('claimed');
+    const reconciled = h.store.reconcile();
+    expect(reconciled).toMatchObject({ removedClaims: 1, refundedReservations: 1 });
+    expect(h.store.claim(meta).kind).toBe('claimed');
+  });
+
+  it('never serves an older extractor generation and deletes it on finalize (T-I-7)', async () => {
+    const h = harness('a'.repeat(64));
+    const oldVersion = 'myra-l2-engine/r3+old';
+    const currentVersion = 'myra-l2-engine/r4+pdfjs-dist@6.5.438';
+    const sha = 'a'.repeat(64);
+    const oldMeta = { ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: sha, extractorVersion: oldVersion };
+    const oldClaim = h.store.claim(oldMeta);
+    expect(oldClaim.kind).toBe('claimed');
+    if (oldClaim.kind !== 'claimed') throw new Error('old claim failed');
+    h.store.markStarted({ attemptId: oldClaim.attemptId, ownerId: OWNER });
+    expect(
+      h.store.finalize({
+        ...oldMeta,
+        attemptId: oldClaim.attemptId,
+        outcome: {
+          status: 'failed',
+          outcome: { status: 'failed', kind: 'timeout', reason: 'wall' },
+          retryable: true,
+          documentSha256: sha,
+          extractorVersion: oldVersion,
+        },
+      }).status,
+    ).toBe('stored');
+    expect(h.store.readLatest({ ownerId: OWNER, caseId: CASE, documentId: DOC })).toBeNull();
+
+    const currentMeta = { ...oldMeta, extractorVersion: currentVersion };
+    const currentClaim = h.store.claim(currentMeta);
+    expect(currentClaim.kind).toBe('claimed');
+    if (currentClaim.kind !== 'claimed') throw new Error('current claim failed');
+    h.store.markStarted({ attemptId: currentClaim.attemptId, ownerId: OWNER });
+    expect(
+      h.store.finalize({
+        ...currentMeta,
+        attemptId: currentClaim.attemptId,
+        outcome: {
+          status: 'failed',
+          outcome: { status: 'failed', kind: 'timeout', reason: 'wall' },
+          retryable: true,
+          documentSha256: sha,
+          extractorVersion: currentVersion,
+        },
+      }).status,
+    ).toBe('stored');
+    expect(h.store.readLatest({ ownerId: OWNER, caseId: CASE, documentId: DOC })).not.toBeNull();
+    const versions = (h.db.prepare('SELECT extractor_version FROM private_extractions').all() as Array<{ extractor_version: string }>)
+      .map((row) => row.extractor_version);
+    expect(versions).toEqual([currentVersion]);
   });
 });

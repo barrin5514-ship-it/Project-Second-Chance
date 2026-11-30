@@ -68,6 +68,13 @@ CREATE TABLE IF NOT EXISTS private_extraction_rate_windows (
   used INTEGER NOT NULL CHECK (used >= 0),
   PRIMARY KEY (owner_id, scope, window_start)
 );
+CREATE TABLE IF NOT EXISTS private_extraction_reservations (
+  attempt_id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL REFERENCES users(id),
+  scope TEXT NOT NULL,
+  window_start INTEGER NOT NULL,
+  started INTEGER NOT NULL CHECK (started IN (0,1))
+);
 CREATE TABLE IF NOT EXISTS private_extraction_invalidation (
   owner_id TEXT NOT NULL REFERENCES users(id),
   document_id TEXT NOT NULL REFERENCES private_documents(id),
@@ -127,11 +134,17 @@ function verifyExtractionSchema(db: Database.Database): void {
       "SELECT 1 AS present FROM sqlite_master WHERE type = 'index' AND name = 'private_documents_identity'",
     )
     .get();
+  const reservations = db
+    .prepare(
+      "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'private_extraction_reservations'",
+    )
+    .get();
   const foreignKeys = db
     .prepare("PRAGMA foreign_key_list('private_extractions')")
     .all() as Array<{ table?: string; from?: string; on_delete?: string }>;
   const cascades =
     index !== undefined &&
+    reservations !== undefined &&
     foreignKeys.some(
       (key) =>
         key.table === 'private_documents' &&
