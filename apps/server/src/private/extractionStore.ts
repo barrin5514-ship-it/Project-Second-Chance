@@ -179,6 +179,7 @@ export function createExtractionStore(options: {
     const existing = db.prepare('SELECT * FROM private_extractions WHERE owner_id = ? AND case_id = ? AND document_id = ? AND extractor_version = ?')
       .get(input.ownerId, input.caseId, input.documentId, input.extractorVersion) as ExtractionRow | undefined;
     if (existing) {
+      reviewContinuity(existing, document!.sha256);
       const record = decode(existing, document!.sha256);
       if (input.retry === true && record.status === 'failed' && record.retryable) {
         const attemptId = newId('attempt');

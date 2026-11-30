@@ -138,6 +138,16 @@ describe('extraction review store CP-P3', () => {
     await harness();
     expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: 'u-document-type', action: 'correct', value: 'notice', expectedDataVersion: 1 }).status).toBe('stored');
   });
+  it('rejects replay claim when review history is tampered or missing', async () => {
+    await harness();
+    expect(reviewStore.addReview({ ownerId: OWNER, caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'correct', value: 'Synthetic corrected value', expectedDataVersion: 1 }).status).toBe('stored');
+    const payload = Buffer.from((db!.prepare('SELECT payload FROM private_extraction_reviews WHERE revision = 2').get() as { payload: Buffer }).payload);
+    payload[payload.length - 1] = (payload[payload.length - 1] ?? 0) ^ 1;
+    db!.prepare('UPDATE private_extraction_reviews SET payload = ? WHERE revision = 2').run(payload);
+    expect(() => extractionStore.claim({ ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: 'a'.repeat(64), extractorVersion: EXTRACTOR })).toThrow(/integrity/i);
+    db!.prepare('DELETE FROM private_extraction_reviews').run();
+    expect(() => extractionStore.claim({ ownerId: OWNER, caseId: CASE, documentId: DOC, documentSha256: 'a'.repeat(64), extractorVersion: EXTRACTOR })).toThrow(/integrity/i);
+  });
   it('does not let a foreign owner or extractor read or append reviews', async () => {
     await harness();
     expect(reviewStore.addReview({ ownerId: 'usr_b', caseId: CASE, documentId: DOC, extractionId, fieldId: FIELD, action: 'confirm', expectedDataVersion: 1 }).status).toBe('not-found');
