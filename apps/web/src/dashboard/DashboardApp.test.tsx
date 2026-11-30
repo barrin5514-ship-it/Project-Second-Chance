@@ -19,6 +19,9 @@ describe('viewFromPath', () => {
     ['/dashboard/review', 'review'],
     ['/dashboard/employment-notice', 'employment'],
     ['/dashboard/assistant', 'assistant'],
+    ['/dashboard/action-plan', 'action-plan'],
+    ['/dashboard/court-records', 'court-records'],
+    ['/dashboard/privacy', 'privacy'],
     ['/dashboard/unknown', 'home'],
   ])('maps %s to %s', (path, view) => {
     expect(viewFromPath(path)).toBe(view);
@@ -39,6 +42,9 @@ describe('DashboardApp shell', () => {
       expect.stringMatching(/dashboard/i),
       expect.stringMatching(/document review/i),
       expect.stringMatching(/employment notice/i),
+      expect.stringMatching(/action plan/i),
+      expect.stringMatching(/court records/i),
+      expect.stringMatching(/privacy/i),
       expect.stringMatching(/myra/i),
     ]);
     expect(within(nav).getByRole('link', { name: /dashboard/i })).toHaveAttribute('aria-current', 'page');
@@ -82,6 +88,51 @@ describe('Document review view', () => {
     renderApp('review');
     await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
     expect(await screen.findByRole('group', { name: /organization name/i })).toBeInTheDocument();
+  });
+});
+
+describe('Action plan, court records help and privacy views', () => {
+  it.each([
+    ['action-plan', 'Your action plan'],
+    ['court-records', 'Finding court records'],
+    ['privacy', 'Privacy and your data'],
+  ] as const)('renders the %s view with its heading', (view, title) => {
+    renderApp(view);
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+  });
+
+  it('personalizes the action plan from the review done earlier in the same session', async () => {
+    renderApp('review');
+    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    await screen.findByRole('group', { name: /organization name/i });
+    const nav = screen.getByRole('navigation', { name: /main/i });
+    await userEvent.click(within(nav).getByRole('link', { name: /action plan/i }));
+    expect(await screen.findByRole('heading', { name: 'Check the 3 details Myra found' })).toBeInTheDocument();
+  });
+
+  it('links from the action plan to the court records guide inside the app', async () => {
+    renderApp('action-plan');
+    await userEvent.click(await screen.findByRole('link', { name: 'Open the official lookup guide' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Finding court records' })).toHaveFocus();
+    expect(window.location.pathname).toBe('/dashboard/court-records');
+  });
+
+  it('clears the in-page fictional review from the privacy page', async () => {
+    renderApp('review');
+    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    await screen.findByRole('group', { name: /organization name/i });
+    const nav = screen.getByRole('navigation', { name: /main/i });
+    await userEvent.click(within(nav).getByRole('link', { name: /privacy/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear the fictional review' }));
+    await userEvent.click(within(nav).getByRole('link', { name: /document review/i }));
+    expect(await screen.findByText(/has not been reviewed yet/i)).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /organization name/i })).not.toBeInTheDocument();
+  });
+
+  it('does not offer to clear a review that comes from a connected client', () => {
+    const client = { ...createSyntheticExtractionClient(), mode: 'api' as const };
+    render(<DashboardApp client={client} initialView="privacy" />);
+    expect(screen.queryByRole('button', { name: 'Clear the fictional review' })).not.toBeInTheDocument();
   });
 });
 

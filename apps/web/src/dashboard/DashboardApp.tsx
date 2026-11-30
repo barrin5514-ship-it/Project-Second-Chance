@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
+import ActionPlan from './ActionPlan';
 import AssistantPanel from './AssistantPanel';
+import CourtResources from './CourtResources';
 import DocumentReview from './DocumentReview';
 import EmploymentJourney from './EmploymentJourney';
 import MyraPortrait from './MyraPortrait';
+import PrivacyControls from './PrivacyControls';
 import UpgradeNotice from './UpgradeNotice';
 import {
   createSyntheticExtractionClient,
@@ -15,7 +18,14 @@ import {
 import type { ExtractionLoad } from './extractionTypes';
 import './dashboard.css';
 
-export type DashboardView = 'home' | 'review' | 'employment' | 'assistant';
+export type DashboardView =
+  | 'home'
+  | 'review'
+  | 'employment'
+  | 'action-plan'
+  | 'court-records'
+  | 'privacy'
+  | 'assistant';
 
 interface NavItem {
   view: DashboardView;
@@ -28,6 +38,9 @@ const NAV: readonly NavItem[] = [
   { view: 'home', path: '/dashboard', label: 'Dashboard', icon: '⌂' },
   { view: 'review', path: '/dashboard/review', label: 'Document review', icon: '▤' },
   { view: 'employment', path: '/dashboard/employment-notice', label: 'Employment notice', icon: '✎' },
+  { view: 'action-plan', path: '/dashboard/action-plan', label: 'Action plan', icon: '☑' },
+  { view: 'court-records', path: '/dashboard/court-records', label: 'Court records help', icon: '⚖' },
+  { view: 'privacy', path: '/dashboard/privacy', label: 'Privacy', icon: '◈' },
   { view: 'assistant', path: '/dashboard/assistant', label: 'Myra assistant', icon: '✦' },
 ];
 
@@ -35,6 +48,9 @@ const TITLES: Record<DashboardView, string> = {
   home: 'Welcome back',
   review: 'Document review',
   employment: 'Employment notice walkthrough',
+  'action-plan': 'Your action plan',
+  'court-records': 'Finding court records',
+  privacy: 'Privacy and your data',
   assistant: 'Myra, your guide',
 };
 
@@ -265,7 +281,15 @@ function FloatingAssistant(): JSX.Element {
  * assistant page and a floating assistant. UI-only with fictional data.
  */
 export default function DashboardApp({ client, initialView = 'home' }: DashboardAppProps): JSX.Element {
-  const reviewClient = useMemo(() => client ?? createSyntheticExtractionClient(), [client]);
+  // Each "clear the preview" bumps the generation and swaps in a fresh
+  // fictional double. Only an in-page double can be cleared; a connected
+  // client is never replaced from here.
+  const [generation, setGeneration] = useState(0);
+  const reviewClient = useMemo(
+    () => (client !== undefined && generation === 0 ? client : createSyntheticExtractionClient()),
+    [client, generation],
+  );
+  const canClear = reviewClient.mode === 'ui-only-synthetic';
   const [view, setView] = useState<DashboardView>(initialView);
   const [menuOpen, setMenuOpen] = useState(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -347,6 +371,13 @@ export default function DashboardApp({ client, initialView = 'home' }: Dashboard
         {view === 'home' ? <HomeView go={go} /> : null}
         {view === 'review' ? <ReviewView client={reviewClient} /> : null}
         {view === 'employment' ? <EmploymentJourney client={reviewClient} /> : null}
+        {view === 'action-plan' ? (
+          <ActionPlan client={reviewClient} hrefFor={pathFor} onNavigate={(to, event) => go(to)(event)} />
+        ) : null}
+        {view === 'court-records' ? <CourtResources /> : null}
+        {view === 'privacy' ? (
+          <PrivacyControls onClearPreview={canClear ? () => setGeneration((n) => n + 1) : undefined} />
+        ) : null}
         {view === 'assistant' ? (
           <section className="assistant-page" aria-label="Talk with Myra">
             <MyraPortrait size={120} />
