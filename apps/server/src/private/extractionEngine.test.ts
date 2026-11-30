@@ -176,6 +176,18 @@ describe('lifecycle with a fake launcher', () => {
       expect(await engine.extractDocument(input())).toEqual(failed('unavailable', 'transport-truncated'));
       expect(procs[0]!.controlBytes).toEqual([0x54]);
     }
+    // EOF-detected truncation outranks child-crashed exit classification.
+    for (const code of [13, 14] as const) {
+      const h = Buffer.from('MYR1\0\0\0\0');
+      h.writeUInt32BE(10, 4);
+      const { engine, procs } = fakeEngine((p) => p.finish(code, h));
+      expect(await engine.extractDocument(input())).toEqual(failed('unavailable', 'transport-truncated'));
+      expect(procs[0]!.controlBytes).toEqual([]);
+    }
+    {
+      const { engine } = fakeEngine((p) => p.finish(13, frame(readyOutcome).subarray(0, 20)));
+      expect(await engine.extractDocument(input())).toEqual(failed('unavailable', 'transport-truncated'));
+    }
     // Timeout followed by abort sends exactly one control byte; abort wins.
     {
       const ac = new AbortController();

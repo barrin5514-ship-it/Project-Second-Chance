@@ -251,13 +251,25 @@ export function createExtractionEngine(options: TestEngineOptions = {}): EngineI
         if (timeoutRequested) { finish(failed('timeout', 'wall')); return; }
 
         if (code === LAUNCHER_EXIT.terminated) {
-          if (transportViolation !== null) finish(violationFailure(transportViolation));
-          else finish(failed('unavailable', 'child-crashed'));
+          const eof = reader.end();
+          if (eof.kind === 'violation' && eof.violation !== 'missing-result') {
+            finish(violationFailure(eof.violation));
+          } else if (transportViolation !== null) {
+            finish(violationFailure(transportViolation));
+          } else {
+            finish(failed('unavailable', 'child-crashed'));
+          }
           return;
         }
         if (code === LAUNCHER_EXIT.childNonZero) {
-          if (transportViolation !== null) finish(violationFailure(transportViolation));
-          else finish(failed('unavailable', 'child-crashed'));
+          const eof = reader.end();
+          if (eof.kind === 'violation' && eof.violation !== 'missing-result') {
+            finish(violationFailure(eof.violation));
+          } else if (transportViolation !== null) {
+            finish(violationFailure(transportViolation));
+          } else {
+            finish(failed('unavailable', 'child-crashed'));
+          }
           return;
         }
         // Transport malformation is definitive and outranks input mutation.
