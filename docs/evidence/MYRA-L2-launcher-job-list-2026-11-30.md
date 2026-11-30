@@ -24,3 +24,7 @@ Codex found that the launcher created the child with `CREATE_SUSPENDED` and assi
 ## Boundaries
 
 No push/merge/deploy/owner runtime/real records/external AI. 8,000 ms/256 MiB limits preserved. Upload-validator R13 remains OPEN.
+
+## T-B2-10 hostile-action coverage (2026-11-30)
+
+Added a synthetic pdf-lib fixture with /OpenAction JavaScript, /AA Launch action, a JavaScript name tree and an EmbeddedFiles entry, plus visible text. extractionCore.test.ts T-B2-10 confirms extraction returns ready with the visible page text; PDF.js safe options remain isEvalSupported:false, no addons and no child network/filesystem surface. This closes the missing test identified by Claude review C-1; it is a builder-authored test and still requires independent exact-commit execution/review.

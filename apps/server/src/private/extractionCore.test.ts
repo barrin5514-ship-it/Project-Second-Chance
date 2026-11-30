@@ -59,6 +59,33 @@ describe('T-F-1/T-F-20 standard Helvetica (pdf-lib StandardFonts, WinAnsi)', () 
   });
 });
 
+describe('T-B2-10 hostile PDF actions and embeddings', () => {
+  it('extracts text without executing JavaScript, Launch actions or embedded-file handlers', async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([612, 792]);
+    page.drawText('Synthetic hostile-action page. This text should be extracted.', { x: 50, y: 700, size: 11, font });
+    const js = doc.context.obj({ S: PDFName.of('JavaScript'), JS: PDFString.of('app.alert("synthetic")') });
+    const launch = doc.context.obj({ S: PDFName.of('Launch'), F: PDFString.of('synthetic.exe') });
+    const embedded = doc.context.obj({
+      Type: PDFName.of('Filespec'),
+      F: PDFString.of('synthetic.txt'),
+      EF: doc.context.obj({ F: addStream(doc, 'synthetic embedded bytes') }),
+    });
+    doc.catalog.set(PDFName.of('OpenAction'), js);
+    doc.catalog.set(PDFName.of('AA'), doc.context.obj({ O: launch }));
+    doc.catalog.set(PDFName.of('Names'), doc.context.obj({
+      JavaScript: doc.context.obj({ Names: [PDFString.of('synthetic'), js] }),
+      EmbeddedFiles: doc.context.obj({ Names: [PDFString.of('synthetic'), embedded] }),
+    }));
+    const o = await run(await save(doc));
+    expect(o.status).toBe('ready');
+    const r = o as ReadyOutcome;
+    expect(r.pageCount).toBe(1);
+    expect(r.pages[0]?.state).toBe('text');
+    expect(r.pages[0]?.text).toContain('Synthetic hostile-action page');
+  });
+});
 describe('T-F-2 accepted subset and outside-subset fonts', () => {
   const NAMES = ['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Helvetica-BoldOblique', 'Times-Roman', 'Times-Bold', 'Times-Italic',
     'Times-BoldItalic', 'Courier', 'Courier-Bold', 'Courier-Oblique', 'Courier-BoldOblique'];
