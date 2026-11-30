@@ -5,6 +5,7 @@ Revision 2 (2026-11-29): rewritten to address Codex engine findings B1-B4. The r
 Status: contract-first proposal for independent review. No persistence, API, session or UI work is in this increment. **The engine dependency is pending owner approval. Nothing is installed and no extraction code exists.**
 Revision 3 (2026-11-29): dated amendment in §12 responds to Codex re-review findings B1-R1, B1-R2, B2-R1, B4-R1 and DECISION-R1 and records owner decisions. Where §12 conflicts with §§1-11, §12 governs; the earlier text is preserved for provenance. Revision 3 is a proposal awaiting Codex re-review and does not claim that any finding is closed. Still nothing is installed and no extraction code exists.
 Revision 4 (2026-11-29): dated amendment in §13 responds to the residual Codex findings B2-R1-residual, B1-R1-residual and B4-R1-residual. Where §13 conflicts with §§1-12, §13 governs; earlier text is preserved. Revision 4 is a proposal awaiting Codex re-review; it closes no finding. Still nothing is installed and no extraction code exists.
+Revision 5 (2026-11-29): dated amendment in §14 records two owner decisions: a PowerShell Add-Type Job Object launcher, and a font oracle that replaces the unavailable `baseEncodingName`. Where §14 conflicts with §§1-13, §14 governs. The contract stays conditional pending Codex re-review and implementation verification, and no finding is closed.
 
 ## 1. Scope
 
@@ -820,3 +821,102 @@ Remaining open items, in addition to §12.12:
 - an owner product decision on whether the narrowed subset is acceptable for the intended fictional fixtures and later documents, because it rejects most real-world PDFs, which use embedded fonts;
 - the `ChildProcess` error and `pid` semantics on the pinned Node version, which tests must demonstrate rather than assume;
 - the parent-contract amendment (§12.11), which must now also carry the r4 reasons and version.
+
+## 14. Amendment — revision 5 (2026-11-29): owner-selected resolutions
+
+Base: `8fd857f` (feature/myra-l2-document-extraction HEAD at amendment time). This amendment records two **owner decisions** stated in the owner's assignment. It responds to the blocking findings in `docs/evidence/MYRA-L2-EXTRACT-ENGINE-01-partial-2026-11-29.md` (compiled launcher blocked by Smart App Control) and to the §13.1 oracle-sufficiency condition (no resolved encoding name exported by PDF.js 6.5.438). Where §14 conflicts with §§1-13, §14 governs; earlier text is preserved for provenance. **The contract remains conditional pending Codex re-review and implementation verification.** This amendment closes no finding, installs nothing and writes no code or tests. The author did not reproduce the owner-supplied measurements quoted below.
+
+### 14.1 Owner decision 1: PowerShell Add-Type launcher with Job Object containment (supersedes the §12.2 launcher-form choice)
+
+**Decision.** The launcher is the signed in-box system Windows PowerShell runtime (`%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`, resolved by absolute path, never through `PATH`). It runs a committed script that defines the Job Object P/Invoke surface with in-memory `Add-Type`. The compiled C# helper (`JobLauncher.cs` / `buildLauncher.mjs`, the §12.2 "compiled launcher" option) is **not used**, because Smart App Control blocked it on the target host (Code Integrity events 3077/3118, recorded in the partial evidence). Those files remain committed only as evidence of the attempt. They are not a launcher path and must not be wired into the engine. Signing a compiled helper and changing Smart App Control are both outside this decision.
+
+**Required properties (all fail closed):**
+1. *Pinned and inventoried source.* The launcher script is committed. Its SHA-256 is recorded in the ADR and the checkpoint inventory, and the server verifies it before every spawn (a mismatch → `failed/unavailable/launcher-unavailable`, with no spawn). The ADR records the PowerShell version (`$PSVersionTable`), the .NET Framework/CLR version, the Windows build, the `powershell.exe` path and its Authenticode signature status. The script runs with `-NoProfile -NonInteractive -ExecutionPolicy Bypass -File <absolute path>` (or an equivalent the ADR justifies). No `-Command` string is built from request data, and no shell is used. "In-memory" is the owner's selected intent, not yet a verified property. Two things must be **measured and recorded in the ADR**: whether `Add-Type` in Windows PowerShell 5.1 actually compiles in memory or writes temporary source and DLL files (through CodeDom/`csc`), and whether Smart App Control permits loading the generated assembly. If temporary artifacts are written, the ADR records their location and cleanup, and shows they contain no document data.
+2. *Minimal safe environment, measured.* Two separate environment blocks are defined.
+   - (a) **Launcher (PowerShell) environment.** The partial evidence shows that PowerShell fails with `{SystemRoot}` alone ("Loading managed Windows PowerShell failed with error 8009001d") and works with the full parent environment. The builder must measure the smallest allow-list of variables that PowerShell and `Add-Type` require, and commit that allow-list. Possible candidates are `SystemRoot`, `windir`, `TEMP`/`TMP`, `USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `ComSpec`, `PATHEXT`, `PROCESSOR_ARCHITECTURE`, `NUMBER_OF_PROCESSORS` and `OS`; this list is unmeasured and claims nothing. At spawn time, values are copied by name from the server process, and no value is logged. No `.env`-derived variable or secret-bearing name is ever allow-listed, and a test asserts this.
+   - (b) **Extraction child (Node) environment.** It stays explicit and minimal under §12.2 step 5, and is measured separately. It is not assumed to equal the launcher's.
+3. *Create suspended:* `CREATE_SUSPENDED | CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT`, never `CREATE_BREAKAWAY_FROM_JOB` (§12.2 step 5).
+4. *Committed memory limits:* `JOB_OBJECT_LIMIT_PROCESS_MEMORY` and `JOB_OBJECT_LIMIT_JOB_MEMORY` at 268,435,456 bytes, read back exactly (§12.2 steps 2-3).
+5. *Job flags:* `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, `ActiveProcessLimit = 1` and `DIE_ON_UNHANDLED_EXCEPTION`. `BREAKAWAY_OK` and `SILENT_BREAKAWAY_OK` are **not** set.
+6. *Assign, verify, resume:* `AssignProcessToJobObject`; `IsProcessInJob(child)` must be TRUE and `IsProcessInJob(launcher)` FALSE; `ResumeThread` must return 1 (§12.2 steps 6-7). The child never runs unless every step succeeded. Otherwise the launcher terminates the suspended child, waits for it, closes the job and exits with `10` or `11`.
+7. *No inherited handles beyond the explicit list.* The job handle is non-inheritable. `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` lists exactly the child's stdin-read and stdout-write handles. The control pipe is never passed to the child. The partial evidence left one item open: whether PowerShell itself reads or buffers its stdin before the forwarded handle reaches the child. This must be measured. If it does, the ADR defines a separate pipe arrangement instead of sharing PowerShell's stdin.
+8. *Kill, wait and exit confirmation:* unchanged from §12.2 "Termination and exit confirmation", including the closed launcher exit-code set (`0`, `10`-`16`). PowerShell's own failure codes fall outside that set and therefore mean *termination unconfirmed*. Examples are a script parse error, an `Add-Type` compile failure and a host-load failure. The exception is a failure the script maps to `10` or `16` before any child exists, and the ADR must state which failures are mapped.
+
+**Wall budget.** The owner-supplied measurement is about 1,262 ms of wall time from PowerShell startup to a stub exit, taken with the full parent environment. Startup has not yet been measured with the minimal environment, real `Add-Type` compilation or the real child. Launcher startup counts within the wall budget (§12.2), and the 5,000 ms limit stays in force. The builder records the median and worst startup over a recorded sample. If the result leaves the budget impractical for the T-F fixtures, the builder records a **proposed** budget with those measurements in the ADR. The change takes effect only after Codex re-review and owner approval, never silently, and `wallTimeoutMs` in §12.5 is not edited before then.
+
+**ADR requirement.** An ADR must be written before CP-1 implementation. It records:
+- the owner decision and its date;
+- the rejection of the compiled helper and the evidence for it;
+- the script path, its SHA-256 and the pin-verification rule;
+- the runtime versions and signature status;
+- the measured launcher and child environment allow-lists;
+- the `Add-Type` temporary-artifact and Smart App Control findings;
+- the stdin finding;
+- the startup measurements and any proposed budget;
+- the residual limitations. The §12.2 "Still OPEN" item stays open: the upload validator remains outside any job, and a job object is not a security sandbox.
+
+**Test additions (prospective; TDD; none written or run).** A Smart App Control block, a missing dependency or `spawn UNKNOWN` is **not** valid RED for these tests, and the existing T-C-2 RED stays recorded as invalid.
+- T-PS-1: a launcher script hash mismatch → `launcher-unavailable`, with no spawn.
+- T-PS-2: the launcher is invoked by its absolute `powershell.exe` path with `-NoProfile -NonInteractive` and no shell, and a spy shows that no request data appears in the arguments.
+- T-PS-3: the launcher environment equals the committed allow-list exactly. A sentinel variable and a synthetic `.env`-style name set in the server are absent from both the launcher and the child. A test child observes this from inside, without logging values.
+- T-PS-4: with each required variable removed from the allow-list in turn, the launcher fails closed with a mapped pre-child code, and no child ever runs.
+- T-PS-5: startup timing. A recorded sample of N runs reports the median and worst latency from launcher start to child start. The test asserts that the measurement is recorded and that the total wall time still enforces the configured budget. It does not assert that 5,000 ms is sufficient.
+- T-PS-6: containment under PowerShell:
+  - a hello child exits 0 (launcher code `0`);
+  - a 400 MiB allocation under the 256 MiB limit → `12` and `failed/too-large/memory` (or the reason mapped in §12.5);
+  - a descendant spawn attempt → `15`;
+  - a hang → wall timeout, then `14` after the control byte, with the job confirmed empty.
+- T-PS-7: a read-back mismatch (a test switch forces a wrong limit) → `10`, and the child is never resumed (the child does not write its sentinel file).
+- T-PS-8: the child does not hold the job handle or the control pipe. This is shown by a handle-list assertion from inside the child, or by a failed attempt to write the control pipe.
+- T-PS-9: an `Add-Type` compile failure (a test switch injects invalid source) → a mapped pre-child code, no child, and an `unavailable` settlement under the ADR mapping.
+- T-PS-10: stdin. The child receives the exact input frame bytes through the launcher, shown by the checksum echoed in the frame.
+- T-PS-11: control-pipe EOF (the server closes its end) → the job is terminated and confirmed empty.
+
+### 14.2 Owner decision 2: equivalent font oracle without `baseEncodingName` (supersedes the §13.1 sufficiency condition)
+
+**Facts as stated by the owner (not reproduced by this author).** PDF.js 6.5.438 exposes `Glyph.originalCharCode` per glyph. It does **not** expose the resolved `baseEncodingName`. For the inspected simple fonts, the font's `composite` property is `undefined`, not `false`.
+
+**Decision.** An equivalent oracle **replaces** the §13.1 requirement that PDF.js export the font's resolved encoding name. The §13.1 accepted subset, the raw and decoded feature scan, and the structural walk are unchanged.
+1. *Encoding source.* The font's encoding comes from the pdf-lib structural walk, not from PDF.js. An absent `/Encoding` means StandardEncoding. Otherwise the value must be exactly `/WinAnsiEncoding`, `/MacRomanEncoding` or `/StandardEncoding`.
+2. *Committed tables.* StandardEncoding, WinAnsiEncoding and MacRomanEncoding (code → glyph name, PDF 32000-1 Annex D) and the AGL subset (glyph name → Unicode) are committed as module constants with table tests (T-F-15 unchanged).
+3. *Per-glyph comparison.* This applies to every glyph of every text-showing operator on a walk-accepted page.
+   - `originalCharCode` must be a safe integer in 0..255.
+   - The expected glyph name is `table[encoding][originalCharCode]`, and the expected Unicode is AGL(expected name).
+   - The glyph's PDF.js `unicode` must equal the expected Unicode exactly.
+   - The installed PDF.js source may expose a per-font glyph-name array (for example, a resolved encoding or differences array indexed by character code) or a per-glyph name. Where it does, that name must also equal the expected glyph name for every used code. The exact property names are confirmed against the installed source and recorded in the ADR.
+   - Outcomes:
+     - an undefined code, a mismatch, or a code that maps to a control character → page `uncertain/encoding-oracle-mismatch`;
+     - a missing property or a wrong type → page `uncertain/font-inspection-unavailable`.
+4. *Whole-array check.* Where a glyph-name array is exposed, it must equal the committed table for the walk-reported encoding at every code used on the page. A **partial** match, where some codes match and others differ or are missing, fails the whole page. No glyphs are salvaged within a page.
+5. *`composite`.* PDF.js leaves `composite` `undefined` for simple fonts. The §13.1 requirement `composite === false` is therefore replaced: `composite` must be `undefined` or `false`, and `true` → `uncertain/font-inspection-mismatch`. `undefined` is **not** treated as positive evidence of a simple font; the walk and the scan remain the authority on composite fonts. `isType3Font === true` or a loaded embedded file still → `font-inspection-mismatch`.
+6. *No silent fallback.* The engine never falls back to trusting PDF.js `unicode`, `TextItem.str` or any guessed encoding. It does not add its own content-stream interpreter (§6). If the installed build lacks `originalCharCode`, the §13.1 smallest safe alternative applies unchanged: every text page settles `font-inspection-unavailable`.
+
+**Equivalence, stated as a limitation.** The expected value is independent of PDF.js only because the encoding comes from the pdf-lib walk and the mapping comes from committed tables. The oracle also depends on `originalCharCode` being the raw content-stream code. A test must demonstrate this; it is not assumed. Whether this oracle fully replaces the withdrawn requirement is a question for Codex re-review.
+
+**Test additions (prospective; TDD; none written or run).**
+- T-F-12 (amended): a stubbed PDF.js export without `originalCharCode`, or with a non-integer or out-of-range value → `font-inspection-unavailable` on every text page. A missing `baseEncodingName` alone is **not** a failure.
+- T-F-13 (amended): `composite: true` → `font-inspection-mismatch`. `composite: undefined` and `composite: false` are accepted only when the walk and the scan accept the font.
+- T-F-17: glyph-name mismatch. A stubbed glyph-name array differs from the committed table at one used code → `encoding-oracle-mismatch`, with no text and no fields.
+- T-F-18: partial mapping. A stubbed array matches some used codes but is missing or `undefined` at another used code → the whole page fails (`encoding-oracle-mismatch` or `font-inspection-unavailable`, as defined above), and that page yields no partial text.
+- T-F-19: the walk reports `/WinAnsiEncoding`, but the (stubbed) PDF.js glyphs are consistent with StandardEncoding → `encoding-oracle-mismatch`.
+- T-F-20: a real pdf-lib Helvetica fixture. For every glyph, `originalCharCode` equals the raw byte written in the content stream, including `0x80` (`€`) and `0x92` (`’`) under WinAnsi. The test checks this against the generated bytes.
+- T-F-21: a no-fallback sentinel. When the oracle fails, a spy proves that `TextItem.str` and glyph `unicode` are not emitted as page text.
+
+### 14.3 Status
+
+| Item | Revision 5 response | Status |
+|---|---|---|
+| Launcher form (partial-evidence blocking finding 2) | Owner decision: PowerShell Add-Type launcher; compiled helper rejected (§14.1) | Owner decision recorded; **open pending ADR, measurement, Codex re-review and implementation verification** |
+| B1-R1 / CP-1 containment | Requirements restated for the PowerShell launcher (§14.1) | Open; no containment test has passed |
+| Wall budget | 5,000 ms retained; any change only by proposal plus Codex and owner review (§14.1) | Open pending measurement |
+| B2-R1-residual oracle sufficiency (§13.1) | Owner decision: equivalent oracle without `baseEncodingName` (§14.2) | Owner decision recorded; **open pending Codex re-review and implementation verification** |
+
+Remaining open items:
+- whether PowerShell 5.1 `Add-Type` writes temporary artifacts, and whether Smart App Control permits the generated assembly;
+- the measured launcher and child environment allow-lists;
+- PowerShell stdin behavior;
+- the PDF.js glyph-name property names in the installed source;
+- the §13.5 and §12.12 items not addressed here;
+- the upload-validator R13 exposure.
+
+Claude wrote this amendment at the owner's direction. It is not an independent review of its own text and certifies nothing.
