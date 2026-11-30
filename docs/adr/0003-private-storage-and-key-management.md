@@ -78,3 +78,7 @@ E1-S2 adds owner-isolated case CRUD and encrypted documents. SQLite metadata and
 - No backup/restore, secure-erasure guarantee, hosted key store, HSM or multi-process quota lock.
 - Concurrent upload/delete can race at the DB/filesystem boundary; authorization is rechecked at the commit/disclosure boundary, but this slice does not claim serializable cross-store transactions.
 - This is local fictional-demo security evidence, not production certification.
+
+## Dated addendum — extraction key separation (2026-11-30, ADR-0006 CP-P0)
+
+Owner approval OD-1 adds two HKDF-SHA256 subkeys derived from the existing master key/salt with labels extraction-key-v1 (AES-256-GCM for extraction payloads/reviews/manual assertions) and extraction-index-key-v1 (HMAC-SHA256 document binding). They are purpose-separated from metadata-key-v1 and lob-key-v1; extraction encryption must never fall through to a document key. Existing envelope generation/keyId/check behavior is retained; an unexpected master-key generation is rejected, and no automatic key replacement/rekey or rotation/recovery guarantee is added. Rotation/recovery remains unsupported until a reviewed whole-store procedure covers original blobs, metadata, extraction payloads, reviews and HMAC bindings together. No key file is created outside the existing master-key mechanism, and no key value is logged, returned, committed or placed in assistant context. This addendum records the CP-P0 design; CP-P1 implementation and independent verification remain required.

@@ -1,0 +1,80 @@
+# ADR-0006 — Encrypted extraction persistence, review, manual assertions and lifecycle
+
+- Status: **proposed by the builder (DeepSeek) for MYRA-L2 CP-P0**. This records implementation choices under the owner-approved contract `docs/architecture/MYRA-L2-persistence-api-contract.md` at contract commit `4d8f9df`; it is not independent review or production certification.
+- Date: 2026-11-30. Branch `feature/myra-l2-persistence`, based on engine evidence checkpoint `2572a5b` plus the contract approval `4d8f9df`.
+- Binding inputs: owner decisions OD-1..OD-11 (2026-11-30), F-09 manual-assertion approval, OD-12 fresh review approval (`MYRA-L2-contract-rereview-4d8f9df`), engine conditional acceptance at `7fc6c64`/`2572a5b`, ADR-0003/0004/0005, R12/R13/R14/R16/R18/R19/R25.
+- Boundaries: synthetic-only capstone; no real records, provider calls, paid processing, OCR, external AI, push/merge/deploy or complete memory-containment claim.
+
+## Context
+
+The verified engine returns bounded, closed outcomes. This slice persists one current extraction per document/version, encrypted page-derived evidence, separate append-only reviews, a narrowly approved manual-assertion path for unreadable documents, an upgrade-invalidation notice, deletion/version lifecycle and an authorized case-context read. The database and encrypted payloads share no transaction; original documents remain in the existing private store.
+
+## Decisions
+
+### D1 — Schema version 2, additive only
+
+Add to the existing private SQLite database in one migration transaction:
+
+- `private_extractions(id TEXT PK, owner_id, case_id, document_id, extractor_version, status, retryable INTEGER, payload BLOB, payload_version INTEGER, document_sha256_binding BLOB, data_version INTEGER, created_at, updated_at)`.
+  - Unique `(document_id, extractor_version)`; foreign keys to owner/case/document with cascade; plaintext `status` is a closed enum, `retryable` is 0/1, `extractor_version` is public.
+  - No plaintext document text, field value, filename, page text or original checksum.
+- `private_extraction_reviews(id TEXT PK, extraction_id, owner_id, case_id, document_id, field_id TEXT, revision INTEGER, state, payload BLOB, payload_version, created_at)` append-only; unique `(extraction_id, field_id, revision)`; cascade with extraction/document/case deletion.
+- `private_manual_assertions(id TEXT PK, owner_id, case_id, document_id, field_id, page, revision, confirmation_state, payload BLOB, data_version, created_at, updated_at)`; cascade deletion; no extraction dependency.
+- `private_extraction_processing(attempt_id TEXT PK, owner_id, document_id, started_at)` for attempt-owned claims.
+- `private_extraction_rate_windows(owner_id TEXT, scope TEXT, window_start INTEGER, used INTEGER, PRIMARY KEY(owner_id,scope,window_start))` for durable fixed-window counters.
+- `private_extraction_invalidation(owner_id, document_id, old_version, new_version, created_at, acknowledged_at)` non-sensitive upgrade notice metadata.
+- Additive migration; existing tables/columns unchanged except the deletion transaction now purges derived rows and marks invalidation. Foreign keys on; no destructive migration.
+
+### D2 — Key separation and AAD
+
+- Extend the existing HKDF-SHA256 derivation in `crypto.ts` with `extraction-key-v1` (AES-256-GCM payloads) and `extraction-index-key-v1` (HMAC-SHA256 document binding). Metadata and blob keys stay distinct. Never select an extraction key by falling through from a blob/metadata kind.
+- Canonical JSON-array AAD, not delimiter concatenation: `["psc1","extraction",owner,case,document,extractionId,payloadVersion,checksum,extractorVersion]` for immutable payload; a review/manual AAD additionally binds the review/assertion id and revision. AAD fields are UTF-8 canonical and validated before encryption.
+- Document binding: HMAC-SHA256 over `document_id || authenticated document checksum || extractor_version` using the index key; stored only as a keyed value. Errors/logs never include plaintext values or digests that could become an ownership oracle.
+- Reject missing/unexpected master-key generation; no automatic key replacement/rekey. Rotation/recovery is unsupported until a reviewed whole-store procedure covers blobs, metadata, extractions, reviews and HMAC bindings.
+
+### D3 — Immutable payload and review separation
+
+- The original extracted outcome is encrypted once; it is never rewritten by corrections. Reviews are new encrypted rows with monotonically increasing revision and a previous-revision/chain check. Effective field state is latest review or unreviewed.
+- Closed stored validators are separate from the child validator: document outcomes reuse child validation; parent failure records explicitly validate allowed parent-only failures, including `timeout/wall` with `retryable:true`; only timeout/wall is retryable. Every stored payload binds document checksum/version from authenticated metadata/AAD.
+- Before serving/review/context, compare plaintext status/retryable/revision/field metadata to the authenticated payload; mismatch is generic unavailable with no partial evidence. Review field IDs/revisions must match AAD.
+
+### D4 — Lifecycle and cleanup
+
+- Extract: auth/activation/input checks → acquire attempt claim transactionally → run engine (bounded) → finalize only if attempt/owner/document remain current and ready → encrypted payload insert → claim delete in the same finalization transaction.
+- Every non-final exit after claim, including exceptions, abort, timeout, disconnect, deletion, finalization failure, performs attempt-owned cleanup. Never delete a newer attempt; never release another attempt's engine slot. Cleanup failure sets degraded readiness and leaves startup reconciliation a recoverable marker; do not claim success.
+- Deletion: set document/case `deleting`, purge extraction/reviews/manual/processing/invalidation in the same transaction that marks deleting; abort in-flight attempt; no derived data is readable from deleting/error resources. Original document access/deletion remains available per OD-4.
+- Extractor upgrade: on startup, mark outdated extractions as invalidated and preserve a non-sensitive notice; do not serve/read/context old rows. Delete outdated payload/reviews only under the F-08 warning/acknowledgment path; preserve originals. Reprocess only explicit user action; no automatic paid/provider work.
+
+### D5 — Process lock
+
+- Mandatory lock keyed by canonical database identity, acquired before open/migration/reconcile/purge/routes, held until shutdown.
+- Exclusive create with random owner nonce; release only if nonce matches. Stale recovery serialized; never kill by PID alone; PID reuse/unknown liveness/ambiguous recovery fails closed. No optional fallback.
+
+### D6 — Rate limits and manual assertions
+
+- DB-backed fixed windows: extraction starts 10/account/10 minutes, reserved atomically at actual start; replay/duplicate/foreign/malformed/busy do not consume, no-start refunds once; timeout/disconnect work not refunded. PATCH/manual mutations 60/account/minute. Window boundaries UTC epoch floor; 429 with whole-second Retry-After; DB failure/capacity fail closed 503.
+- Manual assertions: separate route/table, closed field allowlist, page 1..50, encrypted value/label, owner/case/document AAD, explicit confirmation before case context, not independently verified, cascade deletion, no engine input and no extracted-field mutation. See contract section 18/F-09.
+
+### D7 — API and parser
+
+- Routes as approved contract: capability, extract, latest read, PATCH field review, case context, manual assertion endpoints, invalidation acknowledgement.
+- Bypass global JSON parser for all extraction/manual mutations; route-local bounded parser occurs after Host/Auth/Origin/CSRF/activation; Content-Type 415 before resource lookup; uniform 404 after authorization/decryption boundary; closed error contract and no-store/nosniff on every extraction response.
+- No page-text route (OD-7). Case context only reviewed/confirmed entries and reviewed manual assertions; no raw candidates.
+
+### D8 — Restore, rollback and erasure limits
+
+- No live restore/rollback/mixed snapshot adoption in this slice. Destructive reconciliation is preceded by quarantine; derived reads require authenticated original availability/integrity and fail closed if missing/corrupt. Consistent backup/key recovery/restore and deletion-after-restore remain E1-S3.
+- Do not claim rollback resistance, physical erasure, complete upload memory containment or provider safety. OD-8 defers secure_delete/WAL mitigation; no erasure claim.
+
+### D9 — Implementation order and TDD
+
+- CP-P0: this ADR + ADR-0003 addendum. No runtime behavior.
+- CP-P1: crypto/migration with RED→GREEN tests for key separation, canonical AAD, generation rejection and migration idempotency.
+- CP-P2: store/lifecycle with fake engine; CP-P3 reviews; CP-P4 routes/capability/extract/read/context; CP-P5 PATCH parser/review; CP-P6 context/rate/invalidation; CP-P7 production wiring/lock/real-engine integration; CP-P9 manual assertions. Each checkpoint is one scoped commit with dependencies, targeted RED/GREEN evidence, full regression at acceptance, exact-commit Codex verification and Claude review. Activation flag remains off.
+
+## Consequences / limits
+
+- Adds schema/API surface and multiple crash-window controls; complexity is deliberate for encryption/authorization/idempotency.
+- No provider/OCR/manual free-form fields; manual assertions are bounded.
+- R13 remains an open real-user blocker; synthetic-only. Publication-history, process-census, minimum-Node, restore and erasure limitations remain open.
+- This ADR records implementation choices; it is not independent verification or owner merge acceptance.
