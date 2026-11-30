@@ -1,0 +1,2 @@
+# launcher.ps1 is pinned by SHA-256 (ADR-0005); no end-of-line conversion on checkout.
+launcher.ps1 -text
