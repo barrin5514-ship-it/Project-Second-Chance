@@ -263,7 +263,7 @@ public static class PscJobLauncher
             {
                 // Drain any message posted before the exit.
                 uint msg; UIntPtr key; IntPtr ov;
-                while (GetQueuedCompletionStatus(port, out msg, out key, out ov, 50))
+                while (GetQueuedCompletionStatus(port, out msg, out key, out ov, 1000))
                 {
                     if (msg == MSG_PROCESS_MEMORY_LIMIT || msg == MSG_JOB_MEMORY_LIMIT) memory = true;
                     if (msg == MSG_ACTIVE_PROCESS_LIMIT) descendant = true;

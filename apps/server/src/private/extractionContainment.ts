@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 export const LAUNCHER_PATH = join(here, 'extractionLauncher', 'launcher.ps1');
 /** SHA-256 of the committed launcher.ps1; verified before every spawn. Update deliberately with the script. */
-export const LAUNCHER_SHA256 = '9a9b2d9e30039f7591f51885bb6be344560a5d65535873846f2a10fe464e718d';
+export const LAUNCHER_SHA256 = '7d5b148e3f58e63647fd378cc20de077bfc3e0b0d233642862adf7d0b2d382f2';
 
 /**
  * Names libuv always injects into a spawned child's environment on Windows (measured; ADR-0005).

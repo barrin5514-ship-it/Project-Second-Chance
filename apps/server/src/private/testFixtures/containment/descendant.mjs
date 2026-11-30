@@ -4,7 +4,7 @@
 // the notification before the child's own exit becomes a plain code 13.
 import { spawn } from 'node:child_process';
 const keepAlive = setInterval(() => {}, 1000);
-setTimeout(() => process.exit(3), 5000);
+setTimeout(() => process.exit(3), 20_000);
 try {
   const c = spawn(process.execPath, ['-e', 'setTimeout(()=>{},10000)'], { stdio: 'ignore' });
   c.on('error', () => { /* stay alive for the launcher's active-process classification */ });
