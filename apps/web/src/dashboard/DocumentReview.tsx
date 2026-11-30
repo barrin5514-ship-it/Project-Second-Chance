@@ -275,12 +275,15 @@ function ReadyView({
   caseId,
   onUpdated,
   onReplaced,
+  onDeleted,
 }: {
   extraction: ReadyExtraction;
   client: ExtractionReviewClient;
   caseId: string;
   onUpdated?: (extraction: ReadyExtraction) => void;
   onReplaced: (extraction: ReadyExtraction) => void;
+  /** The document is gone: the parent drops this extraction and every value from it. */
+  onDeleted: () => void;
 }): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -303,12 +306,14 @@ function ReadyView({
         setAnnouncement(`${FIELD_LABELS[field.key]} saved.`);
         return true;
       }
+      if (result.reason === 'deleted') {
+        onDeleted();
+        return false;
+      }
       setProblem(
         result.reason === 'conflict'
           ? 'This review changed since you opened it, so your change was not saved. Reload to see the latest version.'
-          : result.reason === 'deleted'
-            ? 'This document is no longer available. Your change was not saved.'
-            : result.reason === 'invalid'
+          : result.reason === 'invalid'
               ? 'That change could not be saved. Please check the value and try again.'
               : 'Your change could not be saved right now. Please try again.',
       );
@@ -423,14 +428,28 @@ export default function DocumentReview({
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const [load, setLoad] = useState<ExtractionLoad>(initialLoad);
+  // Set when a save finds the document deleted: the loaded values are dropped
+  // and the user is told why their change vanished.
+  const [deletedDuringChange, setDeletedDuringChange] = useState(false);
 
   useEffect(() => {
     if (focusHeadingOnMount) headingRef.current?.focus();
     // Mount only: later updates keep focus where the user is working.
   }, []);
 
+  useEffect(() => {
+    // The control the user pressed is gone with the values; keep focus in the review.
+    if (deletedDuringChange) headingRef.current?.focus();
+  }, [deletedDuringChange]);
+
   let body: JSX.Element;
-  if (load.kind !== 'loaded') {
+  if (deletedDuringChange) {
+    body = (
+      <p role="alert" className="review-alert">
+        This document is no longer available. Your change was not saved, and nothing from it is shown.
+      </p>
+    );
+  } else if (load.kind !== 'loaded') {
     body = (
       <p role="status" className="review-status">
         {SAFE_LOAD_COPY[load.kind]}
@@ -452,6 +471,10 @@ export default function DocumentReview({
         caseId={caseId}
         onUpdated={onUpdated}
         onReplaced={(extraction) => setLoad({ kind: 'loaded', extraction })}
+        onDeleted={() => {
+          setLoad({ kind: 'deleted' });
+          setDeletedDuringChange(true);
+        }}
       />
     );
   }

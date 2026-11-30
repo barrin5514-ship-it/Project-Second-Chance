@@ -274,6 +274,80 @@ describe('closed status mapping (contract §6.8)', () => {
     expect((await t.client.latest(CASE, DOC)).ok).toBe(false);
   });
 
+  it.each([
+    ['null entry', null],
+    ['string entry', 'pages-not-extracted'],
+    ['array entry', ['pages-not-extracted']],
+    ['unknown code', { code: 'something-new', pages: [1] }],
+    ['non-string code', { code: 7, pages: [1] }],
+    ['page-list warning without pages', { code: 'images-not-read' }],
+    ['page-list warning with non-array pages', { code: 'blank-pages', pages: '1' }],
+    ['page-list warning with empty pages', { code: 'blank-pages', pages: [] }],
+    ['page number zero', { code: 'images-not-read', pages: [0] }],
+    ['fractional page number', { code: 'images-not-read', pages: [1.5] }],
+    ['string page number', { code: 'images-not-read', pages: ['1'] }],
+    ['count warning without count', { code: 'ambiguous-date', pages: [1] }],
+    ['count warning with zero count', { code: 'invalid-date', count: 0, pages: [1] }],
+    ['count warning without pages', { code: 'field-unsafe-value', count: 1 }],
+  ])('refuses a ready extraction carrying a malformed warning (%s) as unavailable (UIV-02)', async (_label, warning) => {
+    const t = setup([ok({ extraction: publicExtraction({ warnings: [warning] }) })]);
+    expect(await t.client.latest(CASE, DOC)).toEqual({ ok: false, failure: { code: 'unavailable', retryAfterSeconds: null } });
+  });
+
+  it.each([
+    ['null entry', null],
+    ['unknown code', { code: 'something-new' }],
+    ['page-list warning without pages', { code: 'pages-not-extracted' }],
+  ])('refuses an unsupported extraction carrying a malformed warning (%s) as unavailable (UIV-02)', async (_label, warning) => {
+    const unsupported = publicExtraction({
+      status: 'unsupported',
+      completeness: null,
+      fields: [],
+      pages: [{ page: 1, state: 'image-only', reason: null }],
+      warnings: [warning],
+    });
+    const t = setup([ok({ extraction: unsupported })]);
+    expect(await t.client.latest(CASE, DOC)).toEqual({ ok: false, failure: { code: 'unavailable', retryAfterSeconds: null } });
+  });
+
+  it('accepts every well-formed warning shape and keeps only its contract fields', async () => {
+    const warnings = [
+      { code: 'pages-not-extracted', pages: [2] },
+      { code: 'blank-pages', pages: [1, 2] },
+      { code: 'images-not-read', pages: [1] },
+      { code: 'annotations-not-extracted', pages: [2] },
+      { code: 'bidi-controls', pages: [1] },
+      { code: 'field-value-too-long', count: 2, pages: [1] },
+      { code: 'field-unsafe-value', count: 1, pages: [1] },
+      { code: 'ambiguous-date', count: 1, pages: [1] },
+      { code: 'invalid-date', count: 3, pages: [1, 2], extra: '/srv/secret' },
+    ];
+    const t = setup([ok({ extraction: publicExtraction({ warnings }) })]);
+    const result = await t.client.latest(CASE, DOC);
+    if (!result.ok || result.value.kind !== 'loaded' || result.value.extraction.status !== 'ready') {
+      throw new Error(`expected ready: ${JSON.stringify(result)}`);
+    }
+    expect(result.value.extraction.warnings).toEqual(
+      warnings.map(({ code, pages, count }) => (count === undefined ? { code, pages } : { code, count, pages })),
+    );
+  });
+
+  it('accepts the no-usable-text warning on an unsupported extraction', async () => {
+    const unsupported = publicExtraction({
+      status: 'unsupported',
+      completeness: null,
+      fields: [],
+      pages: [{ page: 1, state: 'image-only', reason: null }],
+      warnings: [{ code: 'images-not-read', pages: [1] }, { code: 'no-usable-text' }],
+    });
+    const t = setup([ok({ extraction: unsupported })]);
+    const result = await t.client.latest(CASE, DOC);
+    if (!result.ok || result.value.kind !== 'loaded' || result.value.extraction.status !== 'unsupported') {
+      throw new Error(`expected unsupported: ${JSON.stringify(result)}`);
+    }
+    expect(result.value.extraction.warnings).toEqual([{ code: 'images-not-read', pages: [1] }, { code: 'no-usable-text' }]);
+  });
+
   it('refuses malformed ids without any request (uniform not-found, no path echo)', async () => {
     const t = setup([]);
     expect(await t.client.latest('../../etc/passwd', DOC)).toEqual({ ok: false, failure: { code: 'not-found' } });

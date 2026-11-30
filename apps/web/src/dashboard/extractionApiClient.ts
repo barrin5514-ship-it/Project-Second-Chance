@@ -132,6 +132,32 @@ function mapPages(value: unknown): PageView[] {
   });
 }
 
+/** Engine warning codes (closed set). Unknown or malformed entries refuse the whole extraction. */
+const PAGE_LIST_WARNINGS = new Set(['pages-not-extracted', 'blank-pages', 'images-not-read', 'annotations-not-extracted', 'bidi-controls']);
+const COUNT_WARNINGS = new Set(['field-value-too-long', 'field-unsafe-value', 'ambiguous-date', 'invalid-date']);
+
+function warningPages(value: unknown): number[] {
+  if (!Array.isArray(value) || value.length === 0) throw new InvalidResponse();
+  return value.map((page) => int(page, 1));
+}
+
+/** Rebuilds each warning from its contract fields only; nothing else reaches the renderer. */
+function mapWarnings(value: unknown): WarningView[] {
+  if (!Array.isArray(value)) throw new InvalidResponse();
+  return value.map((entry): WarningView => {
+    const warning = record(entry);
+    const code = str(warning['code']);
+    if (PAGE_LIST_WARNINGS.has(code)) {
+      return { code: code as 'pages-not-extracted', pages: warningPages(warning['pages']) };
+    }
+    if (COUNT_WARNINGS.has(code)) {
+      return { code: code as 'ambiguous-date', count: int(warning['count'], 1), pages: warningPages(warning['pages']) };
+    }
+    if (code === 'no-usable-text') return { code };
+    throw new InvalidResponse();
+  });
+}
+
 function mapField(value: unknown): FieldView {
   const field = record(value);
   const key = str(field['key']);
@@ -199,7 +225,7 @@ function mapExtraction(value: unknown, documentName: string): Extraction {
   const failure = ext['failure'] === null || ext['failure'] === undefined ? null : record(ext['failure']);
   switch (ext['status']) {
     case 'ready': {
-      if (!Array.isArray(ext['fields']) || !Array.isArray(ext['warnings'])) throw new InvalidResponse();
+      if (!Array.isArray(ext['fields'])) throw new InvalidResponse();
       const completeness = ext['completeness'];
       if (completeness !== 'complete' && completeness !== 'partial') throw new InvalidResponse();
       return {
@@ -208,16 +234,15 @@ function mapExtraction(value: unknown, documentName: string): Extraction {
         completeness,
         pages: mapPages(ext['pages']),
         fields: ext['fields'].map(mapField),
-        warnings: ext['warnings'] as WarningView[],
+        warnings: mapWarnings(ext['warnings']),
       };
     }
     case 'unsupported': {
-      if (!Array.isArray(ext['warnings'])) throw new InvalidResponse();
       const view: UnsupportedExtraction = {
         ...base,
         status: 'unsupported',
         pages: mapPages(ext['pages']),
-        warnings: ext['warnings'] as WarningView[],
+        warnings: mapWarnings(ext['warnings']),
       };
       if (failure !== null && typeof failure['reason'] === 'string') view.failureReason = failure['reason'];
       return view;

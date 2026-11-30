@@ -110,6 +110,43 @@ describe('DocumentReview', () => {
     expect(onUpdated).not.toHaveBeenCalled();
   });
 
+  it('replaces every extracted value with the deleted state when a confirm reports deletion (UIV-01)', async () => {
+    const { client, load } = await loadedClient();
+    const onUpdated = renderReview({ ...client, updateField: async () => ({ ok: false, reason: 'deleted' }) }, load);
+    expect(screen.getByText('Example Widgets Co. (fictional)')).toBeInTheDocument();
+    const org = screen.getByRole('group', { name: /organization name/i });
+    await userEvent.click(within(org).getByRole('button', { name: /this is correct/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/document is no longer available/i);
+    expect(screen.queryByText('Example Widgets Co. (fictional)')).not.toBeInTheDocument();
+    expect(screen.queryByText(/found on page/i)).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByRole('heading', { name: /review what myra found/i })).toHaveFocus();
+    expect(onUpdated).not.toHaveBeenCalled();
+  });
+
+  it('discards a typed correction draft when the save reports deletion (UIV-01)', async () => {
+    const { client, load } = await loadedClient();
+    renderReview({ ...client, updateField: async () => ({ ok: false, reason: 'deleted' }) }, load);
+    const caseNumber = screen.getByRole('group', { name: /case or reference number/i });
+    await userEvent.click(within(caseNumber).getByRole('button', { name: /enter it yourself/i }));
+    await userEvent.type(within(caseNumber).getByRole('textbox'), 'FICT-DRAFT-9');
+    await userEvent.click(within(caseNumber).getByRole('button', { name: /save correction/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/document is no longer available/i);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue('FICT-DRAFT-9')).not.toBeInTheDocument();
+    expect(screen.queryByText('Example Widgets Co. (fictional)')).not.toBeInTheDocument();
+  });
+
+  it('keeps the review visible for a non-deletion failure so the owner can retry', async () => {
+    const { client, load } = await loadedClient();
+    renderReview({ ...client, updateField: async () => ({ ok: false, reason: 'unavailable' }) }, load);
+    const org = screen.getByRole('group', { name: /organization name/i });
+    await userEvent.click(within(org).getByRole('button', { name: /this is correct/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be saved right now/i);
+    expect(screen.getByText('Example Widgets Co. (fictional)')).toBeInTheDocument();
+  });
+
   it.each([
     [{ kind: 'stale' } as ExtractionLoad, /no longer matches the document/i],
     [{ kind: 'deleted' } as ExtractionLoad, /document is no longer available/i],

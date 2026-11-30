@@ -1,0 +1,194 @@
+{
+  "date": "2026-11-30",
+  "verifier": "Codex, independent UI/accessibility verifier",
+  "commitReviewed": "2534464da74143be88aee1f79c44ca02cab130c3",
+  "parentUiCommits": [
+    "c060060",
+    "9aeccc8"
+  ],
+  "branch": "feature/myra-l2-ui-review",
+  "verdict": "CHANGES_REQUIRED",
+  "scope": "UI-only synthetic preview and fetch-injected API client; no server integration or owner acceptance",
+  "checkpoint": {
+    "initialWorkingTree": "clean",
+    "trackedProductionFiles": "unchanged from reviewed commit",
+    "reviewAdditions": "uncommitted; scoped git add exited 128 because index.lock creation was denied",
+    "sourceDependencies": [
+      "apps/web/src/dashboard/**",
+      "apps/web/src/main.tsx",
+      "apps/web/src/foundation/**"
+    ],
+    "testDependencies": [
+      "apps/web/**/*.test.ts",
+      "apps/web/**/*.test.tsx",
+      "tests/setup.ts",
+      "tests/e2e-ui/dashboard.spec.ts",
+      "vitest.config.ts",
+      "playwright.ui.config.ts",
+      "vite.config.ts",
+      "tsconfig.json",
+      "package.json",
+      "package-lock.json"
+    ],
+    "supplementaryTests": [
+      "apps/web/src/dashboard/IndependentReview.test.tsx",
+      "tests/e2e-ui/independent-review.spec.ts"
+    ],
+    "inventoryNote": "All baseline source/test/config dependencies are committed at the reviewed snapshot. Supplemental tests were added only after baseline web verification and are regression evidence, not builder TDD or a new committed checkpoint."
+  },
+  "environment": {
+    "node": "v26.13.0",
+    "npm": "11.20.0",
+    "vitest": "4.1.12",
+    "vite": "6.4.6",
+    "playwright": "1.65.1",
+    "dependencies": "Worktree initially had none. npm ci failed certificate verification without relaxing TLS. A read-only shared dependency junction permitted baseline Vitest with configLoader runner; dependencies were subsequently copied locally for normal Vite commands. npm ci used ignore-scripts. No application environment file was read.",
+    "browser": "Installed Chrome using a fresh Playwright profile; bundled Chromium missing",
+    "isolation": "Only web dev servers, synthetic in-memory data, ports 5183/5184; no API/runtime/provider startup"
+  },
+  "findings": [
+    {
+      "id": "UIV-01",
+      "lens": "edge-case-hunter",
+      "location": "apps/web/src/dashboard/DocumentReview.tsx:294-319",
+      "trigger_condition": "A field mutation reports document deletion after extraction values are displayed.",
+      "guard_snippet": "Replace the loaded view with a deleted state and clear candidate values on deletion.",
+      "potential_consequence": "Deleted document values and editing controls remain visible beneath the deletion alert.",
+      "evidence": "IndependentReview.test.tsx first test fails on the surviving Organization name fieldset.",
+      "requirementsRisks": [
+        "R05",
+        "R18",
+        "R20",
+        "No stale/deleted content"
+      ]
+    },
+    {
+      "id": "UIV-02",
+      "lens": "edge-case-hunter",
+      "location": "apps/web/src/dashboard/extractionApiClient.ts:211,220",
+      "trigger_condition": "A successful synthetic response contains malformed warning entries such as null.",
+      "guard_snippet": "Validate warning objects, codes, pages and counts before mapping; reject malformed responses.",
+      "potential_consequence": "Mapper reports success; DocumentReview dereferences warning.code and can crash instead of failing safely.",
+      "evidence": "IndependentReview.test.tsx second test fails: warnings:[null] returns ok:true. Renderer dereference confirmed by source inspection.",
+      "requirementsRisks": [
+        "R14",
+        "R20",
+        "R22",
+        "Safe uncertainty/provenance mapping"
+      ]
+    },
+    {
+      "id": "UIV-03",
+      "lens": "publication-check",
+      "location": "reachable commit 19c3e8ab5ca2, .probe-a7/out.txt",
+      "trigger_condition": "All-reachable-history publication scan reports a session-cookie category.",
+      "guard_snippet": "Owner must triage historical exposure before publication; no rewrite or publication authorized here.",
+      "potential_consequence": "Clean current files do not establish safe publication of reachable history.",
+      "evidence": "check:publication:history printed one session-cookie finding. Matched contents were not opened or reproduced."
+    }
+  ],
+  "commands": [
+    {
+      "command": "npm.cmd test -- --project web --no-cache --configLoader runner",
+      "exitCode": 0,
+      "filesPassed": 27,
+      "testsPassed": 348,
+      "note": "Baseline before supplemental tests; includes 49 API client tests."
+    },
+    {
+      "command": "npm.cmd test -- --project web --no-cache --configLoader runner apps/web/src/dashboard/IndependentReview.test.tsx",
+      "exitCode": 1,
+      "testsPassed": 0,
+      "testsFailed": 2,
+      "note": "New independent negative-path probes; intended safety assertions expose missing behavior."
+    },
+    {
+      "command": "npm.cmd run typecheck",
+      "exitCode": 0,
+      "note": "Also rerun successfully with both supplemental test files present."
+    },
+    {
+      "command": "npm.cmd run build",
+      "exitCode": 0,
+      "note": "Normal command passed with local dependencies; existing >500 kB SDK chunk warning."
+    },
+    {
+      "command": "npm.cmd run test:e2e:ui",
+      "exitCode": 1,
+      "testsPassed": 0,
+      "testsLaunchFailed": 18,
+      "note": "Bundled Chromium executable absent; all failures precede assertions. Runner later interrupted during stalled teardown."
+    },
+    {
+      "command": "node_modules/.bin/playwright.cmd test -c .setup/playwright.review.config.ts",
+      "exitCode": 1,
+      "assertionsTestsPassed": 18,
+      "note": "Same committed dashboard spec, installed Chrome, isolated profile, alternate port. All 18 tests reported ok, but teardown stalled and was interrupted; no clean browser-suite PASS."
+    },
+    {
+      "command": "node_modules/.bin/playwright.cmd test -c .setup/playwright.review.config.ts independent-review.spec.ts",
+      "exitCode": 1,
+      "assertionsTestsPassed": 2,
+      "note": "Supplementary keyboard journey and honest-summary checks at 320px/1280px. Both reported ok; teardown stalled and was interrupted."
+    },
+    {
+      "command": "npm.cmd run check:publication",
+      "exitCode": 0,
+      "note": "Initial attempt flagged the verifier-generated npm cache log. Log/cache moved into ignored setup scratch; subsequent current-file scans passed. Final report recheck required after writing this file."
+    },
+    {
+      "command": "npm.cmd run test:publication",
+      "exitCode": 0,
+      "testsPassed": 12
+    },
+    {
+      "command": "npm.cmd run check:publication:history",
+      "exitCode": null,
+      "findings": 1,
+      "note": "Finding observed; standalone exit code not preserved by the initial multi-command shell. Scanner source exits 1 on findings; overall shell later exited 0 after history tests. Do not treat that shell exit as history-scan PASS."
+    },
+    {
+      "command": "npm.cmd run test:publication:history",
+      "exitCode": 0,
+      "testsPassed": 8
+    },
+    {
+      "command": "git add -- apps/web/src/dashboard/IndependentReview.test.tsx tests/e2e-ui/independent-review.spec.ts",
+      "exitCode": 128,
+      "note": "Git metadata permission denied; no commit possible."
+    },
+    {
+      "command": "git diff --quiet",
+      "exitCode": 0,
+      "note": "Tracked implementation/configuration unchanged; review additions untracked."
+    }
+  ],
+  "verifiedObservations": [
+    "Option 3 sidebar, Myra hero and floating assistant present; inspected desktop dashboard and narrow summary screenshots.",
+    "Browser assertions cover navigation/history/current-page labels, skip link, menu at 320/375px, correction/cancel focus, invalid-input description, unique ids, floating-button focus overlap, panel Escape behavior and reduced motion.",
+    "Document candidates retain original values/page excerpts, uncertainty labels, withheld-page explanations and stated-date-not-deadline copy in tested synthetic flows.",
+    "Employment summary explicitly states no details checked when skipped, four details still need checking, unread pages, and nothing sent/filed.",
+    "Upgrade warning suppresses old values and reruns only on explicit choice; unsupported preview offers no manual-entry save controls and labels the pending decision.",
+    "Existing API tests pass for injected status mappings, no-store, same-origin credentials, mutation CSRF, request/session-reference/account/resource matching and synthetic-only rejection. No server behavior certified.",
+    "Assistant discloses pre-written answers and no AI connection; no real upload control or automatic legal conclusion found in reviewed flows."
+  ],
+  "limitations": [
+    "CHANGES_REQUIRED; no task acceptance, merge, push, deployment or owner approval.",
+    "Required bundled-Chromium browser gate blocked; Chrome assertions are supplementary and both Chrome runners required interruption during teardown.",
+    "After interruptions, connection probes confirmed neither review-server port responded. Full descendant-process cleanup could not be independently enumerated: process ancestry inspection was denied. No unrelated processes were stopped.",
+    "No screen-reader, contrast audit, axe scan, Firefox/WebKit, touch-device or full WCAG certification.",
+    "No live API, authentication integration, private storage, provider, extraction engine, real documents or court work exercised.",
+    "The persistence/API contract referenced by the client is absent from this exact snapshot; no other worktree was modified or used to assert amended-contract conformance.",
+    "Notice routes/body remain proposals; manual assertion server path remains unbuilt; API adapter collapses multiple failure states; correction length remains 200 versus reported amended 1000 limit.",
+    "A review subagent could not start due host thread-store failure; edge-case analysis performed by Codex directly. No independent Claude review claimed.",
+    "BMAD customization resolver failed due cache permissions; shipped customization defaults were read as instructed.",
+    "Full maintained server suite and API-backed E2E suite were outside this UI verification run. Historical builder TDD evidence was not reconstructed or certified."
+  ],
+  "finalReportPublicationRecheck": {
+    "date": "2026-11-30",
+    "currentFileScanExitCode": 0,
+    "testExitCode": 0,
+    "testsPassed": 12,
+    "note": "Executed after report and both supplemental test files were written."
+  }
+}
