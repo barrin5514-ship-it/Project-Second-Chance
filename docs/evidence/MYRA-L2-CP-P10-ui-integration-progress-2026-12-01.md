@@ -36,3 +36,12 @@ Status: UI-lane progress record for task-10 item 6. **CP-P10 is not complete.** 
 6. Frozen `e6a4316` and prior dashboard evidence untouched; dashboard stability gate closed for `acd3740` separately by Codex PASS.
 
 No push, merge, deployment, real records, owner-runtime access or provider transmission occurred. Synthetic data only.
+
+## Dated amendment — independent Playwright failover verification (2026-12-01)
+
+Codex remains unable to verify the final UI commit (workspace out of credits). Under the owner-authorized failover precedent, a **fresh Claude Code invocation** (not the builder invocation) independently ran the exact UI commit `40f465d6867a8976a3261925ee649d3b00e05b06` in an isolated clone with copied dependencies:
+
+- `npm run test:e2e:ui` (Playwright Chromium, `playwright.ui.config.ts`, workers 1, retries 0): **27/27 passed, 0 failed/skipped/flaky**, exit 0, 34.1 s reported (36 s wall), one run, no retry-to-pass.
+- Before/after: HEAD unchanged, clean status; Vite server on port 5183 stopped (no listening socket; only normal client TIME_WAIT entries); no matching clone-path processes after; empty test-results, no report directory; no source edits.
+- Limitations: Chromium only (Firefox/WebKit not configured/exercised); this UI suite uses an in-memory synthetic client and does not exercise the real server/auth/CSRF/session paths; dependency integrity not re-audited; no code review performed by this invocation.
+- **This is failover browser evidence, not Codex verification and not owner acceptance.** The Codex exact-commit gate for CP-P10 remains BLOCKED/outstanding until credits are restored or the owner explicitly authorizes failover as the verification standard.
