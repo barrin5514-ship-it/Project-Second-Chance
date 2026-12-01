@@ -55,3 +55,21 @@
 - **No new owner decision is created by this closure.** Codex exact-commit verification, security, publication-history, integration and owner-acceptance gates remain OPEN.
 - **Outstanding owner/contract decisions remain:** C6-1 F-08 semantics (CP-P7 held), C6-2 acknowledgement/retention surface, C6-8 TDD process deviations; publication-history disposition and R13 remain open.
 - No push, merge, deployment or real-data processing occurred.
+
+## Update — 2026-11-30 late (C6-1/C6-2/C6-8 owner decisions approved)
+
+### Resolved by owner
+
+- **C6-1 — Option A** (warn before destructive upgrade reprocessing; preserve originals; outdated data never in Myra context; explicit acknowledgement for early destructive reprocessing subject to retention policy).
+- **C6-2 — Option C** (max 30-day encrypted retention of outdated extraction data/corrections; persistent warning + clear deletion date; explicit acknowledgement/authorization for earlier reprocessing; auto-expiry after disclosed period with advance notice; preserve originals; honor user deletion without waiting; no charge for system-required upgrade reprocessing; no physical-erasure claim).
+- **C6-8 — Option C** (conditional TDD exception for CP-P5/CP-P6: permanently documented, independent behavioral verification required, no retroactive TDD-compliant classification, prospective RED→GREEN→REFACTOR thereafter, no self-certification, escalate further deviations immediately).
+
+### Required next actions (implementation lane)
+
+1. Update `docs/architecture/MYRA-L2-persistence-api-contract.md` (F-08/§5.5/§5.7/§9.4/§11 acceptance matrix/§15/§16), `docs/adr/0006-extraction-persistence.md`, and CP-P7/CP-P8/CP-P9 acceptance criteria for the approved semantics.
+2. **Obtain independent contract review and resolve findings before proceeding with affected implementation** (CP-P7 wiring/startup reconcile and CP-P8 acknowledgement/retention/expiry are affected; no affected implementation may start before resolution).
+3. Then advance CP-P6 corrections, CP-P7, CP-P8, CP-P9 manual assertions and secure UI/API integration as dependencies permit, with prospective RED evidence and independent behavioral verification (C6-8).
+4. Keep the frozen `e6a4316` classroom-demonstration checkpoint; all existing security, independent verification, publication and owner-acceptance gates remain in force.
+5. No push, merge, deployment, real data, unauthorized external transmission or security-control weakening.
+
+Full checklist and required contract surfaces: `../evidence/MYRA-L2-owner-decisions-C6-1-C6-2-C6-8-2026-11-30.md`.

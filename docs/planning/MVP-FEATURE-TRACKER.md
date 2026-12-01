@@ -52,6 +52,17 @@ Readiness: Dec 3 UI-only synthetic owner testing is feasible with the frozen che
 
 No other feature status changes in this update. Earlier tracker rows above remain historical and unchanged.
 
+## Status update — 2026-11-30 late (C6-1/C6-2/C6-8 owner decisions)
+
+| Feature | Current status | Evidence / next |
+|---|---|---|
+| Persistence/API — F-08 upgrade handling and retention | Owner approved **C6-1 Option A** and **C6-2 Option C** (warn before destructive upgrade; max 30-day encrypted retention of outdated data/corrections; persistent warning + deletion date; explicit acknowledgement/authorization; auto-expiry with advance notice; preserve originals; honor user deletion; no charge for system-required reprocessing; no physical-erasure claim). Current `a74fa14` implementation reflects the older retained-unserved interpretation and must be amended to the approved semantics. | Contract/ADR/acceptance-criteria update → independent contract review + findings resolved → CP-P7/CP-P8 implementation with prospective RED and independent behavioral verification. Gates remain OPEN. |
+| CP-P7 wiring / CP-P8 acknowledgement | Was held on C6-1/C6-2; decisions remove the decision blocker but **do not authorize implementation before independent contract review**. | Contract-first: update + independent review + resolution, then CP-P7/CP-P8. |
+| CP-P9 manual assertions | Preserved/unimplemented; unchanged by these decisions. | Dependency-gated after CP-P7/P8 as before. |
+| TDD discipline (CP-P5/CP-P6) | Owner approved **C6-8 Option C**: documented deviations retained, no retroactive TDD-compliant classification, independent behavioral verification required, prospective RED→GREEN→REFACTOR for all subsequent changes, no self-certification, further deviations escalated. | Independent behavioral verification of affected functionality remains required. |
+
+Readiness impact: the owner-decision risk on the Dec 14 critical path is removed; the critical path is now contract update → independent contract review → CP-P7/CP-P8 implementation/verification → UI/API integration. Dec 3 UI-only rehearsal and Dec 4 UI-only classroom demonstration remain feasible with the frozen `e6a4316` checkpoint; secure integrated readiness remains at risk and depends on the reviewed contract and implementation landing without new blocking findings. Full checklist: `../evidence/MYRA-L2-owner-decisions-C6-1-C6-2-C6-8-2026-11-30.md`.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
