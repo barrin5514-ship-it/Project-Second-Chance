@@ -73,6 +73,8 @@ interface HarnessOptions {
   patchRateLimit?: { windowMs?: number; limit?: number };
   contextLimits?: { maxEntries?: number; maxBytes?: number };
   now?: () => number;
+  retentionDegraded?: () => boolean;
+  onInvalidationChanged?: () => void;
   fileOps?: Partial<PrivateFileOps>;
 }
 
@@ -148,6 +150,12 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
     ...(options.contextLimits === undefined
       ? {}
       : { contextLimits: options.contextLimits }),
+    ...(options.retentionDegraded === undefined
+      ? {}
+      : { retentionDegraded: options.retentionDegraded }),
+    ...(options.onInvalidationChanged === undefined
+      ? {}
+      : { onInvalidationChanged: options.onInvalidationChanged }),
   });
   const app = createApp({
     hasApiKey: false,
@@ -2316,6 +2324,50 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(extracted.status).toBe(200);
     expect(extracted.body.extraction).toMatchObject({ status: 'ready' });
     expect(h.engine.calls).toHaveLength(1);
+  });
+
+  it('serializes concurrent acknowledgements to exactly one destructive winner', async () => {
+    const { h, alice, caseId, document } = await upgradeFixture();
+    const [first, second] = await Promise.all([
+      ackRequest(alice.agent, alice.token, caseId, document.id),
+      ackRequest(alice.agent, alice.token, caseId, document.id),
+    ]);
+    const statuses = [first.status, second.status].sort();
+    expect(statuses).toEqual([200, 404]);
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    expect(countRows(h, 'private_extraction_invalidation')).toBe(0);
+  });
+
+  it('refuses acknowledgement while extraction is inactive and fails closed on storage errors', async () => {
+    const inactive = await harness({ enabled: false });
+    const inactiveAlice = await account(inactive, 'ack-inactive@example.test');
+    const inactiveCase = await createCase(inactiveAlice.agent, inactiveAlice.token);
+    const inactiveFixture = await readyFixture();
+    const inactiveDocument = await uploadPdf(
+      inactiveAlice.agent,
+      inactiveAlice.token,
+      inactiveCase,
+      inactiveFixture.bytes,
+    );
+    const refused = await ackRequest(
+      inactiveAlice.agent,
+      inactiveAlice.token,
+      inactiveCase,
+      inactiveDocument.id,
+    );
+    expect(refused.status).toBe(503);
+    expect(refused.body).toEqual({ error: 'extraction-inactive' });
+
+    const { h, alice, caseId, document } = await upgradeFixture();
+    h.auth.accountStore.db.exec('DROP TABLE private_extraction_invalidation');
+    const latest = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(latest.status).toBe(503);
+    expect(latest.body).toEqual({ error: 'unavailable' });
+    const ack = await ackRequest(alice.agent, alice.token, caseId, document.id);
+    expect(ack.status).toBe(503);
+    expect(ack.body).toEqual({ error: 'unavailable' });
   });
 
   it('acknowledgement fails closed on missing notices and malformed input', async () => {

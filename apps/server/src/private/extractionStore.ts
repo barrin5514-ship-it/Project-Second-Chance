@@ -92,6 +92,8 @@ export interface ExtractionStore {
   acknowledgeInvalidation(input: { ownerId: string; caseId: string; documentId: string }): AcknowledgementResult | null;
   /** §19: deadline sweep; overdue data/notices must never be served. */
   sweepExpired(input?: { now?: number }): InvalidationSweep;
+  /** §19: earliest persisted notice deadline, or null when none is pending. */
+  nextInvalidationDeadline(): number | null;
   reconcile(): { removedClaims: number; refundedReservations: number; removedStale: number };
 }
 interface DocumentLookup {
@@ -525,6 +527,13 @@ export function createExtractionStore(options: {
     })();
   };
 
+  const nextInvalidationDeadline = (): number | null => {
+    const row = db
+      .prepare('SELECT MIN(expires_at) AS deadline FROM private_extraction_invalidation')
+      .get() as { deadline: number | null };
+    return row.deadline;
+  };
+
   const acknowledgeInvalidation = (input: {
     ownerId: string;
     caseId: string;
@@ -623,5 +632,5 @@ export function createExtractionStore(options: {
     tx();
   };
 
-  return { claim, markStarted, refundStart, finalize, discard, readLatest, inProgress, reserveMutation, pendingInvalidation, acknowledgeInvalidation, sweepExpired, purgeDocument, purgeCase, reconcile };
+  return { claim, markStarted, refundStart, finalize, discard, readLatest, inProgress, reserveMutation, pendingInvalidation, acknowledgeInvalidation, sweepExpired, nextInvalidationDeadline, purgeDocument, purgeCase, reconcile };
 }

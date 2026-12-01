@@ -4,7 +4,20 @@ import { createApp, LOCAL_ORIGINS } from './app';
 import { AttemptRegistry } from './avatar/attemptRegistry';
 import { createAuth } from './auth/auth';
 import { loadAuthSettings } from './auth/authConfig';
-import { initializePrivateStore, loadPrivatePaths } from './private/privateConfig';
+import { initializePrivateStore, loadExtractionLockPath, loadExtractionSettings, loadPrivatePaths } from './private/privateConfig';
+import { migrateExtractionSchema } from './private/extractionMigration';
+import { createExtractionStore } from './private/extractionStore';
+import { createExtractionReviewStore } from './private/extractionReviewStore';
+import { createExtractionEngine } from './private/extractionEngine';
+import { createExtractionAbortRegistry, createExtractionRouter } from './private/extractionRoutes';
+import {
+  createExtractionDeadlineScheduler,
+  type ExtractionDeadlineScheduler,
+} from './private/extractionScheduler';
+import {
+  acquireExtractionProcessLock,
+  type ExtractionLockHandle,
+} from './private/extractionProcessLock';
 import {
   createPrivateRouter,
   createUnavailablePrivateRouter,
@@ -51,17 +64,60 @@ const auth = createAuth({
 });
 let privateStore: ReturnType<typeof initializePrivateStore> | null = null;
 let privateRouter = createUnavailablePrivateRouter(auth);
+let extractionRouter: ReturnType<typeof createExtractionRouter> | null = null;
+let extractionScheduler: ExtractionDeadlineScheduler | null = null;
+let extractionLock: ExtractionLockHandle | null = null;
 try {
   privateStore = initializePrivateStore({
     db: auth.accountStore.db,
     paths: loadPrivatePaths(),
   });
   privateRouter = createPrivateRouter({ auth, store: privateStore.store });
+  // CP-P7: extraction wiring is opt-in (flag default off), single-process, and
+  // always reconciles/sweeps at startup even while the feature is inactive.
+  const extractionSettings = loadExtractionSettings();
+  extractionLock = acquireExtractionProcessLock(loadExtractionLockPath());
+  migrateExtractionSchema(auth.accountStore.db);
+  const extractionStore = createExtractionStore({
+    db: auth.accountStore.db,
+    keys: privateStore.keys,
+    privateStore: privateStore.store,
+  });
+  const reviewStore = createExtractionReviewStore({
+    db: auth.accountStore.db,
+    keys: privateStore.keys,
+    privateStore: privateStore.store,
+    extractionStore,
+  });
+  extractionStore.reconcile();
+  const scheduler = createExtractionDeadlineScheduler({ store: extractionStore });
+  scheduler.start();
+  extractionScheduler = scheduler;
+  extractionRouter = createExtractionRouter({
+    auth,
+    store: privateStore.store,
+    extractionStore,
+    reviewStore,
+    engine: createExtractionEngine(),
+    registry: createExtractionAbortRegistry(),
+    enabled: extractionSettings.enabled,
+    platform: process.platform,
+    retentionDegraded: () => scheduler.state().degraded,
+    onInvalidationChanged: () => scheduler.reschedule(),
+  });
 } catch (error) {
   // Do not expose key/path/database details. Health/auth/Mira stay live;
-  // private-document endpoints fail closed with 503.
+  // private/extraction endpoints fail closed with 503.
   const code = error instanceof PrivateStorageError ? error.code : 'unavailable';
   console.error(`[api] Private storage unavailable (${code}); private routes will answer 503.`);
+  extractionRouter = null;
+  extractionScheduler = null;
+  try {
+    extractionLock?.release();
+  } catch {
+    // Leave the lock file for stale-lock recovery on the next start.
+  }
+  extractionLock = null;
 }
 // Browser tests may add fictional unsupported/conflicting fixtures, only in
 // the isolated no-key E2E mode; the normal server always uses the base corpus.
@@ -82,6 +138,7 @@ const app = createApp({
   clock: { now: () => Date.now() },
   auth,
   privateDocuments: { router: privateRouter },
+  ...(extractionRouter === null ? {} : { extraction: { router: extractionRouter } }),
   legalRetrieval: { router: legalRouter },
   privateReady: () => privateStore !== null,
 });
@@ -93,6 +150,16 @@ const server = createServer(app).listen(PORT, LOOPBACK_HOST, () => {
 });
 
 function shutdown(): void {
+  try {
+    extractionScheduler?.stop();
+  } catch {
+    // Shutdown must continue even if a timer cleanup fails.
+  }
+  try {
+    extractionLock?.release();
+  } catch {
+    // Lock release failure must not prevent closing the server.
+  }
   try {
     privateStore?.store.reconcile();
   } catch (error) {

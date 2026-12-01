@@ -53,6 +53,10 @@ export interface ExtractionRouterOptions {
   patchRateLimit?: { limit?: number; windowMs?: number };
   /** CP-P6 case-context bounds (defaults 2,000 entries / 1 MiB). */
   contextLimits?: { maxEntries?: number; maxBytes?: number };
+  /** CP-P8: scheduler/storage failure degrades extraction starts. */
+  retentionDegraded?: () => boolean;
+  /** CP-P8: notify the deadline scheduler when pending notices change. */
+  onInvalidationChanged?: () => void;
 }
 
 export type CapabilityReason = 'disabled' | 'platform-unsupported' | 'degraded';
@@ -265,7 +269,10 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
   let cleanupDegraded = false;
 
   const capabilityState = (): ExtractionCapability => {
-    const degraded = options.engine.state().degraded || cleanupDegraded;
+    const degraded =
+      options.engine.state().degraded ||
+      cleanupDegraded ||
+      (options.retentionDegraded?.() ?? false);
     const enabled = options.enabled && platform === 'win32' && !degraded;
     const reason: CapabilityReason | null = enabled
       ? null
@@ -1235,6 +1242,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           return unavailable(res);
         }
         if (result === null) return notFound(res);
+        options.onInvalidationChanged?.();
         const body = {
           accountId: ownerId,
           caseId,

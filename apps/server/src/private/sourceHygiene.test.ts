@@ -22,4 +22,17 @@ describe('source hygiene', () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  it('production modules never import the test-only extraction engine factory (CP-P7)', () => {
+    const offenders = files('apps/server/src/private')
+      .filter((path) => !path.endsWith('.test.ts'))
+      .filter((path) => !path.endsWith('extractionEngine.ts'))
+      .filter((path) => readFileSync(path, 'utf8').includes('createExtractionEngineForTest'));
+    expect(offenders).toEqual([]);
+    const main = readFileSync('apps/server/src/main.ts', 'utf8');
+    expect(main).toContain('createExtractionEngine');
+    expect(main).toContain('createExtractionDeadlineScheduler');
+    expect(main).toContain('acquireExtractionProcessLock');
+    expect(main).not.toContain('createExtractionEngineForTest');
+  });
 });

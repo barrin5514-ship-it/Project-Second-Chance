@@ -1,6 +1,6 @@
 // CP-P6 re-derivation tests for contract §19 Option B retention/acknowledgement
 // store semantics. Written before implementation; the first run is expected RED.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,6 +9,7 @@ import Database from 'better-sqlite3';
 import { loadPrivateKeys, type PrivateKeys } from './crypto';
 import { migrateExtractionSchema, EXTRACTION_SCHEMA_VERSION } from './extractionMigration';
 import { createExtractionStore, type ExtractionStore, type StoredOutcome } from './extractionStore';
+import { createExtractionDeadlineScheduler } from './extractionScheduler';
 
 const OWNER = 'usr_a';
 const CASE = 'case_a';
@@ -167,6 +168,73 @@ describe('CP-P6 §19 invalidation store', () => {
     db!.prepare('DELETE FROM private_extraction_invalidation').run();
     current.reconcile();
     expect(current.pendingInvalidation({ ownerId: OWNER, documentId: DOC })).not.toBeNull();
+  });
+
+  it('deadline scheduler deletes overdue data at expires_at and never earlier', () => {
+    vi.useFakeTimers();
+    try {
+      const { old, current, clock } = setup();
+      storeOld(old);
+      current.reconcile();
+      // Use a short persisted deadline so the test exercises the exact timer
+      // boundary without Node's long-delay timer-cap concerns.
+      db!.prepare('UPDATE private_extraction_invalidation SET expires_at = ?').run(NOW + 1_000);
+      const scheduler = createExtractionDeadlineScheduler({ store: current, now: () => clock.now });
+      scheduler.start();
+      expect(scheduler.state()).toMatchObject({ armed: true, nextDeadline: NOW + 1_000 });
+      clock.now = NOW + 999;
+      vi.advanceTimersByTime(999);
+      expect((db!.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n).toBe(1);
+      clock.now = NOW + 1_000;
+      vi.advanceTimersByTime(1);
+      expect((db!.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n).toBe(0);
+      expect(current.pendingInvalidation({ ownerId: OWNER, documentId: DOC })).toBeNull();
+      scheduler.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lists multiple outdated generations with the earliest deletion deadline', () => {
+    const { old, current } = setup();
+    storeOld(old);
+    current.reconcile();
+    const secondOld = createExtractionStore({
+      db: db!,
+      keys,
+      privateStore: {
+        getDocument() {
+          return { id: DOC, caseId: CASE, ownerId: OWNER, status: 'ready' as const, sha256: 'a'.repeat(64) };
+        },
+      },
+      now: () => NOW,
+      extractorVersion: 'myra-l2-engine/r2+older',
+    });
+    const claim = secondOld.claim({
+      ownerId: OWNER,
+      caseId: CASE,
+      documentId: DOC,
+      documentSha256: 'a'.repeat(64),
+      extractorVersion: 'myra-l2-engine/r2+older',
+    });
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('second old claim failed');
+    secondOld.markStarted({ attemptId: claim.attemptId, ownerId: OWNER });
+    expect(
+      secondOld.finalize({
+        attemptId: claim.attemptId,
+        ownerId: OWNER,
+        caseId: CASE,
+        documentId: DOC,
+        documentSha256: 'a'.repeat(64),
+        extractorVersion: 'myra-l2-engine/r2+older',
+        outcome: failedOutcome('myra-l2-engine/r2+older'),
+      }).status,
+    ).toBe('stored');
+    current.reconcile();
+    const pending = current.pendingInvalidation({ ownerId: OWNER, documentId: DOC });
+    expect(pending?.oldExtractorVersions).toEqual(['myra-l2-engine/r2+older', OLD_VERSION]);
+    expect(pending?.deletionAt).toBe(NOW + 30 * DAY);
   });
 
   it('finalize never destroys outdated corrections while an unacknowledged notice exists', () => {

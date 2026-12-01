@@ -13,6 +13,28 @@ export interface PrivatePaths {
   keyDir: string;
 }
 
+export interface ExtractionSettings {
+  enabled: boolean;
+}
+
+/** CP-P7: extraction is opt-in and disabled in committed production configuration. */
+export function loadExtractionSettings(env = process.env): ExtractionSettings {
+  return { enabled: env['PSC_EXTRACTION_ENABLED'] === '1' };
+}
+
+/** CP-P7: local single-process lock path. */
+export function loadExtractionLockPath(root = PROJECT_ROOT, env = process.env): string {
+  const runtimeRoot = env['PSC_RUNTIME_DIR'] ? resolve(env['PSC_RUNTIME_DIR']) : join(root, 'runtime');
+  return join(runtimeRoot, 'extraction.lock');
+}
+
+export class ExtractionStorageError extends Error {
+  constructor(public readonly code: string) {
+    super(`extraction-storage-${code}`);
+    this.name = 'ExtractionStorageError';
+  }
+}
+
 export function loadPrivatePaths(root = PROJECT_ROOT, env = process.env): PrivatePaths {
   if (
     (env['PSC_E2E_NO_KEY'] === '1' || env['PSC_E2E_AUTH_RELAXED'] === '1') &&

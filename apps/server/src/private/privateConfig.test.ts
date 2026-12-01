@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createAccountStore, type AccountStore } from '../auth/accountStore';
-import { initializePrivateStore, loadPrivatePaths, storeHasPrivateData } from './privateConfig';
+import { initializePrivateStore, loadExtractionLockPath, loadExtractionSettings, loadPrivatePaths, storeHasPrivateData } from './privateConfig';
 import { loadPrivateKeys } from './crypto';
 
 const roots: string[] = [];
@@ -37,6 +37,24 @@ afterEach(() => {
     }
   }
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+describe('extraction wiring configuration', () => {
+  it('keeps extraction disabled by default and enables only the explicit flag', () => {
+    expect(loadExtractionSettings({})).toEqual({ enabled: false });
+    expect(loadExtractionSettings({ PSC_EXTRACTION_ENABLED: '0' })).toEqual({ enabled: false });
+    expect(loadExtractionSettings({ PSC_EXTRACTION_ENABLED: 'true' })).toEqual({ enabled: false });
+    expect(loadExtractionSettings({ PSC_EXTRACTION_ENABLED: '1' })).toEqual({ enabled: true });
+  });
+
+  it('derives the single-process lock path from the runtime directory', () => {
+    const root = mkdtempSync(join(tmpdir(), 'psc-extraction-config-'));
+    roots.push(root);
+    expect(loadExtractionLockPath(root, {})).toBe(join(root, 'runtime', 'extraction.lock'));
+    expect(loadExtractionLockPath(root, { PSC_RUNTIME_DIR: join(root, 'custom-runtime') })).toBe(
+      join(root, 'custom-runtime', 'extraction.lock'),
+    );
+  });
 });
 
 describe('private store initialization', () => {
