@@ -62,3 +62,16 @@ PSC_BACKEND_ROOT=<persistence-worktree> node --import tsx scripts/ui-backend-int
 This exercises, against the real backend: account CSRF/register/login/session capture; case creation; synthetic PDF upload; UI client manual-assertion create (pending), confirm, confirmed-only list, latest none, revoke, post-revoke empty list. No engine run, provider call, real records or owner runtime; the child server is terminated and the temp runtime removed.
 
 Limits: cross-worktree diagnostic rather than a committed portable CI integration test (it requires `PSC_BACKEND_ROOT` and persistence worktree); it does not render the dashboard DOM, does not exercise the upgrade-warning/ack flow (which needs an outdated extraction and the real engine), and does not replace Codex verification of the UI commit. The UI dashboard `main.tsx` still defaults to its synthetic preview client; routing a signed-in user/case/document into the live API mode remains CP-P10 work.
+## Dated amendment — real-browser live dashboard integration PASS (2026-12-01)
+
+The `/dashboard/live` route was exercised end-to-end in headless Chromium against a **real persistence server** (backend `b1b4f5e`/docs `ebdb336`) via the Vite same-origin proxy, using a synthetic account, synthetic case and synthetic PDF. Command:
+
+```
+PSC_BACKEND_ROOT=<persistence-worktree> node --import tsx scripts/live-dashboard-browser-probe.mts
+```
+
+Result: **ok:true**; `/dashboard/live` rendered the live review with the real API's latest response (`200`, body includes `accountId`/`caseId`/`documentId`, `X-PSC-Session-Ref`), neutral live copy (“This document has not been reviewed yet.”), “Run the review”, the manual-entry region, and the “Synthetic data only · local API” boundary. The probe asserts two latest 200 responses and the manual-entry region. No page errors; no provider/external transmission; temp runtime/server/Vite cleaned up.
+
+A real integration defect was found and fixed by this probe: passing bare `globalThis.fetch` into the API client threw `TypeError: Failed to execute 'fetch' on 'Window': Illegal invocation`; the live page now passes a bound `(input, init) => fetch(input, init)`. The default live dependency object is also memoized so the load effect and review client are not recreated every render.
+
+Limitations: Chromium headless only, local loopback, synthetic data; the probe is diagnostic (not CI) and does not exercise the upgrade-warning/ack flow (needs an outdated extraction/engine), the real edit UI, or a second browser engine. **Codex exact-commit verification remains BLOCKED by workspace credits**; this browser PASS is builder evidence, not Codex or owner acceptance of CP-P10.

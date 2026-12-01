@@ -3,7 +3,7 @@
  * signed-in owner's own case/document. Synthetic-only deployment; no provider,
  * real records or network outside loopback.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import DashboardApp from './DashboardApp';
 import {
   asReviewClient,
@@ -44,7 +44,9 @@ export function liveDeps(): DashboardLiveDeps {
     createReviewClient: (identity, documentLabel) =>
       asReviewClient(
         createExtractionApiClient({
-          fetch: globalThis.fetch,
+          // Bind the Window method: a bare `globalThis.fetch` reference throws
+          // "Illegal invocation" in browsers when the client calls it.
+          fetch: (input, init) => fetch(input, init),
           csrf: () => accountClient.csrf(),
           session: () => identity,
           documentLabel,
@@ -70,7 +72,10 @@ type LiveState =
       documentLabel: string;
     };
 
-export default function DashboardLivePage({ deps = liveDeps() }: { deps?: DashboardLiveDeps }): JSX.Element {
+export default function DashboardLivePage({ deps: injectedDeps }: { deps?: DashboardLiveDeps }): JSX.Element {
+  // A default dependency object must be stable; recreating it on every render
+  // would restart the load effect and tear down the review client repeatedly.
+  const deps = useMemo(() => injectedDeps ?? liveDeps(), [injectedDeps]);
   const [state, setState] = useState<LiveState>({ kind: 'loading' });
   const [selection, setSelection] = useState<{ caseId: string; documentId: string } | null>(null);
   const [extraDocuments, setExtraDocuments] = useState<{
