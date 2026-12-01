@@ -62,3 +62,30 @@ Earliest plausible integrated Dec 3 testing requires immediate API work and no n
 - **Engine:** T-PS-6c 13-vs-15 flake root-caused to the descendant fixture's empty-environment synchronous spawn failure; test-only fixture correction committed at `6ede96e`; T-PS-6c 30/30 and focused engine suites 82/82 pass; independent Claude re-verification running. T-PS-5 10/10 idle and Codex's four focused failures 12/12 were not reproduced (host-load/timing classification). Owner conditional acceptance at `7fc6c64`/`2572a5b` is preserved; the finding is documented append-only.
 - **Next:** CP-P6 case-context + F-08 upgrade-invalidation notice; CP-P7 production wiring (flag default off), single-process lock, startup extraction reconcile, real-engine integration; then UI/API synthetic integration. CP-P9 manual-assertion path remains preserved and unimplemented.
 - **Dec 3 owner testing:** a UI-only synthetic walkthrough remains feasible; secure integrated owner testing remains **at risk** until CP-P6/P7, UI wiring and independent verification close. Do not label the UI-only preview as integrated.
+
+## Progress update — 2026-11-30 late (continuous execution)
+
+### Lane state
+
+| Lane | Checkpoint | State | Dec 3/4 risk |
+|---|---|---|---|
+| Dashboard/UI | frozen `e6a4316` | Owner conditional acceptance for UI-only synthetic testing; independent failover verification PASS (web 413/413, browser 27/27, meaningful RED on base, typecheck/build/publication PASS). Rehearsal runbook `docs/evidence/OWNER-REHEARSAL-dashboard-2026-12-03.md`; Vite-only startup `npm run dev:web` validated returning HTTP 200 at `http://127.0.0.1:5173/dashboard`. T-PS-6c fixture reconciliation in progress as a new UI-lane commit. | LOW for UI-only; HIGH for integrated |
+| Engine | `6ede96e` / `aba6223` / `4623466` | Independently verified by Claude failover: 30/30 focused T-PS-6c, 82/82 native files, 969/969 full maintained suite, typecheck/build/publication/secrets PASS; conditional owner acceptance at `7fc6c64`/`2572a5b` preserved; dashboard reconciliation pending. | LOW |
+| Persistence/API | `fc8c26d` (CP-P6) | CP-P0–P6 implemented; CP-P6 independent review CHANGES_REQUIRED (C6-1/C6-2 owner/contract decisions; C6-3/C6-4 coverage; LOW C6-5..C6-7; C6-8 TDD deviations). CP-P7 startup wiring/lock/real-engine integration held pending C6-1; CP-P9 manual assertion preserved. | HIGH for integrated; not needed for UI-only |
+| UI/API integration | not started | Blocked until CP-P6 corrections and CP-P7 land and are independently verified. | HIGH |
+
+### Updated readiness estimates
+
+- **Dec 3 owner testing:** frozen-checkpoint UI-only synthetic walkthrough is **READY** (startup validated, runbook recorded). Secure integrated owner testing is **NOT ready**; it must not be labeled integrated acceptance while CP-P7 is held and UI/API integration has not started.
+- **Dec 4 classroom demonstration:** UI-only synthetic prototype demonstration is **READY**; an integrated secure prototype is **AT RISK** and would require prompt C6-1/C6-2 decisions, CP-P6 corrections, CP-P7 wiring, UI/API integration and independent verification. Scope reduction/gate waiver is not authorized.
+- **Dec 14 secure capstone:** **PLAUSIBLE BUT AT RISK.** Critical path: C6-1/C6-2 decisions → CP-P6 corrections + independent re-review → CP-P7 wiring/startup/lock/real-engine integration → UI/API synthetic integration → independent verification of exact commits → merge/owner gates. Any new blocking finding or delayed owner decision compresses the margin.
+- **Complete approved MVP:** most likely Dec 20–24 (unchanged).
+
+### Schedule/scope risks requiring owner attention
+
+1. C6-1 (F-08 semantics) is on the critical path and blocks CP-P7; decision latency is the largest Dec 14 schedule risk.
+2. CP-P6 is the second consecutive TDD process deviation (CP-P5/CP-P6) and needs owner disposition.
+3. Codex remains unavailable; failover reviews are recorded but exact-commit Codex verification stays open and owner-visible.
+4. The frozen dashboard checkpoint's full-suite stability gate remains open until the verified T-PS-6c fixture correction is reconciled and independently re-run (does not block the UI-only walkthrough).
+5. Shared-host resource envelope: keep at most one heavyweight test workload at a time to avoid false timing failures.
+No scope reduction, gate waiver, push, merge or deployment is authorized.

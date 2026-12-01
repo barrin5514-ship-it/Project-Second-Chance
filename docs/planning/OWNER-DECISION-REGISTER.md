@@ -32,3 +32,14 @@ Permanent record of owner decisions resolved on 2026-11-30. Historical OD packet
 ## Boundaries
 
 No push, merge, deployment, publication, owner-runtime access, real records, paid processing or unauthorized external AI. R13 must remain visible as a security blocker.
+
+## 2026-11-30 — dashboard checkpoint, independent-verification failover and continuous execution
+
+| # | ID | Owner decision | Status |
+|---|---|---|---|
+| 16 | DASHBOARD-UI | Conditional acceptance of dashboard commit `e6a4316ad0c84cb556738d0b8909494981c5f321` (branch `feature/myra-l2-dashboard-ui`, parent `085f6f0`) for controlled, UI-only synthetic owner testing. Codex verification, full-suite stability, integration, security and publication gates are explicitly not waived; no merge approval. | CONDITIONAL |
+| 17 | VERIF-FAILOVER | Owner-authorized independent-verification failover where Codex is unavailable: Claude Code independent verification of engine correction `6ede96e` (record commit `4623466`), Claude Code CP-P6 independent review (CHANGES_REQUIRED), and DeepSeek subagent failover verification of dashboard `e6a4316` (record commit `141e24d`, local docs branch). Failover records are not Codex verification; self-certification remains forbidden. | APPROVED |
+
+Owner directive of the same date: keep `e6a4316` frozen for the Dec 3 owner-testing and Dec 4 classroom-demonstration sessions; continue all unblocked lanes (persistence, API, integration); assign T-PS-6c to the extraction engine lane; record the dock button-width issue as a LOW-priority follow-up; maintain the permanent registers and evidence; prioritize Dec 3 owner-testing readiness, Dec 4 classroom demonstration and Dec 14 capstone; maintain at most one heavyweight test workload; no push, merge, deployment, real document processing, unauthorized external transmission, security-control weakening or gate bypass.
+
+**Effect:** no additional gate is satisfied by items 16–17. OD-1..OD-15, R13 and every risk/security blocker status above remain unchanged and visible.

@@ -25,6 +25,25 @@ In-scope for capstone only where dependencies permit: dashboard Option 3 profess
 
 Future backlog (not authorization for scope expansion): optional Myra-guided onboarding, multilingual support, customizable notifications, progress tracking, personalized action plans, comprehensive legal-assistance referrals, full personalized dashboard, advanced voice modes, broader court assistance.
 
+## Status update — 2026-11-30 late (continuous execution)
+
+Current status by feature; the original table above is historical and unchanged.
+
+| Feature | Current status | Evidence / next |
+|---|---|---|
+| Extraction engine | Implemented; `6ede96e` fixture correction independently verified by Claude failover at `4623466` (30/30 focused, 82/82 native, 969/969 full maintained, typecheck/build/publication/secrets PASS); conditional owner acceptance at `7fc6c64`/`2572a5b` preserved; reconciliation of the test-only fix to the dashboard path in progress as a new UI-lane commit | `6ede96e`, `aba6223`, `4623466`; never amend frozen `e6a4316` |
+| Encryption/persistence for extraction records | CP-P0–CP-P6 implemented on `feature/myra-l2-persistence` (CP-P6 `fc8c26d`); independent review CHANGES_REQUIRED; corrections in progress; CP-P7 held on the C6-1 owner/contract decision | `8e819b7`, `2546d43`, `fc8c26d`; independent re-review after corrections |
+| Extraction API/corrections | CP-P4 at `8e819b7` (Claude failover review APPROVED), CP-P5 at `2546d43`; CP-P6 corrections next; exact Codex verification open | Corrections + independent re-review |
+| Document-review interface | UI implemented and independently failover-verified at `e6a4316` (web 413/413, browser 27/27, meaningful RED on base); conditional owner acceptance for UI-only synthetic testing; not wired to the API; frozen for Dec 3/Dec 4 | `e6a4316`; UI/API integration blocked on CP-P6/P7 |
+| Authorized case context for Myra | CP-P6 implementation committed `fc8c26d`; independent review CHANGES_REQUIRED; corrections next; CP-P7 production wiring/startup reconcile pending C6-1 | Corrections; no unapproved retention semantics |
+| Employment-notice assistance journey | UI-only synthetic journey in the frozen checkpoint; persistence/API integration not started | Requires CP-P7 and UI/API integration |
+| Myra conversational integration | Optional Mira prototype only; case-aware integration not built | Future prerequisite gates |
+| Court/official-resource guidance | Bounded synthetic/local fallback only; no live court access | R01/R02 remain open |
+| Privacy controls, deletion, backup/recovery | Partial existing controls; R13 and E1-S3 recovery remain open | R12/R13/R18/R19 open |
+| Mobile/accessibility | Dashboard checked in Chromium at 320/375/1280; no screen-reader or non-Chromium verification | R20 remains open for full conformance |
+
+Readiness: Dec 3 UI-only synthetic owner testing is feasible with the frozen checkpoint and runbook; secure integrated owner testing is at material risk (CP-P7 held on C6-1; UI/API integration not started). Dec 4 classroom demonstration is feasible as a labeled UI-only synthetic walkthrough; an integrated prototype is at risk. Dec 14 secure vertical-slice capstone is plausible only if C6-1/C6-2 are decided promptly and CP-P6 corrections, CP-P7 wiring/startup/lock/real-engine integration, UI/API integration and independent verification complete without new blocking findings. Complete approved MVP remains most likely Dec 20–24 per the classroom-milestone estimate.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
