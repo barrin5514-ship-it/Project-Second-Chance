@@ -1,9 +1,14 @@
 import { StrictMode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import DashboardApp, { viewFromPath } from './DashboardApp';
-import { createSyntheticExtractionClient } from './extractionClient';
+import {
+  createSyntheticExtractionClient,
+  syntheticEmploymentNotice,
+  syntheticUpgradeNotice,
+  type ExtractionReviewClient,
+} from './extractionClient';
 
 afterEach(() => {
   window.history.replaceState(null, '', '/');
@@ -208,6 +213,39 @@ describe('Document review preview states (UI-only)', () => {
     await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
     expect(await screen.findByRole('group', { name: /organization name/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /review what myra found/i })).toHaveFocus();
+  });
+
+  it('keeps the validated warning and deadline, with closed error copy and a retry, when acknowledgement fails', async () => {
+    const base = createSyntheticExtractionClient(syntheticEmploymentNotice(), { upgradeNotice: syntheticUpgradeNotice() });
+    const acknowledgeUpgradeNotice = vi
+      .fn<ExtractionReviewClient['acknowledgeUpgradeNotice']>()
+      .mockResolvedValueOnce({ kind: 'unavailable' })
+      .mockRejectedValueOnce(new Error('/srv/private/network-detail'))
+      .mockImplementation((caseId, documentId) => base.acknowledgeUpgradeNotice(caseId, documentId));
+    const client: ExtractionReviewClient = { ...base, mode: 'api', acknowledgeUpgradeNotice };
+    render(<DashboardApp client={client} initialView="review" />);
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const notice = await screen.findByRole('region', { name: /document reader was updated/i });
+      await userEvent.click(within(notice).getByRole('button', { name: /delete the earlier review now/i }));
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(/could not delete the earlier review/i);
+      expect(alert).not.toHaveTextContent(/srv|network-detail/i);
+      const kept = screen.getByRole('region', { name: /document reader was updated/i });
+      expect(kept).toHaveTextContent(/December 31, 2026/);
+      expect(kept.querySelector('time')).toHaveAttribute('datetime', '2026-12-31T12:00:00.000Z');
+      expect(within(kept).getByRole('button', { name: /delete the earlier review now/i })).toBeEnabled();
+      expect(screen.queryByText('Example Widgets Co. (fictional)')).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: /organization name/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /type the details yourself/i })).not.toBeInTheDocument();
+    }
+
+    const notice = screen.getByRole('region', { name: /document reader was updated/i });
+    await userEvent.click(within(notice).getByRole('button', { name: /delete the earlier review now/i }));
+    expect(await screen.findByRole('button', { name: /run the fictional review/i })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /document reader was updated/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(acknowledgeUpgradeNotice).toHaveBeenCalledTimes(3);
   });
 
   it('offers manual entry for a document with no readable text', async () => {

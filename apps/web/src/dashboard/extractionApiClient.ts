@@ -276,8 +276,12 @@ function mapExtraction(value: unknown, documentName: string): Extraction {
   }
 }
 
-/** Extractor version labels are short, plain identifiers; anything else is refused. */
-const EXTRACTOR_VERSION = /^[A-Za-z0-9][A-Za-z0-9._+@/-]{0,127}$/;
+/**
+ * The only reader-version grammar the engine emits (extraction engine contract):
+ * `myra-l2-engine/r<revision>+pdfjs-dist@<exact version>`. Paths, `..`,
+ * control characters and over-long labels never match.
+ */
+const EXTRACTOR_VERSION = /^myra-l2-engine\/r[1-9]\d{0,3}\+pdfjs-dist@\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 const MAX_OLD_VERSIONS = 16;
 const MAX_EPOCH_MS = 8_640_000_000_000_000;
 
@@ -309,6 +313,9 @@ function noticeFrom(value: unknown): UpgradeInvalidationNotice {
 }
 
 const MANUAL_STATES = new Set(['pending', 'confirmed', 'revoked']);
+
+/** The state a stored assertion must be in after each action; an edit always needs re-confirming. */
+const UPDATED_STATE = { confirm: 'confirmed', edit: 'pending', revoke: 'revoked' } as const;
 
 /** Strict CP-P9 assertion mapping; ids/scope are checked, extra fields dropped. */
 function mapAssertion(value: unknown, scope: { caseId: string; documentId: string }): ManualAssertionView {
@@ -451,15 +458,24 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
       const text = await response.text();
       if (text.length > MAX_RESPONSE_CHARS) return unavailable;
       const body = parseObject(text);
-      if (!response.ok) return failed(failureFor(response, body));
-      if (body === null) return unavailable;
       const now = deps.session();
+      const unchanged = now !== null && now.id === before.id && now.sessionRef === before.sessionRef;
+      const ownSession = response.headers.get('X-PSC-Session-Ref') === before.sessionRef;
+      if (!response.ok) {
+        // A failure is only reported to the session that asked; one carrying
+        // a notice must also name that session, or it is never shown.
+        if (!unchanged) return failed({ code: 'stale-session' });
+        const failure = failureFor(response, body);
+        if (failure.code === 'acknowledgement-required' && failure.notice !== null && !ownSession) {
+          return failed({ code: 'stale-session' });
+        }
+        return failed(failure);
+      }
+      if (body === null) return unavailable;
       const extraction = body['extraction'];
       const sameSession =
-        now !== null &&
-        now.id === before.id &&
-        now.sessionRef === before.sessionRef &&
-        response.headers.get('X-PSC-Session-Ref') === before.sessionRef &&
+        unchanged &&
+        ownSession &&
         body['accountId'] === before.id &&
         body['caseId'] === scope.caseId &&
         body['documentId'] === scope.documentId &&
@@ -661,12 +677,17 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
         scope,
       );
       if (!result.ok) return result;
-      if (result.value['deleted'] === true && result.value['assertion'] === undefined) {
-        return { ok: true, value: { kind: 'deleted' } };
+      const deleted = result.value['deleted'];
+      const stored = result.value['assertion'];
+      // Each action has exactly one acceptable outcome; any other shape is refused.
+      if (change.action === 'delete') {
+        return deleted === true && stored === undefined ? { ok: true, value: { kind: 'deleted' } } : unavailable;
       }
-      const mapped = guard(() => mapAssertion(result.value['assertion'], scope));
+      if (deleted !== undefined) return unavailable;
+      const mapped = guard(() => mapAssertion(stored, scope));
       if (!mapped.ok) return mapped;
       if (mapped.value.id !== assertionId) return failed({ code: 'stale-session' });
+      if (mapped.value.confirmationState !== UPDATED_STATE[change.action]) return unavailable;
       return { ok: true, value: { kind: 'stored', assertion: mapped.value } };
     },
   };
@@ -766,7 +787,15 @@ export function asReviewClient(api: ExtractionApiClient): ExtractionReviewClient
           return { ok: false, reason: 'unavailable' };
       }
     },
-    // The user's explicit, destructive acknowledgement; never a dismissal.
-    acknowledgeUpgradeNotice: async (caseId, documentId) => toLoad(await api.acknowledgeUpgradeNotice(caseId, documentId)),
+    // The user's explicit, destructive acknowledgement; never a dismissal. The
+    // screen keeps the warning on `unavailable`, so a changed or signed-out
+    // session must not look retryable.
+    async acknowledgeUpgradeNotice(caseId, documentId) {
+      const result = await api.acknowledgeUpgradeNotice(caseId, documentId);
+      if (!result.ok && (result.failure.code === 'stale-session' || result.failure.code === 'unauthenticated')) {
+        return { kind: 'stale' };
+      }
+      return toLoad(result);
+    },
   };
 }

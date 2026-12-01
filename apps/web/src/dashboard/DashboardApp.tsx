@@ -16,7 +16,7 @@ import {
   type ExtractionReviewClient,
   type SyntheticScenario,
 } from './extractionClient';
-import type { ExtractionLoad } from './extractionTypes';
+import type { ExtractionLoad, UpgradeInvalidationNotice } from './extractionTypes';
 import './dashboard.css';
 
 export type DashboardView =
@@ -89,12 +89,14 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
   const [busy, setBusy] = useState(false);
   // Results that appear because the user acted get focus; a passive load does not.
   const [userActed, setUserActed] = useState(false);
+  const [ackFailed, setAckFailed] = useState(false);
   const stateName = useId();
 
   useEffect(() => {
     let current = true;
     setLoad({ kind: 'loading' });
     setUserActed(false);
+    setAckFailed(false);
     active.loadLatest(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID).then(
       (result) => current && setLoad(result),
       () => current && setLoad({ kind: 'unavailable' }),
@@ -116,8 +118,27 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
     }
   };
   const run = () => act(() => active.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID));
-  // Deletes the earlier review only; re-running is the user's next, separate choice.
-  const acknowledge = () => act(() => active.acknowledgeUpgradeNotice(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID));
+  // Deletes the earlier review only; re-running is the user's next, separate
+  // choice. A recoverable failure keeps the validated warning and its
+  // deadline in place (never a generic unavailable state) so the user can retry.
+  const acknowledge = async (notice: UpgradeInvalidationNotice) => {
+    setBusy(true);
+    setUserActed(true);
+    setAckFailed(false);
+    let result: ExtractionLoad;
+    try {
+      result = await active.acknowledgeUpgradeNotice(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID);
+    } catch {
+      result = { kind: 'unavailable' };
+    }
+    if (result.kind === 'unavailable') {
+      setLoad({ kind: 'upgrade-invalidated', notice });
+      setAckFailed(true);
+    } else {
+      setLoad(result);
+    }
+    setBusy(false);
+  };
 
   let body: JSX.Element;
   if (load.kind === 'loading') {
@@ -132,7 +153,18 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
       </div>
     );
   } else if (load.kind === 'upgrade-invalidated') {
-    body = <UpgradeNotice notice={load.notice} busy={busy} onAcknowledge={() => void acknowledge()} />;
+    const notice = load.notice;
+    body = (
+      <>
+        {ackFailed ? (
+          <p role="alert" className="review-alert">
+            Myra could not delete the earlier review just now. Nothing was changed. The warning and its deletion date
+            still apply; you can try again.
+          </p>
+        ) : null}
+        <UpgradeNotice notice={notice} busy={busy} onAcknowledge={() => void acknowledge(notice)} />
+      </>
+    );
   } else {
     const key = load.kind === 'loaded' ? `${load.extraction.id}-${load.extraction.dataVersion}` : load.kind;
     body = (

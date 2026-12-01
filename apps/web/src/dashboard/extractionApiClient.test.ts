@@ -648,9 +648,75 @@ describe('CP-P8 retention warning and acknowledgement (F-08, OD-3, Option B)', (
     });
     expect(t.fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('discards a 409 notice when the user switched accounts or signed out while it was in flight', async () => {
+    let t: ReturnType<typeof setup>;
+    const refused = () => json(409, { error: 'upgrade-acknowledgement-required', upgrade: upgrade() });
+    t = setup([
+      () => {
+        t.setSession({ id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' });
+        return refused();
+      },
+      () => {
+        t.setSession(null);
+        return refused();
+      },
+    ]);
+    const switched = await t.client.extract(CASE, DOC);
+    t.setSession(SESSION);
+    const signedOut = await t.client.extract(CASE, DOC);
+    for (const result of [switched, signedOut]) {
+      expect(result).toEqual({ ok: false, failure: { code: 'stale-session' } });
+      expect(JSON.stringify(result)).not.toContain('myra-l2-engine');
+    }
+  });
+
+  it('discards a 409 notice whose session reference is missing or belongs to another sign-in', async () => {
+    const t = setup([
+      json(409, { error: 'upgrade-acknowledgement-required', upgrade: upgrade() }, { 'X-PSC-Session-Ref': 'sessref-other' }),
+      new Response(JSON.stringify({ error: 'upgrade-acknowledgement-required', upgrade: upgrade() }), { status: 409 }),
+    ]);
+    expect(await t.client.extract(CASE, DOC)).toEqual({ ok: false, failure: { code: 'stale-session' } });
+    expect(await t.client.extract(CASE, DOC)).toEqual({ ok: false, failure: { code: 'stale-session' } });
+  });
+
+  it('discards any failure when the session changed while it was in flight', async () => {
+    let t: ReturnType<typeof setup>;
+    t = setup([
+      () => {
+        t.setSession({ id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' });
+        return json(503, { error: 'unavailable' }, { 'Retry-After': '60' });
+      },
+    ]);
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ ok: false, failure: { code: 'stale-session' } });
+  });
+
+  it.each([
+    ['path-like', 'srv/private/secret.pdf'],
+    ['dot-dot', '..'],
+    ['traversal', '../../etc/passwd'],
+    ['traversal inside a version', 'myra-l2-engine/../r3+pdfjs-dist@6.5.438'],
+    ['suffix path', `${OLD_VERSION}/../../secret`],
+    ['control character', `${OLD_VERSION}\u0000`],
+    ['newline', `myra-l2-engine/r3\n+pdfjs-dist@6.5.438`],
+    ['bidi control', `myra-l2-engine/r3+pdfjs-dist@6.5.438${String.fromCharCode(0x202e)}`],
+    ['excessive length', `myra-l2-engine/r3+pdfjs-dist@6.5.${'4'.repeat(200)}`],
+    ['other engine', 'other-engine/r3+pdfjs-dist@6.5.438'],
+    ['empty', ''],
+  ])('refuses an unsupported reader version (%s) instead of rendering it', async (_label, version) => {
+    const t = setup([
+      ok({ extraction: null, upgrade: upgrade({ oldExtractorVersions: [version] }) }),
+      ok({ extraction: null, upgrade: upgrade({ newExtractorVersion: version }) }),
+      json(409, { error: 'upgrade-acknowledgement-required', upgrade: upgrade({ oldExtractorVersions: [version] }) }),
+    ]);
+    const unavailable = { ok: false, failure: { code: 'unavailable', retryAfterSeconds: null } };
+    expect(await t.client.latest(CASE, DOC)).toEqual(unavailable);
+    expect(await t.client.latest(CASE, DOC)).toEqual(unavailable);
+    expect(await t.client.extract(CASE, DOC)).toEqual({ ok: false, failure: { code: 'acknowledgement-required', notice: null } });
+  });
 });
 
-const MAN = 'man_DDDDDDDDDDDDDDDDDDDDDD';
+const MAN ='man_DDDDDDDDDDDDDDDDDDDDDD';
 const MANUAL = `/api/cases/${CASE}/documents/${DOC}/manual-assertions`;
 function assertion(overrides: Record<string, unknown> = {}) {
   return {
@@ -804,6 +870,32 @@ describe('CP-P9 manual assertions (F-09)', () => {
     expect(deleted).toEqual({ ok: true, value: { kind: 'deleted' } });
   });
 
+  it.each([
+    ['confirm answered pending', 'confirm', () => ok({ assertion: assertion() })],
+    ['confirm answered revoked', 'confirm', () => ok({ assertion: assertion({ confirmationState: 'revoked' }) })],
+    ['confirm answered deleted', 'confirm', () => ok({ deleted: true })],
+    ['edit answered confirmed', 'edit', () => ok({ assertion: assertion({ confirmationState: 'confirmed' }) })],
+    ['edit answered revoked', 'edit', () => ok({ assertion: assertion({ confirmationState: 'revoked' }) })],
+    ['edit answered deleted', 'edit', () => ok({ deleted: true })],
+    ['revoke answered confirmed', 'revoke', () => ok({ assertion: assertion({ confirmationState: 'confirmed' }) })],
+    ['revoke answered pending', 'revoke', () => ok({ assertion: assertion() })],
+    ['revoke answered deleted', 'revoke', () => ok({ deleted: true })],
+    ['delete answered an assertion', 'delete', () => ok({ assertion: assertion() })],
+    ['delete answered deleted plus an assertion', 'delete', () => ok({ deleted: true, assertion: assertion() })],
+    ['delete answered deleted:false', 'delete', () => ok({ deleted: false })],
+    ['confirm answered confirmed plus deleted', 'confirm', () =>
+      ok({ deleted: true, assertion: assertion({ confirmationState: 'confirmed' }) })],
+  ] as const)('refuses a response that does not match the action (%s)', async (_label, action, response) => {
+    const t = setup([response()]);
+    const change =
+      action === 'edit'
+        ? { action, expectedDataVersion: 1, value: 'FICT-0001 (fictional)' }
+        : { action, expectedDataVersion: 1 };
+    const result = await t.client.updateManualAssertion(CASE, DOC, MAN, change);
+    expect(result).toEqual({ ok: false, failure: { code: 'unavailable', retryAfterSeconds: null } });
+    expect(JSON.stringify(result)).not.toContain('FICT-0001');
+  });
+
   it('refuses a stored response for a different assertion id', async () => {
     const t = setup([ok({ assertion: assertion({ id: 'man_ZZZZZZZZZZZZZZZZZZZZZZ' }) })]);
     expect(await t.client.updateManualAssertion(CASE, DOC, MAN, { action: 'confirm', expectedDataVersion: 1 })).toEqual({
@@ -920,6 +1012,26 @@ describe('review-screen adapter (ExtractionReviewClient, mode "api")', () => {
     expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'none' });
     expect(t.call(0).url).toBe(ACK);
     expect(t.call(1).url).toBe(LATEST);
+  });
+
+  it('reports a failed acknowledgement as retryable only while the same session is signed in', async () => {
+    let t: ReturnType<typeof setup>;
+    t = setup([
+      json(429, { error: 'rate-limited' }, { 'Retry-After': '30' }),
+      json(503, { error: 'unavailable' }),
+      () => {
+        t.setSession({ id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' });
+        return json(503, { error: 'unavailable' });
+      },
+    ]);
+    const screen = asReviewClient(t.client);
+    expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'unavailable' });
+    expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'unavailable' });
+    // Another account's warning must not stay on screen as "try again".
+    expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'stale' });
+    t.setSession(null);
+    expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'stale' });
+    expect(t.fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('keeps the warning when re-extraction is refused pending acknowledgement (409)', async () => {
