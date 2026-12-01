@@ -2338,6 +2338,32 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(countRows(h, 'private_extraction_invalidation')).toBe(0);
   });
 
+  it('keeps current reads available while retention storage is degraded and refuses new starts', async () => {
+    let degraded = false;
+    const h = await harness({ enabled: true, retentionDegraded: () => degraded });
+    const alice = await account(h, 'retention-degraded@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    storeExtraction(h, alice.id, caseId, document.id, fixture.sha256, fixture.outcome);
+    degraded = true;
+    const capability = await alice.agent.get('/api/extraction/capability').set('Host', HOST);
+    expect(capability.status).toBe(200);
+    expect(capability.body).toMatchObject({ enabled: false, reason: 'degraded' });
+    const latest = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(latest.status).toBe(200);
+    expect(latest.body.extraction).toMatchObject({ status: 'ready' });
+    const context = await alice.agent.get(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(context.status).toBe(200);
+    h.engine.respond = async () => fixture.outcome;
+    const refused = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(refused.status).toBe(503);
+    expect(refused.body).toEqual({ error: 'extraction-unavailable' });
+    expect(refused.headers['retry-after']).toBe('60');
+  });
+
   it('refuses acknowledgement while extraction is inactive and fails closed on storage errors', async () => {
     const inactive = await harness({ enabled: false });
     const inactiveAlice = await account(inactive, 'ack-inactive@example.test');

@@ -310,12 +310,35 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
   }
 
   const readAuth: RequestHandler[] = [auth.requireLoopbackHost, auth.requireAuth];
+  const storageDegraded = (): boolean =>
+    options.enabled && (options.retentionDegraded?.() ?? false);
   const requireActive: RequestHandler = (_req, res, next) => {
-    if (!capabilityState().enabled) {
-      res.status(503).json({ error: 'extraction-inactive' });
+    if (capabilityState().enabled) {
+      next();
       return;
     }
-    next();
+    // Contract §19.8: a retention-storage failure refuses new starts as
+    // unavailable (fail closed), not as an unconfigured feature.
+    if (storageDegraded()) {
+      res.setHeader('Retry-After', '60');
+      res.status(503).json({ error: 'extraction-unavailable' });
+      return;
+    }
+    res.status(503).json({ error: 'extraction-inactive' });
+  };
+  // Reads/context may continue serving only current-generation rows while the
+  // retention deadline scheduler reports a storage failure; engine/cleanup
+  // degradation keeps the previous fail-closed inactive behavior.
+  const requireReadable: RequestHandler = (_req, res, next) => {
+    if (capabilityState().enabled) {
+      next();
+      return;
+    }
+    if (storageDegraded() && !options.engine.state().degraded && !cleanupDegraded) {
+      next();
+      return;
+    }
+    res.status(503).json({ error: 'extraction-inactive' });
   };
   const responseLimitBytes = options.responseLimitBytes ?? DEFAULT_RESPONSE_LIMIT_BYTES;
 
@@ -1137,7 +1160,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     '/api/cases/:caseId/documents/:documentId/extractions/latest',
     headers,
     ...readAuth,
-    requireActive,
+    requireReadable,
     (req, res) => {
       const ownerId = ownerOf(req);
       if (ownerId === null) return notFound(res);
@@ -1269,7 +1292,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     maxBytes: options.contextLimits?.maxBytes ?? 1024 * 1024,
   };
 
-  router.get('/api/cases/:caseId/context', headers, ...readAuth, requireActive, (req, res) => {
+  router.get('/api/cases/:caseId/context', headers, ...readAuth, requireReadable, (req, res) => {
     const ownerId = ownerOf(req);
     if (ownerId === null) return notFound(res);
     const caseId = req.params['caseId'] ?? '';
