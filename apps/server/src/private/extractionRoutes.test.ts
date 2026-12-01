@@ -2364,6 +2364,27 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(refused.headers['retry-after']).toBe('60');
   });
 
+  it('continues current-generation reads when degraded cleanup itself fails', async () => {
+    let degraded = false;
+    const h = await harness({ enabled: true, retentionDegraded: () => degraded });
+    const alice = await account(h, 'retention-cleanup-fail@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    storeExtraction(h, alice.id, caseId, document.id, fixture.sha256, fixture.outcome);
+    degraded = true;
+    h.extractionStore.sweepExpired = () => {
+      throw new Error('storage-write-failure');
+    };
+    const latest = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(latest.status).toBe(200);
+    expect(latest.body.extraction).toMatchObject({ status: 'ready' });
+    const context = await alice.agent.get(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(context.status).toBe(200);
+  });
+
   it('refuses acknowledgement while extraction is inactive and fails closed on storage errors', async () => {
     const inactive = await harness({ enabled: false });
     const inactiveAlice = await account(inactive, 'ack-inactive@example.test');
@@ -2394,6 +2415,7 @@ describe('case context and upgrade warning (CP-P6)', () => {
     const ack = await ackRequest(alice.agent, alice.token, caseId, document.id);
     expect(ack.status).toBe(503);
     expect(ack.body).toEqual({ error: 'unavailable' });
+    expect(ack.headers['retry-after']).toBe('60');
   });
 
   it('acknowledgement fails closed on missing notices and malformed input', async () => {

@@ -5,7 +5,8 @@
 // and a read/startup sweep is a backstop only. There is no planned retention
 // allowance. A storage failure marks the scheduler degraded, refuses new starts
 // through the capability state and retries operationally; the retry delay is
-// not a retention allowance.
+// not a retention allowance. State reads must never throw because capability
+// middleware depends on them.
 import type { ExtractionStore } from './extractionStore';
 
 export interface ExtractionDeadlineSchedulerState {
@@ -38,6 +39,7 @@ export function createExtractionDeadlineScheduler(options: {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let stopped = true;
   let degraded = false;
+  let knownDeadline: number | null = null;
 
   const clear = (): void => {
     if (timer !== null) {
@@ -46,10 +48,32 @@ export function createExtractionDeadlineScheduler(options: {
     }
   };
 
-  const arm = (): void => {
+  const scheduleRetry = (): void => {
     if (stopped) return;
     clear();
-    const deadline = options.store.nextInvalidationDeadline();
+    timer = setTimeout(() => {
+      timer = null;
+      fire();
+    }, retryDelayMs);
+  };
+
+  const fail = (error: unknown): void => {
+    degraded = true;
+    options.onFailure?.(error);
+    scheduleRetry();
+  };
+
+  const arm = (): void => {
+    if (stopped) return;
+    let deadline: number | null;
+    try {
+      deadline = options.store.nextInvalidationDeadline();
+    } catch (error) {
+      fail(error);
+      return;
+    }
+    clear();
+    knownDeadline = deadline;
     if (deadline === null) return;
     const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(0, deadline - now()));
     timer = setTimeout(() => {
@@ -65,14 +89,7 @@ export function createExtractionDeadlineScheduler(options: {
       degraded = false;
       arm();
     } catch (error) {
-      degraded = true;
-      options.onFailure?.(error);
-      if (stopped) return;
-      clear();
-      timer = setTimeout(() => {
-        timer = null;
-        fire();
-      }, retryDelayMs);
+      fail(error);
     }
   };
 
@@ -86,14 +103,14 @@ export function createExtractionDeadlineScheduler(options: {
       stopped = true;
       clear();
       degraded = false;
+      knownDeadline = null;
     },
     reschedule() {
       if (stopped) return;
       arm();
     },
     state() {
-      const nextDeadline = stopped ? null : options.store.nextInvalidationDeadline();
-      return { armed: timer !== null, nextDeadline, degraded };
+      return { armed: timer !== null, nextDeadline: stopped ? null : knownDeadline, degraded };
     },
   };
 }

@@ -1173,7 +1173,13 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
       let pending: PendingInvalidation | null = null;
       try {
         // §19: deadline cleanup/pre-filtering happens before serving a warning.
+        // If physical cleanup fails, safe current-generation reads continue;
+        // mutations stay fail-closed through the capability gate.
         options.extractionStore.sweepExpired();
+      } catch {
+        // Degraded storage is disclosed by capability; current rows remain readable.
+      }
+      try {
         stored = options.extractionStore.readLatest({ ownerId, caseId, documentId });
         if (stored === null) {
           inProgress = options.extractionStore.inProgress({ ownerId, caseId, documentId });
@@ -1262,7 +1268,9 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           options.extractionStore.sweepExpired();
           result = options.extractionStore.acknowledgeInvalidation({ ownerId, caseId, documentId });
         } catch {
-          return unavailable(res);
+          res.setHeader('Retry-After', '60');
+          res.status(503).json({ error: 'unavailable' });
+          return;
         }
         if (result === null) return notFound(res);
         options.onInvalidationChanged?.();
@@ -1300,11 +1308,12 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     const foundCase = options.store.getCase(ownerId, caseId);
     if (foundCase === null || foundCase.status !== 'ready') return notFound(res);
     try {
-      // §19: overdue deletion is completed before context is served; expired
-      // outdated rows are never eligible for context.
+      // §19: overdue deletion is completed before context is served; if
+      // physical cleanup fails, current-generation reads continue while
+      // mutations remain fail-closed through the capability gate.
       options.extractionStore.sweepExpired();
     } catch {
-      return unavailable(res);
+      // Degraded storage is disclosed by capability; current rows remain readable.
     }
 
     const documents = options.store

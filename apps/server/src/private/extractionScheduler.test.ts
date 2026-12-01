@@ -126,4 +126,48 @@ describe('CP-P8 deadline scheduler', () => {
     expect(store.sweeps).toEqual([now]);
     scheduler.stop();
   });
+
+  it('reports degraded state without throwing when the deadline query fails', () => {
+    const store = fakeStore();
+    const original = store.nextInvalidationDeadline;
+    store.nextInvalidationDeadline = () => {
+      throw new Error('storage-unavailable');
+    };
+    const failures: unknown[] = [];
+    const scheduler = createExtractionDeadlineScheduler({
+      store,
+      now: clock,
+      onFailure: (error) => failures.push(error),
+    });
+    scheduler.start();
+    expect(failures.length).toBeGreaterThanOrEqual(1);
+    expect(() => scheduler.state()).not.toThrow();
+    expect(scheduler.state()).toMatchObject({ degraded: true });
+    // Keep a retry armed so recovery is possible without another request.
+    expect(scheduler.state().armed).toBe(true);
+    store.nextInvalidationDeadline = original;
+    now += 60_000;
+    vi.advanceTimersByTime(60_000);
+    expect(scheduler.state().degraded).toBe(false);
+    scheduler.stop();
+  });
+
+  it('preserves an armed retry when reschedule cannot read storage', () => {
+    const store = fakeStore();
+    store.deadlines = [now + 60_000];
+    const scheduler = createExtractionDeadlineScheduler({ store, now: clock });
+    scheduler.start();
+    expect(scheduler.state().armed).toBe(true);
+    const original = store.nextInvalidationDeadline;
+    store.nextInvalidationDeadline = () => {
+      throw new Error('storage-unavailable');
+    };
+    expect(() => scheduler.reschedule()).not.toThrow();
+    expect(scheduler.state()).toMatchObject({ degraded: true, armed: true });
+    store.nextInvalidationDeadline = original;
+    now += 60_000;
+    vi.advanceTimersByTime(60_000);
+    expect(scheduler.state().degraded).toBe(false);
+    scheduler.stop();
+  });
 });

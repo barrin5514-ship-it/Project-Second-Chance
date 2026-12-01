@@ -43,4 +43,26 @@ describe('extraction single-process lock', () => {
     writeFileSync(path, '{broken', 'utf8');
     expect(() => acquireExtractionProcessLock(path)).toThrow(ExtractionLockError);
   });
+
+  it('serializes stale-lock recovery so a live replacement cannot be unlinked', () => {
+    const root = setup();
+    const path = join(root, 'extraction.lock');
+    writeFileSync(path, JSON.stringify({ pid: 2_147_483_647, startedAt: 1 }), 'utf8');
+    // Another contender is already recovering (live recovery marker).
+    writeFileSync(`${path}.recover`, JSON.stringify({ pid: process.pid }), 'utf8');
+    expect(() => acquireExtractionProcessLock(path)).toThrow(/held/i);
+    rmSync(`${path}.recover`, { force: true });
+    const handle = acquireExtractionProcessLock(path);
+    handle.release();
+  });
+
+  it('recovers a stale recovery marker left by a dead recoverer', () => {
+    const root = setup();
+    const path = join(root, 'extraction.lock');
+    writeFileSync(path, JSON.stringify({ pid: 2_147_483_647, startedAt: 1 }), 'utf8');
+    writeFileSync(`${path}.recover`, JSON.stringify({ pid: 2_147_483_647 }), 'utf8');
+    const handle = acquireExtractionProcessLock(path);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({ pid: process.pid });
+    handle.release();
+  });
 });

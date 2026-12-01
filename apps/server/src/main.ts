@@ -6,10 +6,14 @@ import { createAuth } from './auth/auth';
 import { loadAuthSettings } from './auth/authConfig';
 import { initializePrivateStore, loadExtractionLockPath, loadExtractionSettings, loadPrivatePaths } from './private/privateConfig';
 import { migrateExtractionSchema } from './private/extractionMigration';
-import { createExtractionStore } from './private/extractionStore';
+import { createExtractionStore, type ExtractionStore } from './private/extractionStore';
 import { createExtractionReviewStore } from './private/extractionReviewStore';
 import { createExtractionEngine } from './private/extractionEngine';
-import { createExtractionAbortRegistry, createExtractionRouter } from './private/extractionRoutes';
+import {
+  createExtractionAbortRegistry,
+  createExtractionRouter,
+  type ExtractionAbortRegistry,
+} from './private/extractionRoutes';
 import {
   createExtractionDeadlineScheduler,
   type ExtractionDeadlineScheduler,
@@ -67,12 +71,38 @@ let privateRouter = createUnavailablePrivateRouter(auth);
 let extractionRouter: ReturnType<typeof createExtractionRouter> | null = null;
 let extractionScheduler: ExtractionDeadlineScheduler | null = null;
 let extractionLock: ExtractionLockHandle | null = null;
+let extractionPurgeBridge: Pick<ExtractionStore, 'purgeDocument' | 'purgeCase'> | null = null;
+let extractionAbortRegistry: ExtractionAbortRegistry | null = null;
 try {
   privateStore = initializePrivateStore({
     db: auth.accountStore.db,
     paths: loadPrivatePaths(),
+    // CP-P7: once the extraction schema exists, document/case deletion must
+    // purge derived extraction data through the same store. The bridge is
+    // assigned immediately after extraction store creation during startup.
+    extractions: {
+      purgeDocument: (input) => {
+        if (extractionPurgeBridge === null) throw new Error('extraction-purge-unavailable');
+        extractionPurgeBridge.purgeDocument(input);
+      },
+      purgeCase: (input) => {
+        if (extractionPurgeBridge === null) throw new Error('extraction-purge-unavailable');
+        extractionPurgeBridge.purgeCase(input);
+      },
+    },
   });
-  privateRouter = createPrivateRouter({ auth, store: privateStore.store });
+  privateRouter = createPrivateRouter({
+    auth,
+    store: privateStore.store,
+    extractionLifecycle: {
+      documentDeleted: (ownerId, caseId, documentId) => {
+        extractionAbortRegistry?.abortDocument(ownerId, caseId, documentId);
+      },
+      caseDeleted: (ownerId, caseId) => {
+        extractionAbortRegistry?.abortCase(ownerId, caseId);
+      },
+    },
+  });
   // CP-P7: extraction wiring is opt-in (flag default off), single-process, and
   // always reconciles/sweeps at startup even while the feature is inactive.
   const extractionSettings = loadExtractionSettings();
@@ -89,20 +119,30 @@ try {
     privateStore: privateStore.store,
     extractionStore,
   });
-  extractionStore.reconcile();
+  const registry = createExtractionAbortRegistry();
+  extractionAbortRegistry = registry;
+  let startupDegraded = false;
+  try {
+    extractionStore.reconcile();
+  } catch {
+    // Keep routing/scheduler alive in degraded mode; the scheduler sweep and
+    // capability disclose the failure and new starts stay fail-closed.
+    startupDegraded = true;
+  }
   const scheduler = createExtractionDeadlineScheduler({ store: extractionStore });
   scheduler.start();
   extractionScheduler = scheduler;
+  extractionPurgeBridge = extractionStore;
   extractionRouter = createExtractionRouter({
     auth,
     store: privateStore.store,
     extractionStore,
     reviewStore,
     engine: createExtractionEngine(),
-    registry: createExtractionAbortRegistry(),
+    registry,
     enabled: extractionSettings.enabled,
     platform: process.platform,
-    retentionDegraded: () => scheduler.state().degraded,
+    retentionDegraded: () => startupDegraded || scheduler.state().degraded,
     onInvalidationChanged: () => scheduler.reschedule(),
   });
 } catch (error) {
@@ -112,6 +152,8 @@ try {
   console.error(`[api] Private storage unavailable (${code}); private routes will answer 503.`);
   extractionRouter = null;
   extractionScheduler = null;
+  extractionPurgeBridge = null;
+  extractionAbortRegistry = null;
   try {
     extractionLock?.release();
   } catch {

@@ -2,6 +2,7 @@
 // This is a local runtime-file lock; it makes no host security change.
 import {
   closeSync,
+  existsSync,
   mkdirSync,
   openSync,
   readFileSync,
@@ -32,7 +33,7 @@ function processAlive(pid: number): boolean {
   }
 }
 
-function existingPid(path: string): number {
+function readPid(path: string): number {
   let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(path, 'utf8'));
@@ -46,19 +47,23 @@ function existingPid(path: string): number {
   return pid;
 }
 
-function create(path: string): ExtractionLockHandle {
+function writeLockFile(path: string): number {
   mkdirSync(dirname(path), { recursive: true });
-  let fd: number;
-  try {
-    fd = openSync(path, 'wx');
-  } catch (error) {
-    if ((error as { code?: string }).code === 'EEXIST') throw new ExtractionLockError('held');
-    throw new ExtractionLockError('unavailable');
-  }
+  const fd = openSync(path, 'wx');
   try {
     writeSync(fd, JSON.stringify({ pid: process.pid, startedAt: Date.now() }));
   } finally {
     closeSync(fd);
+  }
+  return fd;
+}
+
+function create(path: string): ExtractionLockHandle {
+  try {
+    writeLockFile(path);
+  } catch (error) {
+    if ((error as { code?: string }).code === 'EEXIST') throw new ExtractionLockError('held');
+    throw new ExtractionLockError('unavailable');
   }
   let released = false;
   return {
@@ -66,8 +71,7 @@ function create(path: string): ExtractionLockHandle {
       if (released) return;
       released = true;
       try {
-        const holder = existingPid(path);
-        if (holder === process.pid) unlinkSync(path);
+        if (readPid(path) === process.pid) unlinkSync(path);
       } catch {
         // A missing/malformed lock is already not ours to own.
       }
@@ -75,19 +79,60 @@ function create(path: string): ExtractionLockHandle {
   };
 }
 
+/** Serializes stale-lock recovery through an exclusive recovery marker. */
+function acquireRecoveryMarker(path: string): (() => void) | null {
+  const marker = `${path}.recover`;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      writeLockFile(marker);
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        try {
+          if (readPid(marker) === process.pid) unlinkSync(marker);
+        } catch {
+          // Already gone.
+        }
+      };
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'EEXIST') {
+        throw new ExtractionLockError('unavailable');
+      }
+      const holder = readPid(marker);
+      if (processAlive(holder)) return null;
+      try {
+        unlinkSync(marker);
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 export function acquireExtractionProcessLock(path: string): ExtractionLockHandle {
   try {
     return create(path);
   } catch (error) {
     if (!(error instanceof ExtractionLockError) || error.reason !== 'held') throw error;
-    const holder = existingPid(path);
+    const holder = readPid(path);
     if (processAlive(holder)) throw new ExtractionLockError('held');
-    // Stale local lock from a dead process: remove and retry exactly once.
+    const releaseMarker = acquireRecoveryMarker(path);
+    // Another contender is already recovering: do not unlink a lock we do not own.
+    if (releaseMarker === null) throw new ExtractionLockError('held');
     try {
-      unlinkSync(path);
-    } catch {
-      throw new ExtractionLockError('unavailable');
+      if (!existsSync(path)) return create(path);
+      const current = readPid(path);
+      if (processAlive(current)) throw new ExtractionLockError('held');
+      try {
+        unlinkSync(path);
+      } catch {
+        throw new ExtractionLockError('unavailable');
+      }
+      return create(path);
+    } finally {
+      releaseMarker();
     }
-    return create(path);
   }
 }

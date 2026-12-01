@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { assertE2EIsolation } from '../testIsolation';
 import type Database from 'better-sqlite3';
 import { loadPrivateKeys, type PrivateKeys } from './crypto';
-import { createPrivateStore, PrivateStorageError, type PrivateStore } from './privateStore';
+import { createPrivateStore, PrivateStorageError, type PrivateExtractionPurge, type PrivateStore } from './privateStore';
 
 const PROJECT_ROOT = resolve(fileURLToPath(new URL('../../../../', import.meta.url)));
 
@@ -92,6 +92,8 @@ export function initializePrivateStore(options: {
   db: Database.Database;
   paths: PrivatePaths;
   now?: () => number;
+  /** CP-P7: required once the extraction schema exists so deletion can purge derived data. */
+  extractions?: PrivateExtractionPurge;
 }): { store: PrivateStore; keys: PrivateKeys } {
   const hasData = storeHasPrivateData(options.db, options.paths.dataDir);
   let keys: ReturnType<typeof loadPrivateKeys>;
@@ -105,6 +107,7 @@ export function initializePrivateStore(options: {
     keys,
     dataDir: options.paths.dataDir,
     now: options.now,
+    ...(options.extractions === undefined ? {} : { extractions: options.extractions }),
   });
   store.reconcile();
   return { store, keys };

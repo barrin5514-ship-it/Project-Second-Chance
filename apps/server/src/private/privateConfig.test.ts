@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -84,6 +85,36 @@ describe('private store initialization', () => {
     expect(() => initializePrivateStore({ db: corrupt.db.db, paths: corrupt.paths })).toThrow(
       /key/i,
     );
+  });
+
+  it('wires the extraction purge bridge through initialization (CP-P7 composition)', () => {
+    const h = setup();
+    const purgedDocuments: string[] = [];
+    const purgedCases: string[] = [];
+    const initialized = initializePrivateStore({
+      db: h.db.db,
+      paths: h.paths,
+      extractions: {
+        purgeDocument: (input) => purgedDocuments.push(input.documentId),
+        purgeCase: (input) => purgedCases.push(input.caseId),
+      },
+    });
+    const created = initialized.store.createCase(h.ownerId, {
+      label: 'Deletion composition',
+      jurisdiction: null,
+    });
+    const bytes = Buffer.from('%PDF-1.4 synthetic');
+    const document = initialized.store.createDocument(h.ownerId, created.id, {
+      originalName: 'fictional.pdf',
+      mimeType: 'application/pdf',
+      bytes,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+    });
+    expect(initialized.store.deleteDocument(h.ownerId, created.id, document.id)).toBe(true);
+    expect(purgedDocuments).toEqual([document.id]);
+    initialized.store.createCase(h.ownerId, { label: 'Case delete', jurisdiction: null });
+    expect(initialized.store.deleteCase(h.ownerId, created.id)).toBe(true);
+    expect(purgedCases).toEqual([created.id]);
   });
 
   it('fails closed when a different key is supplied for existing data', () => {
