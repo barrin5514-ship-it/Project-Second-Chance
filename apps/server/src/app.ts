@@ -80,8 +80,11 @@ export function createApp(deps: AppDependencies): Express {
   // Origin/CSRF and activation. Trailing-slash and case-insensitive variants must
   // not slip into the pre-authentication global parser.
   const EXTRACTION_MUTATION_PATH = /^\/api\/cases\/[^/]+\/documents\/[^/]+\/extractions$/;
-  const isExtractionMutationPath = (value: string): boolean =>
-    EXTRACTION_MUTATION_PATH.test(value.replace(/\/+$/, '').toLowerCase());
+  const EXTRACTION_REVIEW_PATH = /^\/api\/cases\/[^/]+\/documents\/[^/]+\/extractions\/[^/]+\/fields\/[^/]+$/;
+  const isExtractionMutationPath = (value: string): boolean => {
+    const normalized = value.replace(/\/+$/, '').toLowerCase();
+    return EXTRACTION_MUTATION_PATH.test(normalized) || EXTRACTION_REVIEW_PATH.test(normalized);
+  };
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (isLegalRetrievalPath(req.path) || isExtractionMutationPath(req.path)) {
       next();

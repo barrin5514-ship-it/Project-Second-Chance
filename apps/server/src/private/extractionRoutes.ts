@@ -12,7 +12,12 @@ import {
   type StoredExtraction,
   type StoredOutcome,
 } from './extractionStore';
-import type { ExtractionReviewStore, ExtractionReviews, FieldReviewState } from './extractionReviewStore';
+import type {
+  ExtractionReviewStore,
+  ExtractionReviews,
+  FieldReviewState,
+  ReviewAction,
+} from './extractionReviewStore';
 import type { EngineInstance, EngineOutcome } from './extractionEngine';
 import { ENGINE_LIMITS, EXTRACTOR_VERSION } from './extractionLimits.mjs';
 import type { Field } from './extractionCanonical.mjs';
@@ -35,7 +40,7 @@ export interface ExtractionRouterOptions {
   auth: AuthDependencies;
   store: PrivateStore;
   extractionStore: ExtractionStore;
-  reviewStore: Pick<ExtractionReviewStore, 'readAll'>;
+  reviewStore: Pick<ExtractionReviewStore, 'readAll' | 'addReview'>;
   engine: Pick<EngineInstance, 'extractDocument' | 'state'>;
   registry: ExtractionAbortRegistry;
   /** Server-side configuration only; defaults to false in production wiring. */
@@ -43,6 +48,8 @@ export interface ExtractionRouterOptions {
   platform?: string;
   now?: () => number;
   responseLimitBytes?: number;
+  /** F-07 §18: PATCH/manual mutation request budget (60 per 60 s per account). */
+  patchRateLimit?: { limit?: number; windowMs?: number };
 }
 
 export type CapabilityReason = 'disabled' | 'platform-unsupported' | 'degraded';
@@ -101,6 +108,8 @@ export interface PublicExtraction {
 
 const CASE_ID_RE = /^case_[A-Za-z0-9_-]{22}$/;
 const DOCUMENT_ID_RE = /^doc_[A-Za-z0-9_-]{22}$/;
+const EXTRACTION_ID_RE = /^ext_[A-Za-z0-9_-]{22}$/;
+const FIELD_ID_RE = /^(?:f-[1-9]\d?-\d{1,6}-\d{1,6}|u)-(?:document-type|pre-adverse-notice-marker|adverse-notice-marker|case-number|court-name|organization-name|stated-date|quoted-passage)$/;
 const DEFAULT_RESPONSE_LIMIT_BYTES = 2 * 1024 * 1024;
 
 function publicField(field: Field, reviews: ExtractionReviews | null): PublicField {
@@ -424,6 +433,105 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
       return { ok: true, retry: true };
     }
     return { ok: false };
+  }
+
+  // ---- CP-P5: PATCH review route (contract §6.6, §8, §18 F-06/F-07/F-11) ----
+  const patchBodyParser = express.json({ limit: '8192b', strict: true, type: 'application/json' });
+  const patchRequestBound: RequestHandler = (req, res, next) => {
+    if (hasRequestBody(req) && !req.is('application/json')) {
+      res.status(415).json({ error: 'unsupported-media-type' });
+      return;
+    }
+    const raw = req.headers['content-length'];
+    const length = typeof raw === 'string' ? Number(raw) : 0;
+    if (Number.isFinite(length) && length > 8192) {
+      res.status(413).json({ error: 'payload-too-large' });
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (!res.headersSent && !res.destroyed) res.status(408).json({ error: 'invalid-request' });
+    }, 5_000);
+    const clear = (): void => clearTimeout(timer);
+    res.once('finish', clear);
+    res.once('close', clear);
+    patchBodyParser(req, res, (error?: unknown) => {
+      clear();
+      if (res.headersSent || res.destroyed) return;
+      if (error === undefined || error === null) {
+        next();
+        return;
+      }
+      const status = (error as { status?: unknown }).status;
+      if (status === 413) {
+        res.status(413).json({ error: 'payload-too-large' });
+        return;
+      }
+      res.status(400).json({ error: 'invalid-request' });
+    });
+  };
+
+  interface PatchInput {
+    action: ReviewAction;
+    expectedDataVersion: number;
+    value?: string;
+  }
+
+  function patchBody(value: unknown): { ok: true; input: PatchInput } | { ok: false } {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return { ok: false };
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record);
+    const action = record['action'];
+    if (
+      action !== 'confirm' &&
+      action !== 'correct' &&
+      action !== 'mark-unknown' &&
+      action !== 'revert'
+    ) {
+      return { ok: false };
+    }
+    const expectedDataVersion = record['expectedDataVersion'];
+    if (
+      typeof expectedDataVersion !== 'number' ||
+      !Number.isSafeInteger(expectedDataVersion) ||
+      expectedDataVersion < 1
+    ) {
+      return { ok: false };
+    }
+    if (action === 'correct') {
+      if (keys.length !== 3 || typeof record['value'] !== 'string') return { ok: false };
+      const allowed = ['action', 'expectedDataVersion', 'value'].sort();
+      const actual = [...keys].sort();
+      if (!allowed.every((key, index) => key === actual[index])) return { ok: false };
+      return { ok: true, input: { action, expectedDataVersion, value: record['value'] } };
+    }
+    if (keys.length !== 2) return { ok: false };
+    const allowed = ['action', 'expectedDataVersion'].sort();
+    const actual = [...keys].sort();
+    if (!allowed.every((key, index) => key === actual[index])) return { ok: false };
+    return { ok: true, input: { action, expectedDataVersion } };
+  }
+
+  function sendUpdatedExtraction(
+    req: Request,
+    res: Response,
+    ownerId: string,
+    caseId: string,
+    documentId: string,
+    stored: StoredExtraction,
+  ): void {
+    let reviews: ExtractionReviews | null = null;
+    if (stored.status === 'ready') {
+      reviews = readReviews(ownerId, caseId, documentId, stored.id);
+      if (reviews === null) return unavailable(res);
+    }
+    const body = {
+      accountId: ownerId,
+      caseId,
+      documentId,
+      extraction: publicExtraction(stored, reviews),
+    };
+    if (!withinResponseBound(body)) return unavailable(res);
+    sendSuccess(req, res, body);
   }
 
   type Settled =
@@ -771,6 +879,157 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     '/api/cases/:caseId/documents/:documentId/extractions',
     headers,
     methodNotAllowed('POST'),
+  );
+
+  // ---- PATCH review route (contract §6.6, §8, §18) ----
+  const patchPathSyntax: RequestHandler = (req, res, next) => {
+    const caseId = req.params['caseId'] ?? '';
+    const documentId = req.params['documentId'] ?? '';
+    const extractionId = req.params['extractionId'] ?? '';
+    const fieldId = req.params['fieldId'] ?? '';
+    // Resource-independent path syntax: malformed ids are a uniform 404.
+    if (
+      !CASE_ID_RE.test(caseId) ||
+      !DOCUMENT_ID_RE.test(documentId) ||
+      !EXTRACTION_ID_RE.test(extractionId) ||
+      !FIELD_ID_RE.test(fieldId)
+    ) {
+      return notFound(res);
+    }
+    next();
+  };
+
+  router.patch(
+    '/api/cases/:caseId/documents/:documentId/extractions/:extractionId/fields/:fieldId',
+    headers,
+    ...mutateAuth,
+    requireActive,
+    patchPathSyntax,
+    patchRequestBound,
+    (req, res) => {
+      try {
+        const ownerId = ownerOf(req);
+        if (ownerId === null) return notFound(res);
+        const caseId = req.params['caseId'] ?? '';
+        const documentId = req.params['documentId'] ?? '';
+        const extractionId = req.params['extractionId'] ?? '';
+        const fieldId = req.params['fieldId'] ?? '';
+        const parsed = patchBody(req.body);
+        if (!parsed.ok) {
+          res.status(400).json({ error: 'invalid-request' });
+          return;
+        }
+        // F-07 §18: the PATCH limiter counts accepted mutation requests after
+        // auth and route-local parsing; it is replenished by fixed window.
+        let reservation: { ok: true } | { ok: false; retryAfterSeconds: number };
+        try {
+          reservation = options.extractionStore.reserveMutation({
+            ownerId,
+            ...(options.patchRateLimit?.limit === undefined
+              ? {}
+              : { limit: options.patchRateLimit.limit }),
+            ...(options.patchRateLimit?.windowMs === undefined
+              ? {}
+              : { windowMs: options.patchRateLimit.windowMs }),
+          });
+        } catch {
+          res.setHeader('Retry-After', '60');
+          res.status(503).json({ error: 'extraction-unavailable' });
+          return;
+        }
+        if (!reservation.ok) {
+          res.setHeader('Retry-After', String(reservation.retryAfterSeconds));
+          res.status(429).json({ error: 'rate-limited' });
+          return;
+        }
+        if (ownedResource(ownerId, caseId, documentId) === null) return notFound(res);
+
+        let status: 'ready' | 'unsupported' | 'error' | 'missing';
+        try {
+          status = options.extractionStore.recordStatus({
+            ownerId,
+            caseId,
+            documentId,
+            extractionId,
+          });
+        } catch {
+          return unavailable(res);
+        }
+        if (status === 'missing') return notFound(res);
+        if (status !== 'ready') {
+          res.status(409).json({ error: 'not-reviewable' });
+          return;
+        }
+
+        let current: StoredExtraction | null;
+        try {
+          current = options.extractionStore.readLatest({ ownerId, caseId, documentId });
+        } catch {
+          return unavailable(res);
+        }
+        // §6.2: an extraction id that is not the current version is a 404.
+        if (current === null || current.id !== extractionId) return notFound(res);
+
+        let result;
+        try {
+          result = options.reviewStore.addReview({
+            ownerId,
+            caseId,
+            documentId,
+            extractionId,
+            fieldId,
+            action: parsed.input.action,
+            expectedDataVersion: parsed.input.expectedDataVersion,
+            ...(parsed.input.value === undefined ? {} : { value: parsed.input.value }),
+          });
+        } catch {
+          return unavailable(res);
+        }
+        switch (result.status) {
+          case 'stored':
+            break;
+          case 'version-conflict':
+            res.status(409).json({ error: 'version-conflict', dataVersion: result.dataVersion });
+            return;
+          case 'invalid-value':
+            res.status(422).json({ error: 'invalid-value' });
+            return;
+          case 'review-not-allowed':
+            res.status(422).json({ error: 'review-not-allowed' });
+            return;
+          case 'review-limit':
+            res.status(422).json({ error: 'review-limit' });
+            return;
+          case 'not-reviewable':
+            res.status(409).json({ error: 'not-reviewable' });
+            return;
+          case 'not-found':
+            return notFound(res);
+          case 'unavailable':
+            return unavailable(res);
+          default:
+            return unavailable(res);
+        }
+
+        let stored: StoredExtraction | null;
+        try {
+          stored = options.extractionStore.readLatest({ ownerId, caseId, documentId });
+        } catch {
+          return unavailable(res);
+        }
+        if (stored === null) return unavailable(res);
+        sendUpdatedExtraction(req, res, ownerId, caseId, documentId, stored);
+      } catch {
+        if (!res.headersSent && !res.destroyed) {
+          res.status(503).json({ error: 'unavailable' });
+        }
+      }
+    },
+  );
+  router.all(
+    '/api/cases/:caseId/documents/:documentId/extractions/:extractionId/fields/:fieldId',
+    headers,
+    methodNotAllowed('PATCH'),
   );
 
   router.get(

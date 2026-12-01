@@ -70,6 +70,7 @@ interface HarnessOptions {
   platform?: string;
   responseLimitBytes?: number;
   startRateLimit?: { windowMs?: number; limit?: number };
+  patchRateLimit?: { windowMs?: number; limit?: number };
   fileOps?: Partial<PrivateFileOps>;
 }
 
@@ -138,6 +139,9 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
     ...(options.responseLimitBytes === undefined
       ? {}
       : { responseLimitBytes: options.responseLimitBytes }),
+    ...(options.patchRateLimit === undefined
+      ? {}
+      : { patchRateLimit: options.patchRateLimit }),
   });
   const app = createApp({
     hasApiKey: false,
@@ -1565,4 +1569,423 @@ describe('extraction deletion lifecycle (CP-P4)', () => {
     expect(countRows(h, 'private_extractions')).toBe(0);
     expect(h.registry.size()).toBe(0);
   }, 30_000);
+});
+
+describe('extraction review PATCH API (CP-P5)', () => {
+  function patchPath(
+    caseId: string,
+    documentId: string,
+    extractionId: string,
+    fieldId: string,
+  ): string {
+    return `/api/cases/${caseId}/documents/${documentId}/extractions/${extractionId}/fields/${fieldId}`;
+  }
+
+  function patchRequest(
+    agent: ReturnType<typeof request.agent>,
+    token: string,
+    path: string,
+    body: unknown,
+  ): ReturnType<ReturnType<typeof request.agent>['patch']> {
+    return agent
+      .patch(path)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', token)
+      .send(body as object);
+  }
+
+  interface ReviewFixture {
+    h: Harness;
+    alice: Awaited<ReturnType<typeof account>>;
+    caseId: string;
+    document: { id: string; sha256: string };
+    extractionId: string;
+    extractedField: string;
+    unknownField: string;
+    outcome: ChildOutcome;
+  }
+
+  async function reviewFixture(options: {
+    enabled?: boolean;
+    patchRateLimit?: { limit?: number; windowMs?: number };
+  } = {}): Promise<ReviewFixture> {
+    const h = await harness({ enabled: options.enabled ?? true, ...options });
+    const alice = await account(h, 'review@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    const extractionId = storeExtraction(
+      h,
+      alice.id,
+      caseId,
+      document.id,
+      fixture.sha256,
+      fixture.outcome,
+    );
+    return {
+      h,
+      alice,
+      caseId,
+      document,
+      extractionId,
+      extractedField: extractedFieldIds(fixture.outcome)[0]!,
+      unknownField: unknownFieldIds(fixture.outcome)[0]!,
+      outcome: fixture.outcome,
+    };
+  }
+
+  it('confirms, corrects, marks unknown and reverts with whole-extraction responses', async () => {
+    const f = await reviewFixture({ patchRateLimit: { limit: 100 } });
+    const { h, alice, caseId, document, extractionId, extractedField, unknownField } = f;
+    const rowBefore = h.auth.accountStore.db
+      .prepare('SELECT payload FROM private_extractions WHERE id = ?')
+      .get(extractionId) as { payload: Buffer };
+
+    const confirm = await patchRequest(
+      alice.agent,
+      alice.token,
+      patchPath(caseId, document.id, extractionId, extractedField),
+      { expectedDataVersion: 1, action: 'confirm' },
+    );
+    expect(confirm.status).toBe(200);
+    expectSafeHeaders(confirm);
+    expect(confirm.headers['x-psc-session-ref']).toEqual(expect.any(String));
+    expect(confirm.body).toMatchObject({
+      accountId: alice.id,
+      caseId,
+      documentId: document.id,
+      extraction: { id: extractionId, dataVersion: 2 },
+    });
+    const confirmedField = (
+      confirm.body.extraction.fields as Array<{ id: string; review: unknown; reviewCount: number }>
+    ).find((field) => field.id === extractedField)!;
+    expect(confirmedField.review).toEqual({
+      state: 'confirmed',
+      revision: 2,
+      reviewedAt: expect.any(Number),
+    });
+    expect(confirmedField.reviewCount).toBe(1);
+    const rowAfter = h.auth.accountStore.db
+      .prepare('SELECT payload FROM private_extractions WHERE id = ?')
+      .get(extractionId) as { payload: Buffer };
+    expect(rowAfter.payload.equals(rowBefore.payload)).toBe(true);
+
+    const correct = await patchRequest(
+      alice.agent,
+      alice.token,
+      patchPath(caseId, document.id, extractionId, extractedField),
+      { expectedDataVersion: 2, action: 'correct', value: 'Synthetic corrected value' },
+    );
+    expect(correct.status).toBe(200);
+    expect(correct.body.extraction.dataVersion).toBe(3);
+    expect(
+      (correct.body.extraction.fields as Array<{ id: string; review: unknown }>).find(
+        (field) => field.id === extractedField,
+      )!.review,
+    ).toMatchObject({ state: 'corrected', value: 'Synthetic corrected value', revision: 3 });
+
+    const notAllowed = await patchRequest(
+      alice.agent,
+      alice.token,
+      patchPath(caseId, document.id, extractionId, unknownField),
+      { expectedDataVersion: 3, action: 'confirm' },
+    );
+    expect(notAllowed.status).toBe(422);
+    expect(notAllowed.body).toEqual({ error: 'review-not-allowed' });
+
+    const marked = await patchRequest(
+      alice.agent,
+      alice.token,
+      patchPath(caseId, document.id, extractionId, unknownField),
+      { expectedDataVersion: 3, action: 'mark-unknown' },
+    );
+    expect(marked.status).toBe(200);
+    expect(marked.body.extraction.dataVersion).toBe(4);
+
+    const reverted = await patchRequest(
+      alice.agent,
+      alice.token,
+      patchPath(caseId, document.id, extractionId, extractedField),
+      { expectedDataVersion: 4, action: 'revert' },
+    );
+    expect(reverted.status).toBe(200);
+    expect(reverted.body.extraction.dataVersion).toBe(5);
+    const revertedField = (
+      reverted.body.extraction.fields as Array<{ id: string; review: unknown; reviewCount: number }>
+    ).find((field) => field.id === extractedField)!;
+    expect(revertedField.review).toEqual({ state: 'unreviewed' });
+    expect(revertedField.reviewCount).toBe(3);
+  });
+
+  it('rejects stale versions and serializes concurrent writes by version', async () => {
+    const f = await reviewFixture();
+    const path = patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField);
+    const first = await patchRequest(f.alice.agent, f.alice.token, path, {
+      expectedDataVersion: 1,
+      action: 'confirm',
+    });
+    expect(first.status).toBe(200);
+    const stale = await patchRequest(f.alice.agent, f.alice.token, path, {
+      expectedDataVersion: 1,
+      action: 'correct',
+      value: 'Synthetic stale write',
+    });
+    expect(stale.status).toBe(409);
+    expect(stale.body).toEqual({ error: 'version-conflict', dataVersion: 2 });
+    expect(countRows(f.h, 'private_extraction_reviews')).toBe(1);
+
+    const [one, two] = await Promise.all([
+      patchRequest(f.alice.agent, f.alice.token, path, {
+        expectedDataVersion: 2,
+        action: 'confirm',
+      }),
+      patchRequest(f.alice.agent, f.alice.token, path, {
+        expectedDataVersion: 2,
+        action: 'correct',
+        value: 'Synthetic concurrent value',
+      }),
+    ]);
+    expect([one.status, two.status].sort()).toEqual([200, 409]);
+    expect(countRows(f.h, 'private_extraction_reviews')).toBe(2);
+  });
+
+  it('enforces correction value rules, NFC and the 1,000-unit bound', async () => {
+    const f = await reviewFixture();
+    const path = patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField);
+    const invalidValues = [
+      'line\nfeed',
+      'x'.repeat(1001),
+      'bad\ud800',
+      '   ',
+      'has\u202econtrol',
+    ];
+    for (const value of invalidValues) {
+      const response = await patchRequest(f.alice.agent, f.alice.token, path, {
+        expectedDataVersion: 1,
+        action: 'correct',
+        value,
+      });
+      expect(response.status, JSON.stringify(value.slice(0, 20))).toBe(422);
+      expect(response.body).toEqual({ error: 'invalid-value' });
+    }
+    const astral = '😀'.repeat(500);
+    expect(astral.length).toBe(1000);
+    const astralResponse = await patchRequest(f.alice.agent, f.alice.token, path, {
+      expectedDataVersion: 1,
+      action: 'correct',
+      value: astral,
+    });
+    expect(astralResponse.status).toBe(200);
+    expect(astralResponse.body.extraction.dataVersion).toBe(2);
+
+    const nfc = await patchRequest(f.alice.agent, f.alice.token, path, {
+      expectedDataVersion: 2,
+      action: 'correct',
+      value: 'e\u0301',
+    });
+    expect(nfc.status).toBe(200);
+    expect(
+      (nfc.body.extraction.fields as Array<{ id: string; review: unknown }>).find(
+        (field) => field.id === f.extractedField,
+      )!.review,
+    ).toMatchObject({ state: 'corrected', value: '\u00e9' });
+  });
+
+  it('enforces the PATCH parser, body allowlist and path semantics', async () => {
+    const f = await reviewFixture();
+    const bob = await account(f.h, 'review-other@example.test');
+    const path = patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField);
+
+    const unknownKey = await patchRequest(f.alice.agent, f.alice.token, path, {
+      expectedDataVersion: 1,
+      action: 'confirm',
+      extra: 1,
+    });
+    expect(unknownKey.status).toBe(400);
+    const missingVersion = await patchRequest(f.alice.agent, f.alice.token, path, {
+      action: 'confirm',
+    });
+    expect(missingVersion.status).toBe(400);
+    const wrongVersionType = await patchRequest(f.alice.agent, f.alice.token, path, {
+      expectedDataVersion: '1',
+      action: 'confirm',
+    });
+    expect(wrongVersionType.status).toBe(400);
+
+    const wrongMediaType = await f.alice.agent
+      .patch(path)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', f.alice.token)
+      .set('Content-Type', 'text/plain')
+      .send('x'.repeat(10));
+    expect(wrongMediaType.status).toBe(415);
+
+    const oversized = await f.alice.agent
+      .patch(path)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', f.alice.token)
+      .set('Content-Type', 'application/json')
+      .send(`${JSON.stringify({ expectedDataVersion: 1, action: 'confirm' })}${' '.repeat(8193)}`);
+    expect(oversized.status).toBe(413);
+
+    const malformed = await f.alice.agent
+      .patch(path)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', f.alice.token)
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body).toEqual({ error: 'invalid-request' });
+
+    const anonymous = request.agent(f.h.app);
+    const unauthenticated = await anonymous
+      .patch(`/API/CASES/${f.caseId}/DOCUMENTS/${f.document.id}/EXTRACTIONS/${f.extractionId}/FIELDS/${f.extractedField}/`)
+      .set('Host', HOST)
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(unauthenticated.status).toBe(401);
+
+    for (const badPath of [
+      patchPath(f.caseId, f.document.id, 'not-an-extraction', f.extractedField),
+      patchPath(f.caseId, f.document.id, f.extractionId, 'bogus'),
+      patchPath(f.caseId, f.document.id, f.extractionId, 'f-99-999999-999999-document-type'),
+      patchPath(f.caseId, f.document.id, f.extractionId, 'f-1-0-11-personal-notes'),
+    ]) {
+      const response = await patchRequest(f.alice.agent, f.alice.token, badPath, {
+        expectedDataVersion: 1,
+        action: 'confirm',
+      });
+      expect(response.status, badPath).toBe(404);
+      expect(response.body).toEqual({ error: 'not-found' });
+    }
+    const foreign = await patchRequest(bob.agent, bob.token, path, {
+      expectedDataVersion: 1,
+      action: 'confirm',
+    });
+    expect(foreign.status).toBe(404);
+    expectSafeHeaders(malformed);
+  });
+
+  it('refuses review of a failed record and unknown actions or revert-before-review', async () => {
+    const f = await reviewFixture();
+    const failedFixture = await readyFixture();
+    const failedDoc = await uploadPdf(
+      f.alice.agent,
+      f.alice.token,
+      f.caseId,
+      failedFixture.bytes,
+      'failed.pdf',
+    );
+    const failedClaim = f.h.extractionStore.claim({
+      ownerId: f.alice.id,
+      caseId: f.caseId,
+      documentId: failedDoc.id,
+      documentSha256: failedFixture.sha256,
+      extractorVersion: EXTRACTOR_VERSION,
+    });
+    expect(failedClaim.kind).toBe('claimed');
+    if (failedClaim.kind !== 'claimed') throw new Error('claim failed');
+    f.h.extractionStore.markStarted({ attemptId: failedClaim.attemptId, ownerId: f.alice.id });
+    expect(
+      f.h.extractionStore.finalize({
+        attemptId: failedClaim.attemptId,
+        ownerId: f.alice.id,
+        caseId: f.caseId,
+        documentId: failedDoc.id,
+        documentSha256: failedFixture.sha256,
+        extractorVersion: EXTRACTOR_VERSION,
+        outcome: {
+          status: 'failed',
+          outcome: { status: 'failed', kind: 'timeout', reason: 'wall' },
+          retryable: true,
+          documentSha256: failedFixture.sha256,
+          extractorVersion: EXTRACTOR_VERSION,
+        },
+      }).status,
+    ).toBe('stored');
+    const failedRow = f.h.extractionStore.readLatest({
+      ownerId: f.alice.id,
+      caseId: f.caseId,
+      documentId: failedDoc.id,
+    });
+    expect(failedRow).not.toBeNull();
+    const failedPatch = await patchRequest(
+      f.alice.agent,
+      f.alice.token,
+      patchPath(f.caseId, failedDoc.id, failedRow!.id, f.extractedField),
+      { expectedDataVersion: 1, action: 'confirm' },
+    );
+    expect(failedPatch.status).toBe(409);
+    expect(failedPatch.body).toEqual({ error: 'not-reviewable' });
+
+    const revertBeforeReview = await patchRequest(
+      f.alice.agent,
+      f.alice.token,
+      patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField),
+      { expectedDataVersion: 1, action: 'revert' },
+    );
+    expect(revertBeforeReview.status).toBe(422);
+    expect(revertBeforeReview.body).toEqual({ error: 'review-not-allowed' });
+  });
+
+  it('rate-limits PATCH requests per account and leaves reads unthrottled (F-07)', async () => {
+    const f = await reviewFixture({ patchRateLimit: { limit: 2, windowMs: 60_000 } });
+    const path = patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField);
+    expect(
+      (await patchRequest(f.alice.agent, f.alice.token, path, {
+        expectedDataVersion: 1,
+        action: 'confirm',
+      })).status,
+    ).toBe(200);
+    expect(
+      (await patchRequest(f.alice.agent, f.alice.token, path, {
+        expectedDataVersion: 2,
+        action: 'confirm',
+      })).status,
+    ).toBe(200);
+    const limited = await patchRequest(f.alice.agent, f.alice.token, path, {
+      expectedDataVersion: 3,
+      action: 'confirm',
+    });
+    expect(limited.status).toBe(429);
+    expect(limited.body).toEqual({ error: 'rate-limited' });
+    expect(Number(limited.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+    expect(
+      (await f.alice.agent
+        .get(`/api/cases/${f.caseId}/documents/${f.document.id}/extractions/latest`)
+        .set('Host', HOST)).status,
+    ).toBe(200);
+  });
+
+  it('rejects PATCH while inactive and normalizes unknown methods', async () => {
+    const f = await reviewFixture({ enabled: false });
+    const path = patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField);
+    const inactive = await patchRequest(f.alice.agent, f.alice.token, path, {
+      expectedDataVersion: 1,
+      action: 'confirm',
+    });
+    expect(inactive.status).toBe(503);
+    expect(inactive.body).toEqual({ error: 'extraction-inactive' });
+    const wrongMethod = await f.alice.agent.get(path).set('Host', HOST);
+    expect(wrongMethod.status).toBe(405);
+    expect(wrongMethod.headers.allow).toBe('PATCH');
+    expectSafeHeaders(wrongMethod);
+  });
+
+  it('refuses to send data when the session reference is unavailable', async () => {
+    const f = await reviewFixture();
+    f.h.auth.sessionReference = () => null;
+    const response = await patchRequest(
+      f.alice.agent,
+      f.alice.token,
+      patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField),
+      { expectedDataVersion: 1, action: 'confirm' },
+    );
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ error: 'unavailable' });
+  });
 });

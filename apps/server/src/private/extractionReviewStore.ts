@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { buildExtractionAad, openEnvelope, sealEnvelope, type PrivateKeys } from './crypto';
 import { FIELD_KEYS, hasBidiControls, isWhitespaceOnly, type Field } from './extractionCanonical.mjs';
-import type { ExtractionStore, StoredExtraction } from './extractionStore';
+import { ExtractionStoreError, type ExtractionStore, type StoredExtraction } from './extractionStore';
 
 export type ReviewAction = 'confirm' | 'correct' | 'mark-unknown' | 'revert';
 export interface ReviewInput {
@@ -23,7 +23,7 @@ export interface ReviewRecord {
 export type ReviewResult =
   | { status: 'stored'; revision: number; dataVersion: number }
   | { status: 'version-conflict'; dataVersion: number }
-  | { status: 'invalid-value' | 'invalid-field' | 'not-found' | 'not-reviewable' | 'review-limit' };
+  | { status: 'invalid-value' | 'not-found' | 'not-reviewable' | 'review-not-allowed' | 'review-limit' | 'unavailable' };
 /** Latest authenticated review per field, plus the append-only revision count. */
 export interface FieldReviewState {
   action: ReviewAction;
@@ -261,25 +261,65 @@ export function createExtractionReviewStore(options: {
   }
 
   const addReview = (input: ReviewInput): ReviewResult => {
-    if (!ACTIONS.includes(input.action)) return { status: 'invalid-value' };
-    if (!validField(input.fieldId)) return { status: 'invalid-field' };
+    if (!ACTIONS.includes(input.action)) return { status: 'review-not-allowed' };
+    if (!validField(input.fieldId)) return { status: 'not-found' };
     if (input.action === 'correct') {
       if (normalizeValue(input.value) === null) return { status: 'invalid-value' };
     } else if (input.value !== undefined) {
       return { status: 'invalid-value' };
     }
-    const authenticatedExtraction = authenticated(input);
-    if (!authenticatedExtraction) return { status: 'not-found' };
-    if (!resolveField(authenticatedExtraction, input.fieldId, input.action)) return { status: 'invalid-field' };
+    let authenticatedExtraction: StoredExtraction | null;
+    try {
+      authenticatedExtraction = extractionStore.readLatest({
+        ownerId: input.ownerId,
+        caseId: input.caseId,
+        documentId: input.documentId,
+      });
+      if (authenticatedExtraction !== null && authenticatedExtraction.id !== input.extractionId) {
+        authenticatedExtraction = null;
+      }
+    } catch (error) {
+      if (error instanceof ExtractionStoreError && error.reason === 'not-found') {
+        authenticatedExtraction = null;
+      } else {
+        return { status: 'unavailable' };
+      }
+    }
+    if (authenticatedExtraction === null) {
+      const row = db
+        .prepare('SELECT status FROM private_extractions WHERE id = ? AND owner_id = ? AND case_id = ? AND document_id = ?')
+        .get(input.extractionId, input.ownerId, input.caseId, input.documentId) as { status: string } | undefined;
+      if (row !== undefined && row.status !== 'ready') return { status: 'not-reviewable' };
+      return { status: 'not-found' };
+    }
+    if (authenticatedExtraction.status !== 'ready') return { status: 'not-reviewable' };
+    // Revert is allowed only when the field already has at least one review (§6.6).
+    if (input.action === 'revert' && previousRevision(input.extractionId, input.fieldId) === null) {
+      return { status: 'review-not-allowed' };
+    }
+    if (!resolveField(authenticatedExtraction, input.fieldId, input.action)) {
+      // Distinguish an absent field (404) from a present field whose action is not allowed (422).
+      const fields = (authenticatedExtraction.outcome as { fields?: Array<{ id: string; state: string }> }).fields ?? [];
+      const field = fields.find((candidate) => candidate.id === input.fieldId);
+      if (field === undefined) return { status: 'not-found' };
+      if (input.action === 'revert' && previousRevision(input.extractionId, input.fieldId) === null) {
+        return { status: 'review-not-allowed' };
+      }
+      return { status: 'review-not-allowed' };
+    }
     const original = fieldOriginal(authenticatedExtraction, input.fieldId);
     if (original === null) return { status: 'not-found' };
     const row = extraction(input.ownerId, input.caseId, input.documentId, input.extractionId);
-    if (!row || row.data_version !== authenticatedExtraction.dataVersion) return { status: 'not-found' };
+    if (!row || row.data_version !== authenticatedExtraction.dataVersion) {
+      return { status: 'unavailable' };
+    }
     if (row.data_version !== input.expectedDataVersion || !Number.isSafeInteger(input.expectedDataVersion) || input.expectedDataVersion < 1) {
       return { status: 'version-conflict', dataVersion: row.data_version };
     }
     const document = privateStore.getDocument(input.ownerId, input.caseId, input.documentId)!;
-    if (!continuity(input.extractionId, row.data_version, document.sha256, row.extractor_version)) return { status: 'not-found' };
+    if (!continuity(input.extractionId, row.data_version, document.sha256, row.extractor_version)) {
+      return { status: 'unavailable' };
+    }
     const fieldCount = (db.prepare('SELECT COUNT(*) AS n FROM private_extraction_reviews WHERE extraction_id = ? AND field_id = ?').get(input.extractionId, input.fieldId) as { n: number }).n;
     const totalCount = (db.prepare('SELECT COUNT(*) AS n FROM private_extraction_reviews WHERE extraction_id = ?').get(input.extractionId) as { n: number }).n;
     if (fieldCount >= MAX_FIELD_REVIEWS || totalCount >= MAX_EXTRACTION_REVIEWS) return { status: 'review-limit' };

@@ -66,6 +66,16 @@ export interface ExtractionStore {
   inProgress(input: { ownerId: string; caseId: string; documentId: string }): boolean;
   purgeDocument(input: { ownerId: string; caseId: string; documentId: string }): void;
   purgeCase(input: { ownerId: string; caseId: string }): void;
+  /** F-07: reserve a PATCH/manual mutation slot in the fixed account window. */
+  reserveMutation(input: { ownerId: string; scope?: string; limit?: number; windowMs?: number }):
+    | { ok: true }
+    | { ok: false; retryAfterSeconds: number };
+  /** Current-generation status for one extraction id (for 409 not-reviewable vs 404). */
+  recordStatus(input: { ownerId: string; caseId: string; documentId: string; extractionId: string }):
+    | 'ready'
+    | 'unsupported'
+    | 'error'
+    | 'missing';
   reconcile(): { removedClaims: number; refundedReservations: number; removedStale: number };
 }
 interface DocumentLookup {
@@ -93,9 +103,12 @@ export class ExtractionStoreError extends Error {
 }
 
 const START_SCOPE = 'extract-start';
+const PATCH_SCOPE = 'patch';
 const DEFAULT_START_LIMIT = 10;
 const DEFAULT_START_WINDOW_MS = 10 * 60_000;
-const newId = (prefix: string): string => `${prefix}_${randomBytes(16).toString('hex')}`;
+const DEFAULT_PATCH_LIMIT = 60;
+const DEFAULT_PATCH_WINDOW_MS = 60_000;
+const newId = (prefix: string): string => `${prefix}_${randomBytes(16).toString('base64url')}`;
 const isTimeout = (value: unknown): value is ParentFailure =>
   typeof value === 'object' && value !== null &&
   (value as ParentFailure).status === 'failed' &&
@@ -198,11 +211,11 @@ export function createExtractionStore(options: {
     };
   }
 
-  function windowFor(time: number): number {
-    return Math.floor(time / startWindowMs) * startWindowMs;
+  function windowFor(time: number, windowMs = startWindowMs): number {
+    return Math.floor(time / windowMs) * windowMs;
   }
-  function retryAfterSeconds(windowStart: number, time: number): number {
-    return Math.max(1, Math.ceil((windowStart + startWindowMs - time) / 1000));
+  function retryAfterSeconds(windowStart: number, time: number, windowMs = startWindowMs): number {
+    return Math.max(1, Math.ceil((windowStart + windowMs - time) / 1000));
   }
   function refundReservation(reservation: { owner_id: string; scope: string; window_start: number }): void {
     db.prepare(
@@ -219,28 +232,65 @@ export function createExtractionStore(options: {
     for (const row of rows) if (row.started === 0) refundReservation(row);
     db.prepare(`DELETE FROM private_extraction_reservations WHERE ${where}`).run(...params);
   }
-  function reserveStart(ownerId: string, time: number): { ok: true } | { ok: false; retry: number } {
-    const windowStart = windowFor(time);
+  function reserveWindow(
+    ownerId: string,
+    scope: string,
+    limit: number,
+    windowMs: number,
+    time: number,
+  ): { ok: true } | { ok: false; retry: number } {
+    const windowStart = windowFor(time, windowMs);
     try {
       const row = db
         .prepare('SELECT used FROM private_extraction_rate_windows WHERE owner_id = ? AND scope = ? AND window_start = ?')
-        .get(ownerId, START_SCOPE, windowStart) as { used: number } | undefined;
-      if ((row?.used ?? 0) >= startLimit) {
-        return { ok: false, retry: retryAfterSeconds(windowStart, time) };
+        .get(ownerId, scope, windowStart) as { used: number } | undefined;
+      if ((row?.used ?? 0) >= limit) {
+        return { ok: false, retry: retryAfterSeconds(windowStart, time, windowMs) };
       }
       db.prepare(
         `INSERT INTO private_extraction_rate_windows (owner_id, scope, window_start, used)
          VALUES (?, ?, ?, 1)
          ON CONFLICT(owner_id, scope, window_start) DO UPDATE SET used = used + 1`,
-      ).run(ownerId, START_SCOPE, windowStart);
+      ).run(ownerId, scope, windowStart);
       db.prepare('DELETE FROM private_extraction_rate_windows WHERE owner_id = ? AND scope = ? AND window_start < ?')
-        .run(ownerId, START_SCOPE, windowStart - startWindowMs);
+        .run(ownerId, scope, windowStart - windowMs);
       return { ok: true };
     } catch {
       // Counter/database failure must fail closed (F-07), never silently unlimited.
       throw new ExtractionStoreError('rate');
     }
   }
+
+  function reserveStart(ownerId: string, time: number): { ok: true } | { ok: false; retry: number } {
+    return reserveWindow(ownerId, START_SCOPE, startLimit, startWindowMs, time);
+  }
+
+  /** F-07 §18: PATCH/manual limiter counts accepted mutation requests after auth/parsing. */
+  const reserveMutation = (input: { ownerId: string; scope?: string; limit?: number; windowMs?: number }):
+    | { ok: true }
+    | { ok: false; retryAfterSeconds: number } => {
+    const result = reserveWindow(
+      input.ownerId,
+      input.scope ?? PATCH_SCOPE,
+      input.limit ?? DEFAULT_PATCH_LIMIT,
+      input.windowMs ?? DEFAULT_PATCH_WINDOW_MS,
+      now(),
+    );
+    return result.ok ? { ok: true } : { ok: false, retryAfterSeconds: result.retry };
+  };
+
+  const recordStatus = (input: { ownerId: string; caseId: string; documentId: string; extractionId: string }):
+    | 'ready'
+    | 'unsupported'
+    | 'error'
+    | 'missing' => {
+    const row = db
+      .prepare('SELECT status FROM private_extractions WHERE id = ? AND owner_id = ? AND case_id = ? AND document_id = ? AND extractor_version = ?')
+      .get(input.extractionId, input.ownerId, input.caseId, input.documentId, currentExtractorVersion) as { status: string } | undefined;
+    if (row === undefined) return 'missing';
+    if (row.status === 'ready') return 'ready';
+    return row.status === 'unsupported' ? 'unsupported' : 'error';
+  };
 
   const claim = (input: ClaimInput): ClaimResult => {
     ownedDocument(input.ownerId, input.caseId, input.documentId);
@@ -453,5 +503,5 @@ export function createExtractionStore(options: {
     tx();
   };
 
-  return { claim, markStarted, refundStart, finalize, discard, readLatest, inProgress, purgeDocument, purgeCase, reconcile };
+  return { claim, markStarted, refundStart, finalize, discard, readLatest, inProgress, reserveMutation, recordStatus, purgeDocument, purgeCase, reconcile };
 }
