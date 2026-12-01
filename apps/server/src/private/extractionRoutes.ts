@@ -1057,7 +1057,11 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
 
       let stored: StoredExtraction | null;
       let inProgress = false;
-      let upgrade: { oldExtractorVersion: string; newExtractorVersion: string } | null = null;
+      let upgrade: {
+        oldExtractorVersion: string;
+        newExtractorVersion: string;
+        reviewLoss: boolean;
+      } | null = null;
       try {
         stored = options.extractionStore.readLatest({ ownerId, caseId, documentId });
         if (stored === null) {
@@ -1086,7 +1090,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
                 upgrade: {
                   oldExtractorVersion: upgrade.oldExtractorVersion,
                   newExtractorVersion: upgrade.newExtractorVersion,
-                  reviewLoss: true,
+                  reviewLoss: upgrade.reviewLoss,
                 },
               }),
         });
@@ -1134,6 +1138,18 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
 
     const entries: Array<Record<string, unknown>> = [];
     let incomplete = false;
+    // Incremental bound accounting: never re-serialize the whole cumulative body.
+    let entriesBytes = Buffer.byteLength(
+      JSON.stringify({
+        accountId: ownerId,
+        caseId,
+        synthetic: true,
+        contentIsData: true,
+        incomplete: true,
+        entries: [],
+      }),
+      'utf8',
+    );
     try {
       outer: for (const document of documents) {
         const extraction = options.extractionStore.readLatest({
@@ -1197,20 +1213,13 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
             incomplete = true;
             break outer;
           }
-          entries.push(entry);
-          const candidate = {
-            accountId: ownerId,
-            caseId,
-            synthetic: true,
-            contentIsData: true,
-            incomplete: true,
-            entries,
-          };
-          if (Buffer.byteLength(JSON.stringify(candidate), 'utf8') > contextLimits.maxBytes) {
-            entries.pop();
+          const entryBytes = Buffer.byteLength(JSON.stringify(entry), 'utf8') + 1;
+          if (entriesBytes + entryBytes > contextLimits.maxBytes) {
             incomplete = true;
             break outer;
           }
+          entries.push(entry);
+          entriesBytes += entryBytes;
         }
       }
     } catch (error) {

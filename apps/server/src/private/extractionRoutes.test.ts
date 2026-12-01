@@ -2237,7 +2237,7 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(warning.status).toBe(200);
     expect(warning.body).toMatchObject({
       extraction: null,
-      upgrade: { oldExtractorVersion: oldVersion, newExtractorVersion: EXTRACTOR_VERSION, reviewLoss: true },
+      upgrade: { oldExtractorVersion: oldVersion, newExtractorVersion: EXTRACTOR_VERSION, reviewLoss: false },
     });
 
     h.engine.respond = async () => fixture.outcome;
@@ -2254,6 +2254,51 @@ describe('case context and upgrade warning (CP-P6)', () => {
       .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
       .set('Host', HOST);
     expect(after.body).not.toHaveProperty('upgrade');
+  });
+
+  it('purges an outstanding upgrade notice with document/case deletion (F-08)', async () => {
+    const h = await harness({ enabled: true });
+    const alice = await account(h, 'upgrade-delete@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    const oldVersion = 'myra-l2-engine/r3+old';
+    const oldMeta = {
+      ownerId: alice.id,
+      caseId,
+      documentId: document.id,
+      documentSha256: fixture.sha256,
+      extractorVersion: oldVersion,
+    };
+    const claim = h.extractionStore.claim(oldMeta);
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('old claim failed');
+    h.extractionStore.markStarted({ attemptId: claim.attemptId, ownerId: alice.id });
+    expect(
+      h.extractionStore.finalize({
+        ...oldMeta,
+        attemptId: claim.attemptId,
+        outcome: { ...storedOutcome(fixture.outcome, fixture.sha256), extractorVersion: oldVersion },
+      }).status,
+    ).toBe('stored');
+    h.extractionStore.reconcile();
+    expect(
+      (h.auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM private_extraction_invalidation').get() as { n: number }).n,
+    ).toBe(1);
+    const deletion = await alice.agent
+      .delete(`/api/cases/${caseId}/documents/${document.id}`)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .send({ confirm: true });
+    expect(deletion.status).toBe(204);
+    expect(
+      (h.auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM private_extraction_invalidation').get() as { n: number }).n,
+    ).toBe(0);
+    const read = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(read.status).toBe(404);
   });
 
   it('returns only reviewed entries with trust labels and excludes unreviewed/other cases', async () => {
@@ -2381,6 +2426,96 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(response.status).toBe(200);
     expect(response.body.entries).toHaveLength(2);
     expect(response.body.incomplete).toBe(true);
+  });
+
+  it('reports incomplete at the byte bound without returning partial entries', async () => {
+    const { h, alice, caseId, fixture, document, extractionId } = await reviewedFixture({
+      maxBytes: 1,
+    });
+    const extracted = extractedFieldIds(fixture.outcome);
+    expect(
+      h.reviewStore.addReview({
+        ownerId: alice.id,
+        caseId,
+        documentId: document.id,
+        extractionId,
+        fieldId: extracted[0]!,
+        action: 'confirm',
+        expectedDataVersion: 1,
+      }).status,
+    ).toBe('stored');
+    const bounded = await alice.agent.get(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(bounded.status).toBe(200);
+    expect(bounded.body.incomplete).toBe(true);
+    expect(bounded.body.entries).toEqual([]);
+  });
+
+  it('excludes reverted fields, reports user-corrected values and fails closed on tamper', async () => {
+    const { h, alice, caseId, fixture, document, extractionId } = await reviewedFixture();
+    const extracted = extractedFieldIds(fixture.outcome);
+    const unknown = unknownFieldIds(fixture.outcome);
+    expect(extracted.length).toBeGreaterThanOrEqual(2);
+    const reviews = [
+      { fieldId: extracted[0]!, action: 'confirm' as const, expectedDataVersion: 1 },
+      {
+        fieldId: extracted[1]!,
+        action: 'correct' as const,
+        expectedDataVersion: 2,
+        value: 'Synthetic corrected value',
+      },
+      { fieldId: unknown[0]!, action: 'mark-unknown' as const, expectedDataVersion: 3 },
+    ];
+    for (const review of reviews) {
+      expect(
+        h.reviewStore.addReview({
+          ownerId: alice.id,
+          caseId,
+          documentId: document.id,
+          extractionId,
+          fieldId: review.fieldId,
+          action: review.action,
+          expectedDataVersion: review.expectedDataVersion,
+          ...('value' in review ? { value: review.value } : {}),
+        }).status,
+      ).toBe('stored');
+    }
+    expect(
+      h.reviewStore.addReview({
+        ownerId: alice.id,
+        caseId,
+        documentId: document.id,
+        extractionId,
+        fieldId: extracted[0]!,
+        action: 'revert',
+        expectedDataVersion: 4,
+      }).status,
+    ).toBe('stored');
+
+    const response = await alice.agent.get(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(response.status).toBe(200);
+    const entries = response.body.entries as Array<Record<string, unknown>>;
+    expect(entries.map((entry) => entry.fieldId)).not.toContain(extracted[0]);
+    expect(entries.find((entry) => entry.fieldId === extracted[1])).toMatchObject({
+      basis: 'user-corrected',
+      value: 'Synthetic corrected value',
+    });
+    expect(entries.find((entry) => entry.fieldId === unknown[0])).toMatchObject({
+      basis: 'user-marked-unknown',
+      value: null,
+    });
+
+    const tamper = h.auth.accountStore.db
+      .prepare('SELECT payload FROM private_extractions WHERE id = ?')
+      .get(extractionId) as { payload: Buffer };
+    const payload = Buffer.from(tamper.payload);
+    payload[payload.length - 1] = (payload[payload.length - 1] ?? 0) ^ 1;
+    h.auth.accountStore.db
+      .prepare('UPDATE private_extractions SET payload = ? WHERE id = ?')
+      .run(payload, extractionId);
+    const tampered = await alice.agent.get(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(tampered.status).toBe(503);
+    expect(tampered.body).toEqual({ error: 'unavailable' });
+    expect(tampered.body).not.toHaveProperty('entries');
   });
 
   it('returns uniform 404/401/405 and hidden inactive errors for context', async () => {

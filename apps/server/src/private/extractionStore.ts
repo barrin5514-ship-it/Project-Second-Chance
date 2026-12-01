@@ -72,7 +72,7 @@ export interface ExtractionStore {
     | { ok: false; retryAfterSeconds: number };
   /** F-08: pending upgrade-invalidation notice for one owned document. */
   pendingInvalidation(input: { ownerId: string; documentId: string }):
-    | { oldExtractorVersion: string; newExtractorVersion: string }
+    | { oldExtractorVersion: string; newExtractorVersion: string; reviewLoss: boolean }
     | null;
   /** F-08: explicit acknowledgement of an upgrade-invalidation notice. */
   acknowledgeInvalidation(input: { ownerId: string; documentId: string; oldExtractorVersion: string }): boolean;
@@ -447,16 +447,27 @@ export function createExtractionStore(options: {
   };
 
   const pendingInvalidation = (input: { ownerId: string; documentId: string }):
-    | { oldExtractorVersion: string; newExtractorVersion: string }
+    | { oldExtractorVersion: string; newExtractorVersion: string; reviewLoss: boolean }
     | null => {
     const row = db
-      .prepare(`SELECT old_version, new_version FROM private_extraction_invalidation
-        WHERE owner_id = ? AND document_id = ? AND acknowledged_at IS NULL
-        ORDER BY created_at DESC, old_version LIMIT 1`)
-      .get(input.ownerId, input.documentId) as { old_version: string; new_version: string } | undefined;
+      .prepare(`SELECT i.old_version, i.new_version,
+        (SELECT COUNT(*) FROM private_extraction_reviews r
+          JOIN private_extractions e ON e.id = r.extraction_id
+          WHERE e.owner_id = i.owner_id AND e.document_id = i.document_id
+            AND e.extractor_version = i.old_version) AS reviews
+        FROM private_extraction_invalidation i
+        WHERE i.owner_id = ? AND i.document_id = ? AND i.acknowledged_at IS NULL
+        ORDER BY i.created_at DESC, i.old_version LIMIT 1`)
+      .get(input.ownerId, input.documentId) as
+      | { old_version: string; new_version: string; reviews: number }
+      | undefined;
     return row === undefined
       ? null
-      : { oldExtractorVersion: row.old_version, newExtractorVersion: row.new_version };
+      : {
+          oldExtractorVersion: row.old_version,
+          newExtractorVersion: row.new_version,
+          reviewLoss: row.reviews > 0,
+        };
   };
 
   const acknowledgeInvalidation = (input: {
@@ -495,9 +506,11 @@ export function createExtractionStore(options: {
           JOIN private_cases c ON c.id = e.case_id AND c.owner_id = e.owner_id
           WHERE e.extractor_version <> ? AND d.status = 'ready' AND c.status = 'ready'`)
         .all(currentExtractorVersion) as Array<{ owner_id: string; document_id: string; extractor_version: string }>;
-      const notice = db.prepare(`INSERT OR IGNORE INTO private_extraction_invalidation
+      const notice = db.prepare(`INSERT INTO private_extraction_invalidation
         (owner_id, document_id, old_version, new_version, created_at)
-        VALUES (?, ?, ?, ?, ?)`);
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(owner_id, document_id, old_version) DO UPDATE SET new_version = excluded.new_version
+        WHERE private_extraction_invalidation.acknowledged_at IS NULL`);
       for (const row of outdated) {
         notice.run(row.owner_id, row.document_id, row.extractor_version, currentExtractorVersion, now());
       }

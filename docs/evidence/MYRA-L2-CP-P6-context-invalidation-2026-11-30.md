@@ -21,7 +21,19 @@ Status: implementation checkpoint; independent verification pending. This is bui
 ## TDD honesty and deviation
 
 - CP-P6 implementation preceded its route tests in this session. **No prospective RED is claimed for the CP-P6 route/notice behavior.** Tests are post-implementation regression coverage. This is the same recorded process deviation as CP-P5 (R5-10) and requires owner disposition; it is not hidden.
-- Targeted results on the working tree (pending final gate run): context/invalidation tests were added after the implementation and will be reported with the final counts.
+
+## Correction pass after actual Claude independent review of `fc8c26d`
+
+Claude's independent review returned CHANGES_REQUIRED. Disposition:
+
+- **C6-1 (medium, owner/contract decision, not resolved here):** retaining outdated ready-document rows unserved with a persisted notice conflicts with the literal §5.5/§5.7/A10 "deleted at startup/upgrade" text, while OD-3 and binding §17 F-08 require warning before destructive deletion. Escalated for an owner/contract amendment choosing warn-then-delete-on-explicit-action (with retention bound) or startup-delete-with-notice. CP-P7 startup-reconcile wiring stays held on that decision.
+- **C6-2 (medium, owner/contract gap, not resolved here):** no HTTP acknowledgement route is defined; the current store acknowledgement only stamps `acknowledged_at` and would retain outdated corrections. Must be defined so acknowledgement deletes the outdated data or retention is explicitly approved. Recorded deferral; no full "until acknowledged" claim is made.
+- **C6-3 (medium, partial):** added notice purge with document deletion and outdated-row exclusion by construction. A scenario with actual reviews attached to an outdated row cannot be constructed through the review store (reviews bind the current generation by design); the limitation is recorded rather than faked.
+- **C6-4 (medium, addressed):** added tests for reverted-field exclusion, user-corrected basis/value, byte-bound incomplete with zero partial entries, integrity 503 with no partial list, entry-bound incomplete, and upgrade-notice deletion. Other-case/non-ready exclusions are covered by the existing 404/scope tests and current-generation-only reads.
+- **C6-5 (low, addressed):** `pendingInvalidation` now computes real `reviewLoss` from the outdated generation's review rows and the reconcile upsert refreshes `new_version` on a later upgrade.
+- **C6-6 (low, partially addressed):** context byte accounting is incremental rather than re-serializing the growing body. The duplicate extraction decryption in the read+review path remains a recorded low-priority optimization.
+- **C6-7 (low, addressed):** this document's stale pending-gates line and duplicate Gates heading are corrected; historical claims above are preserved as written.
+- **C6-8 (process, owner disposition):** consecutive post-implementation test deviations (CP-P5/CP-P6) remain disclosed. Subsequent behavior changes will follow prospective RED.
 
 ## Files
 
@@ -34,12 +46,14 @@ Status: implementation checkpoint; independent verification pending. This is bui
 
 ## Gates
 
-Final-tree run on 2026-11-30:
+Correction-tree run on 2026-11-30 after the C6-4/C6-5/C6-6/C6-7 fixes:
 
-- Full maintained: **1058/1058 passed**, 67 files, 365 s (`npm test -- --no-cache --maxWorkers=1 --no-file-parallelism --testTimeout=30000`).
-- API: **824/824 passed**, 321 s.
-- Targeted extraction suites: **86/86 passed** (routes 49 incl. 4 context/F-08 tests, store 15, review 16, migration 6).
+- Full maintained: **1061/1061 passed**, 67 files, 432 s (`npm test -- --no-cache --maxWorkers=1 --no-file-parallelism --testTimeout=30000`).
+- API: **827/827 passed**, 341 s.
+- Targeted context/F-08 tests: **7/7 passed** (upgrade warning/retention, notice purge on deletion, reviewed-only inclusion/exclusions, entry bound, byte bound, corrected/reverted/tamper, 404/401/405/inactive).
 - Typecheck PASS; build PASS; `npm audit` and `npm audit --omit=dev` 0 vulnerabilities; publication safety, publication tests and secret verification PASS. Publication history retains only the pre-existing unrelated `19c3e8a` blocker.
+- Original `fc8c26d` evidence remains historical: full 1058/1058, API 824/824 before this correction pass.
+
 
 
 ## Limits / next
