@@ -435,6 +435,7 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
   const documentName = deps.documentLabel ?? DEFAULT_DOCUMENT_LABEL;
   const unavailable = failed({ code: 'unavailable', retryAfterSeconds: null });
   const notFound = failed({ code: 'not-found' });
+  const stale = failed({ code: 'stale-session' });
 
   /**
    * One request. A 2xx body is accepted only when it belongs to the session
@@ -448,6 +449,10 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
   ): Promise<ApiResult<Record<string, unknown>>> {
     const before = deps.session();
     if (before === null) return failed({ code: 'unauthenticated' });
+    const stillSignedIn = () => {
+      const now = deps.session();
+      return now !== null && now.id === before.id && now.sessionRef === before.sessionRef;
+    };
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), JSON_BUDGET_MS);
     try {
@@ -458,22 +463,21 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
         signal: controller.signal,
       });
       const text = await response.text();
-      if (text.length > MAX_RESPONSE_CHARS) return unavailable;
+      const unchanged = stillSignedIn();
+      if (text.length > MAX_RESPONSE_CHARS) return unchanged ? unavailable : stale;
       const body = parseObject(text);
-      const now = deps.session();
-      const unchanged = now !== null && now.id === before.id && now.sessionRef === before.sessionRef;
       const ownSession = response.headers.get('X-PSC-Session-Ref') === before.sessionRef;
       if (!response.ok) {
         // A failure is only reported to the session that asked; one carrying
         // a notice must also name that session, or it is never shown.
-        if (!unchanged) return failed({ code: 'stale-session' });
+        if (!unchanged) return stale;
         const failure = failureFor(response, body);
         if (failure.code === 'acknowledgement-required' && failure.notice !== null && !ownSession) {
-          return failed({ code: 'stale-session' });
+          return stale;
         }
         return failed(failure);
       }
-      if (body === null) return unavailable;
+      if (body === null) return unchanged ? unavailable : stale;
       const extraction = body['extraction'];
       const sameSession =
         unchanged &&
@@ -485,9 +489,11 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
           extraction === null ||
           ((extraction as Record<string, unknown>)['caseId'] === scope.caseId &&
             (extraction as Record<string, unknown>)['documentId'] === scope.documentId));
-      return sameSession ? { ok: true, value: body } : failed({ code: 'stale-session' });
+      return sameSession ? { ok: true, value: body } : stale;
     } catch {
-      return unavailable;
+      // A rejected, aborted or unreadable request is only retryable for the
+      // session that asked; otherwise the caller must drop what it showed.
+      return stillSignedIn() ? unavailable : stale;
     } finally {
       clearTimeout(timer);
       controller.abort();

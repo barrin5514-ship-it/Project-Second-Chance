@@ -410,6 +410,108 @@ describe('session provenance and stale responses (contract §7.2)', () => {
     expect(await t.client.latest(CASE, DOC)).toEqual(stale);
     expect(await t.client.latest(CASE, DOC)).toEqual(stale);
   });
+
+  /** A 200 whose body cannot be read; the reader fails after `during` runs. */
+  function unreadable(during: () => void): Response {
+    const response = ok({ extraction: publicExtraction() });
+    Object.defineProperty(response, 'text', {
+      value: async () => {
+        during();
+        throw new TypeError('/srv/private/body-read-detail');
+      },
+    });
+    return response;
+  }
+
+  it('reports a rejected request as stale, not retryable, when the user signed out or switched accounts meanwhile', async () => {
+    let t: ReturnType<typeof setup>;
+    t = setup([
+      () => {
+        t.setSession(null);
+        throw new TypeError('/srv/private/network-detail');
+      },
+      () => {
+        t.setSession({ id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' });
+        throw new TypeError('/srv/private/network-detail');
+      },
+      () => {
+        t.setSession({ id: ACCOUNT, sessionRef: 'sessref-fictional-0003' });
+        throw new TypeError('/srv/private/network-detail');
+      },
+    ]);
+    expect(await t.client.latest(CASE, DOC)).toEqual(stale);
+    t.setSession(SESSION);
+    expect(await t.client.extract(CASE, DOC)).toEqual(stale);
+    t.setSession(SESSION);
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual(stale);
+  });
+
+  it('reports an aborted request as stale when the session changed while it was in flight', async () => {
+    let t: ReturnType<typeof setup>;
+    const aborted = () => new DOMException('The operation was aborted.', 'AbortError');
+    t = setup([
+      () => {
+        t.setSession(null);
+        throw aborted();
+      },
+      () => {
+        t.setSession({ id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' });
+        throw aborted();
+      },
+    ]);
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual(stale);
+    t.setSession(SESSION);
+    expect(await t.client.latest(CASE, DOC)).toEqual(stale);
+  });
+
+  it('reports a failed body read as stale when the user signed out or switched accounts meanwhile', async () => {
+    let t: ReturnType<typeof setup>;
+    t = setup([
+      unreadable(() => t.setSession(null)),
+      unreadable(() => t.setSession({ id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' })),
+    ]);
+    const signedOut = await t.client.latest(CASE, DOC);
+    t.setSession(SESSION);
+    const switched = await t.client.acknowledgeUpgradeNotice(CASE, DOC);
+    for (const result of [signedOut, switched]) {
+      expect(result).toEqual(stale);
+      expect(JSON.stringify(result)).not.toMatch(/srv|detail|Example Widgets/);
+    }
+  });
+
+  it('reports an oversized or unparseable body as stale when the session changed while it was in flight', async () => {
+    let t: ReturnType<typeof setup>;
+    const headers = { 'X-PSC-Session-Ref': SESSION.sessionRef };
+    t = setup([
+      () => {
+        t.setSession(null);
+        return new Response('x'.repeat(2 * 1024 * 1024 + 1), { status: 200, headers });
+      },
+      () => {
+        t.setSession({ id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' });
+        return new Response('not json', { status: 200, headers });
+      },
+    ]);
+    expect(await t.client.latest(CASE, DOC)).toEqual(stale);
+    t.setSession(SESSION);
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual(stale);
+  });
+
+  it('keeps network, abort and body-read failures retryable while the same session is signed in', async () => {
+    const t = setup([
+      () => {
+        throw new TypeError('/srv/private/network-detail');
+      },
+      () => {
+        throw new DOMException('The operation was aborted.', 'AbortError');
+      },
+      unreadable(() => undefined),
+    ]);
+    const unavailable = { ok: false, failure: { code: 'unavailable', retryAfterSeconds: null } };
+    expect(await t.client.latest(CASE, DOC)).toEqual(unavailable);
+    expect(await t.client.extract(CASE, DOC)).toEqual(unavailable);
+    expect(await t.client.latest(CASE, DOC)).toEqual(unavailable);
+  });
 });
 
 describe('mutations (CSRF, exact bodies, no automatic retry)', () => {
@@ -1057,6 +1159,33 @@ describe('review-screen adapter (ExtractionReviewClient, mode "api")', () => {
     t.setSession(null);
     expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'stale' });
     expect(t.fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('enters the stale state, not a retry, when the acknowledgement request fails after sign-out or an account switch', async () => {
+    let t: ReturnType<typeof setup>;
+    const brokenBody = ok({ acknowledged: true, deletionAt: DELETION_AT });
+    Object.defineProperty(brokenBody, 'text', {
+      value: async () => {
+        t.setSession({ id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' });
+        throw new TypeError('body-read-detail');
+      },
+    });
+    t = setup([
+      () => {
+        t.setSession(null);
+        throw new TypeError('network-detail');
+      },
+      () => {
+        t.setSession({ id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' });
+        throw new DOMException('The operation was aborted.', 'AbortError');
+      },
+      brokenBody,
+    ]);
+    const screen = asReviewClient(t.client);
+    for (let i = 0; i < 3; i += 1) {
+      t.setSession(SESSION);
+      expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'stale' });
+    }
   });
 
   it('keeps the warning when re-extraction is refused pending acknowledgement (409)', async () => {

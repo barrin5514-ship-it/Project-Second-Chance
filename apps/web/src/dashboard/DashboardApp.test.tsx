@@ -9,6 +9,12 @@ import {
   syntheticUpgradeNotice,
   type ExtractionReviewClient,
 } from './extractionClient';
+import {
+  asReviewClient,
+  createExtractionApiClient,
+  type ExtractionApiClient,
+  type SessionIdentity,
+} from './extractionApiClient';
 
 afterEach(() => {
   window.history.replaceState(null, '', '/');
@@ -264,6 +270,75 @@ describe('Document review preview states (UI-only)', () => {
     expect(screen.queryByRole('button', { name: /delete the earlier review now/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /type the details yourself/i })).not.toBeInTheDocument();
     expect(acknowledgeUpgradeNotice).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the request is rejected after sign-out', 'reject'],
+    ['the request is aborted after an account switch', 'abort'],
+    ['the response body cannot be read after an account switch', 'text'],
+  ] as const)('drops the warning and its retry when %s during acknowledgement', async (_label, mode) => {
+    // Real API client and adapter against a fictional fetch double.
+    const CASE = 'case_AAAAAAAAAAAAAAAAAAAAAA';
+    const DOC = 'doc_BBBBBBBBBBBBBBBBBBBBBB';
+    const first = { id: 'acct-fictional-1', sessionRef: 'sessref-fictional-0001' };
+    const other = { id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' };
+    let session: SessionIdentity | null = first;
+    const deletionAt = Date.UTC(2026, 11, 31, 12);
+    const latestBody = {
+      accountId: first.id,
+      caseId: CASE,
+      documentId: DOC,
+      extraction: null,
+      upgrade: {
+        oldExtractorVersions: ['myra-l2-engine/r3+pdfjs-dist@6.5.438'],
+        newExtractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438',
+        reviewLoss: true,
+        deletionAt,
+        deletionAtIso: new Date(deletionAt).toISOString(),
+      },
+    };
+    const fetchDouble = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      if (String(input).endsWith('/latest')) {
+        return new Response(JSON.stringify(latestBody), { status: 200, headers: { 'X-PSC-Session-Ref': first.sessionRef } });
+      }
+      if (mode === 'reject') {
+        session = null;
+        throw new TypeError('network-detail');
+      }
+      if (mode === 'abort') {
+        session = other;
+        throw new DOMException('The operation was aborted.', 'AbortError');
+      }
+      const response = new Response('{}', { status: 200, headers: { 'X-PSC-Session-Ref': first.sessionRef } });
+      Object.defineProperty(response, 'text', {
+        value: async () => {
+          session = other;
+          throw new TypeError('body-read-detail');
+        },
+      });
+      return response;
+    });
+    const real = createExtractionApiClient({
+      fetch: fetchDouble as unknown as typeof fetch,
+      csrf: async () => 'csrf-fictional-token',
+      session: () => session,
+    });
+    // The screen uses its fictional ids; route them to contract-shaped ones.
+    const api: ExtractionApiClient = {
+      ...real,
+      latest: () => real.latest(CASE, DOC),
+      acknowledgeUpgradeNotice: () => real.acknowledgeUpgradeNotice(CASE, DOC),
+    };
+    render(<DashboardApp client={asReviewClient(api)} initialView="review" />);
+
+    const notice = await screen.findByRole('region', { name: /document reader was updated/i });
+    await userEvent.click(within(notice).getByRole('button', { name: /delete the earlier review now/i }));
+    expect(await screen.findByText(/no longer matches the document/i)).toBeInTheDocument();
+    expect(screen.queryByText(/could not delete|nothing was changed/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /document reader was updated/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /delete the earlier review now/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/December 31, 2026/)).not.toBeInTheDocument();
+    expect(fetchDouble).toHaveBeenCalledTimes(2);
   });
 
   it('offers manual entry for a document with no readable text', async () => {
