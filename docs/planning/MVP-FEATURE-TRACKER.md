@@ -70,6 +70,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Dec 3/Dec 4:** frozen UI-only checkpoint `e6a4316` unaffected. **Dec 14 capstone:** the owner-decision blocker is removed, but the contract-review cycle remains on the critical path; still at risk and dependent on prompt amendment/review and implementation without new blocking findings.
 - No product code changed by this record; no gates/risks closed. Evidence: `../evidence/MYRA-L2-owner-retention-optionB-2026-11-30.md`.
 
+## Status update — 2026-11-30 23:25 (Option B contract approved)
+
+- **Contract/ADR/acceptance synchronized and approved** by fresh independent Codex exact-pair re-review **PASS** on contract `dc09128` (parent `3f8ba51`; unchanged) + corrected persistence `1cfc46b` (parent `281272f`); F1/F2/F3 closed; Option B deadline scheduling, indefinite storage-failure limitation and acceptance gates preserved.
+- **CP-P7/P8 and affected CP-P6 retention/acknowledgement re-derivation may proceed** under lead sequencing with prospective RED→GREEN→REFACTOR, independent behavioral verification and one heavyweight test workload at a time. CP-P9 manual assertions preserved; CP-P10 later UI warning.
+- **Still OPEN:** implementation-level Codex exact-commit verification, security, publication, integration and owner-acceptance gates; no push/merge/deploy/real data. Dec 3/Dec 4 frozen UI-only checkpoint unaffected. **Dec 14 capstone remains at risk** pending implementation/verification time; contract-review cycle completed without an owner decision.
+- No product code changed by this record; no gates/risks closed. Evidence: `../evidence/MYRA-L2-OptionB-contract-approval-2026-11-30.md`.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

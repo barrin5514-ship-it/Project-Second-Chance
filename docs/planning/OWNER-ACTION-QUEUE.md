@@ -92,3 +92,10 @@ Full checklist and required contract surfaces: `../evidence/MYRA-L2-owner-decisi
 ### Codex
 
 - Operational (`codex-cli 0.166.0`, logged-in; prior contract reviews exit 0). Fresh Option B contract review is assigned as soon as the amended commit exists; further outstanding exact-commit verification may be scheduled while respecting one heavyweight workload at a time.
+
+## Update — 2026-11-30 23:25 (Option B contract APPROVED by fresh Codex re-review)
+
+- **Fresh Codex exact-pair re-review PASSED:** contract `dc09128` (parent `3f8ba51`; unchanged) + corrected persistence `1cfc46b` (parent `281272f`). F1/F2 closed, F3 already closed, Option B deadline/storage-failure acceptance and gates preserved; Codex findings `[]`; Codex log SHA-256 `b047d2deac9095e7b4b726be0ffcf23e196bf0c845ed2a192d82d79c7492beb2`. This is contract-review approval only; not owner acceptance, implementation verification, merge or publication approval.
+- **Hold released:** affected CP-P6 retention/acknowledgement re-derivation and CP-P7/P8 implementation may proceed under lead sequencing with prospective RED→GREEN→REFACTOR (C6-8 Option C), independent behavioral verification, isolated worktrees/single-writer ownership and one heavyweight workload at a time.
+- **Still OPEN:** implementation-level Codex exact-commit verification, security, publication, integration and owner-acceptance/merge gates; CP-P9 manual assertions preserved; CP-P10 later UI warning. No push, merge, deployment, real data, provider transmission or control weakening.
+- Evidence: `../evidence/MYRA-L2-OptionB-contract-approval-2026-11-30.md`.

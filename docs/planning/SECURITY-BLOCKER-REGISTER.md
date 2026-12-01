@@ -59,3 +59,12 @@ No security control, assertion or execution budget was weakened. Existing open b
 | Affected CP-P7/P8 | **HELD** | No affected implementation before the amended contract's fresh independent Codex review is resolved; prospective RED required thereafter. |
 
 No security control, assertion or execution budget was weakened; no gate or risk is closed; R13/publication-history/exact-commit Codex gates remain OPEN. Evidence: `../evidence/MYRA-L2-owner-retention-optionB-2026-11-30.md`.
+
+## Update — 2026-11-30 23:25 — C6-2 Option B contract approved by fresh Codex re-review
+
+| ID | Status | Required disposition |
+|---|---|---|
+| C6-2 retention scheduling | **CONTRACT/ADR/ACCEPTANCE APPROVED** by fresh independent Codex exact-pair re-review PASS (`dc09128` + `1cfc46b`); **implementation/verification pending** | Implement deadline-compliant per-notice scheduling, storage-failure limitation/recovery, acknowledgement/warning/extract-409 controls with prospective RED and independent behavioral verification; no planned 60-minute allowance; no maximum-retention or bounded-recovery claim during unresolved storage failure; data encrypted/inaccessible/never served/excluded from Myra context; overdue deletion on recovery; no physical-erasure claim. |
+| Affected CP-P7/P8 + CP-P6 re-derivation | **HOLD RELEASED for implementation** | Prospective RED→GREEN→REFACTOR; independent exact-commit verification still required per checkpoint; all security/publication/integration/owner gates remain OPEN. |
+
+No security control, assertion or execution budget was weakened; no gate or risk is closed. Evidence: `../evidence/MYRA-L2-OptionB-contract-approval-2026-11-30.md`.
