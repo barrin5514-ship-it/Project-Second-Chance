@@ -1,0 +1,232 @@
+/**
+ * CP-P10 live dashboard route: connects the UI to the verified local API for a
+ * signed-in owner's own case/document. Synthetic-only deployment; no provider,
+ * real records or network outside loopback.
+ */
+import { useEffect, useState } from 'react';
+import DashboardApp from './DashboardApp';
+import {
+  asReviewClient,
+  createExtractionApiClient,
+  type SessionIdentity,
+} from './extractionApiClient';
+import { accountClient, type AccountClient } from '../account/accountClient';
+import { casesClient, type CasesClient, type PrivateCase, type PrivateDocument } from '../cases/casesClient';
+import type { ExtractionReviewClient } from './extractionClient';
+
+export interface DashboardLiveDeps {
+  account: Pick<AccountClient, 'me' | 'csrf'>;
+  cases: Pick<CasesClient, 'listCases' | 'listDocuments'>;
+  identity: () => Promise<SessionIdentity | null>;
+  createReviewClient: (identity: SessionIdentity, documentLabel: string) => ExtractionReviewClient;
+}
+
+export async function loadLiveSessionIdentity(fetchImpl: typeof fetch = fetch): Promise<SessionIdentity | null> {
+  const response = await fetchImpl('/api/auth/me', {
+    method: 'GET',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error('session-unavailable');
+  const body = (await response.json()) as { user?: { id?: unknown } };
+  const sessionRef = response.headers.get('X-PSC-Session-Ref');
+  if (typeof body.user?.id !== 'string' || sessionRef === null) return null;
+  return { id: body.user.id, sessionRef };
+}
+
+export function liveDeps(): DashboardLiveDeps {
+  return {
+    account: accountClient,
+    cases: casesClient,
+    identity: () => loadLiveSessionIdentity(fetch),
+    createReviewClient: (identity, documentLabel) =>
+      asReviewClient(
+        createExtractionApiClient({
+          fetch: globalThis.fetch,
+          csrf: () => accountClient.csrf(),
+          session: () => identity,
+          documentLabel,
+        }),
+      ),
+  };
+}
+
+type LiveState =
+  | { kind: 'loading' }
+  | { kind: 'signed-out' }
+  | { kind: 'unavailable' }
+  | { kind: 'no-cases' }
+  | { kind: 'no-documents'; caseLabel: string }
+  | {
+      kind: 'ready';
+      identity: SessionIdentity;
+      cases: PrivateCase[];
+      caseId: string;
+      caseLabel: string;
+      documents: PrivateDocument[];
+      documentId: string;
+      documentLabel: string;
+    };
+
+export default function DashboardLivePage({ deps = liveDeps() }: { deps?: DashboardLiveDeps }): JSX.Element {
+  const [state, setState] = useState<LiveState>({ kind: 'loading' });
+  const [selection, setSelection] = useState<{ caseId: string; documentId: string } | null>(null);
+  const [extraDocuments, setExtraDocuments] = useState<{
+    caseId: string;
+    documents: PrivateDocument[];
+  } | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const user = await deps.account.me();
+        if (user === null) {
+          if (current) setState({ kind: 'signed-out' });
+          return;
+        }
+        const identity = await deps.identity();
+        if (identity === null) {
+          if (current) setState({ kind: 'signed-out' });
+          return;
+        }
+        const cases = await deps.cases.listCases();
+        if (cases.length === 0) {
+          if (current) setState({ kind: 'no-cases' });
+          return;
+        }
+        const firstCase = cases[0]!;
+        const documents = await deps.cases.listDocuments(firstCase.id);
+        if (documents.length === 0) {
+          if (current) setState({ kind: 'no-documents', caseLabel: firstCase.label });
+          return;
+        }
+        const firstDocument = documents[0]!;
+        if (current) {
+          setState({
+            kind: 'ready',
+            identity,
+            cases,
+            caseId: firstCase.id,
+            caseLabel: firstCase.label,
+            documents,
+            documentId: firstDocument.id,
+            documentLabel: firstDocument.originalName,
+          });
+          setSelection({ caseId: firstCase.id, documentId: firstDocument.id });
+        }
+      } catch {
+        if (current) setState({ kind: 'unavailable' });
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [deps]);
+
+  if (state.kind === 'loading') return <p role="status">Loading your local dashboard…</p>;
+  if (state.kind === 'signed-out') {
+    return (
+      <main className="dash-card">
+        <h1>Sign in to open the live dashboard</h1>
+        <p>This dashboard reads only your own synthetic local cases.</p>
+        <a href="/account">Go to sign in</a>
+      </main>
+    );
+  }
+  if (state.kind === 'no-cases') {
+    return (
+      <main className="dash-card">
+        <h1>No cases yet</h1>
+        <p>Create a synthetic case and upload a synthetic document first.</p>
+        <a href="/cases">Go to cases</a>
+      </main>
+    );
+  }
+  if (state.kind === 'no-documents') {
+    return (
+      <main className="dash-card">
+        <h1>No documents in this case</h1>
+        <p>Upload a synthetic document to case “{state.caseLabel}” first.</p>
+        <a href="/cases">Go to cases</a>
+      </main>
+    );
+  }
+  if (state.kind === 'unavailable') {
+    return (
+      <main className="dash-card">
+        <h1>Live dashboard unavailable</h1>
+        <p role="alert">The local API could not be reached. Nothing was changed.</p>
+        <a href="/dashboard">Open the UI-only preview</a>
+      </main>
+    );
+  }
+
+  const active = selection ?? { caseId: state.caseId, documentId: state.documentId };
+  const documents =
+    extraDocuments !== null && extraDocuments.caseId === active.caseId
+      ? extraDocuments.documents
+      : active.caseId === state.caseId
+        ? state.documents
+        : [];
+  const selectedDocument =
+    documents.find((item) => item.id === active.documentId) ?? documents[0];
+  if (selectedDocument === undefined) return <p role="status">Loading the selected document…</p>;
+  const reviewClientForSelection = deps.createReviewClient(state.identity, selectedDocument.originalName);
+
+  return (
+    <div className="dash-live">
+      <section className="dash-card" aria-label="Live case and document selection">
+        <h1>Live document review (local, synthetic)</h1>
+        <p>
+          Signed in as a local synthetic account. Records are read from the local API for this case only.
+        </p>
+        <label>
+          Case
+          <select
+            value={active.caseId}
+            onChange={(event) => {
+              const caseId = event.target.value;
+              const nextCase = state.cases.find((item) => item.id === caseId);
+              if (nextCase === undefined) return;
+              void deps.cases.listDocuments(caseId).then((nextDocuments) => {
+                setExtraDocuments({ caseId, documents: nextDocuments });
+                setSelection({ caseId, documentId: nextDocuments[0]?.id ?? '' });
+              });
+            }}
+          >
+            {state.cases.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Document
+          <select
+            value={active.documentId}
+            onChange={(event) => setSelection({ caseId: active.caseId, documentId: event.target.value })}
+          >
+            {documents.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.originalName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="dash-sidebar-note">
+          Local synthetic data only. No legal advice, provider, filing or external transmission.
+        </p>
+      </section>
+      <DashboardApp
+        client={reviewClientForSelection}
+        initialView="review"
+        caseId={active.caseId}
+        documentId={selectedDocument.id}
+      />
+    </div>
+  );
+}

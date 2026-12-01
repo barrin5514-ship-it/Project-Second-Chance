@@ -68,6 +68,9 @@ export interface DashboardAppProps {
   /** Injected by tests; defaults to the UI-only synthetic double. */
   client?: ExtractionReviewClient;
   initialView?: DashboardView;
+  /** Live API mode: the selected owned case/document. Synthetic mode ignores these. */
+  caseId?: string;
+  documentId?: string;
 }
 
 const PREVIEW_STATES: readonly { scenario: SyntheticScenario; label: string }[] = [
@@ -76,7 +79,15 @@ const PREVIEW_STATES: readonly { scenario: SyntheticScenario; label: string }[] 
   { scenario: 'no-readable-text', label: 'No readable text' },
 ];
 
-function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element {
+function ReviewView({
+  client,
+  caseId = SYNTHETIC_CASE_ID,
+  documentId = SYNTHETIC_DOCUMENT_ID,
+}: {
+  client: ExtractionReviewClient;
+  caseId?: string;
+  documentId?: string;
+}): JSX.Element {
   const [scenario, setScenario] = useState<SyntheticScenario>('sample');
   const synthetic = client.mode === 'ui-only-synthetic';
   // The sample keeps the shared client so the journey and review agree; the
@@ -97,14 +108,14 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
     setLoad({ kind: 'loading' });
     setUserActed(false);
     setAckFailed(false);
-    active.loadLatest(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID).then(
+    active.loadLatest(caseId, documentId).then(
       (result) => current && setLoad(result),
       () => current && setLoad({ kind: 'unavailable' }),
     );
     return () => {
       current = false;
     };
-  }, [active]);
+  }, [active, caseId, documentId]);
 
   const act = async (action: () => Promise<ExtractionLoad>) => {
     setBusy(true);
@@ -117,7 +128,7 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
       setBusy(false);
     }
   };
-  const run = () => act(() => active.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID));
+  const run = () => act(() => active.requestExtraction(caseId, documentId));
   // Deletes the earlier review only; re-running is the user's next, separate
   // choice. A recoverable failure keeps the validated warning and its
   // deadline in place (never a generic unavailable state) so the user can retry.
@@ -127,7 +138,7 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
     setAckFailed(false);
     let result: ExtractionLoad;
     try {
-      result = await active.acknowledgeUpgradeNotice(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID);
+      result = await active.acknowledgeUpgradeNotice(caseId, documentId);
     } catch {
       result = { kind: 'unavailable' };
     }
@@ -146,9 +157,13 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
   } else if (load.kind === 'none') {
     body = (
       <div className="dash-card">
-        <p>The fictional sample notice has not been reviewed yet.</p>
+        <p>
+          {client.mode === 'api'
+            ? 'This document has not been reviewed yet.'
+            : 'The fictional sample notice has not been reviewed yet.'}
+        </p>
         <button type="button" disabled={busy} onClick={() => void run()}>
-          Run the fictional review
+          {client.mode === 'api' ? 'Run the review' : 'Run the fictional review'}
         </button>
       </div>
     );
@@ -171,7 +186,7 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
       <DocumentReview
         key={key}
         client={active}
-        caseId={SYNTHETIC_CASE_ID}
+        caseId={caseId}
         initialLoad={load}
         focusHeadingOnMount={userActed}
       />
@@ -206,7 +221,7 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
       ) : null}
       {body}
       {manualEligible && active.manual !== undefined ? (
-        <ManualEntry client={active.manual} caseId={SYNTHETIC_CASE_ID} documentId={SYNTHETIC_DOCUMENT_ID} />
+        <ManualEntry client={active.manual} caseId={caseId} documentId={documentId} />
       ) : null}
     </>
   );
@@ -327,7 +342,12 @@ function AssistantDock(): JSX.Element {
  * document review screen, the employment-notice journey, a dedicated
  * assistant page and a docked "Ask Myra" assistant. UI-only with fictional data.
  */
-export default function DashboardApp({ client, initialView = 'home' }: DashboardAppProps): JSX.Element {
+export default function DashboardApp({
+  client,
+  initialView = 'home',
+  caseId,
+  documentId,
+}: DashboardAppProps): JSX.Element {
   // Each "clear the preview" bumps the generation and swaps in a fresh
   // fictional double. Only an in-page double can be cleared; a connected
   // client is never replaced from here.
@@ -388,7 +408,9 @@ export default function DashboardApp({ client, initialView = 'home' }: Dashboard
         <span className="dash-brand">
           <MyraPortrait size={28} decorative /> Project Second Chance
         </span>
-        <span className="dash-boundary">Fictional data only · UI-only preview</span>
+        <span className="dash-boundary">
+          {reviewClient.mode === 'api' ? 'Synthetic data only · local API' : 'Fictional data only · UI-only preview'}
+        </span>
       </header>
 
       <nav id={navId} className="dash-sidebar" aria-label="Main">
@@ -418,7 +440,13 @@ export default function DashboardApp({ client, initialView = 'home' }: Dashboard
           {TITLES[view]}
         </h1>
         {view === 'home' ? <HomeView go={go} /> : null}
-        {view === 'review' ? <ReviewView client={reviewClient} /> : null}
+        {view === 'review' ? (
+          <ReviewView
+            client={reviewClient}
+            {...(caseId === undefined ? {} : { caseId })}
+            {...(documentId === undefined ? {} : { documentId })}
+          />
+        ) : null}
         {view === 'employment' ? <EmploymentJourney client={reviewClient} /> : null}
         {view === 'action-plan' ? (
           <ActionPlan client={reviewClient} hrefFor={pathFor} onNavigate={(to, event) => go(to)(event)} />

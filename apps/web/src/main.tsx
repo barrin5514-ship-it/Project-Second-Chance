@@ -30,6 +30,30 @@ if (path === '/account') {
       <CasesPage />
     </StrictMode>,
   );
+} else if (path === '/dashboard/live') {
+  // CP-P10 live local dashboard: real loopback API for the signed-in owner's
+  // synthetic case/document. Never sends records to a provider.
+  void import('./dashboard/DashboardLivePage')
+    .then((live) => {
+      root.render(
+        <StrictMode>
+          <live.default />
+        </StrictMode>,
+      );
+    })
+    .catch(() => {
+      root.render(
+        <StrictMode>
+          <main className="foundation-page">
+            <h1>Live dashboard unavailable</h1>
+            <p role="alert">The live dashboard could not be loaded.</p>
+            <p>
+              <a href="/dashboard">Open the UI-only preview</a>
+            </p>
+          </main>
+        </StrictMode>,
+      );
+    });
 } else if (path === '/dashboard' || path.startsWith('/dashboard/')) {
   // UI-only dashboard preview: fictional data through a synthetic client
   // double; no extraction API or provider is called.

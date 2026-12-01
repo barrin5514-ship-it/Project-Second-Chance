@@ -248,7 +248,7 @@ describe('Document review preview states (UI-only)', () => {
 
     const notice = screen.getByRole('region', { name: /document reader was updated/i });
     await userEvent.click(within(notice).getByRole('button', { name: /delete the earlier review now/i }));
-    expect(await screen.findByRole('button', { name: /run the fictional review/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /run the review/i })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /document reader was updated/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(acknowledgeUpgradeNotice).toHaveBeenCalledTimes(3);
