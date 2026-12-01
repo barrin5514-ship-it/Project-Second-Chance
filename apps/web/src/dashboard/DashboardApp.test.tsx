@@ -341,6 +341,57 @@ describe('Document review preview states (UI-only)', () => {
     expect(fetchDouble).toHaveBeenCalledTimes(2);
   });
 
+  it('drops the warning when the CSRF request fails after sign-out or account switch', async () => {
+    const CASE = 'case_AAAAAAAAAAAAAAAAAAAAAA';
+    const DOC = 'doc_BBBBBBBBBBBBBBBBBBBBBB';
+    const first = { id: 'acct-fictional-1', sessionRef: 'sessref-fictional-0001' };
+    const other = { id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' };
+    for (const next of [null, other]) {
+      let session: SessionIdentity | null = first;
+      const deletionAt = Date.UTC(2026, 11, 31, 12);
+      const fetchDouble = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+        if (!String(input).endsWith('/latest')) throw new Error('acknowledgement must not be sent');
+        return new Response(
+          JSON.stringify({
+            accountId: first.id,
+            caseId: CASE,
+            documentId: DOC,
+            extraction: null,
+            upgrade: {
+              oldExtractorVersions: ['myra-l2-engine/r3+pdfjs-dist@6.5.438'],
+              newExtractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438',
+              reviewLoss: true,
+              deletionAt,
+              deletionAtIso: new Date(deletionAt).toISOString(),
+            },
+          }),
+          { status: 200, headers: { 'X-PSC-Session-Ref': first.sessionRef } },
+        );
+      });
+      const real = createExtractionApiClient({
+        fetch: fetchDouble as unknown as typeof fetch,
+        csrf: async () => {
+          session = next;
+          throw new TypeError('csrf-network-detail');
+        },
+        session: () => session,
+      });
+      const api: ExtractionApiClient = {
+        ...real,
+        latest: () => real.latest(CASE, DOC),
+        acknowledgeUpgradeNotice: () => real.acknowledgeUpgradeNotice(CASE, DOC),
+      };
+      const { unmount } = render(<DashboardApp client={asReviewClient(api)} initialView="review" />);
+      const notice = await screen.findByRole('region', { name: /document reader was updated/i });
+      await userEvent.click(within(notice).getByRole('button', { name: /delete the earlier review now/i }));
+      expect(await screen.findByText(/no longer matches the document/i)).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /document reader was updated/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /delete the earlier review now/i })).not.toBeInTheDocument();
+      expect(fetchDouble).toHaveBeenCalledTimes(1);
+      unmount();
+    }
+  });
+
   it('offers manual entry for a document with no readable text', async () => {
     renderApp('review');
     await userEvent.click(await screen.findByRole('radio', { name: /no readable text/i }));

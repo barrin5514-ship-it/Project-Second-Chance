@@ -446,13 +446,15 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
     path: string,
     init: RequestInit,
     scope: { caseId: string; documentId: string },
+    expectedSession?: SessionIdentity,
   ): Promise<ApiResult<Record<string, unknown>>> {
-    const before = deps.session();
+    const before = expectedSession ?? deps.session();
     if (before === null) return failed({ code: 'unauthenticated' });
     const stillSignedIn = () => {
       const now = deps.session();
       return now !== null && now.id === before.id && now.sessionRef === before.sessionRef;
     };
+    if (expectedSession !== undefined && !stillSignedIn()) return stale;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), JSON_BUDGET_MS);
     try {
@@ -507,12 +509,22 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
     body: Record<string, unknown>,
     scope: { caseId: string; documentId: string },
   ): Promise<ApiResult<Record<string, unknown>>> {
+    // Bind the mutation to the session that initiated it. A CSRF failure or a
+    // session change while the token is pending must not fall back to a
+    // retryable failure that would keep the previous session's warning on screen.
+    const before = deps.session();
+    if (before === null) return failed({ code: 'unauthenticated' });
+    const sameSession = () => {
+      const now = deps.session();
+      return now !== null && now.id === before.id && now.sessionRef === before.sessionRef;
+    };
     let token: string;
     try {
       token = await deps.csrf();
     } catch {
-      return unavailable;
+      return sameSession() ? unavailable : stale;
     }
+    if (!sameSession()) return stale;
     if (typeof token !== 'string' || token.length === 0) return failed({ code: 'forbidden' });
     return send(
       path,
@@ -522,6 +534,7 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
         body: JSON.stringify(body),
       },
       scope,
+      before,
     );
   }
 

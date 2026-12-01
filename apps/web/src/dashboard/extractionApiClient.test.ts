@@ -544,6 +544,43 @@ describe('mutations (CSRF, exact bodies, no automatic retry)', () => {
     expect(t.csrf).toHaveBeenCalledTimes(2);
   });
 
+  it('reports a CSRF failure as stale when the session changed while the token was pending', async () => {
+    const other: SessionIdentity = { id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' };
+    for (const [label, next] of [
+      ['sign-out', null],
+      ['account switch', other],
+      ['session reference change', { id: ACCOUNT, sessionRef: 'sessref-fictional-0003' }],
+    ] as const) {
+      let session: SessionIdentity | null = SESSION;
+      const fetchMock = vi.fn();
+      const client = createExtractionApiClient({
+        fetch: fetchMock as unknown as typeof fetch,
+        csrf: async () => {
+          session = next;
+          throw new Error(`csrf-detail-${label}`);
+        },
+        session: () => session,
+      });
+      await expect(client.extract(CASE, DOC)).resolves.toEqual({
+        ok: false,
+        failure: { code: 'stale-session' },
+      });
+      expect(fetchMock, label).not.toHaveBeenCalled();
+    }
+    // An unchanged session keeps an ordinary CSRF failure retryable.
+    const unchanged = createExtractionApiClient({
+      fetch: vi.fn() as unknown as typeof fetch,
+      csrf: async () => {
+        throw new Error('csrf-detail');
+      },
+      session: () => SESSION,
+    });
+    await expect(unchanged.extract(CASE, DOC)).resolves.toEqual({
+      ok: false,
+      failure: { code: 'unavailable', retryAfterSeconds: null },
+    });
+  });
+
   it('sends no mutation when the CSRF token cannot be obtained', async () => {
     const empty = setup([], { csrf: async () => '' });
     expect(await empty.client.extract(CASE, DOC)).toEqual({ ok: false, failure: { code: 'forbidden' } });
