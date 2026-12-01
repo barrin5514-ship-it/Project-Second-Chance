@@ -65,6 +65,17 @@ export function createExtractionDeadlineScheduler(options: {
 
   const arm = (): void => {
     if (stopped) return;
+    // Recover only after a successful maintenance sweep; a readable deadline
+    // query alone must not clear a storage-failure degradation.
+    if (degraded) {
+      try {
+        options.store.sweepExpired({ now: now() });
+        degraded = false;
+      } catch (error) {
+        fail(error);
+        return;
+      }
+    }
     let deadline: number | null;
     try {
       deadline = options.store.nextInvalidationDeadline();

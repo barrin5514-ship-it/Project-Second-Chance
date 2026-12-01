@@ -71,6 +71,7 @@ let privateRouter = createUnavailablePrivateRouter(auth);
 let extractionRouter: ReturnType<typeof createExtractionRouter> | null = null;
 let extractionScheduler: ExtractionDeadlineScheduler | null = null;
 let extractionLock: ExtractionLockHandle | null = null;
+let startupReconcileRetry: ReturnType<typeof setTimeout> | null = null;
 let extractionPurgeBridge: Pick<ExtractionStore, 'purgeDocument' | 'purgeCase'> | null = null;
 let extractionAbortRegistry: ExtractionAbortRegistry | null = null;
 try {
@@ -122,14 +123,27 @@ try {
   const registry = createExtractionAbortRegistry();
   extractionAbortRegistry = registry;
   let startupDegraded = false;
+  const scheduler = createExtractionDeadlineScheduler({ store: extractionStore });
+  const scheduleStartupRetry = (): void => {
+    startupReconcileRetry = setTimeout(() => {
+      startupReconcileRetry = null;
+      try {
+        extractionStore.reconcile();
+        startupDegraded = false;
+        scheduler.reschedule();
+      } catch {
+        if (startupDegraded) scheduleStartupRetry();
+      }
+    }, 60_000);
+  };
   try {
     extractionStore.reconcile();
   } catch {
-    // Keep routing/scheduler alive in degraded mode; the scheduler sweep and
-    // capability disclose the failure and new starts stay fail-closed.
+    // Keep routing/scheduler alive in degraded mode and retry reconciliation
+    // operationally; the failure is disclosed and new starts stay fail-closed.
     startupDegraded = true;
+    scheduleStartupRetry();
   }
-  const scheduler = createExtractionDeadlineScheduler({ store: extractionStore });
   scheduler.start();
   extractionScheduler = scheduler;
   extractionPurgeBridge = extractionStore;
@@ -154,6 +168,10 @@ try {
   extractionScheduler = null;
   extractionPurgeBridge = null;
   extractionAbortRegistry = null;
+  if (startupReconcileRetry !== null) {
+    clearTimeout(startupReconcileRetry);
+    startupReconcileRetry = null;
+  }
   try {
     extractionLock?.release();
   } catch {
@@ -192,6 +210,10 @@ const server = createServer(app).listen(PORT, LOOPBACK_HOST, () => {
 });
 
 function shutdown(): void {
+  if (startupReconcileRetry !== null) {
+    clearTimeout(startupReconcileRetry);
+    startupReconcileRetry = null;
+  }
   try {
     extractionScheduler?.stop();
   } catch {

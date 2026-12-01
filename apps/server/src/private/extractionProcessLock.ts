@@ -1,15 +1,10 @@
 // CP-P7 single-process extraction lock (contract §19.11 / ADR D9).
-// This is a local runtime-file lock; it makes no host security change.
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  unlinkSync,
-  writeSync,
-} from 'node:fs';
+// SQLite's serialized write transactions make stale-owner recovery atomic across
+// processes: exactly one acquirer can hold the row, and a stale row is replaced
+// inside BEGIN IMMEDIATE. This is a local runtime lock, not a host security control.
+import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import Database from 'better-sqlite3';
 
 export type ExtractionLockReason = 'held' | 'malformed' | 'unavailable';
 
@@ -33,36 +28,58 @@ function processAlive(pid: number): boolean {
   }
 }
 
-function readPid(path: string): number {
-  let parsed: unknown;
+function openLockDb(path: string): Database.Database {
+  mkdirSync(dirname(path), { recursive: true });
+  let db: Database.Database;
   try {
-    parsed = JSON.parse(readFileSync(path, 'utf8'));
+    db = new Database(path);
   } catch {
     throw new ExtractionLockError('malformed');
   }
-  const pid = (parsed as { pid?: unknown } | null)?.pid;
-  if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) {
-    throw new ExtractionLockError('malformed');
+  try {
+    db.pragma('journal_mode = WAL');
+    db.pragma('busy_timeout = 10000');
+    db.exec(`CREATE TABLE IF NOT EXISTS extraction_process_lock (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      pid INTEGER NOT NULL,
+      started_at INTEGER NOT NULL
+    )`);
+  } catch {
+    db.close();
+    throw new ExtractionLockError('unavailable');
   }
-  return pid;
+  return db;
 }
 
-function writeLockFile(path: string): number {
-  mkdirSync(dirname(path), { recursive: true });
-  const fd = openSync(path, 'wx');
+export function acquireExtractionProcessLock(path: string): ExtractionLockHandle {
+  const db = openLockDb(path);
+  const acquire = db.transaction(() => {
+    const holder = db.prepare('SELECT pid FROM extraction_process_lock WHERE id = 1').get() as
+      | { pid: number }
+      | undefined;
+    if (holder !== undefined && processAlive(holder.pid)) {
+      throw new ExtractionLockError('held');
+    }
+    if (holder !== undefined) db.prepare('DELETE FROM extraction_process_lock WHERE id = 1').run();
+    db.prepare('INSERT INTO extraction_process_lock (id, pid, started_at) VALUES (1, ?, ?)').run(
+      process.pid,
+      Date.now(),
+    );
+  });
   try {
-    writeSync(fd, JSON.stringify({ pid: process.pid, startedAt: Date.now() }));
-  } finally {
-    closeSync(fd);
-  }
-  return fd;
-}
-
-function create(path: string): ExtractionLockHandle {
-  try {
-    writeLockFile(path);
+    // IMMEDIATE takes SQLite's write lock before reading the owner row, so two
+    // contenders cannot both observe/replace a stale row.
+    acquire.immediate();
   } catch (error) {
-    if ((error as { code?: string }).code === 'EEXIST') throw new ExtractionLockError('held');
+    db.close();
+    if (error instanceof ExtractionLockError) throw error;
+    const code = (error as { code?: string }).code;
+    if (code === 'SQLITE_BUSY' || code === 'SQLITE_BUSY_SNAPSHOT') {
+      throw new ExtractionLockError('held');
+    }
+    if (code === 'SQLITE_NOTADB' || code === 'SQLITE_CORRUPT') {
+      throw new ExtractionLockError('malformed');
+    }
     throw new ExtractionLockError('unavailable');
   }
   let released = false;
@@ -71,68 +88,18 @@ function create(path: string): ExtractionLockHandle {
       if (released) return;
       released = true;
       try {
-        if (readPid(path) === process.pid) unlinkSync(path);
+        db.transaction(() => {
+          db.prepare('DELETE FROM extraction_process_lock WHERE id = 1 AND pid = ?').run(process.pid);
+        }).immediate();
       } catch {
-        // A missing/malformed lock is already not ours to own.
+        // Closing the database below still releases the OS-level lock.
+      } finally {
+        try {
+          db.close();
+        } catch {
+          // Already closed.
+        }
       }
     },
   };
-}
-
-/** Serializes stale-lock recovery through an exclusive recovery marker. */
-function acquireRecoveryMarker(path: string): (() => void) | null {
-  const marker = `${path}.recover`;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      writeLockFile(marker);
-      let released = false;
-      return () => {
-        if (released) return;
-        released = true;
-        try {
-          if (readPid(marker) === process.pid) unlinkSync(marker);
-        } catch {
-          // Already gone.
-        }
-      };
-    } catch (error) {
-      if ((error as { code?: string }).code !== 'EEXIST') {
-        throw new ExtractionLockError('unavailable');
-      }
-      const holder = readPid(marker);
-      if (processAlive(holder)) return null;
-      try {
-        unlinkSync(marker);
-      } catch {
-        return null;
-      }
-    }
-  }
-  return null;
-}
-
-export function acquireExtractionProcessLock(path: string): ExtractionLockHandle {
-  try {
-    return create(path);
-  } catch (error) {
-    if (!(error instanceof ExtractionLockError) || error.reason !== 'held') throw error;
-    const holder = readPid(path);
-    if (processAlive(holder)) throw new ExtractionLockError('held');
-    const releaseMarker = acquireRecoveryMarker(path);
-    // Another contender is already recovering: do not unlink a lock we do not own.
-    if (releaseMarker === null) throw new ExtractionLockError('held');
-    try {
-      if (!existsSync(path)) return create(path);
-      const current = readPid(path);
-      if (processAlive(current)) throw new ExtractionLockError('held');
-      try {
-        unlinkSync(path);
-      } catch {
-        throw new ExtractionLockError('unavailable');
-      }
-      return create(path);
-    } finally {
-      releaseMarker();
-    }
-  }
 }
