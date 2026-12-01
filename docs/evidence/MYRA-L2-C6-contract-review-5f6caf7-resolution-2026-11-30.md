@@ -33,3 +33,13 @@ All T-U-1..T-U-8, including timer >60 rejection/clamp, ack ordering/concurrency/
 - Contract worktree has no installed dependencies, so its publication scripts cannot run there; the reviewer's independent publication-content scans of changed files mitigate, and the limitation remains recorded.
 - Frozen dashboard checkpoint `e6a4316` and remediation commits `acd3740`/`cb5f548` untouched; all gates remain OPEN.
 - No product code/schema/tests changed; no push, merge, deployment, real records, owner runtime or provider transmission occurred.
+
+## Dated amendment — Codex independent verification of contract `5f6caf7`
+
+Codex (codex-cli 0.166.0, operational again; read-only ephemeral exec) independently inspected contract `5f6caf7` in the contract worktree at the exact commit and returned **CHANGES_REQUIRED** with only documentation-sync findings:
+
+- R1: acceptance A21 still presented the ≤60-minute overshoot as accepted rather than proposed/pending, and lacked the unbounded-storage-failure/successful-sweeps qualifications.
+- R2: acceptance A10 still promised "at most 30 days" without referencing the limitations/pending decision.
+- R3: CP-P7/CP-P10 table rows and §19.4 CP-P9 ordering lacked the §19.11/§19.13/A22 cross-references.
+
+Codex confirmed F2 wording was fully corrected and F1 was explicitly marked pending owner disposition. All three R findings were documentation synchronization only; they are resolved in contract **`b104278773ea76d972b412021ff97779832fab15`** (parent `5f6caf7`), which is now the pinned contract target. The owner decision on the proposed ≤60-minute overshoot (approve bounded deviation vs require deadline-compliant design) and a fresh independent review of `b104278` remain open; CP-P8 acceptance and affected implementation remain held. Codex's evidence was preserved outside the repository and is not Codex acceptance or owner approval.
