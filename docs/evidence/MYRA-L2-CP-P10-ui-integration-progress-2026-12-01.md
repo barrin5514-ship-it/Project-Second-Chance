@@ -87,3 +87,19 @@ Added the remaining edit affordance for pending manual assertions (F-09): each p
 Extended the real-browser `/dashboard/live` probe to edit via the live UI: pending assertion → **Edit** → change value → **Save changes** → confirm. Result **ok:true**, `confirmedManualAssertion:true`, and the DOM showed `Type of document: Synthetic live manual assertion edited (page 1) Provided by you — not independently verified` with the revoke action, against the real persistence backend. Two real latest 200 responses; no page errors/provider; temp server/Vite/runtime cleaned.
 
 Limits remain: Chromium headless, synthetic/local loopback, diagnostic not CI, no real upgrade-warning/ack flow, no second browser. **Codex exact-commit verification still BLOCKED by workspace credits**; this is builder evidence, not Codex/owner acceptance.
+## Dated amendment 4 — real-backend Option B warning/ack through the UI API client (2026-12-01)
+
+Added `scripts/ui-backend-retention-probe.mts` (diagnostic, not CI). It spawns the real persistence server from `PSC_BACKEND_ROOT`, creates a synthetic account/case/document, stops the server, stages an outdated extraction generation through the **real private/i extraction stores**, restarts, and drives the UI `ExtractionApiClient` against it.
+
+Result PASS:
+
+```
+{"ok":true, "oldVersion":["myra-l2-engine/r3+pdfjs-dist@6.5.438"],
+ "newVersion":"myra-l2-engine/r4+pdfjs-dist@6.5.438",
+ "reviewLoss":false, "deletionAt":1798751349989,
+ "acknowledged":"none", "after":"none"}
+```
+
+This verifies the real backend returns the Option B upgrade warning (`oldExtractorVersions`, `newExtractorVersion`, `reviewLoss`, deletion deadline/ISO), the UI API client parses it under its strict engine-version grammar, `acknowledgeUpgradeNotice()` deletes the outdated generation(s) and returns no warning, and the subsequent latest read is clean. A first probe attempt used a synthetic version outside the valid engine grammar and correctly failed closed; it was changed to a grammar-valid old engine version. No engine/provider/real data; temp runtime/server cleaned.
+
+Limits: this is API-client real-backend evidence, not a browser-DOM warning/ack run; the staged generation is created with an isolated temp store; the probe is diagnostic (requires `PSC_BACKEND_ROOT`), not CI; Codex verification remains blocked by credits and all owner/security/publication gates remain open.
