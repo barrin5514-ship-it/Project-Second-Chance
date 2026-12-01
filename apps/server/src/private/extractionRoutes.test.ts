@@ -21,6 +21,7 @@ import {
   type StoredOutcome,
 } from './extractionStore';
 import { createExtractionReviewStore, type ExtractionReviewStore } from './extractionReviewStore';
+import { createManualAssertionStore, type ManualAssertionStore } from './manualAssertionStore';
 import { createPrivateRouter } from './privateRoutes';
 import {
   createExtractionAbortRegistry,
@@ -86,6 +87,7 @@ interface Harness {
   store: PrivateStore;
   extractionStore: ExtractionStore;
   reviewStore: ExtractionReviewStore;
+  manualAssertions: ManualAssertionStore;
   engine: FakeEngine;
   registry: ExtractionAbortRegistry;
 }
@@ -133,11 +135,17 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
   });
   const engine = fakeEngine();
   const registry = createExtractionAbortRegistry();
+  const manualAssertions = createManualAssertionStore({
+    db: auth.accountStore.db,
+    keys,
+    privateStore: store,
+  });
   const extractionRouter = createExtractionRouter({
     auth,
     store,
     extractionStore,
     reviewStore,
+    manualAssertions,
     engine,
     registry,
     enabled: options.enabled ?? true,
@@ -180,7 +188,7 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
     },
     extraction: { router: extractionRouter },
   });
-  const h = { root, app, auth, store, extractionStore, reviewStore, engine, registry };
+  const h = { root, app, auth, store, extractionStore, reviewStore, manualAssertions, engine, registry };
   open.push(h);
   return h;
 }
@@ -364,6 +372,28 @@ function ackRequest(
 ): ReturnType<ReturnType<typeof request.agent>['post']> {
   const started = agent
     .post(ackPath(caseId, documentId))
+    .set('Host', HOST)
+    .set('Origin', ORIGIN)
+    .set('x-csrf-token', token);
+  if (body === undefined) return started;
+  return started.send(body as object);
+}
+
+function manualPath(caseId: string, documentId: string, assertionId?: string): string {
+  const base = `/api/cases/${caseId}/documents/${documentId}/manual-assertions`;
+  return assertionId === undefined ? base : `${base}/${assertionId}`;
+}
+
+function manualRequest(
+  agent: ReturnType<typeof request.agent>,
+  token: string,
+  method: 'post' | 'patch',
+  caseId: string,
+  documentId: string,
+  body?: unknown,
+  assertionId?: string,
+): ReturnType<ReturnType<typeof request.agent>['post']> {
+  const started = agent[method](manualPath(caseId, documentId, assertionId))
     .set('Host', HOST)
     .set('Origin', ORIGIN)
     .set('x-csrf-token', token);
@@ -2210,6 +2240,219 @@ describe('extraction review PATCH API (CP-P5)', () => {
     expect(overLimit.status).toBe(422);
     expect(overLimit.body).toEqual({ error: 'review-limit' });
   }, 60_000);
+});
+
+describe('CP-P9 manual assertions', () => {
+  async function manualFixture(): Promise<{
+    h: Harness;
+    alice: { agent: ReturnType<typeof request.agent>; token: string; id: string };
+    caseId: string;
+    document: { id: string; sha256: string };
+  }> {
+    const h = await harness({ enabled: true });
+    const alice = await account(h, 'manual@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    return { h, alice, caseId, document };
+  }
+
+  it('creates, confirms, exposes in context only when confirmed, edits and revokes', async () => {
+    const { h, alice, caseId, document } = await manualFixture();
+    const created = await manualRequest(alice.agent, alice.token, 'post', caseId, document.id, {
+      fieldId: 'document-type',
+      page: 1,
+      value: 'Synthetic manual notice',
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.assertion).toMatchObject({
+      fieldId: 'document-type',
+      page: 1,
+      value: 'Synthetic manual notice',
+      confirmationState: 'pending',
+      source: 'manual_assertion',
+      notIndependentlyVerified: true,
+      revision: 1,
+    });
+    expectSafeHeaders(created);
+    expect(created.headers['x-psc-session-ref']).toBeTruthy();
+    const assertionId = (created.body.assertion as { id: string }).id;
+    const payload = h.auth.accountStore.db
+      .prepare('SELECT payload FROM private_manual_assertions WHERE id = ?')
+      .get(assertionId) as { payload: Buffer };
+    expect(payload.payload.includes(Buffer.from('Synthetic manual notice'))).toBe(false);
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    expect(h.engine.calls).toHaveLength(0);
+
+    const pendingList = await alice.agent
+      .get(manualPath(caseId, document.id))
+      .set('Host', HOST);
+    expect(pendingList.status).toBe(200);
+    expect(pendingList.body.assertions).toEqual([]);
+
+    const confirmed = await manualRequest(
+      alice.agent,
+      alice.token,
+      'patch',
+      caseId,
+      document.id,
+      { action: 'confirm', expectedDataVersion: 1 },
+      assertionId,
+    );
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.body.assertion).toMatchObject({ confirmationState: 'confirmed', revision: 2 });
+    const confirmedList = await alice.agent
+      .get(manualPath(caseId, document.id))
+      .set('Host', HOST);
+    expect(confirmedList.body.assertions).toHaveLength(1);
+    expect(confirmedList.body.assertions[0]).toMatchObject({
+      value: 'Synthetic manual notice',
+      notIndependentlyVerified: true,
+    });
+    const context = await alice.agent.get(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(context.status).toBe(200);
+    expect(context.body.entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          assertionId,
+          basis: 'manual-assertion',
+          source: 'manual_assertion',
+          value: 'Synthetic manual notice',
+          notIndependentlyVerified: true,
+        }),
+      ]),
+    );
+
+    const edited = await manualRequest(
+      alice.agent,
+      alice.token,
+      'patch',
+      caseId,
+      document.id,
+      { action: 'edit', expectedDataVersion: 2, value: 'Synthetic edited manual', page: 2 },
+      assertionId,
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.body.assertion).toMatchObject({ confirmationState: 'pending', revision: 3, page: 2 });
+    const afterEditList = await alice.agent
+      .get(manualPath(caseId, document.id))
+      .set('Host', HOST);
+    expect(afterEditList.body.assertions).toEqual([]);
+    const reconfirmed = await manualRequest(
+      alice.agent,
+      alice.token,
+      'patch',
+      caseId,
+      document.id,
+      { action: 'confirm', expectedDataVersion: 3 },
+      assertionId,
+    );
+    expect(reconfirmed.status).toBe(200);
+    const revoked = await manualRequest(
+      alice.agent,
+      alice.token,
+      'patch',
+      caseId,
+      document.id,
+      { action: 'revoke', expectedDataVersion: 4 },
+      assertionId,
+    );
+    expect(revoked.status).toBe(200);
+    expect(revoked.body.assertion).toMatchObject({ confirmationState: 'revoked' });
+    const afterRevoke = await alice.agent
+      .get(manualPath(caseId, document.id))
+      .set('Host', HOST);
+    expect(afterRevoke.body.assertions).toEqual([]);
+    const contextAfterRevoke = await alice.agent.get(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(contextAfterRevoke.body.entries).toEqual([]);
+  });
+
+  it('rejects invalid bodies/values, foreign owners, stale versions and preserves 404 semantics', async () => {
+    const { h, alice, caseId, document } = await manualFixture();
+    const bob = await account(h, 'manual-foreign@example.test');
+    const foreign = await manualRequest(bob.agent, bob.token, 'post', caseId, document.id, {
+      fieldId: 'document-type',
+      page: 1,
+      value: 'Synthetic foreign',
+    });
+    expect(foreign.status).toBe(404);
+    const invalidField = await manualRequest(alice.agent, alice.token, 'post', caseId, document.id, {
+      fieldId: 'not-a-field',
+      page: 1,
+      value: 'Synthetic manual',
+    });
+    expect(invalidField.status).toBe(422);
+    const invalidValue = await manualRequest(alice.agent, alice.token, 'post', caseId, document.id, {
+      fieldId: 'document-type',
+      page: 1,
+      value: '   ',
+    });
+    expect(invalidValue.status).toBe(422);
+    const malformed = await manualRequest(alice.agent, alice.token, 'post', caseId, document.id, {
+      fieldId: 'document-type',
+      page: 1,
+    });
+    expect(malformed.status).toBe(400);
+    const created = await manualRequest(alice.agent, alice.token, 'post', caseId, document.id, {
+      fieldId: 'document-type',
+      page: 1,
+      value: 'Synthetic manual',
+    });
+    expect(created.status).toBe(201);
+    const assertionId = (created.body.assertion as { id: string }).id;
+    const conflict = await manualRequest(
+      alice.agent,
+      alice.token,
+      'patch',
+      caseId,
+      document.id,
+      { action: 'confirm', expectedDataVersion: 9 },
+      assertionId,
+    );
+    expect(conflict.status).toBe(409);
+    expect(conflict.body).toMatchObject({ error: 'version-conflict', dataVersion: 1 });
+
+    // F-06: manual-assertion mutations parse locally after auth; malformed
+    // bodies are 401 for anonymous callers rather than global-parser errors.
+    const anonymous = request.agent(h.app);
+    const unauthenticatedMalformed = await anonymous
+      .post(manualPath(caseId, document.id))
+      .set('Host', HOST)
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(unauthenticatedMalformed.status).toBe(401);
+  });
+
+  it('cascades manual assertions with document deletion and does not mutate extraction rows', async () => {
+    const { h, alice, caseId, document } = await manualFixture();
+    const created = await manualRequest(alice.agent, alice.token, 'post', caseId, document.id, {
+      fieldId: 'document-type',
+      page: 1,
+      value: 'Synthetic manual deletion',
+    });
+    expect(created.status).toBe(201);
+    const assertionId = (created.body.assertion as { id: string }).id;
+    await manualRequest(
+      alice.agent,
+      alice.token,
+      'patch',
+      caseId,
+      document.id,
+      { action: 'confirm', expectedDataVersion: 1 },
+      assertionId,
+    );
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    const deletion = await alice.agent
+      .delete(`/api/cases/${caseId}/documents/${document.id}`)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .send({ confirm: true });
+    expect(deletion.status).toBe(204);
+    expect(countRows(h, 'private_manual_assertions')).toBe(0);
+    expect(countRows(h, 'private_manual_assertion_revisions')).toBe(0);
+    expect(countRows(h, 'private_extractions')).toBe(0);
+  });
 });
 
 describe('case context and upgrade warning (CP-P6)', () => {

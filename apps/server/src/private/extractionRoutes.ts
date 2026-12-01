@@ -19,6 +19,7 @@ import type {
   FieldReviewState,
   ReviewAction,
 } from './extractionReviewStore';
+import type { ManualAssertionStore } from './manualAssertionStore';
 import type { EngineInstance, EngineOutcome } from './extractionEngine';
 import { ENGINE_LIMITS, EXTRACTOR_VERSION } from './extractionLimits.mjs';
 import type { Field } from './extractionCanonical.mjs';
@@ -57,6 +58,8 @@ export interface ExtractionRouterOptions {
   retentionDegraded?: () => boolean;
   /** CP-P8: notify the deadline scheduler when pending notices change. */
   onInvalidationChanged?: () => void;
+  /** CP-P9: approved manual-assertion path (contract §18 F-09). */
+  manualAssertions?: ManualAssertionStore;
 }
 
 export type CapabilityReason = 'disabled' | 'platform-unsupported' | 'degraded';
@@ -116,6 +119,7 @@ export interface PublicExtraction {
 const CASE_ID_RE = /^case_[A-Za-z0-9_-]{22}$/;
 const DOCUMENT_ID_RE = /^doc_[A-Za-z0-9_-]{22}$/;
 const EXTRACTION_ID_RE = /^ext_[A-Za-z0-9_-]{22}$/;
+const MANUAL_ASSERTION_ID_RE = /^man_[A-Za-z0-9_-]{22}$/;
 const FIELD_ID_RE = /^(?:f-[1-9]\d?-\d{1,6}-\d{1,6}|u)-(?:document-type|pre-adverse-notice-marker|adverse-notice-marker|case-number|court-name|organization-name|stated-date|quoted-passage)$/;
 const DEFAULT_RESPONSE_LIMIT_BYTES = 2 * 1024 * 1024;
 
@@ -1341,6 +1345,281 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     methodNotAllowed('POST'),
   );
 
+  function sendCreated(req: Request, res: Response, body: unknown): void {
+    if (!auth.isAuthorized(req)) {
+      auth.rejectUnauthorized(req, res);
+      return;
+    }
+    const reference = auth.sessionReference(req);
+    if (reference === null) {
+      res.status(503).json({ error: 'unavailable' });
+      return;
+    }
+    res.setHeader(SESSION_REFERENCE_HEADER, reference);
+    res.status(201).json(body);
+  }
+
+  // ---- CP-P9: approved manual-assertion path (contract §18 F-09) ----
+  const manualBodyParser = express.json({ limit: '8192b', strict: true, type: 'application/json' });
+  const manualRequestBound: RequestHandler = (req, res, next) => {
+    if (hasRequestBody(req) && !req.is('application/json')) {
+      res.status(415).json({ error: 'unsupported-media-type' });
+      return;
+    }
+    const raw = req.headers['content-length'];
+    const length = typeof raw === 'string' ? Number(raw) : 0;
+    if (Number.isFinite(length) && length > 8192) {
+      res.status(413).json({ error: 'payload-too-large' });
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (!res.headersSent && !res.destroyed) res.status(400).json({ error: 'invalid-request' });
+    }, 5_000);
+    const clear = (): void => clearTimeout(timer);
+    res.once('finish', clear);
+    res.once('close', clear);
+    manualBodyParser(req, res, (error?: unknown) => {
+      clear();
+      if (res.headersSent || res.destroyed) return;
+      if (error === undefined || error === null) {
+        next();
+        return;
+      }
+      if ((error as { status?: unknown }).status === 413) {
+        res.status(413).json({ error: 'payload-too-large' });
+        return;
+      }
+      res.status(400).json({ error: 'invalid-request' });
+    });
+  };
+
+  const manualPathSyntax: RequestHandler = (req, res, next) => {
+    const caseId = req.params['caseId'] ?? '';
+    const documentId = req.params['documentId'] ?? '';
+    const assertionId = req.params['assertionId'];
+    if (!CASE_ID_RE.test(caseId) || !DOCUMENT_ID_RE.test(documentId)) return notFound(res);
+    if (assertionId !== undefined && !MANUAL_ASSERTION_ID_RE.test(assertionId)) return notFound(res);
+    next();
+  };
+
+  function createManualBody(value: unknown):
+    | { ok: true; fieldId: string; page: number; value: string }
+    | { ok: false } {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return { ok: false };
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record).sort();
+    if (keys.length !== 3 || keys[0] !== 'fieldId' || keys[1] !== 'page' || keys[2] !== 'value') {
+      return { ok: false };
+    }
+    if (typeof record['fieldId'] !== 'string' || typeof record['value'] !== 'string') return { ok: false };
+    if (typeof record['page'] !== 'number' || !Number.isSafeInteger(record['page'])) return { ok: false };
+    return { ok: true, fieldId: record['fieldId'], page: record['page'], value: record['value'] };
+  }
+
+  function updateManualBody(value: unknown):
+    | { ok: true; action: 'confirm' | 'edit' | 'revoke' | 'delete'; expectedDataVersion: number; value?: string; page?: number }
+    | { ok: false } {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return { ok: false };
+    const record = value as Record<string, unknown>;
+    const action = record['action'];
+    if (action !== 'confirm' && action !== 'edit' && action !== 'revoke' && action !== 'delete') return { ok: false };
+    const expectedDataVersion = record['expectedDataVersion'];
+    if (typeof expectedDataVersion !== 'number' || !Number.isSafeInteger(expectedDataVersion) || expectedDataVersion < 1) {
+      return { ok: false };
+    }
+    const keys = Object.keys(record);
+    if (action !== 'edit') {
+      if (keys.length !== 2) return { ok: false };
+      return { ok: true, action, expectedDataVersion };
+    }
+    const allowed = new Set(['action', 'expectedDataVersion', 'value', 'page']);
+    if (!keys.every((key) => allowed.has(key))) return { ok: false };
+    if (record['value'] === undefined && record['page'] === undefined) return { ok: false };
+    if (record['value'] !== undefined && typeof record['value'] !== 'string') return { ok: false };
+    if (record['page'] !== undefined && (typeof record['page'] !== 'number' || !Number.isSafeInteger(record['page']))) {
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      action: 'edit',
+      expectedDataVersion,
+      ...(record['value'] === undefined ? {} : { value: record['value'] as string }),
+      ...(record['page'] === undefined ? {} : { page: record['page'] as number }),
+    };
+  }
+
+  const manualUnavailable = (res: Response): void => {
+    res.setHeader('Retry-After', '60');
+    res.status(503).json({ error: 'extraction-unavailable' });
+  };
+
+  router.post(
+    '/api/cases/:caseId/documents/:documentId/manual-assertions',
+    headers,
+    ...mutateAuth,
+    manualPathSyntax,
+    manualRequestBound,
+    (req, res) => {
+      const store = options.manualAssertions;
+      if (store === undefined) return notFound(res);
+      try {
+        const ownerId = ownerOf(req);
+        if (ownerId === null) return notFound(res);
+        const caseId = req.params['caseId'] ?? '';
+        const documentId = req.params['documentId'] ?? '';
+        const parsed = createManualBody(req.body);
+        if (!parsed.ok) {
+          res.status(400).json({ error: 'invalid-request' });
+          return;
+        }
+        const reservation = options.extractionStore.reserveMutation({
+          ownerId,
+          ...(options.patchRateLimit?.limit === undefined ? {} : { limit: options.patchRateLimit.limit }),
+          ...(options.patchRateLimit?.windowMs === undefined ? {} : { windowMs: options.patchRateLimit.windowMs }),
+        });
+        if (!reservation.ok) {
+          res.setHeader('Retry-After', String(reservation.retryAfterSeconds));
+          res.status(429).json({ error: 'rate-limited' });
+          return;
+        }
+        if (ownedResource(ownerId, caseId, documentId) === null) return notFound(res);
+        if (!auth.isAuthorized(req)) return auth.rejectUnauthorized(req, res);
+        const result = store.create({
+          ownerId,
+          caseId,
+          documentId,
+          fieldId: parsed.fieldId,
+          page: parsed.page,
+          value: parsed.value,
+        });
+        switch (result.status) {
+          case 'stored': {
+            sendCreated(req, res, {
+              accountId: ownerId,
+              caseId,
+              documentId,
+              assertion: result.assertion,
+            });
+            return;
+          }
+          case 'invalid-value':
+            res.status(422).json({ error: 'invalid-value' });
+            return;
+          case 'not-found':
+            return notFound(res);
+          case 'manual-limit':
+            res.status(422).json({ error: 'manual-limit' });
+            return;
+          default:
+            return manualUnavailable(res);
+        }
+      } catch {
+        return manualUnavailable(res);
+      }
+    },
+  );
+  router.get(
+    '/api/cases/:caseId/documents/:documentId/manual-assertions',
+    headers,
+    ...readAuth,
+    manualPathSyntax,
+    (req, res) => {
+      const store = options.manualAssertions;
+      if (store === undefined) return notFound(res);
+      try {
+        const ownerId = ownerOf(req);
+        if (ownerId === null) return notFound(res);
+        const caseId = req.params['caseId'] ?? '';
+        const documentId = req.params['documentId'] ?? '';
+        if (ownedResource(ownerId, caseId, documentId) === null) return notFound(res);
+        const assertions = store.listConfirmed({ ownerId, caseId, documentId });
+        const body = { accountId: ownerId, caseId, documentId, assertions };
+        if (!withinResponseBound(body)) return unavailable(res);
+        sendSuccess(req, res, body);
+      } catch {
+        return unavailable(res);
+      }
+    },
+  );
+  router.all(
+    '/api/cases/:caseId/documents/:documentId/manual-assertions',
+    headers,
+    methodNotAllowed('GET, POST'),
+  );
+  router.patch(
+    '/api/cases/:caseId/documents/:documentId/manual-assertions/:assertionId',
+    headers,
+    ...mutateAuth,
+    manualPathSyntax,
+    manualRequestBound,
+    (req, res) => {
+      const store = options.manualAssertions;
+      if (store === undefined) return notFound(res);
+      try {
+        const ownerId = ownerOf(req);
+        if (ownerId === null) return notFound(res);
+        const caseId = req.params['caseId'] ?? '';
+        const documentId = req.params['documentId'] ?? '';
+        const assertionId = req.params['assertionId'] ?? '';
+        const parsed = updateManualBody(req.body);
+        if (!parsed.ok) {
+          res.status(400).json({ error: 'invalid-request' });
+          return;
+        }
+        const reservation = options.extractionStore.reserveMutation({
+          ownerId,
+          ...(options.patchRateLimit?.limit === undefined ? {} : { limit: options.patchRateLimit.limit }),
+          ...(options.patchRateLimit?.windowMs === undefined ? {} : { windowMs: options.patchRateLimit.windowMs }),
+        });
+        if (!reservation.ok) {
+          res.setHeader('Retry-After', String(reservation.retryAfterSeconds));
+          res.status(429).json({ error: 'rate-limited' });
+          return;
+        }
+        if (ownedResource(ownerId, caseId, documentId) === null) return notFound(res);
+        if (!auth.isAuthorized(req)) return auth.rejectUnauthorized(req, res);
+        const result = store.update({
+          ownerId,
+          caseId,
+          documentId,
+          assertionId,
+          action: parsed.action,
+          expectedDataVersion: parsed.expectedDataVersion,
+          ...(parsed.value === undefined ? {} : { value: parsed.value }),
+          ...(parsed.page === undefined ? {} : { page: parsed.page }),
+        });
+        switch (result.status) {
+          case 'stored':
+            sendSuccess(req, res, { accountId: ownerId, caseId, documentId, assertion: result.assertion });
+            return;
+          case 'deleted':
+            sendSuccess(req, res, { accountId: ownerId, caseId, documentId, deleted: true });
+            return;
+          case 'version-conflict':
+            res.status(409).json({ error: 'version-conflict', dataVersion: result.dataVersion });
+            return;
+          case 'invalid-value':
+            res.status(422).json({ error: 'invalid-value' });
+            return;
+          case 'manual-limit':
+            res.status(422).json({ error: 'manual-limit' });
+            return;
+          case 'not-found':
+            return notFound(res);
+          default:
+            return manualUnavailable(res);
+        }
+      } catch {
+        return manualUnavailable(res);
+      }
+    },
+  );
+  router.all(
+    '/api/cases/:caseId/documents/:documentId/manual-assertions/:assertionId',
+    headers,
+    methodNotAllowed('PATCH'),
+  );
+
   // ---- CP-P6 case context: reviewed/confirmed information only (contract §6.7) ----
   const contextLimits = {
     maxEntries: options.contextLimits?.maxEntries ?? 2000,
@@ -1390,57 +1669,94 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           caseId,
           documentId: document.id,
         });
-        if (extraction === null || extraction.status !== 'ready') continue;
-        const reviews = readReviews(ownerId, caseId, document.id, extraction.id);
-        if (reviews === null) return unavailable(res);
-        const outcome = extraction.outcome;
-        if (outcome.status !== 'ready') continue;
-        for (const field of outcome.fields) {
-          const latest = reviews.latest.get(field.id);
-          if (latest === undefined || latest.action === 'revert') continue;
-          const basis =
-            latest.action === 'confirm'
-              ? 'user-confirmed'
-              : latest.action === 'correct'
-                ? 'user-corrected'
-                : 'user-marked-unknown';
-          const value =
-            latest.action === 'confirm'
-              ? field.state === 'extracted'
-                ? field.value
-                : null
-              : latest.action === 'correct'
-                ? latest.value
-                : null;
-          const original =
-            field.state === 'extracted'
-              ? {
-                  state: 'extracted',
-                  text: field.value,
-                  source: {
-                    page: field.source.page,
-                    start: field.source.start,
-                    end: field.source.end,
-                  },
-                  unknownReason: null,
-                }
-              : {
-                  state: 'unknown',
-                  text: null,
-                  source: null,
-                  unknownReason: field.unknownReason,
-                };
+        if (extraction !== null && extraction.status === 'ready') {
+          const reviews = readReviews(ownerId, caseId, document.id, extraction.id);
+          if (reviews === null) return unavailable(res);
+          const outcome = extraction.outcome;
+          if (outcome.status === 'ready') {
+            for (const field of outcome.fields) {
+              const latest = reviews.latest.get(field.id);
+              if (latest === undefined || latest.action === 'revert') continue;
+              const basis =
+                latest.action === 'confirm'
+                  ? 'user-confirmed'
+                  : latest.action === 'correct'
+                    ? 'user-corrected'
+                    : 'user-marked-unknown';
+              const value =
+                latest.action === 'confirm'
+                  ? field.state === 'extracted'
+                    ? field.value
+                    : null
+                  : latest.action === 'correct'
+                    ? latest.value
+                    : null;
+              const original =
+                field.state === 'extracted'
+                  ? {
+                      state: 'extracted',
+                      text: field.value,
+                      source: {
+                        page: field.source.page,
+                        start: field.source.start,
+                        end: field.source.end,
+                      },
+                      unknownReason: null,
+                    }
+                  : {
+                      state: 'unknown',
+                      text: null,
+                      source: null,
+                      unknownReason: field.unknownReason,
+                    };
+              const entry = {
+                documentId: document.id,
+                extractionId: extraction.id,
+                fieldId: field.id,
+                key: field.key,
+                basis,
+                value,
+                original,
+                extractorVersion: extraction.extractorVersion,
+                reviewedAt: latest.reviewedAt,
+                revision: latest.revision,
+              };
+              if (entries.length >= contextLimits.maxEntries) {
+                incomplete = true;
+                break outer;
+              }
+              const entryBytes = Buffer.byteLength(JSON.stringify(entry), 'utf8') + 1;
+              if (entriesBytes + entryBytes > contextLimits.maxBytes) {
+                incomplete = true;
+                break outer;
+              }
+              entries.push(entry);
+              entriesBytes += entryBytes;
+            }
+          }
+        }
+
+        // CP-P9: only confirmed manual assertions enter context, explicitly
+        // labelled manual and not independently verified.
+        const manual = options.manualAssertions?.listConfirmed({
+          ownerId,
+          caseId,
+          documentId: document.id,
+        }) ?? [];
+        for (const assertion of manual) {
           const entry = {
             documentId: document.id,
-            extractionId: extraction.id,
-            fieldId: field.id,
-            key: field.key,
-            basis,
-            value,
-            original,
-            extractorVersion: extraction.extractorVersion,
-            reviewedAt: latest.reviewedAt,
-            revision: latest.revision,
+            assertionId: assertion.id,
+            fieldId: assertion.fieldId,
+            key: assertion.fieldId,
+            page: assertion.page,
+            basis: 'manual-assertion',
+            source: 'manual_assertion',
+            value: assertion.value,
+            original: null,
+            notIndependentlyVerified: true,
+            revision: assertion.revision,
+            updatedAt: assertion.updatedAt,
           };
           if (entries.length >= contextLimits.maxEntries) {
             incomplete = true;

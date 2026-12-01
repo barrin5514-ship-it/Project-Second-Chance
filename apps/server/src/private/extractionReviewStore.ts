@@ -93,7 +93,7 @@ function wellFormed(value: string): boolean {
   }
   return true;
 }
-function normalizeValue(value: unknown): string | null {
+export function normalizeValue(value: unknown): string | null {
   if (typeof value !== 'string' || value.length < 1 || value.length > 1000) return null;
   const normalized = value.normalize('NFC');
   if (!wellFormed(normalized) || normalized.length < 1 || normalized.length > 1000 ||

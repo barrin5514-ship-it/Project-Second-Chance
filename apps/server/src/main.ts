@@ -8,6 +8,7 @@ import { initializePrivateStore, loadExtractionLockPath, loadExtractionSettings,
 import { migrateExtractionSchema } from './private/extractionMigration';
 import { createExtractionStore, type ExtractionStore } from './private/extractionStore';
 import { createExtractionReviewStore } from './private/extractionReviewStore';
+import { createManualAssertionStore } from './private/manualAssertionStore';
 import { createExtractionEngine } from './private/extractionEngine';
 import {
   createExtractionAbortRegistry,
@@ -77,12 +78,14 @@ let extractionPurgeBridge: Pick<ExtractionStore, 'purgeDocument' | 'purgeCase'> 
 let extractionAbortRegistry: ExtractionAbortRegistry | null = null;
 try {
   // CP-P7: the single-process lock is taken before any destructive private
-  // reconciliation, and is keyed to the shared auth/private database location.
+  // reconciliation, and is a runtime lock file inside the managed data directory
+  // (OD-9). SQLite's transactional row is the stale-recovery-safe lock mechanism.
   const extractionSettings = loadExtractionSettings();
-  extractionLock = acquireExtractionProcessLock(loadExtractionLockPath(authSettings.databasePath));
+  const privatePaths = loadPrivatePaths();
+  extractionLock = acquireExtractionProcessLock(loadExtractionLockPath(privatePaths.dataDir));
   privateStore = initializePrivateStore({
     db: auth.accountStore.db,
-    paths: loadPrivatePaths(),
+    paths: privatePaths,
     // CP-P7: once the extraction schema exists, document/case deletion must
     // purge derived extraction data through the same store. The bridge is
     // assigned immediately after extraction store creation during startup.
@@ -122,6 +125,11 @@ try {
     keys: privateStore.keys,
     privateStore: privateStore.store,
     extractionStore,
+  });
+  const manualAssertions = createManualAssertionStore({
+    db: auth.accountStore.db,
+    keys: privateStore.keys,
+    privateStore: privateStore.store,
   });
   const registry = createExtractionAbortRegistry();
   extractionAbortRegistry = registry;
@@ -164,6 +172,7 @@ try {
     store: privateStore.store,
     extractionStore,
     reviewStore,
+    manualAssertions,
     engine: createExtractionEngine(),
     registry,
     enabled: extractionSettings.enabled,

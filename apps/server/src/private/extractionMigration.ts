@@ -55,6 +55,13 @@ CREATE TABLE IF NOT EXISTS private_manual_assertions (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS private_manual_assertion_revisions (
+  assertion_id TEXT NOT NULL REFERENCES private_manual_assertions(id) ON DELETE CASCADE,
+  revision INTEGER NOT NULL CHECK (revision >= 1),
+  payload BLOB NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (assertion_id, revision)
+);
 CREATE TABLE IF NOT EXISTS private_extraction_processing (
   attempt_id TEXT PRIMARY KEY,
   owner_id TEXT NOT NULL REFERENCES users(id),
@@ -140,6 +147,11 @@ function verifyExtractionSchema(db: Database.Database): void {
       "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'private_extraction_reservations'",
     )
     .get();
+  const manualRevisions = db
+    .prepare(
+      "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'private_manual_assertion_revisions'",
+    )
+    .get();
   const foreignKeys = db
     .prepare("PRAGMA foreign_key_list('private_extractions')")
     .all() as Array<{ table?: string; from?: string; on_delete?: string }>;
@@ -151,6 +163,7 @@ function verifyExtractionSchema(db: Database.Database): void {
   const cascades =
     index !== undefined &&
     reservations !== undefined &&
+    manualRevisions !== undefined &&
     expiresAt &&
     foreignKeys.some(
       (key) =>
