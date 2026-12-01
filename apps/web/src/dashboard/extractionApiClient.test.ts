@@ -610,6 +610,19 @@ describe('CP-P8 retention warning and acknowledgement (F-08, OD-3, Option B)', (
     expect(t.fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('reports a confirmed acknowledgement whose follow-up read fails as refresh-failed, never as an ack failure', async () => {
+    const t = setup([
+      ok({ acknowledged: true, deletionAt: DELETION_AT }),
+      json(503, { error: 'unavailable' }),
+      ok({ acknowledged: true, deletionAt: DELETION_AT }),
+      json(404, { error: 'not-found' }),
+    ]);
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ ok: false, failure: { code: 'refresh-failed' } });
+    // A missing document after the deletion is still reported truthfully.
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ ok: false, failure: { code: 'not-found' } });
+    expect(t.fetchMock).toHaveBeenCalledTimes(4);
+  });
+
   it('has no dismiss operation: the warning is persistent and non-dismissible', () => {
     const t = setup([]);
     expect('dismissUpgradeNotice' in t.client).toBe(false);
@@ -1012,6 +1025,18 @@ describe('review-screen adapter (ExtractionReviewClient, mode "api")', () => {
     expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'none' });
     expect(t.call(0).url).toBe(ACK);
     expect(t.call(1).url).toBe(LATEST);
+  });
+
+  it('reports a deletion it could not follow with a readable state as acknowledged-unrefreshed, not unavailable', async () => {
+    const t = setup([
+      ok({ acknowledged: true, deletionAt: DELETION_AT }),
+      json(503, { error: 'unavailable' }),
+      ok({ acknowledged: true, deletionAt: DELETION_AT }),
+      ok({ extraction: null, inProgress: true }),
+    ]);
+    const screen = asReviewClient(t.client);
+    expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'acknowledged-unrefreshed' });
+    expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'acknowledged-unrefreshed' });
   });
 
   it('reports a failed acknowledgement as retryable only while the same session is signed in', async () => {

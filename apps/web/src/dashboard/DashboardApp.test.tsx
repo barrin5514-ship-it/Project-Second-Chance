@@ -248,6 +248,24 @@ describe('Document review preview states (UI-only)', () => {
     expect(acknowledgeUpgradeNotice).toHaveBeenCalledTimes(3);
   });
 
+  it('says the earlier review was deleted when only the follow-up read fails', async () => {
+    const base = createSyntheticExtractionClient(syntheticEmploymentNotice(), { upgradeNotice: syntheticUpgradeNotice() });
+    const acknowledgeUpgradeNotice = vi
+      .fn<ExtractionReviewClient['acknowledgeUpgradeNotice']>()
+      .mockResolvedValue({ kind: 'acknowledged-unrefreshed' });
+    const client: ExtractionReviewClient = { ...base, mode: 'api', acknowledgeUpgradeNotice };
+    render(<DashboardApp client={client} initialView="review" />);
+
+    const notice = await screen.findByRole('region', { name: /document reader was updated/i });
+    await userEvent.click(within(notice).getByRole('button', { name: /delete the earlier review now/i }));
+    expect(await screen.findByText(/earlier review was deleted/i)).toBeInTheDocument();
+    expect(screen.queryByText(/could not delete|nothing was changed/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /document reader was updated/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /delete the earlier review now/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /type the details yourself/i })).not.toBeInTheDocument();
+    expect(acknowledgeUpgradeNotice).toHaveBeenCalledTimes(1);
+  });
+
   it('offers manual entry for a document with no readable text', async () => {
     renderApp('review');
     await userEvent.click(await screen.findByRole('radio', { name: /no readable text/i }));

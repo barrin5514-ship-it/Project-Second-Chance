@@ -47,7 +47,9 @@ export type ExtractionApiFailure =
   /** Re-extraction refused until the upgrade warning is acknowledged (409). */
   | { code: 'acknowledgement-required'; notice: UpgradeInvalidationNotice | null }
   /** CP-P9 per-document manual-assertion bound reached (422 manual-limit). */
-  | { code: 'limit-reached' };
+  | { code: 'limit-reached' }
+  /** The acknowledgement deleted the earlier review, but the follow-up read failed. */
+  | { code: 'refresh-failed' };
 
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; failure: ExtractionApiFailure };
 
@@ -607,7 +609,12 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
       const body = result.value;
       if (body['acknowledged'] !== true || typeof body['deletionAt'] !== 'number') return unavailable;
       // The acknowledgement only deletes; the next state comes from a fresh read.
-      return latest(caseId, documentId);
+      // Past this point the deletion happened, so a failed read must never be
+      // reported as a failed acknowledgement. Session and not-found outcomes
+      // stay as they are: they are true whatever the deletion did.
+      const after = await latest(caseId, documentId);
+      if (after.ok || ['not-found', 'stale-session', 'unauthenticated'].includes(after.failure.code)) return after;
+      return failed({ code: 'refresh-failed' });
     },
     async createManualAssertion(caseId, documentId, input) {
       if (!CASE_ID.test(caseId) || !DOCUMENT_ID.test(documentId)) return notFound;
@@ -795,7 +802,11 @@ export function asReviewClient(api: ExtractionApiClient): ExtractionReviewClient
       if (!result.ok && (result.failure.code === 'stale-session' || result.failure.code === 'unauthenticated')) {
         return { kind: 'stale' };
       }
-      return toLoad(result);
+      if (!result.ok && result.failure.code === 'refresh-failed') return { kind: 'acknowledged-unrefreshed' };
+      const load = toLoad(result);
+      // A successful acknowledgement followed by a state the screen cannot show
+      // (an in-progress read) is still a completed deletion, not a retryable failure.
+      return result.ok && load.kind === 'unavailable' ? { kind: 'acknowledged-unrefreshed' } : load;
     },
   };
 }

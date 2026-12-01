@@ -47,6 +47,8 @@ const SAFE_LOAD_COPY = {
   stale: 'The saved review no longer matches the document, so it is not shown. Please run the review again.',
   deleted: 'This document is no longer available. Nothing from it is shown.',
   unavailable: 'The results cannot be shown right now. The original document is unchanged.',
+  'acknowledged-unrefreshed':
+    'The earlier review was deleted as you asked, but Myra could not load the current state just now. Reload the page to see it.',
   'upgrade-invalidated':
     "Myra's document reader was updated, so the earlier review is not shown. The original document is unchanged.",
 } as const;

@@ -123,6 +123,8 @@ export type ExtractionLoad =
   | { kind: 'stale' }
   | { kind: 'deleted' }
   | { kind: 'unavailable' }
+  /** The upgrade acknowledgement deleted the earlier review; the current state could not be read. */
+  | { kind: 'acknowledged-unrefreshed' }
   | { kind: 'upgrade-invalidated'; notice: UpgradeInvalidationNotice }
   | { kind: 'loaded'; extraction: Extraction };
 
