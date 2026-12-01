@@ -70,12 +70,6 @@ export interface ExtractionStore {
   reserveMutation(input: { ownerId: string; scope?: string; limit?: number; windowMs?: number }):
     | { ok: true }
     | { ok: false; retryAfterSeconds: number };
-  /** Current-generation status for one extraction id (for 409 not-reviewable vs 404). */
-  recordStatus(input: { ownerId: string; caseId: string; documentId: string; extractionId: string }):
-    | 'ready'
-    | 'unsupported'
-    | 'error'
-    | 'missing';
   reconcile(): { removedClaims: number; refundedReservations: number; removedStale: number };
 }
 interface DocumentLookup {
@@ -277,19 +271,6 @@ export function createExtractionStore(options: {
       now(),
     );
     return result.ok ? { ok: true } : { ok: false, retryAfterSeconds: result.retry };
-  };
-
-  const recordStatus = (input: { ownerId: string; caseId: string; documentId: string; extractionId: string }):
-    | 'ready'
-    | 'unsupported'
-    | 'error'
-    | 'missing' => {
-    const row = db
-      .prepare('SELECT status FROM private_extractions WHERE id = ? AND owner_id = ? AND case_id = ? AND document_id = ? AND extractor_version = ?')
-      .get(input.extractionId, input.ownerId, input.caseId, input.documentId, currentExtractorVersion) as { status: string } | undefined;
-    if (row === undefined) return 'missing';
-    if (row.status === 'ready') return 'ready';
-    return row.status === 'unsupported' ? 'unsupported' : 'error';
   };
 
   const claim = (input: ClaimInput): ClaimResult => {
@@ -503,5 +484,5 @@ export function createExtractionStore(options: {
     tx();
   };
 
-  return { claim, markStarted, refundStart, finalize, discard, readLatest, inProgress, reserveMutation, recordStatus, purgeDocument, purgeCase, reconcile };
+  return { claim, markStarted, refundStart, finalize, discard, readLatest, inProgress, reserveMutation, purgeDocument, purgeCase, reconcile };
 }

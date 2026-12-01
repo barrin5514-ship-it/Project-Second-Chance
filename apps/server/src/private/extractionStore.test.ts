@@ -332,4 +332,43 @@ describe('extraction store CP-P2', () => {
     clock = windowStart + 60_000 + 1;
     expect(clocked.claim(meta).kind).toBe('claimed');
   });
+
+  it('reserves PATCH mutation windows, resets at boundaries, persists across recreation and fails closed (F-07)', () => {
+    const h = harness('a'.repeat(64));
+    let clock = NOW;
+    const storeA = createExtractionStore({
+      db: h.db,
+      keys: h.keys,
+      privateStore: h.privateStore,
+      now: () => clock,
+    });
+    const limit = 2;
+    const windowMs = 60_000;
+    const windowStart = Math.floor(NOW / windowMs) * windowMs;
+    expect(storeA.reserveMutation({ ownerId: OWNER, limit, windowMs }).ok).toBe(true);
+    expect(storeA.reserveMutation({ ownerId: OWNER, limit, windowMs }).ok).toBe(true);
+    const limited = storeA.reserveMutation({ ownerId: OWNER, limit, windowMs });
+    expect(limited.ok).toBe(false);
+    if (!limited.ok) {
+      expect(limited.retryAfterSeconds).toBe(
+        Math.max(1, Math.ceil((windowStart + windowMs - NOW) / 1000)),
+      );
+    }
+    clock = windowStart + windowMs + 1;
+    expect(storeA.reserveMutation({ ownerId: OWNER, limit, windowMs }).ok).toBe(true);
+
+    // A recreated store on the same database retains the settled window.
+    const storeB = createExtractionStore({
+      db: h.db,
+      keys: h.keys,
+      privateStore: h.privateStore,
+      now: () => clock,
+    });
+    expect(storeB.reserveMutation({ ownerId: OWNER, limit, windowMs }).ok).toBe(true);
+    expect(storeB.reserveMutation({ ownerId: OWNER, limit, windowMs }).ok).toBe(false);
+
+    // Counter-store/database failure fails closed, never unlimited.
+    h.db.exec('DROP TABLE private_extraction_rate_windows');
+    expect(() => storeB.reserveMutation({ ownerId: OWNER, limit, windowMs })).toThrow(/rate/i);
+  });
 });

@@ -263,11 +263,6 @@ export function createExtractionReviewStore(options: {
   const addReview = (input: ReviewInput): ReviewResult => {
     if (!ACTIONS.includes(input.action)) return { status: 'review-not-allowed' };
     if (!validField(input.fieldId)) return { status: 'not-found' };
-    if (input.action === 'correct') {
-      if (normalizeValue(input.value) === null) return { status: 'invalid-value' };
-    } else if (input.value !== undefined) {
-      return { status: 'invalid-value' };
-    }
     let authenticatedExtraction: StoredExtraction | null;
     try {
       authenticatedExtraction = extractionStore.readLatest({
@@ -293,19 +288,24 @@ export function createExtractionReviewStore(options: {
       return { status: 'not-found' };
     }
     if (authenticatedExtraction.status !== 'ready') return { status: 'not-reviewable' };
+    // Resource lookup comes before body semantics (§6.2/F-11): an absent field is
+    // a 404 even when the correction value would be invalid.
+    const fields = (authenticatedExtraction.outcome as { fields?: Array<{ id: string; state: string }> }).fields ?? [];
+    const field = fields.find((candidate) => candidate.id === input.fieldId);
+    if (field === undefined) return { status: 'not-found' };
+    const actionAllowed =
+      field.state === 'unknown'
+        ? input.action === 'mark-unknown' || input.action === 'correct' || input.action === 'revert'
+        : input.action === 'confirm' || input.action === 'correct' || input.action === 'revert';
+    if (!actionAllowed) return { status: 'review-not-allowed' };
     // Revert is allowed only when the field already has at least one review (§6.6).
     if (input.action === 'revert' && previousRevision(input.extractionId, input.fieldId) === null) {
       return { status: 'review-not-allowed' };
     }
-    if (!resolveField(authenticatedExtraction, input.fieldId, input.action)) {
-      // Distinguish an absent field (404) from a present field whose action is not allowed (422).
-      const fields = (authenticatedExtraction.outcome as { fields?: Array<{ id: string; state: string }> }).fields ?? [];
-      const field = fields.find((candidate) => candidate.id === input.fieldId);
-      if (field === undefined) return { status: 'not-found' };
-      if (input.action === 'revert' && previousRevision(input.extractionId, input.fieldId) === null) {
-        return { status: 'review-not-allowed' };
-      }
-      return { status: 'review-not-allowed' };
+    if (input.action === 'correct') {
+      if (normalizeValue(input.value) === null) return { status: 'invalid-value' };
+    } else if (input.value !== undefined) {
+      return { status: 'invalid-value' };
     }
     const original = fieldOriginal(authenticatedExtraction, input.fieldId);
     if (original === null) return { status: 'not-found' };

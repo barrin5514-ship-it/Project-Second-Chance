@@ -317,6 +317,15 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     res.status(503).json({ error: 'unavailable' });
   }
 
+  /** Crypto/store integrity failures from authenticated reads are fail-closed 503s. */
+  function isIntegrityError(error: unknown): boolean {
+    return (
+      (error instanceof ExtractionStoreError &&
+        (error.reason === 'integrity' || error.reason === 'invalid')) ||
+      (error instanceof Error && error.message === 'private-data-integrity-failure')
+    );
+  }
+
   function withinResponseBound(body: unknown): boolean {
     return Buffer.byteLength(JSON.stringify(body), 'utf8') <= responseLimitBytes;
   }
@@ -398,7 +407,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
       return;
     }
     const timer = setTimeout(() => {
-      if (!res.headersSent && !res.destroyed) res.status(408).json({ error: 'invalid-request' });
+      if (!res.headersSent && !res.destroyed) res.status(400).json({ error: 'invalid-request' });
     }, 5_000);
     const clear = (): void => clearTimeout(timer);
     res.once('finish', clear);
@@ -449,7 +458,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
       return;
     }
     const timer = setTimeout(() => {
-      if (!res.headersSent && !res.destroyed) res.status(408).json({ error: 'invalid-request' });
+      if (!res.headersSent && !res.destroyed) res.status(400).json({ error: 'invalid-request' });
     }, 5_000);
     const clear = (): void => clearTimeout(timer);
     res.once('finish', clear);
@@ -944,31 +953,24 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
         }
         if (ownedResource(ownerId, caseId, documentId) === null) return notFound(res);
 
-        let status: 'ready' | 'unsupported' | 'error' | 'missing';
-        try {
-          status = options.extractionStore.recordStatus({
-            ownerId,
-            caseId,
-            documentId,
-            extractionId,
-          });
-        } catch {
-          return unavailable(res);
-        }
-        if (status === 'missing') return notFound(res);
-        if (status !== 'ready') {
-          res.status(409).json({ error: 'not-reviewable' });
-          return;
-        }
-
         let current: StoredExtraction | null;
         try {
           current = options.extractionStore.readLatest({ ownerId, caseId, documentId });
-        } catch {
-          return unavailable(res);
+        } catch (error) {
+          if (error instanceof ExtractionStoreError) {
+            if (error.reason === 'not-found') return notFound(res);
+            return unavailable(res);
+          }
+          if (isIntegrityError(error)) return unavailable(res);
+          throw error;
         }
+        if (current === null) return notFound(res);
         // §6.2: an extraction id that is not the current version is a 404.
-        if (current === null || current.id !== extractionId) return notFound(res);
+        if (current.id !== extractionId) return notFound(res);
+        if (current.status !== 'ready') {
+          res.status(409).json({ error: 'not-reviewable' });
+          return;
+        }
 
         let result;
         try {
@@ -1014,15 +1016,22 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
         let stored: StoredExtraction | null;
         try {
           stored = options.extractionStore.readLatest({ ownerId, caseId, documentId });
-        } catch {
-          return unavailable(res);
+        } catch (error) {
+          if (error instanceof ExtractionStoreError) return unavailable(res);
+          if (isIntegrityError(error)) return unavailable(res);
+          throw error;
         }
         if (stored === null) return unavailable(res);
         sendUpdatedExtraction(req, res, ownerId, caseId, documentId, stored);
-      } catch {
-        if (!res.headersSent && !res.destroyed) {
-          res.status(503).json({ error: 'unavailable' });
+      } catch (error) {
+        if (res.headersSent || res.destroyed) return;
+        // Unexpected exceptions follow the private-router boundary semantics:
+        // re-check authorization (401) and otherwise return 500 `internal`.
+        if (!auth.isAuthorized(req)) {
+          auth.rejectUnauthorized(req, res);
+          return;
         }
+        res.status(500).json({ error: 'internal' });
       }
     },
   );

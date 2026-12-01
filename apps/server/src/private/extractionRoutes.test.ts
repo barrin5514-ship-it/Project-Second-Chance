@@ -1988,4 +1988,192 @@ describe('extraction review PATCH API (CP-P5)', () => {
     expect(response.status).toBe(503);
     expect(response.body).toEqual({ error: 'unavailable' });
   });
+
+  it('returns 404 for a well-formed but absent field even when the correction value is invalid', async () => {
+    const f = await reviewFixture();
+    const absentField = 'f-9-0-5-case-number';
+    const response = await patchRequest(
+      f.alice.agent,
+      f.alice.token,
+      patchPath(f.caseId, f.document.id, f.extractionId, absentField),
+      { expectedDataVersion: 1, action: 'correct', value: '   ' },
+    );
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: 'not-found' });
+  });
+
+  it('returns 503 unavailable for a plaintext status/payload mismatch', async () => {
+    const f = await reviewFixture();
+    f.h.auth.accountStore.db
+      .prepare("UPDATE private_extractions SET status = 'failed' WHERE id = ?")
+      .run(f.extractionId);
+    const response = await patchRequest(
+      f.alice.agent,
+      f.alice.token,
+      patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField),
+      { expectedDataVersion: 1, action: 'confirm' },
+    );
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ error: 'unavailable' });
+  });
+
+  it('fails closed through the internal-error boundary on an unexpected exception', async () => {
+    const f = await reviewFixture();
+    const original = f.h.extractionStore.readLatest;
+    f.h.extractionStore.readLatest = () => {
+      throw new Error('unexpected internal fault');
+    };
+    const response = await patchRequest(
+      f.alice.agent,
+      f.alice.token,
+      patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField),
+      { expectedDataVersion: 1, action: 'confirm' },
+    );
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({ error: 'internal' });
+    f.h.extractionStore.readLatest = original;
+  });
+
+  it('enforces PATCH CSRF/Origin, response bound and integrity fail-closed paths', async () => {
+    const f = await reviewFixture();
+    const path = patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField);
+
+    const badOrigin = await f.alice.agent
+      .patch(path)
+      .set('Host', HOST)
+      .set('Origin', 'https://evil.example')
+      .set('x-csrf-token', f.alice.token)
+      .send({ expectedDataVersion: 1, action: 'confirm' });
+    expect(badOrigin.status).toBe(403);
+
+    const noCsrf = await f.alice.agent
+      .patch(path)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .send({ expectedDataVersion: 1, action: 'confirm' });
+    expect(noCsrf.status).toBe(403);
+
+    const bounded = await harness({ enabled: true, responseLimitBytes: 32 });
+    const boundedAlice = await account(bounded, 'review-bound@example.test');
+    const boundedCase = await createCase(boundedAlice.agent, boundedAlice.token);
+    const boundedFixture = await readyFixture();
+    const boundedDoc = await uploadPdf(
+      boundedAlice.agent,
+      boundedAlice.token,
+      boundedCase,
+      boundedFixture.bytes,
+    );
+    const boundedExtraction = storeExtraction(
+      bounded,
+      boundedAlice.id,
+      boundedCase,
+      boundedDoc.id,
+      boundedFixture.sha256,
+      boundedFixture.outcome,
+    );
+    const boundedPath = patchPath(
+      boundedCase,
+      boundedDoc.id,
+      boundedExtraction,
+      extractedFieldIds(boundedFixture.outcome)[0]!,
+    );
+    const boundResponse = await patchRequest(boundedAlice.agent, boundedAlice.token, boundedPath, {
+      expectedDataVersion: 1,
+      action: 'confirm',
+    });
+    expect(boundResponse.status).toBe(503);
+    expect(boundResponse.body).toEqual({ error: 'unavailable' });
+
+    const oldVersion = 'myra-l2-engine/r3+old';
+    const oldFixture = await readyFixture();
+    const oldDoc = await uploadPdf(
+      f.alice.agent,
+      f.alice.token,
+      f.caseId,
+      oldFixture.bytes,
+      'old-generation.pdf',
+    );
+    const oldMeta = {
+      ownerId: f.alice.id,
+      caseId: f.caseId,
+      documentId: oldDoc.id,
+      documentSha256: oldFixture.sha256,
+      extractorVersion: oldVersion,
+    };
+    const oldClaim = f.h.extractionStore.claim(oldMeta);
+    expect(oldClaim.kind).toBe('claimed');
+    if (oldClaim.kind !== 'claimed') throw new Error('old claim failed');
+    f.h.extractionStore.markStarted({ attemptId: oldClaim.attemptId, ownerId: f.alice.id });
+    expect(
+      f.h.extractionStore.finalize({
+        ...oldMeta,
+        attemptId: oldClaim.attemptId,
+        outcome: {
+          ...storedOutcome(oldFixture.outcome, oldFixture.sha256),
+          extractorVersion: oldVersion,
+        },
+      }).status,
+    ).toBe('stored');
+    const oldRow = f.h.auth.accountStore.db
+      .prepare('SELECT id FROM private_extractions WHERE document_id = ? AND extractor_version = ?')
+      .get(oldDoc.id, oldVersion) as { id: string } | undefined;
+    // The old generation row is never served: a PATCH addressing it is a 404.
+    const nonCurrent = await patchRequest(
+      f.alice.agent,
+      f.alice.token,
+      patchPath(f.caseId, oldDoc.id, oldRow?.id ?? f.extractionId, f.extractedField),
+      { expectedDataVersion: 1, action: 'confirm' },
+    );
+    expect(nonCurrent.status).toBe(404);
+    expect(nonCurrent.body).toEqual({ error: 'not-found' });
+
+    const tamper = f.h.auth.accountStore.db
+      .prepare('SELECT payload FROM private_extractions WHERE id = ?')
+      .get(f.extractionId) as { payload: Buffer };
+    const payload = Buffer.from(tamper.payload);
+    payload[payload.length - 1] = (payload[payload.length - 1] ?? 0) ^ 1;
+    f.h.auth.accountStore.db
+      .prepare('UPDATE private_extractions SET payload = ? WHERE id = ?')
+      .run(payload, f.extractionId);
+    const tampered = await patchRequest(
+      f.alice.agent,
+      f.alice.token,
+      path,
+      { expectedDataVersion: 1, action: 'confirm' },
+    );
+    expect(tampered.status).toBe(503);
+    expect(tampered.body).toEqual({ error: 'unavailable' });
+  });
+
+  it('fails closed with Retry-After when the PATCH counter store fails', async () => {
+    const f = await reviewFixture();
+    f.h.auth.accountStore.db.exec('DROP TABLE private_extraction_rate_windows');
+    const response = await patchRequest(
+      f.alice.agent,
+      f.alice.token,
+      patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField),
+      { expectedDataVersion: 1, action: 'confirm' },
+    );
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ error: 'extraction-unavailable' });
+    expect(response.headers['retry-after']).toBe('60');
+  });
+
+  it('enforces the 50-revision per-field review limit', async () => {
+    const f = await reviewFixture({ patchRateLimit: { limit: 100, windowMs: 60_000 } });
+    const path = patchPath(f.caseId, f.document.id, f.extractionId, f.extractedField);
+    for (let revision = 1; revision <= 50; revision += 1) {
+      const response = await patchRequest(f.alice.agent, f.alice.token, path, {
+        expectedDataVersion: revision,
+        action: 'confirm',
+      });
+      expect(response.status, `revision ${revision}`).toBe(200);
+    }
+    const overLimit = await patchRequest(f.alice.agent, f.alice.token, path, {
+      expectedDataVersion: 51,
+      action: 'confirm',
+    });
+    expect(overLimit.status).toBe(422);
+    expect(overLimit.body).toEqual({ error: 'review-limit' });
+  }, 60_000);
 });
