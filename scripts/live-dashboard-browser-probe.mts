@@ -124,6 +124,15 @@ try {
   await page.goto(`http://127.0.0.1:${WEB_PORT}/dashboard/live`);
   await page.getByRole('heading', { name: /live document review/i }).waitFor();
   await page.waitForTimeout(3_000);
+  const manualHeading = page.getByText(/type the details yourself/i);
+  await manualHeading.waitFor();
+  await page.getByLabel('Detail', { exact: true }).selectOption('document-type');
+  await page.getByLabel(/page it is on/i).fill('1');
+  await page.getByLabel(/what the document says/i).fill('Synthetic live manual assertion');
+  await page.getByRole('button', { name: /save as unconfirmed/i }).click();
+  await page.getByText(/not confirmed — not used anywhere yet/i).waitFor();
+  await page.getByRole('button', { name: /confirm type of document/i }).click();
+  await page.getByText(/provided by you — not independently verified/i).waitFor();
   const body = await page.locator('body').innerText();
   const manual = await page.getByRole('region', { name: /type the details yourself/i }).count();
   Object.assign(result, {
@@ -132,6 +141,7 @@ try {
     consoleMessages,
     pageErrors,
     hadManualEntry: manual === 1,
+    confirmedManualAssertion: body.includes('Synthetic live manual assertion'),
     serverLog,
     ok: latestResponses.some((item) => (item as { status?: number }).status === 200) && manual === 1,
   });
