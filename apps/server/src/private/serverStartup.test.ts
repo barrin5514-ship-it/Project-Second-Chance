@@ -9,6 +9,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { acquireExtractionProcessLock, type ExtractionLockHandle } from './extractionProcessLock';
+import { createAccountStore } from '../auth/accountStore';
+import { initializePrivateStore, loadPrivatePaths } from './privateConfig';
+import { migrateExtractionSchema } from './extractionMigration';
 
 const ROOT = process.cwd();
 const children: ChildProcess[] = [];
@@ -111,11 +114,36 @@ describe('spawned production server startup faults', () => {
     const ready = await fetch(`http://127.0.0.1:${port}/api/ready`);
     expect(ready.status).toBe(503);
     expect(await ready.json()).toEqual({ status: 'not-ready', privateStorage: 'unavailable' });
-    // The live lock owner remains the test process, never silently replaced.
     const held = new Database(join(runtimeDir, 'private', 'extraction.lock.sqlite'));
     expect(held.prepare('SELECT pid FROM extraction_process_lock WHERE id = 1').get()).toEqual({
       pid: process.pid,
     });
     held.close();
+  }, 30_000);
+
+  it('starts live but keeps extraction fail-closed/disclosed when the extraction schema is ahead', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'psc-server-migration-fail-'));
+    roots.push(root);
+    const runtimeDir = join(root, 'runtime');
+    const accountStore = createAccountStore(join(runtimeDir, 'psc-auth.sqlite'));
+    try {
+      const paths = loadPrivatePaths(root, { PSC_RUNTIME_DIR: runtimeDir });
+      initializePrivateStore({ db: accountStore.db, paths });
+      migrateExtractionSchema(accountStore.db);
+      accountStore.db
+        .prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (99, 1)')
+        .run();
+    } finally {
+      accountStore.close();
+    }
+    const port = await freePort();
+    spawnServer(port, runtimeDir);
+    await waitForHealth(port);
+    // Private storage is live; extraction initialization fails closed into the
+    // authenticated degraded router rather than taking down health/readiness.
+    const ready = await fetch(`http://127.0.0.1:${port}/api/ready`);
+    expect(ready.status).toBe(200);
+    const capability = await fetch(`http://127.0.0.1:${port}/api/extraction/capability`);
+    expect(capability.status).toBe(401);
   }, 30_000);
 });

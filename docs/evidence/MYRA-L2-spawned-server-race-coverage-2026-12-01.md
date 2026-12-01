@@ -29,3 +29,9 @@ Added route regressions:
 - These are builder tests; independent Codex/Claude verification of this test-only commit is not claimed (the CP-P9 implementation checkpoint remains verified at `57e7427`; test additions do not change runtime behavior).
 - No browser/UI integration; CP-P10/frontend API-client work remains. No owner acceptance; publication-history blocker preserved.
 - No push, merge, deployment, real records, owner-runtime access or provider transmission.
+
+## Dated amendment — additional spawned migration-failure coverage (2026-12-01)
+
+Added a third spawned-server fault case: prepare a valid isolated runtime, advance/replace the extraction schema marker to an unsupported future version, then launch the real `main.ts`. Result: `/api/health` 200 and `/api/ready` 200 (private storage remains live), while the extraction capability route is mounted through the authenticated degraded router (unauthenticated request → 401 rather than 404). This verifies startup migration failure keeps private service live, fails extraction closed/disclosed, and does not crash the server. Builder gates after this addition: full **1118/1118**, API **884/884**, typecheck/build/audits/publication/secrets PASS.
+
+Not covered: successful reconciliation retry after a spawned fault, shutdown lock-release ordering under Windows SIGTERM, or a real extraction-enabled spawned workflow; these remain recorded coverage limits. No independent verification of this test-only amendment is claimed; CP-P9 implementation verification remains at 57e7427.
