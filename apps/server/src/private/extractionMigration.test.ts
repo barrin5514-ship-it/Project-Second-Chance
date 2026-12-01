@@ -51,6 +51,19 @@ describe('extraction schema migration v2', () => {
     }).toThrow(/UNIQUE/i);
   });
 
+  it('creates the invalidation deadline column and fails closed on a v2 schema without it', () => {
+    db = baseDb();
+    migrateExtractionSchema(db, 1000);
+    const columns = db.prepare("PRAGMA table_info('private_extraction_invalidation')").all() as Array<{ name: string; notnull: number }>;
+    expect(columns.find((column) => column.name === 'expires_at')).toMatchObject({ notnull: 1 });
+    db.exec('DROP TABLE private_extraction_invalidation');
+    db.exec(`CREATE TABLE private_extraction_invalidation (
+      owner_id TEXT NOT NULL, document_id TEXT NOT NULL, old_version TEXT NOT NULL,
+      new_version TEXT NOT NULL, created_at INTEGER NOT NULL, acknowledged_at INTEGER,
+      PRIMARY KEY (owner_id, document_id, old_version))`);
+    expect(() => migrateExtractionSchema(db!, 2000)).toThrow(/mismatch/i);
+  });
+
   it('fails closed when a database is ahead of this code or lacks the base migration table', () => {
     db = baseDb();
     db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)').run(99, 1);

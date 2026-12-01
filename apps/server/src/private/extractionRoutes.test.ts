@@ -72,6 +72,7 @@ interface HarnessOptions {
   startRateLimit?: { windowMs?: number; limit?: number };
   patchRateLimit?: { windowMs?: number; limit?: number };
   contextLimits?: { maxEntries?: number; maxBytes?: number };
+  now?: () => number;
   fileOps?: Partial<PrivateFileOps>;
 }
 
@@ -117,6 +118,7 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
     db: auth.accountStore.db,
     keys,
     privateStore: store,
+    ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.startRateLimit === undefined ? {} : { rateLimit: options.startRateLimit }),
   });
   purgeBridge = extractionStore;
@@ -340,8 +342,27 @@ function extractRequest(
   return started.send(body as object);
 }
 
-async function until(predicate: () => boolean, timeoutMs = 5_000): Promise<void> {
-  const started = Date.now();
+function ackPath(caseId: string, documentId: string): string {
+  return `/api/cases/${caseId}/documents/${documentId}/extractions/invalidation/ack`;
+}
+
+function ackRequest(
+  agent: ReturnType<typeof request.agent>,
+  token: string,
+  caseId: string,
+  documentId: string,
+  body?: unknown,
+): ReturnType<ReturnType<typeof request.agent>['post']> {
+  const started = agent
+    .post(ackPath(caseId, documentId))
+    .set('Host', HOST)
+    .set('Origin', ORIGIN)
+    .set('x-csrf-token', token);
+  if (body === undefined) return started;
+  return started.send(body as object);
+}
+
+async function until(predicate: () => boolean, timeoutMs = 5_000): Promise<void> {  const started = Date.now();
   while (!predicate()) {
     if (Date.now() - started > timeoutMs) throw new Error('condition not reached');
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -2200,13 +2221,14 @@ describe('case context and upgrade warning (CP-P6)', () => {
     return { h, alice, caseId, fixture, document, extractionId };
   }
 
-  it('surfaces an upgrade warning and keeps outdated corrections until re-extraction (F-08)', async () => {
-    const h = await harness({ enabled: true });
-    const alice = await account(h, 'upgrade@example.test');
-    const caseId = await createCase(alice.agent, alice.token);
-    const fixture = await readyFixture();
-    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
-    const oldVersion = 'myra-l2-engine/r3+old';
+  function storeOldGeneration(
+    h: Harness,
+    alice: { id: string },
+    caseId: string,
+    document: { id: string },
+    fixture: { sha256: string; outcome: ChildOutcome },
+    oldVersion: string,
+  ): void {
     const oldMeta = {
       ownerId: alice.id,
       caseId,
@@ -2226,34 +2248,158 @@ describe('case context and upgrade warning (CP-P6)', () => {
       }).status,
     ).toBe('stored');
     expect(h.extractionStore.readLatest({ ownerId: alice.id, caseId, documentId: document.id })).toBeNull();
-
     h.extractionStore.reconcile();
-    expect(
-      (h.auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n,
-    ).toBe(1);
+  }
+
+  async function upgradeFixture(): Promise<{
+    h: Harness;
+    alice: { agent: ReturnType<typeof request.agent>; token: string; id: string };
+    caseId: string;
+    fixture: { bytes: Buffer; outcome: ChildOutcome; sha256: string };
+    document: { id: string; sha256: string };
+    oldVersion: string;
+  }> {
+    const h = await harness({ enabled: true });
+    const alice = await account(h, 'upgrade@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    const oldVersion = 'myra-l2-engine/r3+old';
+    storeOldGeneration(h, alice, caseId, document, fixture, oldVersion);
+    return { h, alice, caseId, fixture, document, oldVersion };
+  }
+
+  it('warns with §19 deadline shape and blocks re-extraction until acknowledgement', async () => {
+    const { h, alice, caseId, fixture, document, oldVersion } = await upgradeFixture();
     const warning = await alice.agent
       .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
       .set('Host', HOST);
     expect(warning.status).toBe(200);
     expect(warning.body).toMatchObject({
       extraction: null,
-      upgrade: { oldExtractorVersion: oldVersion, newExtractorVersion: EXTRACTOR_VERSION, reviewLoss: false },
+      upgrade: {
+        oldExtractorVersions: [oldVersion],
+        newExtractorVersion: EXTRACTOR_VERSION,
+        reviewLoss: false,
+      },
     });
+    const upgrade = warning.body.upgrade as { deletionAt: number; deletionAtIso: string };
+    expect(Number.isSafeInteger(upgrade.deletionAt)).toBe(true);
+    expect(upgrade.deletionAtIso).toBe(new Date(upgrade.deletionAt).toISOString());
 
-    h.engine.respond = async () => fixture.outcome;
-    const reextract = await extractRequest(alice.agent, alice.token, caseId, document.id);
-    expect(reextract.status).toBe(200);
-    expect(reextract.body.extraction).toMatchObject({ status: 'ready' });
-    expect(
-      (h.auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n,
-    ).toBe(1);
-    expect(
-      (h.auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM private_extraction_invalidation').get() as { n: number }).n,
-    ).toBe(0);
-    const after = await alice.agent
+    const blocked = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(blocked.status).toBe(409);
+    expect(blocked.body).toMatchObject({
+      error: 'upgrade-acknowledgement-required',
+      upgrade: { oldExtractorVersions: [oldVersion], reviewLoss: false },
+    });
+    expect(h.engine.calls).toHaveLength(0);
+    expect(countRows(h, 'private_extractions')).toBe(1);
+    expect(countRows(h, 'private_extraction_invalidation')).toBe(1);
+
+    const ack = await ackRequest(alice.agent, alice.token, caseId, document.id);
+    expect(ack.status).toBe(200);
+    expect(ack.body).toMatchObject({ accountId: alice.id, caseId, documentId: document.id, acknowledged: true });
+    expect(ack.body.deletionAt).toBe(upgrade.deletionAt);
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    expect(countRows(h, 'private_extraction_invalidation')).toBe(0);
+
+    const afterAck = await alice.agent
       .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
       .set('Host', HOST);
-    expect(after.body).not.toHaveProperty('upgrade');
+    expect(afterAck.status).toBe(200);
+    expect(afterAck.body.extraction).toBeNull();
+    expect(afterAck.body).not.toHaveProperty('upgrade');
+
+    h.engine.respond = async () => fixture.outcome;
+    const extracted = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(extracted.status).toBe(200);
+    expect(extracted.body.extraction).toMatchObject({ status: 'ready' });
+    expect(h.engine.calls).toHaveLength(1);
+  });
+
+  it('acknowledgement fails closed on missing notices and malformed input', async () => {
+    const h = await harness({ enabled: true });
+    const alice = await account(h, 'ack-inputs@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    const noNotice = await ackRequest(alice.agent, alice.token, caseId, document.id);
+    expect(noNotice.status).toBe(404);
+    expect(noNotice.body).toEqual({ error: 'not-found' });
+    const badBody = await ackRequest(alice.agent, alice.token, caseId, document.id, { x: 1 });
+    expect(badBody.status).toBe(400);
+    expect(badBody.body).toEqual({ error: 'invalid-request' });
+    const oversized = await ackRequest(
+      alice.agent,
+      alice.token,
+      caseId,
+      document.id,
+      { x: 'a'.repeat(100) },
+    );
+    expect(oversized.status).toBe(413);
+    expect(oversized.body).toEqual({ error: 'payload-too-large' });
+    const badMedia = await alice.agent
+      .post(ackPath(caseId, document.id))
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .set('Content-Type', 'text/plain')
+      .send('{}');
+    expect(badMedia.status).toBe(415);
+    expect(badMedia.body).toEqual({ error: 'unsupported-media-type' });
+    const badOrigin = await alice.agent
+      .post(ackPath(caseId, document.id))
+      .set('Host', HOST)
+      .set('Origin', 'http://127.0.0.1:9999')
+      .set('x-csrf-token', alice.token);
+    expect(badOrigin.status).toBe(403);
+
+    // F-06 bypass: malformed ack bodies are rejected by the local parser only
+    // after authentication; a trailing-slash variant also cannot reach the
+    // global parser before auth.
+    const malformed = await alice.agent
+      .post(ackPath(caseId, document.id))
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body).toEqual({ error: 'invalid-request' });
+    const anonymous = request.agent(h.app);
+    const unauthenticatedMalformed = await anonymous
+      .post(ackPath(caseId, document.id))
+      .set('Host', HOST)
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(unauthenticatedMalformed.status).toBe(401);
+    const noncanonical = await anonymous
+      .post(`/API/CASES/${caseId}/DOCUMENTS/${document.id}/EXTRACTIONS/INVALIDATION/ACK/`)
+      .set('Host', HOST)
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(noncanonical.status).toBe(401);
+  });
+
+  it('filters expired warnings and deletes overdue data before serving reads', async () => {
+    const clock = { now: Date.now() };
+    const h = await harness({ enabled: true, now: () => clock.now });
+    const alice = await account(h, 'expiry@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    storeOldGeneration(h, alice, caseId, document, fixture, 'myra-l2-engine/r3+old');
+    expect(countRows(h, 'private_extraction_invalidation')).toBe(1);
+    clock.now += 30 * 24 * 60 * 60 * 1000;
+    const latest = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(latest.status).toBe(200);
+    expect(latest.body.extraction).toBeNull();
+    expect(latest.body).not.toHaveProperty('upgrade');
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    expect(countRows(h, 'private_extraction_invalidation')).toBe(0);
   });
 
   it('purges an outstanding upgrade notice with document/case deletion (F-08)', async () => {

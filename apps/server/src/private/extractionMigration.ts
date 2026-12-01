@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS private_extraction_invalidation (
   old_version TEXT NOT NULL,
   new_version TEXT NOT NULL,
   created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
   acknowledged_at INTEGER,
   PRIMARY KEY (owner_id, document_id, old_version)
 );
@@ -142,9 +143,15 @@ function verifyExtractionSchema(db: Database.Database): void {
   const foreignKeys = db
     .prepare("PRAGMA foreign_key_list('private_extractions')")
     .all() as Array<{ table?: string; from?: string; on_delete?: string }>;
+  const invalidationColumns = db
+    .prepare("PRAGMA table_info('private_extraction_invalidation')")
+    .all() as Array<{ name?: string; notnull?: number }>;
+  const expiresAt =
+    invalidationColumns.some((column) => column.name === 'expires_at' && column.notnull === 1);
   const cascades =
     index !== undefined &&
     reservations !== undefined &&
+    expiresAt &&
     foreignKeys.some(
       (key) =>
         key.table === 'private_documents' &&

@@ -81,9 +81,14 @@ export function createApp(deps: AppDependencies): Express {
   // not slip into the pre-authentication global parser.
   const EXTRACTION_MUTATION_PATH = /^\/api\/cases\/[^/]+\/documents\/[^/]+\/extractions$/;
   const EXTRACTION_REVIEW_PATH = /^\/api\/cases\/[^/]+\/documents\/[^/]+\/extractions\/[^/]+\/fields\/[^/]+$/;
+  const EXTRACTION_ACK_PATH = /^\/api\/cases\/[^/]+\/documents\/[^/]+\/extractions\/invalidation\/ack$/;
   const isExtractionMutationPath = (value: string): boolean => {
     const normalized = value.replace(/\/+$/, '').toLowerCase();
-    return EXTRACTION_MUTATION_PATH.test(normalized) || EXTRACTION_REVIEW_PATH.test(normalized);
+    return (
+      EXTRACTION_MUTATION_PATH.test(normalized) ||
+      EXTRACTION_REVIEW_PATH.test(normalized) ||
+      EXTRACTION_ACK_PATH.test(normalized)
+    );
   };
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (isLegalRetrievalPath(req.path) || isExtractionMutationPath(req.path)) {

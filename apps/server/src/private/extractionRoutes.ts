@@ -9,6 +9,7 @@ import {
   ExtractionStoreError,
   type ClaimResult,
   type ExtractionStore,
+  type PendingInvalidation,
   type StoredExtraction,
   type StoredOutcome,
 } from './extractionStore';
@@ -315,6 +316,22 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     res.status(404).json({ error: 'not-found' });
   }
 
+  function upgradePayload(pending: PendingInvalidation): {
+    oldExtractorVersions: string[];
+    newExtractorVersion: string;
+    reviewLoss: boolean;
+    deletionAt: number;
+    deletionAtIso: string;
+  } {
+    return {
+      oldExtractorVersions: pending.oldExtractorVersions,
+      newExtractorVersion: pending.newExtractorVersion,
+      reviewLoss: pending.reviewLoss,
+      deletionAt: pending.deletionAt,
+      deletionAtIso: new Date(pending.deletionAt).toISOString(),
+    };
+  }
+
   function unavailable(res: Response): void {
     res.status(503).json({ error: 'unavailable' });
   }
@@ -444,6 +461,55 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
       return { ok: true, retry: true };
     }
     return { ok: false };
+  }
+
+  // ---- CP-P8: acknowledgement route (contract §19.9) ----
+  const ackBodyParser = express.json({ limit: '64b', strict: true, type: 'application/json' });
+  const ackRequestBound: RequestHandler = (req, res, next) => {
+    if (hasRequestBody(req) && !req.is('application/json')) {
+      res.status(415).json({ error: 'unsupported-media-type' });
+      return;
+    }
+    const raw = req.headers['content-length'];
+    const length = typeof raw === 'string' ? Number(raw) : 0;
+    if (Number.isFinite(length) && length > 64) {
+      res.status(413).json({ error: 'payload-too-large' });
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (!res.headersSent && !res.destroyed) res.status(400).json({ error: 'invalid-request' });
+    }, 5_000);
+    const clear = (): void => clearTimeout(timer);
+    res.once('finish', clear);
+    res.once('close', clear);
+    ackBodyParser(req, res, (error?: unknown) => {
+      clear();
+      if (res.headersSent || res.destroyed) return;
+      if (error === undefined || error === null) {
+        next();
+        return;
+      }
+      if ((error as { status?: unknown }).status === 413) {
+        res.status(413).json({ error: 'payload-too-large' });
+        return;
+      }
+      res.status(400).json({ error: 'invalid-request' });
+    });
+  };
+
+  const ackPathSyntax: RequestHandler = (req, res, next) => {
+    const caseId = req.params['caseId'] ?? '';
+    const documentId = req.params['documentId'] ?? '';
+    if (!CASE_ID_RE.test(caseId) || !DOCUMENT_ID_RE.test(documentId)) {
+      return notFound(res);
+    }
+    next();
+  };
+
+  function ackBody(value: unknown): boolean {
+    if (value === undefined || value === null) return true;
+    if (typeof value !== 'object' || Array.isArray(value)) return false;
+    return Object.keys(value).length === 0;
   }
 
   // ---- CP-P5: PATCH review route (contract §6.6, §8, §18 F-06/F-07/F-11) ----
@@ -697,6 +763,23 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           documentSha256: document.sha256,
           extractorVersion: EXTRACTOR_VERSION,
         };
+
+        // §19: complete overdue deletion and enforce warning-before-destruction
+        // before any claim, reservation, engine call or deletion can occur.
+        let pending: PendingInvalidation | null;
+        try {
+          options.extractionStore.sweepExpired();
+          pending = options.extractionStore.pendingInvalidation({ ownerId, documentId });
+        } catch {
+          return unavailable(res);
+        }
+        if (pending !== null) {
+          res.status(409).json({
+            error: 'upgrade-acknowledgement-required',
+            upgrade: upgradePayload(pending),
+          });
+          return;
+        }
 
         // §5.4: an explicit retry is accepted only for a persisted retryable timeout.
         if (parsed.retry) {
@@ -1057,25 +1140,22 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
 
       let stored: StoredExtraction | null;
       let inProgress = false;
-      let upgrade: {
-        oldExtractorVersion: string;
-        newExtractorVersion: string;
-        reviewLoss: boolean;
-      } | null = null;
+      let pending: PendingInvalidation | null = null;
       try {
+        // §19: deadline cleanup/pre-filtering happens before serving a warning.
+        options.extractionStore.sweepExpired();
         stored = options.extractionStore.readLatest({ ownerId, caseId, documentId });
         if (stored === null) {
           inProgress = options.extractionStore.inProgress({ ownerId, caseId, documentId });
-          // F-08: surface the persisted upgrade warning before any destructive
-          // re-extraction; the warning persists until re-extraction/acknowledgement.
-          upgrade = options.extractionStore.pendingInvalidation({ ownerId, documentId });
         }
+        pending = options.extractionStore.pendingInvalidation({ ownerId, documentId });
       } catch (error) {
         if (error instanceof ExtractionStoreError && error.reason === 'not-found') {
           return notFound(res);
         }
         return unavailable(res);
       }
+      const upgrade = pending === null ? {} : { upgrade: upgradePayload(pending) };
 
       if (stored === null) {
         sendSuccess(req, res, {
@@ -1084,15 +1164,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           documentId,
           extraction: null,
           ...(inProgress ? { inProgress: true } : {}),
-          ...(upgrade === null
-            ? {}
-            : {
-                upgrade: {
-                  oldExtractorVersion: upgrade.oldExtractorVersion,
-                  newExtractorVersion: upgrade.newExtractorVersion,
-                  reviewLoss: upgrade.reviewLoss,
-                },
-              }),
+          ...upgrade,
         });
         return;
       }
@@ -1106,6 +1178,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
         caseId,
         documentId,
         extraction: publicExtraction(stored, reviews),
+        ...upgrade,
       };
       if (!withinResponseBound(body)) return unavailable(res);
       sendSuccess(req, res, body);
@@ -1115,6 +1188,71 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     '/api/cases/:caseId/documents/:documentId/extractions/latest',
     headers,
     methodNotAllowed('GET'),
+  );
+
+  // ---- CP-P8: acknowledgement route (contract §19.9) ----
+  router.post(
+    '/api/cases/:caseId/documents/:documentId/extractions/invalidation/ack',
+    headers,
+    ...mutateAuth,
+    requireActive,
+    ackPathSyntax,
+    ackRequestBound,
+    (req, res) => {
+      try {
+        const ownerId = ownerOf(req);
+        if (ownerId === null) return notFound(res);
+        const caseId = req.params['caseId'] ?? '';
+        const documentId = req.params['documentId'] ?? '';
+        if (!ackBody(req.body)) {
+          res.status(400).json({ error: 'invalid-request' });
+          return;
+        }
+        // F-07/§19.9: limiter counts accepted mutations after local parsing.
+        let reservation: { ok: true } | { ok: false; retryAfterSeconds: number };
+        try {
+          reservation = options.extractionStore.reserveMutation({
+            ownerId,
+            ...(options.patchRateLimit?.limit === undefined ? {} : { limit: options.patchRateLimit.limit }),
+            ...(options.patchRateLimit?.windowMs === undefined ? {} : { windowMs: options.patchRateLimit.windowMs }),
+          });
+        } catch {
+          res.setHeader('Retry-After', '60');
+          res.status(503).json({ error: 'extraction-unavailable' });
+          return;
+        }
+        if (!reservation.ok) {
+          res.setHeader('Retry-After', String(reservation.retryAfterSeconds));
+          res.status(429).json({ error: 'rate-limited' });
+          return;
+        }
+        if (ownedResource(ownerId, caseId, documentId) === null) return notFound(res);
+        let result: ReturnType<ExtractionStore['acknowledgeInvalidation']>;
+        try {
+          options.extractionStore.sweepExpired();
+          result = options.extractionStore.acknowledgeInvalidation({ ownerId, caseId, documentId });
+        } catch {
+          return unavailable(res);
+        }
+        if (result === null) return notFound(res);
+        const body = {
+          accountId: ownerId,
+          caseId,
+          documentId,
+          acknowledged: true,
+          deletionAt: result.deletionAt,
+        };
+        if (!withinResponseBound(body)) return unavailable(res);
+        sendSuccess(req, res, body);
+      } catch {
+        return unavailable(res);
+      }
+    },
+  );
+  router.all(
+    '/api/cases/:caseId/documents/:documentId/extractions/invalidation/ack',
+    headers,
+    methodNotAllowed('POST'),
   );
 
   // ---- CP-P6 case context: reviewed/confirmed information only (contract §6.7) ----
@@ -1130,6 +1268,13 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     if (!CASE_ID_RE.test(caseId)) return notFound(res);
     const foundCase = options.store.getCase(ownerId, caseId);
     if (foundCase === null || foundCase.status !== 'ready') return notFound(res);
+    try {
+      // §19: overdue deletion is completed before context is served; expired
+      // outdated rows are never eligible for context.
+      options.extractionStore.sweepExpired();
+    } catch {
+      return unavailable(res);
+    }
 
     const documents = options.store
       .listDocuments(ownerId, caseId)

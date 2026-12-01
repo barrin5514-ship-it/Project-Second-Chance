@@ -12,6 +12,22 @@ import { validateChildOutcome } from './extractionSchema';
 import type { ChildOutcome } from './extractionCore.mjs';
 import { EXTRACTOR_VERSION } from './extractionLimits.mjs';
 
+export interface PendingInvalidation {
+  oldExtractorVersions: string[];
+  newExtractorVersion: string;
+  reviewLoss: boolean;
+  deletionAt: number;
+}
+
+export interface InvalidationSweep {
+  expiredNotices: number;
+  removedExtractions: number;
+}
+
+export interface AcknowledgementResult {
+  acknowledged: true;
+  deletionAt: number;
+}
 export interface ParentFailure {
   status: 'failed';
   kind: 'timeout';
@@ -70,12 +86,12 @@ export interface ExtractionStore {
   reserveMutation(input: { ownerId: string; scope?: string; limit?: number; windowMs?: number }):
     | { ok: true }
     | { ok: false; retryAfterSeconds: number };
-  /** F-08: pending upgrade-invalidation notice for one owned document. */
-  pendingInvalidation(input: { ownerId: string; documentId: string }):
-    | { oldExtractorVersion: string; newExtractorVersion: string; reviewLoss: boolean }
-    | null;
-  /** F-08: explicit acknowledgement of an upgrade-invalidation notice. */
-  acknowledgeInvalidation(input: { ownerId: string; documentId: string; oldExtractorVersion: string }): boolean;
+  /** F-08/§19: pending deadline warnings for one owned document. */
+  pendingInvalidation(input: { ownerId: string; documentId: string }): PendingInvalidation | null;
+  /** §19: explicit destructive acknowledgement of all pending outdated data. */
+  acknowledgeInvalidation(input: { ownerId: string; caseId: string; documentId: string }): AcknowledgementResult | null;
+  /** §19: deadline sweep; overdue data/notices must never be served. */
+  sweepExpired(input?: { now?: number }): InvalidationSweep;
   reconcile(): { removedClaims: number; refundedReservations: number; removedStale: number };
 }
 interface DocumentLookup {
@@ -358,13 +374,18 @@ export function createExtractionStore(options: {
       // The engine ran, so the reservation is settled without a refund.
       db.prepare('DELETE FROM private_extraction_reservations WHERE attempt_id = ? AND owner_id = ?')
         .run(input.attemptId, input.ownerId);
-      // §5.5: older extractor-version rows and their reviews are deleted on finalize.
-      db.prepare('DELETE FROM private_extractions WHERE document_id = ? AND extractor_version <> ?')
-        .run(input.documentId, input.extractorVersion);
-      // F-08: re-extraction is the explicit user action that acknowledges the
-      // upgrade warning; the outdated corrections are gone at this point.
-      db.prepare('DELETE FROM private_extraction_invalidation WHERE owner_id = ? AND document_id = ?')
-        .run(input.ownerId, input.documentId);
+      // §19: never destroy an outdated generation while an unacknowledged
+      // deadline warning exists. The extract route blocks this case; this is
+      // the store-level race guard.
+      const pending = db
+        .prepare('SELECT 1 AS present FROM private_extraction_invalidation WHERE owner_id = ? AND document_id = ? AND expires_at > ?')
+        .get(input.ownerId, input.documentId, now());
+      if (pending === undefined) {
+        db.prepare('DELETE FROM private_extractions WHERE document_id = ? AND extractor_version <> ?')
+          .run(input.documentId, input.extractorVersion);
+        db.prepare('DELETE FROM private_extraction_invalidation WHERE owner_id = ? AND document_id = ?')
+          .run(input.ownerId, input.documentId);
+      }
       return { status: 'stored' as const };
     });
     return tx();
@@ -446,39 +467,83 @@ export function createExtractionStore(options: {
     tx();
   };
 
-  const pendingInvalidation = (input: { ownerId: string; documentId: string }):
-    | { oldExtractorVersion: string; newExtractorVersion: string; reviewLoss: boolean }
-    | null => {
-    const row = db
-      .prepare(`SELECT i.old_version, i.new_version,
+  const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+  const pendingInvalidation = (input: { ownerId: string; documentId: string }): PendingInvalidation | null => {
+    const rows = db
+      .prepare(`SELECT i.old_version, i.new_version, i.expires_at, i.created_at,
         (SELECT COUNT(*) FROM private_extraction_reviews r
           JOIN private_extractions e ON e.id = r.extraction_id
           WHERE e.owner_id = i.owner_id AND e.document_id = i.document_id
             AND e.extractor_version = i.old_version) AS reviews
         FROM private_extraction_invalidation i
-        WHERE i.owner_id = ? AND i.document_id = ? AND i.acknowledged_at IS NULL
-        ORDER BY i.created_at DESC, i.old_version LIMIT 1`)
-      .get(input.ownerId, input.documentId) as
-      | { old_version: string; new_version: string; reviews: number }
-      | undefined;
-    return row === undefined
-      ? null
-      : {
-          oldExtractorVersion: row.old_version,
-          newExtractorVersion: row.new_version,
-          reviewLoss: row.reviews > 0,
-        };
+        WHERE i.owner_id = ? AND i.document_id = ? AND i.expires_at > ?
+        ORDER BY i.expires_at ASC, i.old_version ASC`)
+      .all(input.ownerId, input.documentId, now()) as Array<{
+      old_version: string;
+      new_version: string;
+      expires_at: number;
+      created_at: number;
+      reviews: number;
+    }>;
+    if (rows.length === 0) return null;
+    const latest = [...rows].sort((a, b) => b.created_at - a.created_at)[0]!;
+    return {
+      oldExtractorVersions: rows.map((row) => row.old_version).sort(),
+      newExtractorVersion: latest.new_version,
+      reviewLoss: rows.some((row) => row.reviews > 0),
+      deletionAt: Math.min(...rows.map((row) => row.expires_at)),
+    };
+  };
+
+  const sweepExpired = (input?: { now?: number }): InvalidationSweep => {
+    const deadline = input?.now ?? now();
+    return db.transaction((): InvalidationSweep => {
+      const expired = db
+        .prepare('SELECT owner_id, document_id, old_version FROM private_extraction_invalidation WHERE expires_at <= ?')
+        .all(deadline) as Array<{ owner_id: string; document_id: string; old_version: string }>;
+      let removedExtractions = 0;
+      for (const row of expired) {
+        removedExtractions += db
+          .prepare('DELETE FROM private_extractions WHERE owner_id = ? AND document_id = ? AND extractor_version = ?')
+          .run(row.owner_id, row.document_id, row.old_version).changes;
+      }
+      const expiredNotices = expired.length;
+      if (expired.length > 0) {
+        db.prepare('DELETE FROM private_extraction_invalidation WHERE expires_at <= ?').run(deadline);
+      }
+      // Invariant: a notice without its outdated extraction row is stale.
+      db.prepare(`DELETE FROM private_extraction_invalidation
+        WHERE NOT EXISTS (
+          SELECT 1 FROM private_extractions e
+          WHERE e.owner_id = private_extraction_invalidation.owner_id
+            AND e.document_id = private_extraction_invalidation.document_id
+            AND e.extractor_version = private_extraction_invalidation.old_version
+            AND e.extractor_version <> ?
+        )`).run(currentExtractorVersion);
+      return { expiredNotices, removedExtractions };
+    })();
   };
 
   const acknowledgeInvalidation = (input: {
     ownerId: string;
+    caseId: string;
     documentId: string;
-    oldExtractorVersion: string;
-  }): boolean =>
-    db
-      .prepare(`UPDATE private_extraction_invalidation SET acknowledged_at = ?
-        WHERE owner_id = ? AND document_id = ? AND old_version = ? AND acknowledged_at IS NULL`)
-      .run(now(), input.ownerId, input.documentId, input.oldExtractorVersion).changes === 1;
+  }): AcknowledgementResult | null =>
+    db.transaction((): AcknowledgementResult | null => {
+      const rows = db
+        .prepare(`SELECT old_version, expires_at FROM private_extraction_invalidation
+          WHERE owner_id = ? AND document_id = ? AND expires_at > ?`)
+        .all(input.ownerId, input.documentId, now()) as Array<{ old_version: string; expires_at: number }>;
+      if (rows.length === 0) return null;
+      for (const row of rows) {
+        db.prepare('DELETE FROM private_extractions WHERE owner_id = ? AND case_id = ? AND document_id = ? AND extractor_version = ?')
+          .run(input.ownerId, input.caseId, input.documentId, row.old_version);
+      }
+      db.prepare('DELETE FROM private_extraction_invalidation WHERE owner_id = ? AND document_id = ?')
+        .run(input.ownerId, input.documentId);
+      return { acknowledged: true, deletionAt: Math.min(...rows.map((row) => row.expires_at)) };
+    })();
 
   const reconcile = (): { removedClaims: number; refundedReservations: number; removedStale: number } =>
     db.transaction(() => {
@@ -495,10 +560,27 @@ export function createExtractionStore(options: {
       db.prepare('DELETE FROM private_extraction_reservations').run();
       const removedClaims = db.prepare('DELETE FROM private_extraction_processing').run().changes;
 
-      // F-08 supersedes the unconditional §5.7 old-version deletion for ready
-      // bindings: outdated rows are never served, but their corrections are kept
-      // until the user is warned and explicitly re-extracts. Record a persisted
-      // non-sensitive notice for each outdated generation instead.
+      // §19 deadline enforcement: overdue data/notices are destroyed first.
+      const sweep = sweepExpired({ now: now() });
+
+      // Rows bound to non-ready documents/cases (deletion lifecycle) are
+      // removed; their notices cannot survive.
+      const removedStale =
+        db.prepare(`DELETE FROM private_extractions
+          WHERE document_id NOT IN (SELECT id FROM private_documents WHERE status = 'ready')
+             OR case_id NOT IN (SELECT id FROM private_cases WHERE status = 'ready')`)
+          .run().changes + sweep.removedExtractions;
+      db.prepare(`DELETE FROM private_extraction_invalidation
+        WHERE NOT EXISTS (
+          SELECT 1 FROM private_documents d JOIN private_cases c ON c.id = d.case_id
+          WHERE d.id = private_extraction_invalidation.document_id
+            AND d.owner_id = private_extraction_invalidation.owner_id
+            AND d.status = 'ready' AND c.status = 'ready'
+        )`).run();
+
+      // §19: outdated generations for ready bindings are never served but are
+      // retained encrypted for at most 30 days with a deadline warning. A later
+      // upgrade refreshes new_version without moving created_at/expires_at.
       const outdated = db
         .prepare(`SELECT DISTINCT e.owner_id, e.document_id, e.extractor_version
           FROM private_extractions e
@@ -507,20 +589,13 @@ export function createExtractionStore(options: {
           WHERE e.extractor_version <> ? AND d.status = 'ready' AND c.status = 'ready'`)
         .all(currentExtractorVersion) as Array<{ owner_id: string; document_id: string; extractor_version: string }>;
       const notice = db.prepare(`INSERT INTO private_extraction_invalidation
-        (owner_id, document_id, old_version, new_version, created_at)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(owner_id, document_id, old_version) DO UPDATE SET new_version = excluded.new_version
-        WHERE private_extraction_invalidation.acknowledged_at IS NULL`);
+        (owner_id, document_id, old_version, new_version, created_at, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(owner_id, document_id, old_version) DO UPDATE SET new_version = excluded.new_version`);
       for (const row of outdated) {
-        notice.run(row.owner_id, row.document_id, row.extractor_version, currentExtractorVersion, now());
+        notice.run(row.owner_id, row.document_id, row.extractor_version, currentExtractorVersion, now(), now() + THIRTY_DAYS_MS);
       }
 
-      // Rows bound to non-ready documents/cases (deletion lifecycle) are removed
-      // at startup; outdated rows for ready bindings are retained for F-08.
-      const removedStale = db.prepare(`DELETE FROM private_extractions
-        WHERE document_id NOT IN (SELECT id FROM private_documents WHERE status = 'ready')
-           OR case_id NOT IN (SELECT id FROM private_cases WHERE status = 'ready')`)
-        .run().changes;
       return { removedClaims, refundedReservations, removedStale };
     })();
 
@@ -548,5 +623,5 @@ export function createExtractionStore(options: {
     tx();
   };
 
-  return { claim, markStarted, refundStart, finalize, discard, readLatest, inProgress, reserveMutation, pendingInvalidation, acknowledgeInvalidation, purgeDocument, purgeCase, reconcile };
+  return { claim, markStarted, refundStart, finalize, discard, readLatest, inProgress, reserveMutation, pendingInvalidation, acknowledgeInvalidation, sweepExpired, purgeDocument, purgeCase, reconcile };
 }
