@@ -45,3 +45,20 @@ Codex remains unable to verify the final UI commit (workspace out of credits). U
 - Before/after: HEAD unchanged, clean status; Vite server on port 5183 stopped (no listening socket; only normal client TIME_WAIT entries); no matching clone-path processes after; empty test-results, no report directory; no source edits.
 - Limitations: Chromium only (Firefox/WebKit not configured/exercised); this UI suite uses an in-memory synthetic client and does not exercise the real server/auth/CSRF/session paths; dependency integrity not re-audited; no code review performed by this invocation.
 - **This is failover browser evidence, not Codex verification and not owner acceptance.** The Codex exact-commit gate for CP-P10 remains BLOCKED/outstanding until credits are restored or the owner explicitly authorizes failover as the verification standard.
+## Dated amendment — real-backend UI API-client integration probe (2026-12-01)
+
+Added a portable diagnostic script `scripts/ui-backend-integration-probe.mts` (not a CI test) that spawns the actual persistence server from `PSC_BACKEND_ROOT` with an isolated synthetic runtime and drives the **UI `ExtractionApiClient` over real loopback HTTP** with a synthetic account and synthetic PDF.
+
+Command/result reproduced twice on 2026-12-01 (persistence backend code state `b1b4f5e`; UI API client at `40f465d`/docs `eba09dc`):
+
+```
+PSC_BACKEND_ROOT=<persistence-worktree> node --import tsx scripts/ui-backend-integration-probe.mts
+{"ok":true,"port":<ephemeral>,"caseId":"case_…","documentId":"doc_…",
+ "created":"pending","confirmed":"confirmed","listedCount":1,
+ "latest":"none","revoked":"stored","afterCount":0,
+ "serverLog":"[api] No usable NUANCE_API_KEY. Start will answer 503.\n"}
+```
+
+This exercises, against the real backend: account CSRF/register/login/session capture; case creation; synthetic PDF upload; UI client manual-assertion create (pending), confirm, confirmed-only list, latest none, revoke, post-revoke empty list. No engine run, provider call, real records or owner runtime; the child server is terminated and the temp runtime removed.
+
+Limits: cross-worktree diagnostic rather than a committed portable CI integration test (it requires `PSC_BACKEND_ROOT` and persistence worktree); it does not render the dashboard DOM, does not exercise the upgrade-warning/ack flow (which needs an outdated extraction and the real engine), and does not replace Codex verification of the UI commit. The UI dashboard `main.tsx` still defaults to its synthetic preview client; routing a signed-in user/case/document into the live API mode remains CP-P10 work.
