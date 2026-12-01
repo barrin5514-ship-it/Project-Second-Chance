@@ -86,6 +86,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Open gates:** publication-history blocker (`19c3e8a` finding), owner acceptance/merge, CP-P10/frontend integration, full T-U/HTTP matrix, browser E2E, CP-P9 low/A17 gaps. Dec 3/Dec 4 frozen UI-only checkpoint unaffected; Dec 14 capstone remains at risk pending integration/verification.
 - No product code changed by this record; no gates/risks closed. Evidence: `../evidence/MYRA-L2-Task10-checkpoint-register-update-2026-12-01.md`.
 
+## Status update — 2026-12-01 15:35 (Task-10 final; CP-P10 progress; Codex-credits blocker)
+
+- **CP-P10 UI/frontend:** commits `24c09a0`→`84be477`→`28f78ef`→`40f465d` integrate Option B persistent warning/destructive acknowledgement, manual assertions UI/API client and UI-R1/R2/R3 fixes; coordinator full maintained 1252/1252, typecheck/build/publication/secrets PASS; builder Playwright 27/27. Claude failover review of `40f465d` APPROVED (targeted 253/253) and a fresh Claude failover exact-commit Playwright run passed **27/27 (34.1 s, clean clone)** — recorded as **failover evidence, not Codex verification** (UI evidence `eba09dc`).
+- **BLOCKER:** Codex workspace out of credits (independently reproduced error); final exact-commit Codex verification of `40f465d` is BLOCKED/outstanding, **no Codex verdict, CP-P10 not checkpoint-verified**. Owner must refill credits or explicitly authorize Claude failover as the independent-verification standard.
+- **Remaining CP-P10:** real-backend UI/API end-to-end wiring (dashboard main still synthetic preview), independent browser beyond Chromium, edit UI, confirmed-only reload/manual session-change cleanup; contract file absent from UI branch.
+- **Dashboard:** stability gate closed for `acd3740` by clean-host Codex PASS (1148/1148, T-PS-6c 20/20); frozen `e6a4316` own gate open. **CP-P9:** verified at `57e7427` (Claude APPROVED + Codex PASS). **OD-9:** SQLite lock file note; no owner amendment required unless plain-file format intended. **Spawned/race coverage:** builder-only `8242881`/`b1b4f5e` (full 1118/1118, API 884/884); no independent verification claimed.
+- **Open gates:** Codex exact-commit CP-P10 verification (credits), publication-history blocker (`19c3e8a`), owner acceptance/merge, security/publication/integration, full T-U/HTTP matrix/browser E2E. No product code changed by this record; no gates/risks closed. Dec 14 remains at risk pending CP-P10 verification/integration. Evidence: `../evidence/MYRA-L2-Task10-final-checkpoint-2026-12-01.md`.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

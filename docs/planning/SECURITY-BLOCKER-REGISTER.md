@@ -80,3 +80,17 @@ No security control, assertion or execution budget was weakened; no gate or risk
 | Publication history | **BLOCKED** (pre-existing reachable `19c3e8a` / `.probe-a7/out.txt` session-cookie finding; target commits zero findings). | No history rewrite/push; owner decision required before publication. |
 
 No security control, assertion or execution budget was weakened; no gate or risk is closed; R13, R12/R14/R16/R18/R19, integration/publication/owner-acceptance gates remain OPEN. Evidence: `../evidence/MYRA-L2-Task10-checkpoint-register-update-2026-12-01.md`.
+
+## Update — 2026-12-01 15:35 — Task-10 final / CP-P10
+
+| ID / area | Status | Disposition |
+|---|---|---|
+| CP-P10 final UI commit (`40f465d`) Codex verification | **BLOCKED — Codex workspace out of credits** (independently reproduced: `codex exec` exit 1, "Your workspace is out of credits…"). **No Codex count/verdict; CP-P10 is not checkpoint-verified.** Codex login works but execution fails. | Owner must refill credits or explicitly authorize Claude failover as the independent-verification standard for CP-P10; Claude failover review APPROVED (targeted 253/253) and exact-commit Playwright 27/27 (34.1 s, clean clone) are recorded as **failover evidence, not Codex verification**. No PASS/acceptance claim. |
+| CP-P10 remaining | **OPEN** | Real-backend UI/API end-to-end wiring (dashboard main uses synthetic preview), independent browser beyond Chromium, edit UI, confirmed-only reload/manual session-change cleanup; contract file absent from UI branch. |
+| Dashboard stability (`acd3740`) | **CLOSED** by clean-host Codex exact-commit PASS (full 1148/1148, T-PS-6c 20/20, gates PASS; UI evidence `4af65f5`). Frozen `e6a4316` own gate remains OPEN. Historical failures preserved. | Integration/full-suite evidence uses `acd3740`; not owner acceptance/merge. |
+| CP-P9 manual assertions | **VERIFIED** at `57e7427` (Claude APPROVED + Codex PASS full 1113/1113, API 879/879, N1 resolved; evidence `91a0794`). Low L1–L3/A17 and possible structural-metadata owner confirmation (I1) recorded. | Implementation verification only; security/publication/owner gates remain OPEN. |
+| Spawned/HTTP race coverage | **BUILDER-ONLY** additions `8242881`/`b1b4f5e` (spawned lock-held/normal/unsupported-schema migration failure; HTTP multi-generation/expiry ack). No independent verification of test-only additions claimed. | Full T-U/HTTP matrix remains partial; no gate closure. |
+| OD-9 lock | **IMPLEMENTED NOTE / NO OWNER AMENDMENT REQUIRED** for security intent/location unless plain-file format was specifically intended; PID-reuse fail-closed limitation preserved (evidence in `f9b031f`). | No gate weakened. |
+| Publication history | **BLOCKED** (pre-existing `19c3e8a` / `.probe-a7/out.txt` session-cookie finding; target commits zero findings). | No history rewrite/push; owner decision required before publication. |
+
+No security control, assertion or execution budget was weakened; no gate or risk is closed; R13, R12/R14/R16/R18/R19, integration/publication/owner-acceptance and exact-commit Codex gates remain OPEN. Evidence: `../evidence/MYRA-L2-Task10-final-checkpoint-2026-12-01.md`.
