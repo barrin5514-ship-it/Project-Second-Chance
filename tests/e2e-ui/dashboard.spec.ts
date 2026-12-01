@@ -259,43 +259,52 @@ test.describe('document review keyboard and focus', () => {
 });
 
 test.describe('extractor-version upgrade warning (OD-3 / F-08, UI-only)', () => {
-  test('warns before the earlier review is removed and re-runs only on an explicit choice', async ({ page }) => {
+  test('shows a persistent deletion warning, acknowledges explicitly, then re-runs only on a separate choice', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard/review');
     await page.getByRole('radio', { name: /after a reader update/i }).check();
 
     const notice = page.getByRole('region', { name: /document reader was updated/i });
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText(/2 details you checked or corrected/i);
-    await expect(notice).toContainText(/will be removed/i);
+    await expect(notice).toContainText('myra-l2-engine/r3+pdfjs-dist@6.5.438');
+    await expect(notice).toContainText(/details you checked or corrected .* will be deleted/i);
+    await expect(notice).toContainText(/December 31, 2026/);
     await expect(notice).toContainText(/original document is not changed/i);
-    await expect(notice).toContainText(/nothing is removed or re-read until you choose/i);
-    // Outdated values are never shown.
+    await expect(notice.getByRole('button', { name: /dismiss|close/i })).toHaveCount(0);
+    // Outdated values are never shown, and nothing runs past the warning.
     await expect(page.getByRole('group', { name: /organization name/i })).toHaveCount(0);
     await expect(page.getByText('Example Widgets Co. (fictional)')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /run the fictional review/i })).toHaveCount(0);
 
-    await notice.getByRole('button', { name: /remove the earlier review and run it again/i }).click();
+    await notice.getByRole('button', { name: /delete the earlier review now/i }).click();
+    await expect(notice).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /organization name/i })).toHaveCount(0);
+    await page.getByRole('button', { name: /run the fictional review/i }).click();
     const org = page.getByRole('group', { name: /organization name/i });
     await expect(org).toBeVisible();
     await expect(org).toContainText(/not yet checked by you/i);
-    await expect(notice).toHaveCount(0);
   });
 });
 
-test.describe('unsupported document (F-09 pending owner decision)', () => {
-  test('marks manual entry as pending and offers no way to enter or save fields', async ({ page }) => {
+test.describe('unsupported document (F-09 manual entry, CP-P9)', () => {
+  test('offers manual entry labelled as provided by the user and not independently verified', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard/review');
     await page.getByRole('radio', { name: /no readable text/i }).check();
 
     const review = page.getByRole('region', { name: 'Review what Myra found' });
     await expect(review).toContainText(/no readable text was found/i);
-    const pending = review.getByRole('region', { name: /typing the details yourself/i });
-    await expect(pending).toContainText('Pending owner decision');
-    await expect(pending).toContainText(/not available/i);
-    await expect(review.getByRole('textbox')).toHaveCount(0);
-    await expect(review.getByRole('button', { name: /enter it yourself|save/i })).toHaveCount(0);
-    await expect(review).not.toContainText(/manual entry (is|works|is available)/i);
+    await expect(review).not.toContainText('Pending owner decision');
+    const manual = page.getByRole('region', { name: /type the details yourself/i });
+    await manual.getByLabel('Detail', { exact: true }).selectOption('case-number');
+    await manual.getByLabel(/page it is on/i).fill('1');
+    await manual.getByLabel(/what the document says/i).fill('FICT-0001 (fictional)');
+    await manual.getByRole('button', { name: /save as unconfirmed/i }).click();
+    const pending = manual.getByRole('list', { name: /waiting for you to confirm/i });
+    await expect(pending).toContainText(/not used anywhere yet/i);
+    await pending.getByRole('button', { name: /confirm case or reference number/i }).click();
+    const confirmed = manual.getByRole('list', { name: /details you provided/i });
+    await expect(confirmed).toContainText('Provided by you — not independently verified');
   });
 });
 

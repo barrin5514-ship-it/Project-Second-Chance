@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildActionPlan } from './planSteps';
-import { syntheticEmploymentNotice, syntheticUnsupportedNotice } from './extractionClient';
+import { syntheticEmploymentNotice, syntheticUnsupportedNotice, syntheticUpgradeNotice } from './extractionClient';
 import type { ExtractionLoad, ReadyExtraction } from './extractionTypes';
 
 const GENERAL = ['keep-original', 'court-records', 'qualified-help'];
@@ -77,21 +77,21 @@ describe('buildActionPlan', () => {
     expect(compare.detail).toMatch(/does not work out deadlines/i);
   });
 
-  it('marks typing details by hand as pending an owner decision for a document with no readable text', () => {
+  it('offers typing details by hand, labelled as not independently verified, for a document with no readable text', () => {
     const steps = buildActionPlan({ kind: 'loaded', extraction: syntheticUnsupportedNotice() });
     expect(steps.map((s) => s.id)).toEqual(['read-yourself', 'manual-entry', ...GENERAL]);
     const manual = steps.find((s) => s.id === 'manual-entry')!;
-    expect(manual.status).toBe('pending-owner-decision');
-    expect(manual.detail).toMatch(/not available/i);
-    expect(steps.filter((s) => s.status === 'pending-owner-decision')).toHaveLength(1);
+    expect(manual.status).toBe('to-do');
+    expect(manual.link).toBe('review');
+    expect(manual.detail).toMatch(/not independently verified/i);
+    expect(manual.detail).not.toMatch(/not available/i);
+    expect(steps.filter((s) => s.status === 'pending-owner-decision')).toHaveLength(0);
   });
 
   it('points back to the review after a reader update and never reuses old results', () => {
-    const steps = buildActionPlan({
-      kind: 'upgrade-invalidated',
-      notice: { phase: 'removal-pending', reviewedFieldCount: 2 },
-    });
+    const steps = buildActionPlan({ kind: 'upgrade-invalidated', notice: syntheticUpgradeNotice() });
     expect(steps.map((s) => s.id)).toEqual(['rerun-review', ...GENERAL]);
+    expect(steps[0]!.title).toMatch(/earlier review/i);
   });
 
   it.each(['stale', 'deleted', 'unavailable'] as const)('falls back to general steps when the review is %s', (kind) => {

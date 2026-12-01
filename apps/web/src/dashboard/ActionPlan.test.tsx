@@ -53,18 +53,18 @@ describe('ActionPlan', () => {
     expect(screen.getByText(/ticks stay on this screen only and are not saved/i)).toBeInTheDocument();
   });
 
-  it('shows manual entry as pending, with no checkbox, field or save control, for a document with no readable text', async () => {
+  it('offers manual entry as a step linking to document review for a document with no readable text', async () => {
     renderPlan();
     await screen.findByRole('list', { name: 'Your action plan' });
     await userEvent.click(screen.getByRole('radio', { name: /no readable text/i }));
     const heading = await screen.findByRole('heading', { name: 'Type the details yourself' });
     const item = heading.closest('li')!;
-    expect(within(item).getByText('Pending owner decision')).toBeInTheDocument();
-    expect(within(item).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(item).queryByText('Pending owner decision')).not.toBeInTheDocument();
+    expect(within(item).getByText(/not independently verified/i)).toBeInTheDocument();
+    expect(within(item).getByRole('link', { name: /open document review/i })).toHaveAttribute('href', '/dashboard/review');
+    // The plan itself never holds a typed value.
     expect(within(item).queryByRole('textbox')).not.toBeInTheDocument();
-    expect(within(item).queryByRole('button')).not.toBeInTheDocument();
-    // Pending steps are not counted as something the user can mark done.
-    expect(screen.getByRole('status')).toHaveTextContent('0 of 4 steps marked done');
+    expect(screen.getByRole('status')).toHaveTextContent('0 of 5 steps marked done');
   });
 
   it('navigates in-app from a step link', async () => {

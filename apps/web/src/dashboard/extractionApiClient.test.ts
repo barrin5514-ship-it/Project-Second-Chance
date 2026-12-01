@@ -527,63 +527,343 @@ describe('mutations (CSRF, exact bodies, no automatic retry)', () => {
   });
 });
 
-describe('upgrade-invalidation notice (F-08, OD-3) and manual assertions (F-09)', () => {
-  const NOTICE = `/api/cases/${CASE}/documents/${DOC}/extractions/upgrade-notice`;
+const OLD_VERSION = 'myra-l2-engine/r3+pdfjs-dist@6.5.438';
+const NEW_VERSION = 'myra-l2-engine/r4+pdfjs-dist@6.5.438';
+const DELETION_AT = Date.UTC(2026, 11, 15, 15, 4, 5);
+function upgrade(overrides: Record<string, unknown> = {}) {
+  return {
+    oldExtractorVersions: [OLD_VERSION],
+    newExtractorVersion: NEW_VERSION,
+    reviewLoss: true,
+    deletionAt: DELETION_AT,
+    deletionAtIso: new Date(DELETION_AT).toISOString(),
+    ...overrides,
+  };
+}
+const NOTICE_VIEW = {
+  oldExtractorVersions: [OLD_VERSION],
+  newExtractorVersion: NEW_VERSION,
+  reviewLoss: true,
+  deletionAt: DELETION_AT,
+  deletionAtIso: '2026-12-15T15:04:05.000Z',
+};
+const ACK = `/api/cases/${CASE}/documents/${DOC}/extractions/invalidation/ack`;
 
-  it('surfaces a notice from the latest read and never returns values alongside it', async () => {
-    const t = setup([
-      ok({ extraction: null, upgradeNotice: { phase: 'removal-pending', reviewedFieldCount: 2 } }),
-      ok({ extraction: publicExtraction(), upgradeNotice: { phase: 'removed', reviewedFieldCount: null } }),
-    ]);
-    expect(await t.client.latest(CASE, DOC)).toEqual({
-      ok: true,
-      value: { kind: 'upgrade-invalidated', notice: { phase: 'removal-pending', reviewedFieldCount: 2 } },
-    });
+describe('CP-P8 retention warning and acknowledgement (F-08, OD-3, Option B)', () => {
+  it('maps the verified latest `upgrade` object and never returns values alongside it', async () => {
+    const t = setup([ok({ extraction: null, upgrade: upgrade() }), ok({ extraction: publicExtraction(), upgrade: upgrade() })]);
+    expect(await t.client.latest(CASE, DOC)).toEqual({ ok: true, value: { kind: 'upgrade-invalidated', notice: NOTICE_VIEW } });
     const second = await t.client.latest(CASE, DOC);
-    expect(second).toEqual({
-      ok: true,
-      value: { kind: 'upgrade-invalidated', notice: { phase: 'removed', reviewedFieldCount: null } },
-    });
+    expect(second).toEqual({ ok: true, value: { kind: 'upgrade-invalidated', notice: NOTICE_VIEW } });
     expect(JSON.stringify(second)).not.toContain('Example Widgets');
   });
 
-  it('refuses a malformed notice rather than guessing', async () => {
-    const t = setup([ok({ extraction: null, upgradeNotice: { phase: 'gone', reviewedFieldCount: -1 } })]);
-    expect((await t.client.latest(CASE, DOC)).ok).toBe(false);
+  it('keeps only the contract fields of the upgrade object', async () => {
+    const t = setup([ok({ extraction: null, upgrade: upgrade({ path: '/srv/secret', reviewedFieldCount: 2 }) })]);
+    expect(await t.client.latest(CASE, DOC)).toEqual({ ok: true, value: { kind: 'upgrade-invalidated', notice: NOTICE_VIEW } });
   });
 
-  it('acknowledge and dismiss POST {} with CSRF to the notice routes', async () => {
-    const t = setup([
-      ok({ extraction: null, upgradeNotice: { phase: 'removal-pending', reviewedFieldCount: 2 } }),
-      ok({ extraction: null }),
-    ]);
-    const acknowledged = await t.client.acknowledgeUpgradeNotice(CASE, DOC);
-    const dismissed = await t.client.dismissUpgradeNotice(CASE, DOC);
-    expect(t.call(0).url).toBe(`${NOTICE}/acknowledge`);
-    expect(t.call(1).url).toBe(`${NOTICE}/dismiss`);
-    for (const i of [0, 1]) {
-      const { init, headers } = t.call(i);
-      expect(init.method).toBe('POST');
-      expect(init.body).toBe('{}');
-      expect(headers.get('x-csrf-token')).toBe('csrf-fictional-token');
-    }
-    // Acknowledging a pending removal does not hide the notice; only a re-run does.
-    expect(acknowledged.ok && acknowledged.value.kind).toBe('upgrade-invalidated');
-    expect(dismissed).toEqual({ ok: true, value: { kind: 'none', inProgress: false } });
+  it('ignores the superseded proposed `upgradeNotice` shape', async () => {
+    const t = setup([ok({ extraction: null, upgradeNotice: { phase: 'removal-pending', reviewedFieldCount: 2 } })]);
+    expect(await t.client.latest(CASE, DOC)).toEqual({ ok: true, value: { kind: 'none', inProgress: false } });
   });
 
-  it('maps notice-route failures through the same closed set', async () => {
-    const t = setup([json(404, { error: 'not-found' }), json(409, { error: 'notice-pending' })]);
-    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ ok: false, failure: { code: 'not-found' } });
-    expect(await t.client.dismissUpgradeNotice(CASE, DOC)).toEqual({ ok: false, failure: { code: 'conflict' } });
+  it.each([
+    ['legacy phase shape', { phase: 'removal-pending', reviewedFieldCount: 2 }],
+    ['no old versions', upgrade({ oldExtractorVersions: [] })],
+    ['non-string old version', upgrade({ oldExtractorVersions: [3] })],
+    ['unsafe old version text', upgrade({ oldExtractorVersions: ['<script>/srv/x</script>'] })],
+    ['missing new version', upgrade({ newExtractorVersion: undefined })],
+    ['non-boolean reviewLoss', upgrade({ reviewLoss: 'yes' })],
+    ['fractional deletionAt', upgrade({ deletionAt: 1.5 })],
+    ['negative deletionAt', upgrade({ deletionAt: -1 })],
+    ['ISO that disagrees with deletionAt', upgrade({ deletionAtIso: '2027-01-01T00:00:00.000Z' })],
+    ['non-string ISO', upgrade({ deletionAtIso: DELETION_AT })],
+    ['array', [upgrade()]],
+  ])('refuses a malformed upgrade object (%s) rather than guessing', async (_label, value) => {
+    const t = setup([ok({ extraction: null, upgrade: value })]);
+    expect(await t.client.latest(CASE, DOC)).toEqual({ ok: false, failure: { code: 'unavailable', retryAfterSeconds: null } });
   });
 
-  it('marks manual assertions pending server CP-P9 and never sends a request', async () => {
+  it('acknowledges by POSTing exactly {} with CSRF to the verified ack route, then reads latest', async () => {
+    const t = setup([ok({ acknowledged: true, deletionAt: DELETION_AT }), ok({ extraction: null })]);
+    const result = await t.client.acknowledgeUpgradeNotice(CASE, DOC);
+    const ack = t.call(0);
+    expect(ack.url).toBe(ACK);
+    expect(ack.init.method).toBe('POST');
+    expect(ack.init.body).toBe('{}');
+    expect(ack.headers.get('x-csrf-token')).toBe('csrf-fictional-token');
+    expect(ack.headers.get('content-type')).toBe('application/json');
+    const after = t.call(1);
+    expect(after.url).toBe(LATEST);
+    expect(after.init.method).toBe('GET');
+    expect(result).toEqual({ ok: true, value: { kind: 'none', inProgress: false } });
+    expect(t.fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not read latest when the ack response is not an acknowledgement', async () => {
+    const t = setup([ok({ acknowledged: false, deletionAt: DELETION_AT })]);
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({
+      ok: false,
+      failure: { code: 'unavailable', retryAfterSeconds: null },
+    });
+    expect(t.fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no dismiss operation: the warning is persistent and non-dismissible', () => {
     const t = setup([]);
-    expect(t.client.manualAssertionStatus).toBe('pending-server-cp-p9');
-    expect(await t.client.createManualAssertion(CASE, DOC)).toEqual({ ok: false, failure: { code: 'pending-server' } });
+    expect('dismissUpgradeNotice' in t.client).toBe(false);
+  });
+
+  it('maps ack failures through the closed set without a follow-up read', async () => {
+    const t = setup([
+      json(404, { error: 'not-found' }),
+      json(429, { error: 'rate-limited' }, { 'Retry-After': '30' }),
+      json(503, { error: 'unavailable' }, { 'Retry-After': '60' }),
+    ]);
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ ok: false, failure: { code: 'not-found' } });
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({
+      ok: false,
+      failure: { code: 'rate-limited', retryAfterSeconds: 30 },
+    });
+    expect(await t.client.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({
+      ok: false,
+      failure: { code: 'unavailable', retryAfterSeconds: 60 },
+    });
+    expect(t.fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('maps extract 409 upgrade-acknowledgement-required to a closed failure carrying the validated notice', async () => {
+    const t = setup([
+      json(409, { error: 'upgrade-acknowledgement-required', upgrade: upgrade() }),
+      json(409, { error: 'upgrade-acknowledgement-required', upgrade: { phase: 'gone' } }),
+    ]);
+    expect(await t.client.extract(CASE, DOC)).toEqual({
+      ok: false,
+      failure: { code: 'acknowledgement-required', notice: NOTICE_VIEW },
+    });
+    expect(await t.client.extract(CASE, DOC)).toEqual({
+      ok: false,
+      failure: { code: 'acknowledgement-required', notice: null },
+    });
+    expect(t.fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+const MAN = 'man_DDDDDDDDDDDDDDDDDDDDDD';
+const MANUAL = `/api/cases/${CASE}/documents/${DOC}/manual-assertions`;
+function assertion(overrides: Record<string, unknown> = {}) {
+  return {
+    id: MAN,
+    caseId: CASE,
+    documentId: DOC,
+    fieldId: 'case-number',
+    page: 2,
+    value: 'FICT-0001 (fictional)',
+    confirmationState: 'pending',
+    revision: 1,
+    dataVersion: 1,
+    source: 'manual_assertion',
+    notIndependentlyVerified: true,
+    createdAt: 10,
+    updatedAt: 10,
+    ...overrides,
+  };
+}
+const ASSERTION_VIEW = {
+  id: MAN,
+  fieldId: 'case-number',
+  page: 2,
+  value: 'FICT-0001 (fictional)',
+  confirmationState: 'pending',
+  revision: 1,
+  dataVersion: 1,
+  source: 'manual_assertion',
+  notIndependentlyVerified: true,
+};
+function created(body: Record<string, unknown>): Response {
+  return json(201, { accountId: ACCOUNT, caseId: CASE, documentId: DOC, ...body });
+}
+
+describe('CP-P9 manual assertions (F-09)', () => {
+  it('reports manual assertions as available in api mode', () => {
+    const t = setup([]);
+    expect(t.client.mode).toBe('api');
+    expect(t.client.manualAssertionStatus).toBe('available');
+  });
+
+  it('creates with POST of exactly {fieldId,page,value} and CSRF, mapping the 201 assertion strictly', async () => {
+    const t = setup([created({ assertion: assertion({ extra: '/srv/secret' }) })]);
+    const result = await t.client.createManualAssertion(CASE, DOC, {
+      fieldId: 'case-number',
+      page: 2,
+      value: 'FICT-0001 (fictional)',
+    });
+    const { url, init, headers } = t.call(0);
+    expect(url).toBe(MANUAL);
+    expect(init.method).toBe('POST');
+    expect(init.credentials).toBe('same-origin');
+    expect(JSON.parse(String(init.body))).toEqual({ fieldId: 'case-number', page: 2, value: 'FICT-0001 (fictional)' });
+    expect(headers.get('x-csrf-token')).toBe('csrf-fictional-token');
+    expect(result).toEqual({ ok: true, value: ASSERTION_VIEW });
+  });
+
+  it.each([
+    ['unknown field', { fieldId: 'ssn', page: 1, value: 'x' }],
+    ['page 0', { fieldId: 'case-number', page: 0, value: 'x' }],
+    ['page 51', { fieldId: 'case-number', page: 51, value: 'x' }],
+    ['fractional page', { fieldId: 'case-number', page: 1.5, value: 'x' }],
+    ['blank value', { fieldId: 'case-number', page: 1, value: '   ' }],
+    ['value over 1000', { fieldId: 'case-number', page: 1, value: 'x'.repeat(1001) }],
+  ])('refuses an invalid create (%s) before any request', async (_label, input) => {
+    const t = setup([]);
+    expect(await t.client.createManualAssertion(CASE, DOC, input as never)).toEqual({
+      ok: false,
+      failure: { code: 'invalid-request' },
+    });
     expect(t.fetchMock).not.toHaveBeenCalled();
     expect(t.csrf).not.toHaveBeenCalled();
+  });
+
+  it('lists with a GET (no CSRF) and maps confirmed assertions', async () => {
+    const t = setup([ok({ assertions: [assertion({ confirmationState: 'confirmed', revision: 2, dataVersion: 2 })] })]);
+    const result = await t.client.listManualAssertions(CASE, DOC);
+    const { url, init, headers } = t.call(0);
+    expect(url).toBe(MANUAL);
+    expect(init.method).toBe('GET');
+    expect(headers.has('x-csrf-token')).toBe(false);
+    expect(result).toEqual({
+      ok: true,
+      value: [{ ...ASSERTION_VIEW, confirmationState: 'confirmed', revision: 2, dataVersion: 2 }],
+    });
+  });
+
+  it.each([
+    ['pending', [assertion()]],
+    ['revoked', [assertion({ confirmationState: 'revoked' })]],
+  ])('refuses a confirmed list that contains a %s assertion', async (_label, assertions) => {
+    const t = setup([ok({ assertions })]);
+    expect(await t.client.listManualAssertions(CASE, DOC)).toEqual({
+      ok: false,
+      failure: { code: 'unavailable', retryAfterSeconds: null },
+    });
+  });
+
+  it.each([
+    ['bad id', assertion({ id: 'man_short' })],
+    ['other case', assertion({ caseId: 'case_ZZZZZZZZZZZZZZZZZZZZZZ' })],
+    ['other document', assertion({ documentId: 'doc_ZZZZZZZZZZZZZZZZZZZZZZ' })],
+    ['unknown field', assertion({ fieldId: 'ssn' })],
+    ['page 0', assertion({ page: 0 })],
+    ['page 51', assertion({ page: 51 })],
+    ['unknown state', assertion({ confirmationState: 'verified' })],
+    ['wrong source', assertion({ source: 'extraction' })],
+    ['claims verified', assertion({ notIndependentlyVerified: false })],
+    ['revision 0', assertion({ revision: 0 })],
+    ['dataVersion 0', assertion({ dataVersion: 0 })],
+    ['empty value', assertion({ value: '' })],
+    ['over-long value', assertion({ value: 'x'.repeat(1001) })],
+  ])('refuses a malformed assertion (%s)', async (_label, value) => {
+    const t = setup([created({ assertion: value })]);
+    expect(await t.client.createManualAssertion(CASE, DOC, { fieldId: 'case-number', page: 2, value: 'x' })).toEqual({
+      ok: false,
+      failure: { code: 'unavailable', retryAfterSeconds: null },
+    });
+  });
+
+  it('updates with PATCH of the exact action bodies', async () => {
+    const t = setup([
+      ok({ assertion: assertion({ confirmationState: 'confirmed', revision: 2, dataVersion: 2 }) }),
+      ok({ assertion: assertion({ value: 'FICT-0002 (fictional)', revision: 3, dataVersion: 3 }) }),
+      ok({ assertion: assertion({ confirmationState: 'revoked', revision: 4, dataVersion: 4 }) }),
+      ok({ deleted: true }),
+    ]);
+    const confirm = await t.client.updateManualAssertion(CASE, DOC, MAN, { action: 'confirm', expectedDataVersion: 1 });
+    await t.client.updateManualAssertion(CASE, DOC, MAN, {
+      action: 'edit',
+      expectedDataVersion: 2,
+      value: 'FICT-0002 (fictional)',
+    });
+    await t.client.updateManualAssertion(CASE, DOC, MAN, { action: 'revoke', expectedDataVersion: 3 });
+    const deleted = await t.client.updateManualAssertion(CASE, DOC, MAN, { action: 'delete', expectedDataVersion: 4 });
+    expect(t.call(0).url).toBe(`${MANUAL}/${MAN}`);
+    expect(t.call(0).init.method).toBe('PATCH');
+    expect(t.call(0).headers.get('x-csrf-token')).toBe('csrf-fictional-token');
+    expect(JSON.parse(String(t.call(0).init.body))).toEqual({ action: 'confirm', expectedDataVersion: 1 });
+    expect(JSON.parse(String(t.call(1).init.body))).toEqual({
+      action: 'edit',
+      expectedDataVersion: 2,
+      value: 'FICT-0002 (fictional)',
+    });
+    expect(JSON.parse(String(t.call(2).init.body))).toEqual({ action: 'revoke', expectedDataVersion: 3 });
+    expect(JSON.parse(String(t.call(3).init.body))).toEqual({ action: 'delete', expectedDataVersion: 4 });
+    expect(confirm).toEqual({
+      ok: true,
+      value: { kind: 'stored', assertion: { ...ASSERTION_VIEW, confirmationState: 'confirmed', revision: 2, dataVersion: 2 } },
+    });
+    expect(deleted).toEqual({ ok: true, value: { kind: 'deleted' } });
+  });
+
+  it('refuses a stored response for a different assertion id', async () => {
+    const t = setup([ok({ assertion: assertion({ id: 'man_ZZZZZZZZZZZZZZZZZZZZZZ' }) })]);
+    expect(await t.client.updateManualAssertion(CASE, DOC, MAN, { action: 'confirm', expectedDataVersion: 1 })).toEqual({
+      ok: false,
+      failure: { code: 'stale-session' },
+    });
+  });
+
+  it('refuses malformed ids, versions and edits before any request', async () => {
+    const t = setup([]);
+    expect(await t.client.updateManualAssertion(CASE, DOC, 'man_bad', { action: 'confirm', expectedDataVersion: 1 })).toEqual({
+      ok: false,
+      failure: { code: 'not-found' },
+    });
+    expect(await t.client.listManualAssertions('../etc', DOC)).toEqual({ ok: false, failure: { code: 'not-found' } });
+    expect(await t.client.updateManualAssertion(CASE, DOC, MAN, { action: 'confirm', expectedDataVersion: 0 })).toEqual({
+      ok: false,
+      failure: { code: 'invalid-request' },
+    });
+    expect(await t.client.updateManualAssertion(CASE, DOC, MAN, { action: 'edit', expectedDataVersion: 1 })).toEqual({
+      ok: false,
+      failure: { code: 'invalid-request' },
+    });
+    expect(await t.client.updateManualAssertion(CASE, DOC, MAN, { action: 'edit', expectedDataVersion: 1, page: 99 })).toEqual({
+      ok: false,
+      failure: { code: 'invalid-request' },
+    });
+    expect(t.fetchMock).not.toHaveBeenCalled();
+    expect(t.csrf).not.toHaveBeenCalled();
+  });
+
+  it('maps manual failures to the closed set without server text, values or paths', async () => {
+    const t = setup([
+      json(409, { error: 'version-conflict', dataVersion: 3 }),
+      json(404, { error: `/srv/${MAN} not found` }),
+      json(422, { error: 'invalid-value', value: 'FICT-0001 (fictional)' }),
+      json(422, { error: 'manual-limit' }),
+      json(429, { error: 'rate-limited' }, { 'Retry-After': '12' }),
+      json(503, { error: 'extraction-unavailable' }, { 'Retry-After': '60' }),
+    ]);
+    const change = { action: 'confirm', expectedDataVersion: 1 } as const;
+    const results = [];
+    for (let i = 0; i < 6; i += 1) results.push(await t.client.updateManualAssertion(CASE, DOC, MAN, change));
+    expect(results.map((r) => !r.ok && r.failure)).toEqual([
+      { code: 'version-conflict', dataVersion: 3 },
+      { code: 'not-found' },
+      { code: 'invalid-request' },
+      { code: 'limit-reached' },
+      { code: 'rate-limited', retryAfterSeconds: 12 },
+      { code: 'unavailable', retryAfterSeconds: 60 },
+    ]);
+    const serialized = JSON.stringify(results);
+    for (const leak of ['/srv', MAN, 'FICT-0001', 'manual-limit']) expect(serialized).not.toContain(leak);
+  });
+
+  it('sends nothing when signed out', async () => {
+    const t = setup([]);
+    t.setSession(null);
+    expect(await t.client.listManualAssertions(CASE, DOC)).toEqual({ ok: false, failure: { code: 'unauthenticated' } });
+    expect(t.fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -596,7 +876,7 @@ describe('review-screen adapter (ExtractionReviewClient, mode "api")', () => {
       json(409, { error: 'conflict' }),
       json(503, { error: 'extraction-inactive' }),
       json(401, { error: 'unauthenticated' }),
-      ok({ extraction: null, upgradeNotice: { phase: 'removed', reviewedFieldCount: 1 } }),
+      ok({ extraction: null, upgrade: upgrade() }),
     ]);
     const screen = asReviewClient(t.client);
     expect(screen.mode).toBe('api');
@@ -634,10 +914,45 @@ describe('review-screen adapter (ExtractionReviewClient, mode "api")', () => {
     expect(t.fetchMock).not.toHaveBeenCalled();
   });
 
-  it('acknowledgeUpgradeNotice dismisses a removed notice via the dismiss route', async () => {
-    const t = setup([ok({ extraction: null })]);
+  it('acknowledgeUpgradeNotice posts the destructive acknowledgement and returns the fresh latest state', async () => {
+    const t = setup([ok({ acknowledged: true, deletionAt: DELETION_AT }), ok({ extraction: null })]);
     const screen = asReviewClient(t.client);
     expect(await screen.acknowledgeUpgradeNotice(CASE, DOC)).toEqual({ kind: 'none' });
-    expect(t.call(0).url).toBe(`/api/cases/${CASE}/documents/${DOC}/extractions/upgrade-notice/dismiss`);
+    expect(t.call(0).url).toBe(ACK);
+    expect(t.call(1).url).toBe(LATEST);
+  });
+
+  it('keeps the warning when re-extraction is refused pending acknowledgement (409)', async () => {
+    const t = setup([json(409, { error: 'upgrade-acknowledgement-required', upgrade: upgrade() })]);
+    const screen = asReviewClient(t.client);
+    expect(await screen.requestExtraction(CASE, DOC)).toEqual({ kind: 'upgrade-invalidated', notice: NOTICE_VIEW });
+  });
+
+  it('exposes manual entry, mapping results and failures to screen reasons', async () => {
+    const t = setup([
+      created({ assertion: assertion() }),
+      ok({ assertions: [] }),
+      ok({ deleted: true }),
+      json(409, { error: 'version-conflict', dataVersion: 2 }),
+      json(422, { error: 'manual-limit' }),
+      json(404, { error: 'not-found' }),
+      json(503, { error: 'extraction-unavailable' }),
+    ]);
+    const manual = asReviewClient(t.client).manual!;
+    expect(await manual.create(CASE, DOC, { fieldId: 'case-number', page: 2, value: 'FICT-0001 (fictional)' })).toEqual({
+      ok: true,
+      assertion: ASSERTION_VIEW,
+    });
+    expect(await manual.list(CASE, DOC)).toEqual({ ok: true, assertions: [] });
+    expect(await manual.update(CASE, DOC, MAN, { action: 'delete', expectedDataVersion: 1 })).toEqual({
+      ok: true,
+      assertion: null,
+    });
+    const reasons = [];
+    for (let i = 0; i < 4; i += 1) {
+      const result = await manual.update(CASE, DOC, MAN, { action: 'revoke', expectedDataVersion: 1 });
+      reasons.push(!result.ok && result.reason);
+    }
+    expect(reasons).toEqual(['conflict', 'limit', 'deleted', 'unavailable']);
   });
 });

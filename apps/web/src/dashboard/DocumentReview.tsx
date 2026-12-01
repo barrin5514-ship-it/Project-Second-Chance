@@ -377,13 +377,11 @@ function ReadyView({
 }
 
 /**
- * A document with no readable text. Typing details by hand for such a
- * document needs a manual-assertion path the contract does not have (review
- * finding F-09, OWNER DECISION REQUIRED), so the preview offers no input and
- * makes no claim that manual entry works.
+ * A document with no readable text. Details can still be typed by hand
+ * through the separate manual-entry section (F-09, CP-P9); they are the
+ * user's own statements and never become extracted fields.
  */
 function UnsupportedView({ extraction }: { extraction: UnsupportedExtraction }): JSX.Element {
-  const manualHeadingId = useId();
   const withheld = extraction.pages.filter((p) => p.state !== 'text' && p.state !== 'blank');
   return (
     <>
@@ -398,17 +396,10 @@ function UnsupportedView({ extraction }: { extraction: UnsupportedExtraction }):
           ))}
         </ul>
       ) : null}
-      <section className="review-notice manual-entry-pending" aria-labelledby={manualHeadingId}>
-        <h3 id={manualHeadingId}>Typing the details yourself</h3>
-        <p>
-          <span className="pending-badge">Pending owner decision</span>
-        </p>
-        <p>
-          Entering details by hand for a document with no readable text is not available. Whether and how it will work
-          is waiting on a project owner decision, so this preview has nowhere to type them and nothing would be saved.
-        </p>
-        <p>Your original document is unchanged. Please read it yourself in the meantime.</p>
-      </section>
+      <p className="review-status">
+        You can type the details yourself below, after reading the document. Anything you type is labelled as provided
+        by you and is not independently verified. Your original document is unchanged.
+      </p>
     </>
   );
 }

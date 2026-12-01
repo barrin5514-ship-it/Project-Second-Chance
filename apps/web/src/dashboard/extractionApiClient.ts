@@ -4,6 +4,9 @@ import type {
   FieldChange,
   FieldKey,
   FieldView,
+  ManualAssertionChange,
+  ManualAssertionInput,
+  ManualAssertionView,
   PageState,
   PageView,
   UnknownReason,
@@ -11,15 +14,17 @@ import type {
   UpgradeInvalidationNotice,
   WarningView,
 } from './extractionTypes';
-import type { ExtractionReviewClient } from './extractionClient';
+import { MAX_MANUAL_PAGE, MAX_MANUAL_VALUE_CHARS } from './extractionTypes';
+import type { ExtractionReviewClient, ManualEntryClient } from './extractionClient';
 
 /**
  * API-mode extraction-review client (UI-only checkpoint).
  *
  * Talks to the routes in docs/architecture/MYRA-L2-persistence-api-contract.md
- * (§6, §7.2, §17 F-08, §18 F-09). The server side does not exist on this
- * branch: everything here is exercised against an injected fetch double only.
- * It is not end-to-end evidence and certifies no server behavior.
+ * (§6, §7.2, §18 F-09, §19 CP-P8 Option B), matching the shapes verified on the
+ * persistence branch (CP-P8 acknowledgement, CP-P9 manual assertions). The
+ * server is not on this branch: everything here is exercised against an
+ * injected fetch double only. It is not end-to-end evidence.
  *
  * SYNTHETIC ONLY: every accepted extraction must carry `synthetic: true`.
  * No real documents, no external AI, no provider calls.
@@ -39,7 +44,10 @@ export type ExtractionApiFailure =
   | { code: 'inactive' }
   | { code: 'unavailable'; retryAfterSeconds: number | null }
   | { code: 'stale-session' }
-  | { code: 'pending-server' };
+  /** Re-extraction refused until the upgrade warning is acknowledged (409). */
+  | { code: 'acknowledgement-required'; notice: UpgradeInvalidationNotice | null }
+  /** CP-P9 per-document manual-assertion bound reached (422 manual-limit). */
+  | { code: 'limit-reached' };
 
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; failure: ExtractionApiFailure };
 
@@ -63,8 +71,10 @@ export interface ExtractionApiDeps {
   readonly documentLabel?: string;
 }
 
-/** F-09 manual assertions are approved but their server checkpoint (CP-P9) is not built. */
-export const MANUAL_ASSERTION_STATUS = 'pending-server-cp-p9' as const;
+/** F-09 manual assertions: server checkpoint CP-P9 is verified on the persistence branch. */
+export const MANUAL_ASSERTION_STATUS = 'available' as const;
+
+export type ManualUpdateValue = { kind: 'stored'; assertion: ManualAssertionView } | { kind: 'deleted' };
 
 export interface ExtractionApiClient {
   readonly mode: 'api';
@@ -79,9 +89,21 @@ export interface ExtractionApiClient {
     change: FieldChange | { state: 'revert' },
     expectedDataVersion: number,
   ): Promise<ApiResult<Extraction>>;
+  /** Destructive: deletes the outdated generation(s), then reads latest. There is no dismiss. */
   acknowledgeUpgradeNotice(caseId: string, documentId: string): Promise<ApiResult<LatestValue>>;
-  dismissUpgradeNotice(caseId: string, documentId: string): Promise<ApiResult<LatestValue>>;
-  createManualAssertion(caseId: string, documentId: string): Promise<ApiResult<never>>;
+  createManualAssertion(
+    caseId: string,
+    documentId: string,
+    input: ManualAssertionInput,
+  ): Promise<ApiResult<ManualAssertionView>>;
+  /** Confirmed assertions only (the server never lists pending or revoked ones). */
+  listManualAssertions(caseId: string, documentId: string): Promise<ApiResult<ManualAssertionView[]>>;
+  updateManualAssertion(
+    caseId: string,
+    documentId: string,
+    assertionId: string,
+    change: ManualAssertionChange,
+  ): Promise<ApiResult<ManualUpdateValue>>;
 }
 
 const JSON_BUDGET_MS = 10_000;
@@ -254,12 +276,68 @@ function mapExtraction(value: unknown, documentName: string): Extraction {
   }
 }
 
+/** Extractor version labels are short, plain identifiers; anything else is refused. */
+const EXTRACTOR_VERSION = /^[A-Za-z0-9][A-Za-z0-9._+@/-]{0,127}$/;
+const MAX_OLD_VERSIONS = 16;
+const MAX_EPOCH_MS = 8_640_000_000_000_000;
+
+function extractorVersion(value: unknown): string {
+  const version = str(value);
+  if (!EXTRACTOR_VERSION.test(version)) throw new InvalidResponse();
+  return version;
+}
+
+/** Rebuilds the verified CP-P8 `upgrade` object from its contract fields only. */
 function noticeFrom(value: unknown): UpgradeInvalidationNotice {
   const notice = record(value);
-  const phase = notice['phase'];
-  if (phase !== 'removal-pending' && phase !== 'removed') throw new InvalidResponse();
-  const count = notice['reviewedFieldCount'];
-  return { phase, reviewedFieldCount: count === null ? null : int(count) };
+  const old = notice['oldExtractorVersions'];
+  if (!Array.isArray(old) || old.length === 0 || old.length > MAX_OLD_VERSIONS) throw new InvalidResponse();
+  const reviewLoss = notice['reviewLoss'];
+  if (typeof reviewLoss !== 'boolean') throw new InvalidResponse();
+  const deletionAt = int(notice['deletionAt']);
+  if (deletionAt > MAX_EPOCH_MS) throw new InvalidResponse();
+  const deletionAtIso = str(notice['deletionAtIso']);
+  // The two forms of the deadline must name the same instant.
+  if (new Date(deletionAt).toISOString() !== deletionAtIso) throw new InvalidResponse();
+  return {
+    oldExtractorVersions: old.map(extractorVersion),
+    newExtractorVersion: extractorVersion(notice['newExtractorVersion']),
+    reviewLoss,
+    deletionAt,
+    deletionAtIso,
+  };
+}
+
+const MANUAL_STATES = new Set(['pending', 'confirmed', 'revoked']);
+
+/** Strict CP-P9 assertion mapping; ids/scope are checked, extra fields dropped. */
+function mapAssertion(value: unknown, scope: { caseId: string; documentId: string }): ManualAssertionView {
+  const assertion = record(value);
+  const id = str(assertion['id']);
+  if (!MANUAL_ASSERTION_ID.test(id)) throw new InvalidResponse();
+  if (assertion['caseId'] !== scope.caseId || assertion['documentId'] !== scope.documentId) throw new InvalidResponse();
+  const fieldId = str(assertion['fieldId']);
+  if (!FIELD_KEYS.has(fieldId)) throw new InvalidResponse();
+  const page = int(assertion['page'], 1);
+  if (page > MAX_MANUAL_PAGE) throw new InvalidResponse();
+  const text = str(assertion['value']);
+  if (text.length === 0 || text.length > MAX_MANUAL_VALUE_CHARS) throw new InvalidResponse();
+  const state = str(assertion['confirmationState']);
+  if (!MANUAL_STATES.has(state)) throw new InvalidResponse();
+  if (assertion['source'] !== 'manual_assertion' || assertion['notIndependentlyVerified'] !== true) {
+    throw new InvalidResponse();
+  }
+  return {
+    id,
+    fieldId: fieldId as FieldKey,
+    page,
+    value: text,
+    confirmationState: state as ManualAssertionView['confirmationState'],
+    revision: int(assertion['revision'], 1),
+    dataVersion: int(assertion['dataVersion'], 1),
+    source: 'manual_assertion',
+    notIndependentlyVerified: true,
+  };
 }
 
 function failed(failure: ExtractionApiFailure): { ok: false; failure: ExtractionApiFailure } {
@@ -270,6 +348,7 @@ function failed(failure: ExtractionApiFailure): { ok: false; failure: Extraction
 const CASE_ID = /^case_[A-Za-z0-9_-]{22}$/;
 const DOCUMENT_ID = /^doc_[A-Za-z0-9_-]{22}$/;
 const EXTRACTION_ID = /^ext_[A-Za-z0-9_-]{22}$/;
+const MANUAL_ASSERTION_ID = /^man_[A-Za-z0-9_-]{22}$/;
 const FIELD_ID =
   /^(?:f-[1-9]\d?-\d{1,6}-\d{1,6}|u)-(?:document-type|pre-adverse-notice-marker|adverse-notice-marker|case-number|court-name|organization-name|stated-date|quoted-passage)$/;
 
@@ -297,6 +376,15 @@ function failureFor(response: Response, body: Record<string, unknown> | null): E
       return { code: 'not-found' };
     case 409:
       if (error === 'extraction-in-progress') return { code: 'in-progress', retryAfterSeconds: wait };
+      if (error === 'upgrade-acknowledgement-required') {
+        let notice: UpgradeInvalidationNotice | null;
+        try {
+          notice = noticeFrom(body?.['upgrade']);
+        } catch {
+          notice = null;
+        }
+        return { code: 'acknowledgement-required', notice };
+      }
       if (error === 'version-conflict') {
         const version = body?.['dataVersion'];
         return {
@@ -305,10 +393,12 @@ function failureFor(response: Response, body: Record<string, unknown> | null): E
         };
       }
       return { code: 'conflict' };
+    case 422:
+      if (error === 'manual-limit') return { code: 'limit-reached' };
+      return { code: 'invalid-request' };
     case 400:
     case 413:
     case 415:
-    case 422:
       return { code: 'invalid-request' };
     case 429:
       return { code: 'rate-limited', retryAfterSeconds: wait };
@@ -412,9 +502,9 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
   }
 
   function latestFrom(body: Record<string, unknown>): LatestValue {
-    // Outdated values are never shown while a notice stands (OD-3).
-    if (body['upgradeNotice'] !== undefined && body['upgradeNotice'] !== null) {
-      return { kind: 'upgrade-invalidated', notice: noticeFrom(body['upgradeNotice']) };
+    // Outdated values are never shown while a warning stands (OD-3, CP-P8).
+    if (body['upgrade'] !== undefined) {
+      return { kind: 'upgrade-invalidated', notice: noticeFrom(body['upgrade']) };
     }
     if (body['extraction'] === null) return { kind: 'none', inProgress: body['inProgress'] === true };
     return { kind: 'loaded', extraction: mapExtraction(body['extraction'], documentName) };
@@ -431,36 +521,33 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
   const base = (caseId: string, documentId: string) =>
     `/api/cases/${encodeURIComponent(caseId)}/documents/${encodeURIComponent(documentId)}/extractions`;
 
-  /**
-   * PROPOSED ROUTES. Contract §17 F-08 requires a persisted notice "until the
-   * user acknowledges or re-extracts" but fixes no route or body. These paths
-   * and the `upgradeNotice` field on the latest read are this client's
-   * proposal, pending the server checkpoint and contract confirmation.
-   */
-  async function noticeAction(
-    caseId: string,
-    documentId: string,
-    action: 'acknowledge' | 'dismiss',
-  ): Promise<ApiResult<LatestValue>> {
+  const manualBase = (caseId: string, documentId: string) =>
+    `/api/cases/${encodeURIComponent(caseId)}/documents/${encodeURIComponent(documentId)}/manual-assertions`;
+
+  async function latest(caseId: string, documentId: string): Promise<ApiResult<LatestValue>> {
     if (!CASE_ID.test(caseId) || !DOCUMENT_ID.test(documentId)) return notFound;
-    const result = await mutate(`${base(caseId, documentId)}/upgrade-notice/${action}`, 'POST', {}, { caseId, documentId });
+    const result = await send(
+      `${base(caseId, documentId)}/latest`,
+      { method: 'GET', headers: { Accept: 'application/json' } },
+      { caseId, documentId },
+    );
     if (!result.ok) return result;
     return guard(() => latestFrom(result.value));
   }
 
+  const validPage = (page: unknown): page is number =>
+    typeof page === 'number' && Number.isSafeInteger(page) && page >= 1 && page <= MAX_MANUAL_PAGE;
+  /** Trimmed value within the CP-P9 bound, or null. */
+  const manualValue = (value: unknown): string | null => {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    return trimmed.length === 0 || trimmed.length > MAX_MANUAL_VALUE_CHARS ? null : trimmed;
+  };
+
   return {
     mode: 'api',
     manualAssertionStatus: MANUAL_ASSERTION_STATUS,
-    async latest(caseId, documentId) {
-      if (!CASE_ID.test(caseId) || !DOCUMENT_ID.test(documentId)) return notFound;
-      const result = await send(
-        `${base(caseId, documentId)}/latest`,
-        { method: 'GET', headers: { Accept: 'application/json' } },
-        { caseId, documentId },
-      );
-      if (!result.ok) return result;
-      return guard(() => latestFrom(result.value));
-    },
+    latest,
     async extract(caseId, documentId, options = {}) {
       if (!CASE_ID.test(caseId) || !DOCUMENT_ID.test(documentId)) return notFound;
       const result = await mutate(base(caseId, documentId), 'POST', options.retry === true ? { retry: true } : {}, {
@@ -497,10 +584,91 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
       if (mapped.ok && mapped.value.id !== extractionId) return failed({ code: 'stale-session' });
       return mapped;
     },
-    acknowledgeUpgradeNotice: (caseId, documentId) => noticeAction(caseId, documentId, 'acknowledge'),
-    dismissUpgradeNotice: (caseId, documentId) => noticeAction(caseId, documentId, 'dismiss'),
-    // F-09 is approved, but its routes arrive with server CP-P9. Nothing is sent until then.
-    createManualAssertion: async () => failed({ code: 'pending-server' }),
+    async acknowledgeUpgradeNotice(caseId, documentId) {
+      if (!CASE_ID.test(caseId) || !DOCUMENT_ID.test(documentId)) return notFound;
+      const result = await mutate(`${base(caseId, documentId)}/invalidation/ack`, 'POST', {}, { caseId, documentId });
+      if (!result.ok) return result;
+      const body = result.value;
+      if (body['acknowledged'] !== true || typeof body['deletionAt'] !== 'number') return unavailable;
+      // The acknowledgement only deletes; the next state comes from a fresh read.
+      return latest(caseId, documentId);
+    },
+    async createManualAssertion(caseId, documentId, input) {
+      if (!CASE_ID.test(caseId) || !DOCUMENT_ID.test(documentId)) return notFound;
+      const value = manualValue(input.value);
+      if (!FIELD_KEYS.has(input.fieldId) || !validPage(input.page) || value === null) {
+        return failed({ code: 'invalid-request' });
+      }
+      const scope = { caseId, documentId };
+      const result = await mutate(
+        manualBase(caseId, documentId),
+        'POST',
+        { fieldId: input.fieldId, page: input.page, value },
+        scope,
+      );
+      if (!result.ok) return result;
+      return guard(() => mapAssertion(result.value['assertion'], scope));
+    },
+    async listManualAssertions(caseId, documentId) {
+      if (!CASE_ID.test(caseId) || !DOCUMENT_ID.test(documentId)) return notFound;
+      const scope = { caseId, documentId };
+      const result = await send(
+        manualBase(caseId, documentId),
+        { method: 'GET', headers: { Accept: 'application/json' } },
+        scope,
+      );
+      if (!result.ok) return result;
+      return guard(() => {
+        const list = result.value['assertions'];
+        if (!Array.isArray(list)) throw new InvalidResponse();
+        const assertions = list.map((entry) => mapAssertion(entry, scope));
+        // The list is the confirmed set; anything else is a contract breach.
+        if (assertions.some((a) => a.confirmationState !== 'confirmed')) throw new InvalidResponse();
+        return assertions;
+      });
+    },
+    async updateManualAssertion(caseId, documentId, assertionId, change) {
+      if (!CASE_ID.test(caseId) || !DOCUMENT_ID.test(documentId) || !MANUAL_ASSERTION_ID.test(assertionId)) {
+        return notFound;
+      }
+      const { expectedDataVersion } = change;
+      if (!Number.isSafeInteger(expectedDataVersion) || expectedDataVersion < 1) {
+        return failed({ code: 'invalid-request' });
+      }
+      let body: Record<string, unknown>;
+      if (change.action === 'edit') {
+        if (change.value === undefined && change.page === undefined) return failed({ code: 'invalid-request' });
+        body = { action: 'edit', expectedDataVersion };
+        if (change.value !== undefined) {
+          const value = manualValue(change.value);
+          if (value === null) return failed({ code: 'invalid-request' });
+          body['value'] = value;
+        }
+        if (change.page !== undefined) {
+          if (!validPage(change.page)) return failed({ code: 'invalid-request' });
+          body['page'] = change.page;
+        }
+      } else if (change.action === 'confirm' || change.action === 'revoke' || change.action === 'delete') {
+        body = { action: change.action, expectedDataVersion };
+      } else {
+        return failed({ code: 'invalid-request' });
+      }
+      const scope = { caseId, documentId };
+      const result = await mutate(
+        `${manualBase(caseId, documentId)}/${encodeURIComponent(assertionId)}`,
+        'PATCH',
+        body,
+        scope,
+      );
+      if (!result.ok) return result;
+      if (result.value['deleted'] === true && result.value['assertion'] === undefined) {
+        return { ok: true, value: { kind: 'deleted' } };
+      }
+      const mapped = guard(() => mapAssertion(result.value['assertion'], scope));
+      if (!mapped.ok) return mapped;
+      if (mapped.value.id !== assertionId) return failed({ code: 'stale-session' });
+      return { ok: true, value: { kind: 'stored', assertion: mapped.value } };
+    },
   };
 }
 
@@ -521,6 +689,11 @@ export function asReviewClient(api: ExtractionApiClient): ExtractionReviewClient
       return value;
     }
     switch (result.failure.code) {
+      case 'acknowledgement-required':
+        // The warning stays until the user acknowledges it; no values are shown.
+        return result.failure.notice === null
+          ? { kind: 'unavailable' }
+          : { kind: 'upgrade-invalidated', notice: result.failure.notice };
       case 'not-found':
         return { kind: 'deleted' };
       case 'conflict':
@@ -536,8 +709,42 @@ export function asReviewClient(api: ExtractionApiClient): ExtractionReviewClient
     return toLoad(result);
   };
 
+  const manualReason = (failure: ExtractionApiFailure) => {
+    switch (failure.code) {
+      case 'version-conflict':
+      case 'conflict':
+        return 'conflict' as const;
+      case 'not-found':
+        return 'deleted' as const;
+      case 'invalid-request':
+        return 'invalid' as const;
+      case 'limit-reached':
+        return 'limit' as const;
+      default:
+        return 'unavailable' as const;
+    }
+  };
+
+  const manual: ManualEntryClient = {
+    async list(caseId, documentId) {
+      const result = await api.listManualAssertions(caseId, documentId);
+      if (result.ok) return { ok: true, assertions: result.value };
+      return { ok: false, reason: result.failure.code === 'not-found' ? 'deleted' : 'unavailable' };
+    },
+    async create(caseId, documentId, input) {
+      const result = await api.createManualAssertion(caseId, documentId, input);
+      return result.ok ? { ok: true, assertion: result.value } : { ok: false, reason: manualReason(result.failure) };
+    },
+    async update(caseId, documentId, assertionId, change) {
+      const result = await api.updateManualAssertion(caseId, documentId, assertionId, change);
+      if (!result.ok) return { ok: false, reason: manualReason(result.failure) };
+      return { ok: true, assertion: result.value.kind === 'stored' ? result.value.assertion : null };
+    },
+  };
+
   return {
     mode: 'api',
+    manual,
     loadLatest: async (caseId, documentId) => remember(documentId, await api.latest(caseId, documentId)),
     requestExtraction: async (caseId, documentId) => remember(documentId, await api.extract(caseId, documentId)),
     async updateField(caseId, extractionId, fieldId, change, expectedDataVersion) {
@@ -559,7 +766,7 @@ export function asReviewClient(api: ExtractionApiClient): ExtractionReviewClient
           return { ok: false, reason: 'unavailable' };
       }
     },
-    // The screen's acknowledge dismisses an already-completed removal.
-    acknowledgeUpgradeNotice: async (caseId, documentId) => toLoad(await api.dismissUpgradeNotice(caseId, documentId)),
+    // The user's explicit, destructive acknowledgement; never a dismissal.
+    acknowledgeUpgradeNotice: async (caseId, documentId) => toLoad(await api.acknowledgeUpgradeNotice(caseId, documentId)),
   };
 }

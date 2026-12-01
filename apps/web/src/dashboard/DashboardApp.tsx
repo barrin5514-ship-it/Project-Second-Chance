@@ -4,6 +4,7 @@ import AssistantPanel from './AssistantPanel';
 import CourtResources from './CourtResources';
 import DocumentReview from './DocumentReview';
 import EmploymentJourney from './EmploymentJourney';
+import ManualEntry from './ManualEntry';
 import MyraPortrait from './MyraPortrait';
 import PrivacyControls from './PrivacyControls';
 import UpgradeNotice from './UpgradeNotice';
@@ -115,7 +116,8 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
     }
   };
   const run = () => act(() => active.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID));
-  const dismiss = () => act(() => active.acknowledgeUpgradeNotice(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID));
+  // Deletes the earlier review only; re-running is the user's next, separate choice.
+  const acknowledge = () => act(() => active.acknowledgeUpgradeNotice(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID));
 
   let body: JSX.Element;
   if (load.kind === 'loading') {
@@ -130,7 +132,7 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
       </div>
     );
   } else if (load.kind === 'upgrade-invalidated') {
-    body = <UpgradeNotice notice={load.notice} busy={busy} onRerun={() => void run()} onDismiss={() => void dismiss()} />;
+    body = <UpgradeNotice notice={load.notice} busy={busy} onAcknowledge={() => void acknowledge()} />;
   } else {
     const key = load.kind === 'loaded' ? `${load.extraction.id}-${load.extraction.dataVersion}` : load.kind;
     body = (
@@ -143,6 +145,11 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
       />
     );
   }
+
+  // Manual entry is offered for a readable document whatever the extraction
+  // shows (none, ready, unsupported or error), but never over the upgrade
+  // warning or a state where the document may be gone.
+  const manualEligible = load.kind === 'none' || load.kind === 'loaded';
 
   return (
     <>
@@ -166,6 +173,9 @@ function ReviewView({ client }: { client: ExtractionReviewClient }): JSX.Element
         </fieldset>
       ) : null}
       {body}
+      {manualEligible && active.manual !== undefined ? (
+        <ManualEntry client={active.manual} caseId={SYNTHETIC_CASE_ID} documentId={SYNTHETIC_DOCUMENT_ID} />
+      ) : null}
     </>
   );
 }

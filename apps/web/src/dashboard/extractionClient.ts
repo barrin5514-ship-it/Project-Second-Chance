@@ -1,5 +1,8 @@
 import {
   MAX_CORRECTION_CHARS,
+  MAX_MANUAL_PAGE,
+  MAX_MANUAL_VALUE_CHARS,
+  type ManualAssertionView,
   type ExtractionLoad,
   type FieldChange,
   type FieldUpdateResult,
@@ -7,13 +10,17 @@ import {
   type Extraction,
   type UnsupportedExtraction,
   type UpgradeInvalidationNotice,
+  type ManualAssertionChange,
+  type ManualAssertionInput,
+  type ManualListResult,
+  type ManualMutationResult,
 } from './extractionTypes';
 
 /**
- * The review screen's only data boundary. A real implementation will call the
- * contract routes (POST .../extractions, GET .../extractions/latest,
- * PATCH .../fields/:fieldId) once they exist. Until then the dashboard uses
- * the synthetic double below, which is UI-only and never touches the network.
+ * The review screen's only data boundary. `asReviewClient` in
+ * extractionApiClient.ts adapts the API client (contract routes, verified on
+ * the persistence branch) to it; the dashboard itself still uses the
+ * synthetic double below, which is UI-only and never touches the network.
  */
 export interface ExtractionReviewClient {
   /** `ui-only-synthetic` is shown to the user; it is not integrated acceptance. */
@@ -27,8 +34,26 @@ export interface ExtractionReviewClient {
     change: FieldChange,
     expectedDataVersion: number,
   ): Promise<FieldUpdateResult>;
-  /** Dismisses a `removed` upgrade notice. A UI-only proposal; no route exists yet. */
+  /**
+   * The user's explicit, destructive acknowledgement of an upgrade warning:
+   * the outdated results (and any reviews of them) are deleted now. Returns the
+   * fresh latest state. It never re-runs the review by itself.
+   */
   acknowledgeUpgradeNotice(caseId: string, documentId: string): Promise<ExtractionLoad>;
+  /** Details the user types in themselves (F-09). Absent when not offered. */
+  readonly manual?: ManualEntryClient;
+}
+
+export interface ManualEntryClient {
+  /** Confirmed assertions only; pending and revoked ones are never listed. */
+  list(caseId: string, documentId: string): Promise<ManualListResult>;
+  create(caseId: string, documentId: string, input: ManualAssertionInput): Promise<ManualMutationResult>;
+  update(
+    caseId: string,
+    documentId: string,
+    assertionId: string,
+    change: ManualAssertionChange,
+  ): Promise<ManualMutationResult>;
 }
 
 /** Fictional states the UI-only preview can show. */
@@ -58,14 +83,26 @@ export function createSyntheticScenarioClient(scenario: SyntheticScenario): Extr
     case 'sample':
       return createSyntheticExtractionClient();
     case 'reader-updated':
-      // Two reviewed fields existed under the older reader; they are removed
-      // only when the user chooses to re-run.
+      // The user had reviewed results under the older reader; they are
+      // deleted on acknowledgement or at the (fictional) retention deadline.
       return createSyntheticExtractionClient(syntheticEmploymentNotice(), {
-        upgradeNotice: { phase: 'removal-pending', reviewedFieldCount: 2 },
+        upgradeNotice: syntheticUpgradeNotice(),
       });
     case 'no-readable-text':
       return createSyntheticExtractionClient(syntheticUnsupportedNotice(), { startLoaded: true });
   }
+}
+
+/** A fictional CP-P8 warning in the verified `upgrade` shape. */
+export function syntheticUpgradeNotice(): UpgradeInvalidationNotice {
+  const deletionAt = Date.UTC(2026, 11, 31, 12, 0, 0);
+  return {
+    oldExtractorVersions: ['myra-l2-engine/r3+pdfjs-dist@6.5.438'],
+    newExtractorVersion: 'myra-l2-engine/r4+pdfjs-dist@6.5.438',
+    reviewLoss: true,
+    deletionAt,
+    deletionAtIso: new Date(deletionAt).toISOString(),
+  };
 }
 
 export interface SyntheticClientOptions {
@@ -134,6 +171,98 @@ export function syntheticEmploymentNotice(): ReadyExtraction {
   };
 }
 
+const MANUAL_FIELD_KEYS = new Set<string>([
+  'document-type',
+  'pre-adverse-notice-marker',
+  'adverse-notice-marker',
+  'case-number',
+  'court-name',
+  'organization-name',
+  'stated-date',
+  'quoted-passage',
+]);
+
+/**
+ * In-memory, UI-only manual-entry double mirroring CP-P9: new and edited
+ * assertions are pending, only confirmed ones are listed, versions are
+ * optimistic and revocation removes an assertion from the list.
+ */
+export function createSyntheticManualClient(): ManualEntryClient {
+  const store = new Map<string, ManualAssertionView>();
+  let next = 0;
+  const owns = (caseId: string, documentId: string) =>
+    caseId === SYNTHETIC_CASE_ID && documentId === SYNTHETIC_DOCUMENT_ID;
+  const validPage = (page: unknown) =>
+    typeof page === 'number' && Number.isSafeInteger(page) && page >= 1 && page <= MAX_MANUAL_PAGE;
+  const clean = (value: unknown): string | null => {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    return trimmed.length === 0 || trimmed.length > MAX_MANUAL_VALUE_CHARS ? null : trimmed;
+  };
+
+  return {
+    async list(caseId, documentId) {
+      if (!owns(caseId, documentId)) return { ok: false, reason: 'deleted' };
+      const assertions = [...store.values()].filter((a) => a.confirmationState === 'confirmed').map((a) => ({ ...a }));
+      return { ok: true, assertions };
+    },
+    async create(caseId, documentId, input) {
+      if (!owns(caseId, documentId)) return { ok: false, reason: 'deleted' };
+      const value = clean(input.value);
+      if (!MANUAL_FIELD_KEYS.has(input.fieldId) || !validPage(input.page) || value === null) {
+        return { ok: false, reason: 'invalid' };
+      }
+      next += 1;
+      const assertion: ManualAssertionView = {
+        id: `man_fictional_${String(next).padStart(12, '0')}`,
+        fieldId: input.fieldId,
+        page: input.page,
+        value,
+        confirmationState: 'pending',
+        revision: 1,
+        dataVersion: 1,
+        source: 'manual_assertion',
+        notIndependentlyVerified: true,
+      };
+      store.set(assertion.id, assertion);
+      return { ok: true, assertion: { ...assertion } };
+    },
+    async update(caseId, documentId, assertionId, change) {
+      if (!owns(caseId, documentId)) return { ok: false, reason: 'deleted' };
+      const existing = store.get(assertionId);
+      if (existing === undefined) return { ok: false, reason: 'deleted' };
+      if (change.expectedDataVersion !== existing.dataVersion) return { ok: false, reason: 'conflict' };
+      if (change.action === 'delete') {
+        store.delete(assertionId);
+        return { ok: true, assertion: null };
+      }
+      const updated: ManualAssertionView = {
+        ...existing,
+        revision: existing.revision + 1,
+        dataVersion: existing.dataVersion + 1,
+      };
+      if (change.action !== 'edit') {
+        updated.confirmationState = change.action === 'confirm' ? 'confirmed' : 'revoked';
+      } else {
+        if (change.value === undefined && change.page === undefined) return { ok: false, reason: 'invalid' };
+        if (change.value !== undefined) {
+          const value = clean(change.value);
+          if (value === null) return { ok: false, reason: 'invalid' };
+          updated.value = value;
+        }
+        if (change.page !== undefined) {
+          if (!validPage(change.page)) return { ok: false, reason: 'invalid' };
+          updated.page = change.page;
+        }
+        // An edit needs a fresh confirmation.
+        updated.confirmationState = 'pending';
+      }
+      store.set(assertionId, updated);
+      return { ok: true, assertion: { ...updated } };
+    },
+  };
+}
+
 /**
  * In-memory, UI-only double. Mirrors the contract's correction semantics so
  * the screen can be exercised: originals are never overwritten, optimistic
@@ -155,18 +284,15 @@ export function createSyntheticExtractionClient(
 
   return {
     mode: 'ui-only-synthetic',
+    manual: createSyntheticManualClient(),
     async loadLatest(caseId, documentId) {
       if (!owns(caseId, documentId)) return { kind: 'deleted' };
       return snapshot();
     },
     async requestExtraction(caseId, documentId) {
       if (!owns(caseId, documentId)) return { kind: 'deleted' };
-      // An explicit re-run is the only thing that clears an upgrade notice:
-      // the outdated record and its reviews are dropped, never migrated (OD-3).
-      if (notice !== null) {
-        notice = null;
-        current = null;
-      }
+      // Like the server's 409: no re-run while the warning stands.
+      if (notice !== null) return snapshot();
       // Idempotent: a second request returns the existing record.
       if (current === null) current = structuredClone(initial);
       return snapshot();
@@ -200,9 +326,12 @@ export function createSyntheticExtractionClient(
     },
     async acknowledgeUpgradeNotice(caseId, documentId) {
       if (!owns(caseId, documentId)) return { kind: 'deleted' };
-      // Only an already-completed removal can be dismissed; a pending one
-      // stays until the user re-runs, so the warning cannot be skipped.
-      if (notice?.phase === 'removed') notice = null;
+      // Explicit acknowledgement deletes the outdated record and its reviews,
+      // never migrating them (OD-3). It does not re-run the review.
+      if (notice !== null) {
+        notice = null;
+        current = null;
+      }
       return snapshot();
     },
   };

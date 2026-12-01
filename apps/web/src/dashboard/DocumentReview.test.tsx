@@ -178,7 +178,7 @@ describe('DocumentReview', () => {
     expect(screen.queryByText(/timeout/i)).not.toBeInTheDocument();
   });
 
-  it('shows an unsupported document with manual entry marked pending an owner decision (F-09)', async () => {
+  it('shows an unsupported document and points to typing the details yourself (F-09)', async () => {
     const { client } = await loadedClient();
     const base = syntheticEmploymentNotice();
     renderReview(client, {
@@ -191,12 +191,11 @@ describe('DocumentReview', () => {
       },
     });
     expect(screen.getByRole('status')).toHaveTextContent(/no readable text/i);
-    const pending = screen.getByRole('region', { name: /typing the details yourself/i });
-    expect(within(pending).getByText('Pending owner decision')).toBeInTheDocument();
-    expect(pending).toHaveTextContent(/not available/i);
-    expect(screen.queryByText(/you can still type the details yourself/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /enter it yourself|save/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Pending owner decision')).not.toBeInTheDocument();
+    expect(screen.queryByText(/not available/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/you can type the details yourself below/i)).toBeInTheDocument();
+    // Nothing typed here is treated as read from the document.
+    expect(screen.getByText(/not independently verified/i)).toBeInTheDocument();
     expect(screen.getByText(/page 1 contains images only/i)).toBeInTheDocument();
   });
 

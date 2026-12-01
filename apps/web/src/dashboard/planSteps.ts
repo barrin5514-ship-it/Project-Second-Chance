@@ -124,8 +124,9 @@ function reviewSteps(load: ExtractionLoad): PlanStep[] {
       return [
         {
           id: 'rerun-review',
-          title: 'Choose whether to run the review again',
-          detail: 'The document reader was updated, so earlier results are not used in your plan.',
+          title: 'Decide about the earlier review',
+          detail:
+            'The document reader was updated, so earlier results are not used in your plan. Document review shows when they will be deleted.',
           origin: 'your-review',
           status: 'to-do',
           link: 'review',
@@ -148,9 +149,11 @@ function reviewSteps(load: ExtractionLoad): PlanStep[] {
             id: 'manual-entry',
             title: 'Type the details yourself',
             detail:
-              'Not available yet. Whether and how this will work is waiting on a project owner decision, so nothing can be typed or saved in this preview.',
+              'You can type what the notice says on the document review page. What you type is labelled as provided by you and is not independently verified, and it is used only after you confirm it.',
             origin: 'your-review',
-            status: 'pending-owner-decision',
+            status: 'to-do',
+            link: 'review',
+            linkLabel: 'Open document review',
           },
         ];
       }

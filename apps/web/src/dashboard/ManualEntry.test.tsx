@@ -1,0 +1,114 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import ManualEntry from './ManualEntry';
+import {
+  createSyntheticExtractionClient,
+  SYNTHETIC_CASE_ID,
+  SYNTHETIC_DOCUMENT_ID,
+  type ManualEntryClient,
+} from './extractionClient';
+
+function renderEntry(client: ManualEntryClient = createSyntheticExtractionClient().manual!) {
+  render(<ManualEntry client={client} caseId={SYNTHETIC_CASE_ID} documentId={SYNTHETIC_DOCUMENT_ID} />);
+  return { client, region: screen.getByRole('region', { name: /type the details yourself/i }) };
+}
+
+async function addDetail(value = 'FICT-0001 (fictional)', page = '2') {
+  await userEvent.selectOptions(screen.getByLabelText('Detail'), 'case-number');
+  await userEvent.clear(screen.getByLabelText(/page it is on/i));
+  await userEvent.type(screen.getByLabelText(/page it is on/i), page);
+  await userEvent.type(screen.getByLabelText(/what the document says/i), value);
+  await userEvent.click(screen.getByRole('button', { name: /save as unconfirmed/i }));
+}
+
+describe('ManualEntry (F-09, CP-P9)', () => {
+  it('offers a closed detail list, a page from 1 to 50 and a bounded value', () => {
+    renderEntry();
+    const select = screen.getByLabelText('Detail');
+    expect(within(select).getAllByRole('option')).toHaveLength(8);
+    const page = screen.getByLabelText(/page it is on/i);
+    expect(page).toHaveAttribute('min', '1');
+    expect(page).toHaveAttribute('max', '50');
+    expect(screen.getByLabelText(/what the document says/i)).toHaveAttribute('maxLength', '1000');
+  });
+
+  it('explains that typed details are the user’s own and are not checked against the document', () => {
+    const { region } = renderEntry();
+    expect(region).toHaveTextContent(/not checked against the document/i);
+    expect(region).toHaveTextContent(/not used anywhere until you confirm/i);
+  });
+
+  it('saves a detail as unconfirmed, then confirms it with the provenance label', async () => {
+    renderEntry();
+    await addDetail();
+    const pending = await screen.findByRole('list', { name: /waiting for you to confirm/i });
+    expect(within(pending).getByText(/FICT-0001 \(fictional\)/)).toBeInTheDocument();
+    expect(within(pending).getByText(/not confirmed — not used anywhere yet/i)).toBeInTheDocument();
+    await userEvent.click(within(pending).getByRole('button', { name: /confirm case or reference number/i }));
+    const confirmed = await screen.findByRole('list', { name: /details you provided/i });
+    expect(within(confirmed).getByText(/FICT-0001 \(fictional\)/)).toBeInTheDocument();
+    expect(within(confirmed).getByText(/page 2/i)).toBeInTheDocument();
+    expect(within(confirmed).getByText('Provided by you — not independently verified')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: /waiting for you to confirm/i })).not.toBeInTheDocument();
+  });
+
+  it('lists details confirmed earlier and lets the user stop using one (revoke)', async () => {
+    const client = createSyntheticExtractionClient().manual!;
+    const created = await client.create(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, {
+      fieldId: 'court-name',
+      page: 1,
+      value: 'Fictional County Court',
+    });
+    if (!created.ok || created.assertion === null) throw new Error('expected stored');
+    await client.update(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, created.assertion.id, { action: 'confirm', expectedDataVersion: 1 });
+    renderEntry(client);
+    const confirmed = await screen.findByRole('list', { name: /details you provided/i });
+    expect(within(confirmed).getByText(/Fictional County Court/)).toBeInTheDocument();
+    await userEvent.click(within(confirmed).getByRole('button', { name: /stop using court name/i }));
+    expect(await screen.findByText(/no details you typed are in use/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Fictional County Court/)).not.toBeInTheDocument();
+  });
+
+  it('discards an unconfirmed detail', async () => {
+    renderEntry();
+    await addDetail();
+    const pending = await screen.findByRole('list', { name: /waiting for you to confirm/i });
+    await userEvent.click(within(pending).getByRole('button', { name: /discard case or reference number/i }));
+    expect(screen.queryByText(/FICT-0001/)).not.toBeInTheDocument();
+  });
+
+  it('checks the page and value before sending anything', async () => {
+    const manual = createSyntheticExtractionClient().manual!;
+    const create = vi.spyOn(manual, 'create');
+    renderEntry(manual);
+    await addDetail('FICT-0001 (fictional)', '51');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/page number from 1 to 50/i);
+    await userEvent.clear(screen.getByLabelText(/page it is on/i));
+    await userEvent.type(screen.getByLabelText(/page it is on/i), '3');
+    await userEvent.clear(screen.getByLabelText(/what the document says/i));
+    await userEvent.click(screen.getByRole('button', { name: /save as unconfirmed/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/type what the document says/i);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('shows closed failure copy without server text', async () => {
+    const client: ManualEntryClient = {
+      list: async () => ({ ok: true, assertions: [] }),
+      create: async () => ({ ok: false, reason: 'limit' }),
+      update: async () => ({ ok: false, reason: 'unavailable' }),
+    };
+    renderEntry(client);
+    await addDetail();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/most details that can be saved/i);
+  });
+
+  it('says when saved details cannot be shown', async () => {
+    renderEntry({
+      list: async () => ({ ok: false, reason: 'unavailable' }),
+      create: async () => ({ ok: false, reason: 'unavailable' }),
+      update: async () => ({ ok: false, reason: 'unavailable' }),
+    });
+    expect(await screen.findByText(/details you typed cannot be shown right now/i)).toBeInTheDocument();
+  });
+});

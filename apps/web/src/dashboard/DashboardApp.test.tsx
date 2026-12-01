@@ -188,22 +188,60 @@ describe('Document review preview states (UI-only)', () => {
     expect(within(group).getByRole('radio', { name: /sample notice/i })).toBeChecked();
   });
 
-  it('shows the upgrade warning without outdated values and re-runs only on request', async () => {
+  it('shows the persistent upgrade warning without outdated values, and no way to run the review past it', async () => {
     renderApp('review');
     await userEvent.click(await screen.findByRole('radio', { name: /after a reader update/i }));
     const notice = await screen.findByRole('region', { name: /document reader was updated/i });
     expect(screen.queryByText('Example Widgets Co. (fictional)')).not.toBeInTheDocument();
-    await userEvent.click(within(notice).getByRole('button', { name: /remove the earlier review and run it again/i }));
-    expect(await screen.findByRole('group', { name: /organization name/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /run the fictional review|dismiss/i })).not.toBeInTheDocument();
+    expect(within(notice).getByRole('button', { name: /delete the earlier review now/i })).toBeInTheDocument();
+  });
+
+  it('acknowledges first, then runs the review again only on a separate request', async () => {
+    renderApp('review');
+    await userEvent.click(await screen.findByRole('radio', { name: /after a reader update/i }));
+    const notice = await screen.findByRole('region', { name: /document reader was updated/i });
+    await userEvent.click(within(notice).getByRole('button', { name: /delete the earlier review now/i }));
     expect(screen.queryByRole('region', { name: /document reader was updated/i })).not.toBeInTheDocument();
+    // Acknowledging never re-reads the document by itself.
+    expect(screen.queryByRole('group', { name: /organization name/i })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    expect(await screen.findByRole('group', { name: /organization name/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /review what myra found/i })).toHaveFocus();
   });
 
-  it('shows the unsupported state with manual entry pending an owner decision', async () => {
+  it('offers manual entry for a document with no readable text', async () => {
     renderApp('review');
     await userEvent.click(await screen.findByRole('radio', { name: /no readable text/i }));
-    expect(await screen.findByText('Pending owner decision')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    const region = await screen.findByRole('region', { name: /type the details yourself/i });
+    expect(within(region).getByLabelText(/what the document says/i)).toBeInTheDocument();
+    expect(screen.queryByText('Pending owner decision')).not.toBeInTheDocument();
+  });
+
+  it('offers manual entry before any review has run', async () => {
+    renderApp('review');
+    await screen.findByRole('button', { name: /run the fictional review/i });
+    expect(screen.getByRole('region', { name: /type the details yourself/i })).toBeInTheDocument();
+  });
+
+  it('never shows manual entry over the upgrade warning', async () => {
+    renderApp('review');
+    await userEvent.click(await screen.findByRole('radio', { name: /after a reader update/i }));
+    await screen.findByRole('region', { name: /document reader was updated/i });
+    expect(screen.queryByRole('region', { name: /type the details yourself/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps an unconfirmed typed detail out of the action plan', async () => {
+    renderApp('review');
+    await screen.findByRole('region', { name: /type the details yourself/i });
+    await userEvent.selectOptions(screen.getByLabelText('Detail'), 'case-number');
+    await userEvent.type(screen.getByLabelText(/page it is on/i), '1');
+    await userEvent.type(screen.getByLabelText(/what the document says/i), 'FICT-0009 (fictional)');
+    await userEvent.click(screen.getByRole('button', { name: /save as unconfirmed/i }));
+    await screen.findByRole('list', { name: /waiting for you to confirm/i });
+    await userEvent.click(screen.getByRole('link', { name: 'Action plan' }));
+    await screen.findByRole('list', { name: 'Your action plan' });
+    expect(screen.queryByText(/FICT-0009/)).not.toBeInTheDocument();
   });
 
   it('moves focus to the results heading after running the review', async () => {

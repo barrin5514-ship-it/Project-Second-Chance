@@ -92,19 +92,23 @@ export interface ErrorExtraction extends ExtractionBase {
 export type Extraction = ReadyExtraction | UnsupportedExtraction | ErrorExtraction;
 
 /**
- * Extractor-version invalidation notice (owner decision OD-3, review finding
- * F-08). After an engine upgrade the older results and the owner's reviews are
- * deleted, never migrated; the owner must be warned before reviews are
- * removed and must choose to re-run. UI-ONLY PROPOSAL: the persistence
- * contract requires a non-sensitive persisted notice but has not fixed its
- * API shape. It carries no values, no versions the user needs, only phase
- * and a count.
+ * Extractor-version invalidation warning (owner decision OD-3, review finding
+ * F-08, CP-P8 Option B retention). Matches the verified `upgrade` object on
+ * GET .../extractions/latest and the 409 body of POST .../extractions. Older
+ * results and their reviews are deleted, never migrated: on the user's
+ * explicit acknowledgement, or automatically at `deletionAt`. The warning is
+ * persistent and cannot be dismissed. It carries no extracted values.
  */
 export interface UpgradeInvalidationNotice {
-  /** `removal-pending`: reviews still exist and are removed only on re-run. `removed`: already deleted. */
-  phase: 'removal-pending' | 'removed';
-  /** How many fields the owner had confirmed or corrected; null when not known. */
-  reviewedFieldCount: number | null;
+  /** Reader generation(s) whose results are pending deletion. */
+  oldExtractorVersions: string[];
+  newExtractorVersion: string;
+  /** True when the user's own checks or corrections will be deleted too. */
+  reviewLoss: boolean;
+  /** Retention deadline, epoch milliseconds. */
+  deletionAt: number;
+  /** The same instant as an ISO-8601 UTC string. */
+  deletionAtIso: string;
 }
 
 /**
@@ -133,3 +137,44 @@ export type FieldUpdateResult =
 
 /** Maximum corrected value length from the PATCH allowlist. */
 export const MAX_CORRECTION_CHARS = 200;
+
+/**
+ * A detail the user typed in themselves (F-09, CP-P9). It is never an
+ * extracted field and is never independently checked against the document.
+ * Only `confirmed` assertions may reach context-facing views.
+ */
+export interface ManualAssertionView {
+  id: string;
+  fieldId: FieldKey;
+  /** The page the user says the detail is on, 1..50. */
+  page: number;
+  value: string;
+  confirmationState: 'pending' | 'confirmed' | 'revoked';
+  revision: number;
+  dataVersion: number;
+  source: 'manual_assertion';
+  notIndependentlyVerified: true;
+}
+
+export interface ManualAssertionInput {
+  fieldId: FieldKey;
+  page: number;
+  value: string;
+}
+
+export type ManualAssertionChange =
+  | { action: 'confirm' | 'revoke' | 'delete'; expectedDataVersion: number }
+  | { action: 'edit'; expectedDataVersion: number; value?: string; page?: number };
+
+/** `assertion: null` means the assertion was deleted. */
+export type ManualMutationResult =
+  | { ok: true; assertion: ManualAssertionView | null }
+  | { ok: false; reason: 'conflict' | 'deleted' | 'invalid' | 'limit' | 'unavailable' };
+
+export type ManualListResult =
+  | { ok: true; assertions: ManualAssertionView[] }
+  | { ok: false; reason: 'deleted' | 'unavailable' };
+
+/** CP-P9 value bound: 1..1,000 UTF-16 code units. */
+export const MAX_MANUAL_VALUE_CHARS = 1000;
+export const MAX_MANUAL_PAGE = 50;
