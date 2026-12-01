@@ -31,3 +31,11 @@
 | R23 (TDD process deviations) | CP-P5 and CP-P6 behavior was implemented before its tests; no prospective RED is claimed for those cycles. | OPEN — OWNER DISPOSITION REQUIRED (second consecutive deviation). | Owner decides disposition; all subsequent behavior changes must follow prospective RED/GREEN. |
 
 All earlier blockers remain open, residual or conditionally recorded as above; this update did not weaken any security control, assertion or execution budget.
+
+## Update — 2026-11-30 late — dashboard full-suite stability disposition
+
+| ID | Blocker | Status | Required disposition |
+|---|---|---|---|
+| T-PS-6c / dashboard full-suite stability | The frozen dashboard checkpoint `e6a4316` carried the stale T-PS-6c native-containment fixture and failed the serialized full maintained suite at 1147/1148 in independent failover verification. | **CLOSED for remediated commit `acd3740`** (test-only fixture port from engine-verified `6ede96e`; sole parent `e6a4316`; launcher/pin/production code/assertions/8,000 ms budget unchanged; evidence commit `cb5f548`). Builder clean-serial full suite: 1148/1148, 75 files, exit 0. Independent clean-clone failover verification (Claude Code; **not Codex, not owner acceptance**): 1148/1148 exit 0 on first and only attempt (396.49 s), focused T-PS-6c 20/20, typecheck/build/check:publication/verify:secrets PASS, clean clone. **The exact frozen checkpoint `e6a4316` still lacks the fixture fix, so its own full-suite gate remains OPEN.** | Integration and full-suite evidence use `acd3740`; `e6a4316` remains the owner-conditional accepted UI checkpoint. **Codex exact-commit verification, security, publication-history, integration and owner-acceptance gates remain OPEN.** Do not broaden this closure. |
+
+Historical failure record: the earlier independent failover run of `e6a4316` was 1147/1148 with the pre-existing unchanged T-PS-6c flake; that historical result is preserved and superseded only for the remediated commit `acd3740`. No control, assertion or execution budget was weakened, and no risk is closed by this disposition.

@@ -48,3 +48,10 @@
 - Claude: independent failover verification/review (engine `6ede96e` complete; CP-P6 review complete; CP-P6 correction re-review pending) and UI lane.
 - DeepSeek Harness subagent (agent-1): docs/registers/evidence lane and failover verification support; no product code.
 - Codex: still unavailable/outstanding for exact-commit independent verification; the owner-visible Codex gate remains open.
+
+## Update — 2026-11-30 late (dashboard full-suite stability)
+
+- **Disposition recorded:** dashboard full-suite stability observation CLOSED for remediated commit `acd3740` (test-only fixture port from engine-verified `6ede96e`; evidence commit `cb5f548`; builder 1148/1148 clean-serial, independent clean-clone Claude Code failover verification 1148/1148 exit 0 first attempt, focused T-PS-6c 20/20, gates PASS). The exact frozen checkpoint `e6a4316` still lacks the fixture fix, so its own full-suite gate remains OPEN. Integration/full-suite evidence uses `acd3740`; `e6a4316` remains the owner-conditional accepted UI checkpoint.
+- **No new owner decision is created by this closure.** Codex exact-commit verification, security, publication-history, integration and owner-acceptance gates remain OPEN.
+- **Outstanding owner/contract decisions remain:** C6-1 F-08 semantics (CP-P7 held), C6-2 acknowledgement/retention surface, C6-8 TDD process deviations; publication-history disposition and R13 remain open.
+- No push, merge, deployment or real-data processing occurred.

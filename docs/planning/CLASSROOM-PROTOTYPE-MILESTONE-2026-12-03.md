@@ -89,3 +89,9 @@ Earliest plausible integrated Dec 3 testing requires immediate API work and no n
 4. The frozen dashboard checkpoint's full-suite stability gate remains open until the verified T-PS-6c fixture correction is reconciled and independently re-run (does not block the UI-only walkthrough).
 5. Shared-host resource envelope: keep at most one heavyweight test workload at a time to avoid false timing failures.
 No scope reduction, gate waiver, push, merge or deployment is authorized.
+
+## Full-suite stability update — 2026-11-30 late
+
+- Remediation commit `acd3740` (child of frozen `e6a4316`; test-only fixture port; launcher/pin/production code/assertions/8,000 ms budget unchanged) with evidence commit `cb5f548` closes the **dashboard full-suite stability observation for `acd3740`**: builder clean-serial 1148/1148 (75 files, exit 0); independent clean-clone failover verification by Claude Code (owner-authorized failover; **not Codex**, not owner acceptance) 1148/1148 exit 0 on the first and only attempt (396.49 s), focused T-PS-6c 20/20, typecheck/build/check:publication/verify:secrets PASS, clean clone with no test-keys.
+- **The exact frozen checkpoint `e6a4316` still lacks the fixture fix, so its own full-suite gate remains OPEN.** Integration and full-suite evidence should use `acd3740`; `e6a4316` remains the owner-conditional accepted UI checkpoint and the frozen copy for the Dec 3/Dec 4 UI-only rehearsal.
+- Codex exact-commit verification, security, publication-history, integration and owner-acceptance gates remain OPEN. No scope reduction, gate waiver, push, merge or deployment is authorized.

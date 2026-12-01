@@ -44,6 +44,14 @@ Current status by feature; the original table above is historical and unchanged.
 
 Readiness: Dec 3 UI-only synthetic owner testing is feasible with the frozen checkpoint and runbook; secure integrated owner testing is at material risk (CP-P7 held on C6-1; UI/API integration not started). Dec 4 classroom demonstration is feasible as a labeled UI-only synthetic walkthrough; an integrated prototype is at risk. Dec 14 secure vertical-slice capstone is plausible only if C6-1/C6-2 are decided promptly and CP-P6 corrections, CP-P7 wiring/startup/lock/real-engine integration, UI/API integration and independent verification complete without new blocking findings. Complete approved MVP remains most likely Dec 20–24 per the classroom-milestone estimate.
 
+## Status update — 2026-11-30 late (dashboard full-suite gate disposition)
+
+| Feature | Current status | Evidence / next |
+|---|---|---|
+| Document-review interface / dashboard lane | Frozen owner-conditional accepted checkpoint remains `e6a4316` (UI-only synthetic). Remediation commit `acd3740` (child of `e6a4316`, test-only fixture port, +10/−3, blob byte-identical to engine-verified `6ede96e`; launcher/pin/production code/assertions/8,000 ms budget unchanged) plus evidence commit `cb5f548`. **Dashboard full-suite stability observation CLOSED for `acd3740`:** builder clean-serial 1148/1148, 75 files, exit 0; independent clean-clone Claude Code failover verification 1148/1148 exit 0 first attempt (396.49 s), focused T-PS-6c 20/20, typecheck/build/check:publication/verify:secrets PASS, clean clone. `e6a4316` itself still lacks the fixture fix, so its own full-suite gate remains OPEN; integration/full-suite evidence should use `acd3740`. | `acd3740`, `cb5f548`; Codex exact-commit verification, security, publication-history, integration and owner-acceptance gates remain OPEN. Rehearsal remains the frozen `e6a4316` UI checkpoint. |
+
+No other feature status changes in this update. Earlier tracker rows above remain historical and unchanged.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
