@@ -191,13 +191,18 @@ try {
     clearTimeout(startupReconcileRetry);
     startupReconcileRetry = null;
   }
-  try {
-    extractionLock?.release();
-  } catch {
-    // Leave the lock file for stale-lock recovery on the next start.
+  // Keep the single-process lock while this live private store can still be
+  // mutated. If private storage itself failed, release it immediately.
+  if (privateStore === null) {
+    try {
+      extractionLock?.release();
+    } catch {
+      // Leave the lock file for stale-lock recovery on the next start.
+    }
+    extractionLock = null;
   }
-  extractionLock = null;
 }
+
 // Browser tests may add fictional unsupported/conflicting fixtures, only in
 // the isolated no-key E2E mode; the normal server always uses the base corpus.
 const e2eLegalFixtures = e2eLegalFixturesEnabled(process.env);
@@ -238,11 +243,8 @@ function shutdown(): void {
   } catch {
     // Shutdown must continue even if a timer cleanup fails.
   }
-  try {
-    extractionLock?.release();
-  } catch {
-    // Lock release failure must not prevent closing the server.
-  }
+  // Destructive private reconciliation happens while the single-process lock is
+  // still held; release only after private storage is quiescent.
   try {
     privateStore?.store.reconcile();
   } catch (error) {
@@ -251,6 +253,12 @@ function shutdown(): void {
     const code = error instanceof PrivateStorageError ? error.code : 'unavailable';
     console.error(`[api] Shutdown storage cleanup unavailable (${code}); closing remaining resources.`);
   }
+  try {
+    extractionLock?.release();
+  } catch {
+    // Lock release failure must not prevent closing the server.
+  }
+  extractionLock = null;
   auth.close();
   server.close(() => {
     process.exit(0);

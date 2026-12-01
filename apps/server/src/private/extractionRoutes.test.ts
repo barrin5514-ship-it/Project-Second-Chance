@@ -2506,6 +2506,38 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(context.status).toBe(200);
   });
 
+  it('isolates sweep-only degradation, fails new starts, and recovers after a successful sweep', async () => {
+    const h = await harness({ enabled: true });
+    const alice = await account(h, 'sweep-degraded@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    storeExtraction(h, alice.id, caseId, document.id, fixture.sha256, fixture.outcome);
+    const originalSweep = h.extractionStore.sweepExpired.bind(h.extractionStore);
+    h.extractionStore.sweepExpired = () => {
+      throw new Error('storage-write-failure');
+    };
+    const failedRead = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(failedRead.status).toBe(200);
+    const degradedCapability = await alice.agent.get('/api/extraction/capability').set('Host', HOST);
+    expect(degradedCapability.body).toMatchObject({ enabled: false, reason: 'degraded' });
+    h.engine.respond = async () => fixture.outcome;
+    const refused = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(refused.status).toBe(503);
+    expect(refused.body).toEqual({ error: 'extraction-unavailable' });
+    expect(refused.headers['retry-after']).toBe('60');
+    expect(countRows(h, 'private_extraction_reservations')).toBe(0);
+    h.extractionStore.sweepExpired = originalSweep;
+    const recoveredRead = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(recoveredRead.status).toBe(200);
+    const recoveredCapability = await alice.agent.get('/api/extraction/capability').set('Host', HOST);
+    expect(recoveredCapability.body).toMatchObject({ enabled: true, reason: null });
+  });
+
   it('refuses acknowledgement while extraction is inactive and fails closed on storage errors', async () => {
     const inactive = await harness({ enabled: false });
     const inactiveAlice = await account(inactive, 'ack-inactive@example.test');

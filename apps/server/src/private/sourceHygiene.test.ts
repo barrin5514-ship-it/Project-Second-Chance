@@ -38,5 +38,15 @@ describe('source hygiene', () => {
     expect(main).toContain('startupReconcileRetry');
     expect(main).toContain('createUnavailableExtractionRouter');
     expect(main).not.toContain('createExtractionEngineForTest');
+
+    // CL-6/CL-R1 ordering: private destructive reconcile runs while the
+    // single-process lock is held, and a degraded extraction wiring failure does
+    // not release the lock while the private store remains live.
+    const shutdownSource = main.slice(main.indexOf('function shutdown'));
+    expect(shutdownSource.indexOf('privateStore?.store.reconcile()')).toBeLessThan(
+      shutdownSource.indexOf('extractionLock?.release()'),
+    );
+    const catchSource = main.slice(main.indexOf('} catch (error) {'));
+    expect(catchSource).toContain('if (privateStore === null)');
   });
 });

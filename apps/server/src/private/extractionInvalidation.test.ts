@@ -237,6 +237,75 @@ describe('CP-P6 §19 invalidation store', () => {
     expect(pending?.deletionAt).toBe(NOW + 30 * DAY);
   });
 
+  it('does not delete current-generation rows when a stale notice names the current version', () => {
+    const { current } = setup();
+    const sha = 'a'.repeat(64);
+    const claim = current.claim({
+      ownerId: OWNER,
+      caseId: CASE,
+      documentId: DOC,
+      documentSha256: sha,
+      extractorVersion: CURRENT_VERSION,
+    });
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('current claim failed');
+    current.markStarted({ attemptId: claim.attemptId, ownerId: OWNER });
+    expect(
+      current.finalize({
+        attemptId: claim.attemptId,
+        ownerId: OWNER,
+        caseId: CASE,
+        documentId: DOC,
+        documentSha256: sha,
+        extractorVersion: CURRENT_VERSION,
+        outcome: failedOutcome(CURRENT_VERSION, sha),
+      }).status,
+    ).toBe('stored');
+    db!
+      .prepare(`INSERT INTO private_extraction_invalidation
+        (owner_id, document_id, old_version, new_version, created_at, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?)`)
+      .run(OWNER, DOC, CURRENT_VERSION, 'future-version', NOW, NOW + DAY);
+    const ack = current.acknowledgeInvalidation({ ownerId: OWNER, caseId: CASE, documentId: DOC });
+    expect(ack).not.toBeNull();
+    expect((db!.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n).toBe(1);
+    expect((db!.prepare('SELECT COUNT(*) AS n FROM private_extraction_invalidation').get() as { n: number }).n).toBe(0);
+  });
+
+  it('does not sweep current-generation rows when a stale notice names the current version', () => {
+    const { current } = setup();
+    const sha = 'a'.repeat(64);
+    const claim = current.claim({
+      ownerId: OWNER,
+      caseId: CASE,
+      documentId: DOC,
+      documentSha256: sha,
+      extractorVersion: CURRENT_VERSION,
+    });
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('current claim failed');
+    current.markStarted({ attemptId: claim.attemptId, ownerId: OWNER });
+    expect(
+      current.finalize({
+        attemptId: claim.attemptId,
+        ownerId: OWNER,
+        caseId: CASE,
+        documentId: DOC,
+        documentSha256: sha,
+        extractorVersion: CURRENT_VERSION,
+        outcome: failedOutcome(CURRENT_VERSION, sha),
+      }).status,
+    ).toBe('stored');
+    db!
+      .prepare(`INSERT INTO private_extraction_invalidation
+        (owner_id, document_id, old_version, new_version, created_at, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?)`)
+      .run(OWNER, DOC, CURRENT_VERSION, 'future-version', NOW, NOW - 1);
+    expect(current.sweepExpired({ now: NOW })).toEqual({ expiredNotices: 1, removedExtractions: 0 });
+    expect((db!.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n).toBe(1);
+    expect((db!.prepare('SELECT COUNT(*) AS n FROM private_extraction_invalidation').get() as { n: number }).n).toBe(0);
+  });
+
   it('finalize never destroys outdated corrections while an unacknowledged notice exists', () => {
     const { old, current } = setup();
     storeOld(old);
