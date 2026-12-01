@@ -30,11 +30,11 @@ function base(): Database.Database {
   value.pragma('foreign_keys = ON');
   value.exec(`
     CREATE TABLE users (id TEXT PRIMARY KEY);
-    CREATE TABLE private_cases (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL);
+    CREATE TABLE private_cases (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, status TEXT NOT NULL);
     CREATE TABLE private_documents (id TEXT PRIMARY KEY, case_id TEXT NOT NULL, owner_id TEXT NOT NULL, status TEXT NOT NULL);
     CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);
     INSERT INTO users (id) VALUES ('usr_a'), ('usr_b');
-    INSERT INTO private_cases (id, owner_id) VALUES ('case_a','usr_a'), ('case_b','usr_b');
+    INSERT INTO private_cases (id, owner_id, status) VALUES ('case_a','usr_a','ready'), ('case_b','usr_b','ready');
     INSERT INTO private_documents (id, case_id, owner_id, status) VALUES
       ('doc_a','case_a','usr_a','ready'), ('doc_c','case_a','usr_a','ready'), ('doc_b','case_b','usr_b','ready');
     INSERT INTO schema_migrations (version, applied_at) VALUES (1, 1);

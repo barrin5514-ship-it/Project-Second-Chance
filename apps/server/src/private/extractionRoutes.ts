@@ -50,6 +50,8 @@ export interface ExtractionRouterOptions {
   responseLimitBytes?: number;
   /** F-07 §18: PATCH/manual mutation request budget (60 per 60 s per account). */
   patchRateLimit?: { limit?: number; windowMs?: number };
+  /** CP-P6 case-context bounds (defaults 2,000 entries / 1 MiB). */
+  contextLimits?: { maxEntries?: number; maxBytes?: number };
 }
 
 export type CapabilityReason = 'disabled' | 'platform-unsupported' | 'degraded';
@@ -1055,10 +1057,14 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
 
       let stored: StoredExtraction | null;
       let inProgress = false;
+      let upgrade: { oldExtractorVersion: string; newExtractorVersion: string } | null = null;
       try {
         stored = options.extractionStore.readLatest({ ownerId, caseId, documentId });
         if (stored === null) {
           inProgress = options.extractionStore.inProgress({ ownerId, caseId, documentId });
+          // F-08: surface the persisted upgrade warning before any destructive
+          // re-extraction; the warning persists until re-extraction/acknowledgement.
+          upgrade = options.extractionStore.pendingInvalidation({ ownerId, documentId });
         }
       } catch (error) {
         if (error instanceof ExtractionStoreError && error.reason === 'not-found') {
@@ -1074,6 +1080,15 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           documentId,
           extraction: null,
           ...(inProgress ? { inProgress: true } : {}),
+          ...(upgrade === null
+            ? {}
+            : {
+                upgrade: {
+                  oldExtractorVersion: upgrade.oldExtractorVersion,
+                  newExtractorVersion: upgrade.newExtractorVersion,
+                  reviewLoss: true,
+                },
+              }),
         });
         return;
       }
@@ -1097,6 +1112,126 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     headers,
     methodNotAllowed('GET'),
   );
+
+  // ---- CP-P6 case context: reviewed/confirmed information only (contract §6.7) ----
+  const contextLimits = {
+    maxEntries: options.contextLimits?.maxEntries ?? 2000,
+    maxBytes: options.contextLimits?.maxBytes ?? 1024 * 1024,
+  };
+
+  router.get('/api/cases/:caseId/context', headers, ...readAuth, requireActive, (req, res) => {
+    const ownerId = ownerOf(req);
+    if (ownerId === null) return notFound(res);
+    const caseId = req.params['caseId'] ?? '';
+    if (!CASE_ID_RE.test(caseId)) return notFound(res);
+    const foundCase = options.store.getCase(ownerId, caseId);
+    if (foundCase === null || foundCase.status !== 'ready') return notFound(res);
+
+    const documents = options.store
+      .listDocuments(ownerId, caseId)
+      .filter((document) => document.status === 'ready')
+      .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+
+    const entries: Array<Record<string, unknown>> = [];
+    let incomplete = false;
+    try {
+      outer: for (const document of documents) {
+        const extraction = options.extractionStore.readLatest({
+          ownerId,
+          caseId,
+          documentId: document.id,
+        });
+        if (extraction === null || extraction.status !== 'ready') continue;
+        const reviews = readReviews(ownerId, caseId, document.id, extraction.id);
+        if (reviews === null) return unavailable(res);
+        const outcome = extraction.outcome;
+        if (outcome.status !== 'ready') continue;
+        for (const field of outcome.fields) {
+          const latest = reviews.latest.get(field.id);
+          if (latest === undefined || latest.action === 'revert') continue;
+          const basis =
+            latest.action === 'confirm'
+              ? 'user-confirmed'
+              : latest.action === 'correct'
+                ? 'user-corrected'
+                : 'user-marked-unknown';
+          const value =
+            latest.action === 'confirm'
+              ? field.state === 'extracted'
+                ? field.value
+                : null
+              : latest.action === 'correct'
+                ? latest.value
+                : null;
+          const original =
+            field.state === 'extracted'
+              ? {
+                  state: 'extracted',
+                  text: field.value,
+                  source: {
+                    page: field.source.page,
+                    start: field.source.start,
+                    end: field.source.end,
+                  },
+                  unknownReason: null,
+                }
+              : {
+                  state: 'unknown',
+                  text: null,
+                  source: null,
+                  unknownReason: field.unknownReason,
+                };
+          const entry = {
+            documentId: document.id,
+            extractionId: extraction.id,
+            fieldId: field.id,
+            key: field.key,
+            basis,
+            value,
+            original,
+            extractorVersion: extraction.extractorVersion,
+            reviewedAt: latest.reviewedAt,
+            revision: latest.revision,
+          };
+          if (entries.length >= contextLimits.maxEntries) {
+            incomplete = true;
+            break outer;
+          }
+          entries.push(entry);
+          const candidate = {
+            accountId: ownerId,
+            caseId,
+            synthetic: true,
+            contentIsData: true,
+            incomplete: true,
+            entries,
+          };
+          if (Buffer.byteLength(JSON.stringify(candidate), 'utf8') > contextLimits.maxBytes) {
+            entries.pop();
+            incomplete = true;
+            break outer;
+          }
+        }
+      }
+    } catch (error) {
+      if (error instanceof ExtractionStoreError && error.reason === 'not-found') {
+        return notFound(res);
+      }
+      return unavailable(res);
+    }
+
+    const body = {
+      accountId: ownerId,
+      caseId,
+      synthetic: true,
+      contentIsData: true,
+      incomplete,
+      entries,
+    };
+    if (!withinResponseBound(body)) return unavailable(res);
+    sendSuccess(req, res, body);
+  });
+  router.all('/api/cases/:caseId/context', headers, methodNotAllowed('GET'));
 
   return router;
 }

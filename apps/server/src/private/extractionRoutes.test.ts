@@ -71,6 +71,7 @@ interface HarnessOptions {
   responseLimitBytes?: number;
   startRateLimit?: { windowMs?: number; limit?: number };
   patchRateLimit?: { windowMs?: number; limit?: number };
+  contextLimits?: { maxEntries?: number; maxBytes?: number };
   fileOps?: Partial<PrivateFileOps>;
 }
 
@@ -142,6 +143,9 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
     ...(options.patchRateLimit === undefined
       ? {}
       : { patchRateLimit: options.patchRateLimit }),
+    ...(options.contextLimits === undefined
+      ? {}
+      : { contextLimits: options.contextLimits }),
   });
   const app = createApp({
     hasApiKey: false,
@@ -2177,3 +2181,240 @@ describe('extraction review PATCH API (CP-P5)', () => {
     expect(overLimit.body).toEqual({ error: 'review-limit' });
   }, 60_000);
 });
+
+describe('case context and upgrade warning (CP-P6)', () => {
+  async function reviewedFixture(contextLimits?: { maxEntries?: number; maxBytes?: number }) {
+    const h = await harness({ enabled: true, ...(contextLimits === undefined ? {} : { contextLimits }) });
+    const alice = await account(h, 'context@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    const extractionId = storeExtraction(
+      h,
+      alice.id,
+      caseId,
+      document.id,
+      fixture.sha256,
+      fixture.outcome,
+    );
+    return { h, alice, caseId, fixture, document, extractionId };
+  }
+
+  it('surfaces an upgrade warning and keeps outdated corrections until re-extraction (F-08)', async () => {
+    const h = await harness({ enabled: true });
+    const alice = await account(h, 'upgrade@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    const oldVersion = 'myra-l2-engine/r3+old';
+    const oldMeta = {
+      ownerId: alice.id,
+      caseId,
+      documentId: document.id,
+      documentSha256: fixture.sha256,
+      extractorVersion: oldVersion,
+    };
+    const claim = h.extractionStore.claim(oldMeta);
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('old claim failed');
+    h.extractionStore.markStarted({ attemptId: claim.attemptId, ownerId: alice.id });
+    expect(
+      h.extractionStore.finalize({
+        ...oldMeta,
+        attemptId: claim.attemptId,
+        outcome: { ...storedOutcome(fixture.outcome, fixture.sha256), extractorVersion: oldVersion },
+      }).status,
+    ).toBe('stored');
+    expect(h.extractionStore.readLatest({ ownerId: alice.id, caseId, documentId: document.id })).toBeNull();
+
+    h.extractionStore.reconcile();
+    expect(
+      (h.auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n,
+    ).toBe(1);
+    const warning = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(warning.status).toBe(200);
+    expect(warning.body).toMatchObject({
+      extraction: null,
+      upgrade: { oldExtractorVersion: oldVersion, newExtractorVersion: EXTRACTOR_VERSION, reviewLoss: true },
+    });
+
+    h.engine.respond = async () => fixture.outcome;
+    const reextract = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(reextract.status).toBe(200);
+    expect(reextract.body.extraction).toMatchObject({ status: 'ready' });
+    expect(
+      (h.auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM private_extractions').get() as { n: number }).n,
+    ).toBe(1);
+    expect(
+      (h.auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM private_extraction_invalidation').get() as { n: number }).n,
+    ).toBe(0);
+    const after = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(after.body).not.toHaveProperty('upgrade');
+  });
+
+  it('returns only reviewed entries with trust labels and excludes unreviewed/other cases', async () => {
+    const { h, alice, caseId, fixture, document, extractionId } = await reviewedFixture();
+    const extracted = extractedFieldIds(fixture.outcome);
+    const unknown = unknownFieldIds(fixture.outcome);
+    expect(extracted.length).toBeGreaterThanOrEqual(2);
+    expect(unknown.length).toBeGreaterThanOrEqual(1);
+    const first = extracted[0]!;
+    const second = extracted[1]!;
+    const third = unknown[0]!;
+    const reviews = [
+      { fieldId: first, action: 'confirm' as const, expectedDataVersion: 1 },
+      { fieldId: second, action: 'confirm' as const, expectedDataVersion: 2 },
+      { fieldId: third, action: 'mark-unknown' as const, expectedDataVersion: 3 },
+    ];
+    for (const review of reviews) {
+      expect(
+        h.reviewStore.addReview({
+          ownerId: alice.id,
+          caseId,
+          documentId: document.id,
+          extractionId,
+          fieldId: review.fieldId,
+          action: review.action,
+          expectedDataVersion: review.expectedDataVersion,
+        }).status,
+      ).toBe('stored');
+    }
+
+    // Unreviewed extraction in the same case must be excluded.
+    const unreviewedFixture = await readyFixture();
+    const unreviewedDoc = await uploadPdf(
+      alice.agent,
+      alice.token,
+      caseId,
+      unreviewedFixture.bytes,
+      'unreviewed.pdf',
+    );
+    storeExtraction(h, alice.id, caseId, unreviewedDoc.id, unreviewedFixture.sha256, unreviewedFixture.outcome);
+
+    // A foreign account's reviewed case must not appear.
+    const bob = await account(h, 'context-other@example.test');
+    const bobCase = await createCase(bob.agent, bob.token, 'Other fictional case');
+    const bobDoc = await uploadPdf(bob.agent, bob.token, bobCase, fixture.bytes);
+    const bobExtraction = storeExtraction(h, bob.id, bobCase, bobDoc.id, fixture.sha256, fixture.outcome);
+    expect(
+      h.reviewStore.addReview({
+        ownerId: bob.id,
+        caseId: bobCase,
+        documentId: bobDoc.id,
+        extractionId: bobExtraction,
+        fieldId: first,
+        action: 'confirm',
+        expectedDataVersion: 1,
+      }).status,
+    ).toBe('stored');
+
+    const response = await alice.agent.get(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(response.status).toBe(200);
+    expectSafeHeaders(response);
+    expect(response.headers['x-psc-session-ref']).toEqual(expect.any(String));
+    expect(response.body).toMatchObject({
+      accountId: alice.id,
+      caseId,
+      synthetic: true,
+      contentIsData: true,
+      incomplete: false,
+    });
+    const entries = response.body.entries as Array<Record<string, unknown>>;
+    expect(entries).toHaveLength(3);
+    const outcome = fixture.outcome;
+    if (outcome.status !== 'ready') throw new Error('fixture not ready');
+    const expectedIds = outcome.fields
+      .map((field) => field.id)
+      .filter((id) => [first, second, third].includes(id));
+    expect(entries.map((entry) => entry.fieldId)).toEqual(expectedIds);
+    expect(entries[0]).toMatchObject({
+      documentId: document.id,
+      extractionId,
+      fieldId: first,
+      basis: 'user-confirmed',
+      extractorVersion: EXTRACTOR_VERSION,
+      revision: 2,
+      original: { state: 'extracted' },
+    });
+    expect(entries[1]).toMatchObject({ fieldId: second, basis: 'user-confirmed', revision: 3 });
+    expect(entries[2]).toMatchObject({
+      fieldId: third,
+      basis: 'user-marked-unknown',
+      value: null,
+      revision: 4,
+      original: { state: 'unknown' },
+    });
+    expect(entries[0]!.value).toEqual(expect.any(String));
+    expect(entries[1]!.value).toEqual(expect.any(String));
+    expect(response.body).not.toHaveProperty('pageText');
+    expect(h.engine.calls).toHaveLength(0);
+  });
+
+  it('reports incomplete at the context entry bound and keeps context reads unthrottled', async () => {
+    const { h, alice, caseId, fixture, document, extractionId } = await reviewedFixture({ maxEntries: 2 });
+    const extracted = extractedFieldIds(fixture.outcome);
+    const unknown = unknownFieldIds(fixture.outcome);
+    expect(extracted.length).toBeGreaterThanOrEqual(2);
+    const reviews = [
+      { fieldId: extracted[0]!, action: 'confirm' as const, expectedDataVersion: 1 },
+      { fieldId: extracted[1]!, action: 'confirm' as const, expectedDataVersion: 2 },
+      { fieldId: unknown[0]!, action: 'mark-unknown' as const, expectedDataVersion: 3 },
+    ];
+    for (const review of reviews) {
+      expect(
+        h.reviewStore.addReview({
+          ownerId: alice.id,
+          caseId,
+          documentId: document.id,
+          extractionId,
+          fieldId: review.fieldId,
+          action: review.action,
+          expectedDataVersion: review.expectedDataVersion,
+        }).status,
+      ).toBe('stored');
+    }
+    const response = await alice.agent.get(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(response.status).toBe(200);
+    expect(response.body.entries).toHaveLength(2);
+    expect(response.body.incomplete).toBe(true);
+  });
+
+  it('returns uniform 404/401/405 and hidden inactive errors for context', async () => {
+    const { h, alice, caseId } = await reviewedFixture();
+    const bob = await account(h, 'context-foreign@example.test');
+    for (const path of [
+      `/api/cases/${caseId}/context`,
+      `/api/cases/case_${'a'.repeat(22)}/context`,
+      `/api/cases/not-a-case/context`,
+    ]) {
+      const response = path === `/api/cases/${caseId}/context`
+        ? await bob.agent.get(path).set('Host', HOST)
+        : await alice.agent.get(path).set('Host', HOST);
+      expect(response.status, path).toBe(404);
+      expect(response.body).toEqual({ error: 'not-found' });
+    }
+    const anonymous = request.agent(h.app);
+    expect((await anonymous.get(`/api/cases/${caseId}/context`).set('Host', HOST)).status).toBe(401);
+    const wrongMethod = await alice.agent.post(`/api/cases/${caseId}/context`).set('Host', HOST);
+    expect(wrongMethod.status).toBe(405);
+    expect(wrongMethod.headers.allow).toBe('GET');
+
+    const inactiveHarness = await harness({ enabled: false });
+    const inactiveAlice = await account(inactiveHarness, 'context-inactive@example.test');
+    const inactiveCase = await createCase(inactiveAlice.agent, inactiveAlice.token);
+    const inactive = await inactiveAlice.agent
+      .get(`/api/cases/${inactiveCase}/context`)
+      .set('Host', HOST);
+    expect(inactive.status).toBe(503);
+    expect(inactive.body).toEqual({ error: 'extraction-inactive' });
+    expect(referencedCaseExists(inactiveHarness, inactiveAlice.id, inactiveCase)).toBe(true);
+  });
+});
+
+function referencedCaseExists(h: Harness, ownerId: string, caseId: string): boolean {
+  return h.store.getCase(ownerId, caseId) !== null;
+}
