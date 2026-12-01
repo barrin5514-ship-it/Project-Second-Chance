@@ -507,8 +507,10 @@ export function createExtractionStore(options: {
       let removedExtractions = 0;
       for (const row of expired) {
         removedExtractions += db
-          .prepare('DELETE FROM private_extractions WHERE owner_id = ? AND document_id = ? AND extractor_version = ?')
-          .run(row.owner_id, row.document_id, row.old_version).changes;
+          .prepare(`DELETE FROM private_extractions
+            WHERE owner_id = ? AND document_id = ? AND extractor_version = ?
+              AND extractor_version <> ?`)
+          .run(row.owner_id, row.document_id, row.old_version, currentExtractorVersion).changes;
       }
       const expiredNotices = expired.length;
       if (expired.length > 0) {
@@ -546,8 +548,10 @@ export function createExtractionStore(options: {
         .all(input.ownerId, input.documentId, now()) as Array<{ old_version: string; expires_at: number }>;
       if (rows.length === 0) return null;
       for (const row of rows) {
-        db.prepare('DELETE FROM private_extractions WHERE owner_id = ? AND case_id = ? AND document_id = ? AND extractor_version = ?')
-          .run(input.ownerId, input.caseId, input.documentId, row.old_version);
+        db.prepare(`DELETE FROM private_extractions
+          WHERE owner_id = ? AND case_id = ? AND document_id = ? AND extractor_version = ?
+            AND extractor_version <> ?`)
+          .run(input.ownerId, input.caseId, input.documentId, row.old_version, currentExtractorVersion);
       }
       db.prepare('DELETE FROM private_extraction_invalidation WHERE owner_id = ? AND document_id = ?')
         .run(input.ownerId, input.documentId);
