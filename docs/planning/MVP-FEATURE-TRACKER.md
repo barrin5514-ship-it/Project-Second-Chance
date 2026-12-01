@@ -77,6 +77,15 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Still OPEN:** implementation-level Codex exact-commit verification, security, publication, integration and owner-acceptance gates; no push/merge/deploy/real data. Dec 3/Dec 4 frozen UI-only checkpoint unaffected. **Dec 14 capstone remains at risk** pending implementation/verification time; contract-review cycle completed without an owner decision.
 - No product code changed by this record; no gates/risks closed. Evidence: `../evidence/MYRA-L2-OptionB-contract-approval-2026-11-30.md`.
 
+## Status update — 2026-12-01 13:05 (Task-10 checkpoint)
+
+- **Dashboard/UI:** full-suite stability gate **CLOSED for remediation `acd3740`** by clean-host Codex exact-commit PASS (full 1148/1148, T-PS-6c 20/20, typecheck/build/publication/secrets); evidence `4af65f5`. Frozen `e6a4316` remains the owner-conditional accepted UI checkpoint; its exact bytes still lack the fixture fix (own full-suite gate OPEN); historical contention/BLOCKED attempts preserved.
+- **CP-P9 manual assertions:** final implementation `57e7427` (parent `5167a33`) verified — Claude final review APPROVED and Codex exact-commit PASS (full 1113/1113, API 879/879, N1 resolved, gates PASS; evidence `91a0794`). Scope includes encrypted manual assertions, pending/confirmed/revoked, CAS, caps, context labelling, deletion cascade, schema v3 forward migration and manual endpoints independent of extraction activation. Not owner acceptance/merge.
+- **CP-P7/P8 and affected CP-P6:** implementation/verification continues; Option B contract approved; spawned-server/HTTP race coverage added at test-only `8242881` (builder-only; full T-U/HTTP matrix/browser E2E partial).
+- **OD-9:** SQLite transactional lock file in `dataDir`; no owner amendment required for security intent/location unless plain-file format was intended; PID-reuse fail-closed limitation.
+- **Open gates:** publication-history blocker (`19c3e8a` finding), owner acceptance/merge, CP-P10/frontend integration, full T-U/HTTP matrix, browser E2E, CP-P9 low/A17 gaps. Dec 3/Dec 4 frozen UI-only checkpoint unaffected; Dec 14 capstone remains at risk pending integration/verification.
+- No product code changed by this record; no gates/risks closed. Evidence: `../evidence/MYRA-L2-Task10-checkpoint-register-update-2026-12-01.md`.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

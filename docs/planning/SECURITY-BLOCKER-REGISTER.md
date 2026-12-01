@@ -68,3 +68,15 @@ No security control, assertion or execution budget was weakened; no gate or risk
 | Affected CP-P7/P8 + CP-P6 re-derivation | **HOLD RELEASED for implementation** | Prospective RED→GREEN→REFACTOR; independent exact-commit verification still required per checkpoint; all security/publication/integration/owner gates remain OPEN. |
 
 No security control, assertion or execution budget was weakened; no gate or risk is closed. Evidence: `../evidence/MYRA-L2-OptionB-contract-approval-2026-11-30.md`.
+
+## Update — 2026-12-01 13:05 — Task-10 verified state
+
+| ID / area | Status | Disposition |
+|---|---|---|
+| Dashboard full-suite stability (`acd3740`) | **CLOSED with clean-host Codex exact-commit PASS** (full 1148/1148, T-PS-6c 20/20, typecheck/build/publication/secrets PASS; UI evidence `4af65f5`). Frozen `e6a4316` own full-suite gate remains **OPEN** (its bytes still lack the fixture fix); historical 1147/1148 under contention and BLOCKED attempt preserved, not erased. | Integration/full-suite evidence uses `acd3740`; owner-conditional UI checkpoint remains `e6a4316`. Not owner acceptance/merge. |
+| CP-P9 manual assertions | **VERIFIED** at `57e7427` (parent `5167a33`): Claude final review APPROVED (targeted 16/16, routes/config 73/73, typecheck) and Codex exact-commit PASS (full 1113/1113, API 879/879, N1 resolved via 50 assertions, typecheck/build/publication/secrets; evidence `91a0794`). Low findings L1–L3 and A17 coverage gaps preserved; I1 structural plaintext metadata may need owner confirmation if desired. | Implementation verification only; owner acceptance/merge/security/publication gates remain OPEN. |
+| Spawned-server/HTTP race coverage | **BUILDER-ONLY** test additions at `8242881` (parent `91a0794`): spawned `main.ts` lock-held fail-closed/normal readiness, HTTP multi-generation/expiry ack. No independent verification of this test-only commit claimed; gaps: migration/reconcile-failure spawned startup, SIGTERM shutdown ordering, extraction-enabled spawned workflow. | Full T-U/HTTP race matrix and browser E2E remain partial/open. |
+| OD-9 single-process lock | **IMPLEMENTED NOTE / NO OWNER AMENDMENT REQUIRED** for security intent or location: SQLite transactional lock file at `<dataDir>/extraction.lock.sqlite` with atomic stale recovery and no silent live-lock deletion (evidence `MYRA-L2-OD9-lock-implementation-2026-12-01.md` in `f9b031f`); plain-marker format not mandated unless owner intended that specific format; PID-reuse fail-closed limitation recorded. | Owner ratification only if plain-file format was intended; no gate weakened. |
+| Publication history | **BLOCKED** (pre-existing reachable `19c3e8a` / `.probe-a7/out.txt` session-cookie finding; target commits zero findings). | No history rewrite/push; owner decision required before publication. |
+
+No security control, assertion or execution budget was weakened; no gate or risk is closed; R13, R12/R14/R16/R18/R19, integration/publication/owner-acceptance gates remain OPEN. Evidence: `../evidence/MYRA-L2-Task10-checkpoint-register-update-2026-12-01.md`.
