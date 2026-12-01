@@ -46,6 +46,9 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
   const [listFailed, setListFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editPage, setEditPage] = useState('');
+  const [editValue, setEditValue] = useState('');
 
   useEffect(() => {
     let current = true;
@@ -118,6 +121,46 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
       () => setConfirmed((list) => list.filter((a) => a.id !== assertion.id)),
     );
 
+  const startEdit = (assertion: ManualAssertionView) => {
+    setEditingId(assertion.id);
+    setEditPage(String(assertion.page));
+    setEditValue(assertion.value);
+    setError(null);
+  };
+
+  const submitEdit = (event: FormEvent) => {
+    event.preventDefault();
+    const assertion = pending.find((item) => item.id === editingId);
+    if (assertion === undefined) return;
+    const pageNumber = Number(editPage);
+    if (!/^\d{1,2}$/.test(editPage.trim()) || pageNumber < 1 || pageNumber > MAX_MANUAL_PAGE) {
+      setError(`Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`);
+      return;
+    }
+    const text = editValue.trim();
+    if (text.length === 0) {
+      setError('Type what the document says.');
+      return;
+    }
+    void run(
+      () =>
+        client.update(caseId, documentId, assertion.id, {
+          action: 'edit',
+          expectedDataVersion: assertion.dataVersion,
+          page: pageNumber,
+          value: text,
+        }),
+      (result) => {
+        if (result.assertion !== null) {
+          setPending((list) => list.map((item) => (item.id === assertion.id ? result.assertion! : item)));
+        }
+        setEditingId(null);
+        setEditPage('');
+        setEditValue('');
+      },
+    );
+  };
+
   const describe = (assertion: ManualAssertionView) =>
     `${FIELD_LABELS[assertion.fieldId]}: ${assertion.value} (page ${assertion.page})`;
 
@@ -174,26 +217,82 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
         <ul className="manual-entry-list" aria-label="Waiting for you to confirm">
           {pending.map((assertion) => (
             <li key={assertion.id}>
-              <span>{describe(assertion)}</span> <span className="manual-badge">Not confirmed — not used anywhere yet</span>
-              <div className="field-actions">
-                <button
-                  type="button"
-                  disabled={busy}
-                  aria-label={`Confirm ${FIELD_LABELS[assertion.fieldId]}`}
-                  onClick={() => void confirm(assertion)}
-                >
-                  Confirm
-                </button>
-                <button
-                  type="button"
-                  className="button-quiet"
-                  disabled={busy}
-                  aria-label={`Discard ${FIELD_LABELS[assertion.fieldId]}`}
-                  onClick={() => void discard(assertion)}
-                >
-                  Discard
-                </button>
-              </div>
+              {editingId === assertion.id ? (
+                <form aria-label={`Edit ${FIELD_LABELS[assertion.fieldId]}`} onSubmit={submitEdit} noValidate>
+                  <p>{FIELD_LABELS[assertion.fieldId]}</p>
+                  <label>
+                    Page it is on (1–{MAX_MANUAL_PAGE})
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={MAX_MANUAL_PAGE}
+                      step={1}
+                      value={editPage}
+                      onChange={(event) => setEditPage(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    What the document says
+                    <textarea
+                      maxLength={MAX_MANUAL_VALUE_CHARS}
+                      rows={2}
+                      value={editValue}
+                      onChange={(event) => setEditValue(event.target.value)}
+                    />
+                  </label>
+                  <div className="field-actions">
+                    <button type="submit" disabled={busy}>
+                      Save changes
+                    </button>
+                    <button
+                      type="button"
+                      className="button-quiet"
+                      disabled={busy}
+                      onClick={() => {
+                        setEditingId(null);
+                        setEditPage('');
+                        setEditValue('');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <span>{describe(assertion)}</span>{' '}
+                  <span className="manual-badge">Not confirmed — not used anywhere yet</span>
+                  <div className="field-actions">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Confirm ${FIELD_LABELS[assertion.fieldId]}`}
+                      onClick={() => void confirm(assertion)}
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      className="button-secondary"
+                      disabled={busy}
+                      aria-label={`Edit ${FIELD_LABELS[assertion.fieldId]}`}
+                      onClick={() => startEdit(assertion)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="button-quiet"
+                      disabled={busy}
+                      aria-label={`Discard ${FIELD_LABELS[assertion.fieldId]}`}
+                      onClick={() => void discard(assertion)}
+                    >
+                      Discard
+                    </button>
+                  </div>
+                </>
+              )}
             </li>
           ))}
         </ul>

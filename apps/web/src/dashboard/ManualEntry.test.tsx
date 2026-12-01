@@ -70,6 +70,40 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     expect(screen.queryByText(/Fictional County Court/)).not.toBeInTheDocument();
   });
 
+  it('edits an unconfirmed detail and keeps it unconfirmed for a fresh confirmation', async () => {
+    renderEntry();
+    await addDetail();
+    const pending = await screen.findByRole('list', { name: /waiting for you to confirm/i });
+    await userEvent.click(within(pending).getByRole('button', { name: /edit case or reference number/i }));
+    const form = await screen.findByRole('form', { name: /edit case or reference number/i });
+    await userEvent.clear(within(form).getByLabelText(/page it is on/i));
+    await userEvent.type(within(form).getByLabelText(/page it is on/i), '3');
+    await userEvent.clear(within(form).getByLabelText(/what the document says/i));
+    await userEvent.type(within(form).getByLabelText(/what the document says/i), 'FICT-0002 (fictional)');
+    await userEvent.click(within(form).getByRole('button', { name: /save changes/i }));
+    const waiting = await screen.findByRole('list', { name: /waiting for you to confirm/i });
+    expect(within(waiting).getByText(/FICT-0002 \(fictional\)/)).toBeInTheDocument();
+    expect(within(waiting).getByText(/page 3/i)).toBeInTheDocument();
+    expect(within(waiting).getByText(/not confirmed — not used anywhere yet/i)).toBeInTheDocument();
+    expect(screen.queryByText(/FICT-0001 \(fictional\)/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: /details you provided/i })).not.toBeInTheDocument();
+  });
+
+  it('checks an edited page and value before sending anything', async () => {
+    const manual = createSyntheticExtractionClient().manual!;
+    const update = vi.spyOn(manual, 'update');
+    renderEntry(manual);
+    await addDetail();
+    const pending = await screen.findByRole('list', { name: /waiting for you to confirm/i });
+    await userEvent.click(within(pending).getByRole('button', { name: /edit case or reference number/i }));
+    const form = await screen.findByRole('form', { name: /edit case or reference number/i });
+    await userEvent.clear(within(form).getByLabelText(/page it is on/i));
+    await userEvent.type(within(form).getByLabelText(/page it is on/i), '51');
+    await userEvent.click(within(form).getByRole('button', { name: /save changes/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/page number from 1 to 50/i);
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('discards an unconfirmed detail', async () => {
     renderEntry();
     await addDetail();

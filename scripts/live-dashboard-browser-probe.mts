@@ -131,6 +131,11 @@ try {
   await page.getByLabel(/what the document says/i).fill('Synthetic live manual assertion');
   await page.getByRole('button', { name: /save as unconfirmed/i }).click();
   await page.getByText(/not confirmed — not used anywhere yet/i).waitFor();
+  await page.getByRole('button', { name: /edit type of document/i }).click();
+  const editForm = page.getByRole('form', { name: /edit type of document/i });
+  await editForm.getByLabel(/what the document says/i).fill('Synthetic live manual assertion edited');
+  await editForm.getByRole('button', { name: /save changes/i }).click();
+  await page.getByText(/Synthetic live manual assertion edited/).waitFor();
   await page.getByRole('button', { name: /confirm type of document/i }).click();
   await page.getByText(/provided by you — not independently verified/i).waitFor();
   const body = await page.locator('body').innerText();
@@ -141,7 +146,7 @@ try {
     consoleMessages,
     pageErrors,
     hadManualEntry: manual === 1,
-    confirmedManualAssertion: body.includes('Synthetic live manual assertion'),
+    confirmedManualAssertion: body.includes('Synthetic live manual assertion edited'),
     serverLog,
     ok: latestResponses.some((item) => (item as { status?: number }).status === 200) && manual === 1,
   });
