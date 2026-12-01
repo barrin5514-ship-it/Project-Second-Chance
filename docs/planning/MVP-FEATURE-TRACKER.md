@@ -63,6 +63,13 @@ No other feature status changes in this update. Earlier tracker rows above remai
 
 Readiness impact: the owner-decision risk on the Dec 14 critical path is removed; the critical path is now contract update → independent contract review → CP-P7/CP-P8 implementation/verification → UI/API integration. Dec 3 UI-only rehearsal and Dec 4 UI-only classroom demonstration remain feasible with the frozen `e6a4316` checkpoint; secure integrated readiness remains at risk and depends on the reviewed contract and implementation landing without new blocking findings. Full checklist: `../evidence/MYRA-L2-owner-decisions-C6-1-C6-2-C6-8-2026-11-30.md`.
 
+## Status update — 2026-11-30 22:30 (owner retention scheduling Option B)
+
+- **Persistence/API retention scheduling:** owner approved **Option B deadline-compliant retention** (maximum 30 days preserved; no planned 60-minute sweep allowance; storage failures may delay deletion indefinitely until recovery with encrypted/inaccessible/context-excluded data and overdue deletion on recovery). The contract/ADR/acceptance amendment and a fresh independent Codex review are required before CP-P7/P8 implementation. Prospective RED tests for deadline-compliant scheduling, storage-failure recovery, ack/retention and warning remain to be written.
+- **CP-P7/CP-P8:** remain HELD until the amended contract is independently approved. **CP-P6** affected retention/acknowledgement re-derivation is held; unrelated persistence/API work may continue.
+- **Dec 3/Dec 4:** frozen UI-only checkpoint `e6a4316` unaffected. **Dec 14 capstone:** the owner-decision blocker is removed, but the contract-review cycle remains on the critical path; still at risk and dependent on prompt amendment/review and implementation without new blocking findings.
+- No product code changed by this record; no gates/risks closed. Evidence: `../evidence/MYRA-L2-owner-retention-optionB-2026-11-30.md`.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

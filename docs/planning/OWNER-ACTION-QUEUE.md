@@ -73,3 +73,22 @@
 5. No push, merge, deployment, real data, unauthorized external transmission or security-control weakening.
 
 Full checklist and required contract surfaces: `../evidence/MYRA-L2-owner-decisions-C6-1-C6-2-C6-8-2026-11-30.md`.
+
+## Update — 2026-11-30 22:30 (owner retention scheduling — Option B, deadline-compliant)
+
+### Resolved by owner
+
+- **C6-2 scheduling — Option B:** preserve maximum 30-day retention with **no planned 60-minute sweep allowance**; implement and independently verify deadline-compliant cleanup scheduling; disclose that storage failures may prevent deletion indefinitely until recovery with data encrypted/inaccessible/excluded from Myra context and overdue deletion completed on recovery; resolve F1/F2/L1–L5 and missing tests; synchronize contract/ADR/acceptance/evidence/registers; assign Codex the fresh review of the exact amended contract commit; resume CP-P7/P8 only after independent approval.
+- Decision recorded in `OWNER-DECISION-REGISTER` item 21; evidence: `../evidence/MYRA-L2-owner-retention-optionB-2026-11-30.md`.
+
+### Required next actions (builder/contract lane)
+
+1. Amend the contract for deadline-compliant scheduling: remove planned overshoot/pending-disposition wording; define per-notice deadline/next-expiry scheduling with startup/read backstops that never relax the deadline; restart/overdue-deletion behavior; storage-failure indefinite-disclosure; update A21/T-U rows; fix L1–L5; sync ADR/acceptance/evidence.
+2. Commit and send the exact amended contract commit hash.
+3. **Assign Codex** the fresh independent review of that exact commit (Codex operational; author must not self-review); agent-1 independently cross-checks and records the result.
+4. After approval: re-derive affected CP-P6 retention/acknowledgement coverage; begin CP-P7/P8 with prospective RED; CP-P9 preserved; CP-P10 UI warning.
+5. Keep frozen `e6a4316`; maintain all security/publication/acceptance gates; no push/merge/deploy/real data/control weakening.
+
+### Codex
+
+- Operational (`codex-cli 0.166.0`, logged-in; prior contract reviews exit 0). Fresh Option B contract review is assigned as soon as the amended commit exists; further outstanding exact-commit verification may be scheduled while respecting one heavyweight workload at a time.

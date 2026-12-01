@@ -49,3 +49,13 @@ Historical failure record: the earlier independent failover run of `e6a4316` was
 | C6-8 TDD deviations | Owner approved **Option C** (conditional TDD exception) for CP-P5/CP-P6: permanently documented deviations; independent behavioral verification of affected functionality; existing implementation/evidence preserved; neither checkpoint retroactively TDD-compliant; prospective RED→GREEN→REFACTOR for all subsequent behavior changes; self-certification prohibited; further deviations escalated immediately. | **DECIDED — VERIFICATION/DISCIPLINE REQUIREMENT IN FORCE** | Independent behavioral verification of CP-P5/CP-P6-affected functionality remains required; subsequent behavior changes must show prospective RED; any further deviation is escalated. |
 
 No security control, assertion or execution budget was weakened. Existing open blockers (R13, publication history, R12/R14/R16/R18/R19, Codex exact-commit verification, non-Windows/min-Node/process-census/recovery) remain unchanged and visible. Full checklist: `../evidence/MYRA-L2-owner-decisions-C6-1-C6-2-C6-8-2026-11-30.md`.
+
+## Update — 2026-11-30 22:30 — C6-2 scheduling: owner Option B (deadline-compliant)
+
+| ID | Status | Required disposition |
+|---|---|---|
+| C6-2 retention scheduling | **OWNER DECIDED — Option B deadline-compliant; contract correction + fresh independent (Codex) review pending** | Maximum 30-day retention preserved; **no planned 60-minute sweep allowance**. Implement deadline-compliant cleanup scheduling and independently verify it. Storage failures may prevent deletion indefinitely until recovery: affected data stays encrypted, inaccessible/never served, excluded from Myra context; capability degraded/disclosed; overdue deletion completes on recovery; **no maximum-retention compliance claim during an unresolved failure**; no physical-erasure claim. |
+| F1/F2 + LOW L1–L5 + missing tests | **Contract/acceptance correction pending** | Remove planned overshoot/pending-disposition wording; state unbounded storage-failure retention honestly; sync acceptance A20/A10, CP-P9 ordering, ADR review target, CP-P10/CP-P7 cross-refs, §6.1 limiter-order exception; update prospective T-U-1..T-U-8/tests for deadline-compliant scheduling and storage-failure recovery. |
+| Affected CP-P7/P8 | **HELD** | No affected implementation before the amended contract's fresh independent Codex review is resolved; prospective RED required thereafter. |
+
+No security control, assertion or execution budget was weakened; no gate or risk is closed; R13/publication-history/exact-commit Codex gates remain OPEN. Evidence: `../evidence/MYRA-L2-owner-retention-optionB-2026-11-30.md`.
