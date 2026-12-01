@@ -178,6 +178,40 @@ describe('CP-P9 manual assertion store', () => {
     expect((db!.prepare('SELECT COUNT(*) AS n FROM private_manual_assertion_revisions').get() as { n: number }).n).toBe(0);
   });
 
+  it('fails closed on tampered row metadata before any update/confirmation', () => {
+    const { store } = setup();
+    const created = create(store);
+    if (created.status !== 'stored') throw new Error('create failed');
+    db!.prepare('UPDATE private_manual_assertions SET page = 50 WHERE id = ?').run(created.assertion.id);
+    expect(() =>
+      store.update({
+        ownerId: OWNER,
+        caseId: CASE,
+        documentId: DOC,
+        assertionId: created.assertion.id,
+        action: 'confirm',
+        expectedDataVersion: 1,
+      }),
+    ).toThrow(/integrity/);
+    expect(store.listConfirmed({ ownerId: OWNER, caseId: CASE, documentId: DOC })).toEqual([]);
+  });
+
+  it('allows revocation to remove a confirmed assertion at the revision cap', () => {
+    const { store } = setup({ maxRevisions: 2 });
+    const created = create(store);
+    if (created.status !== 'stored') throw new Error('create failed');
+    const id = created.assertion.id;
+    expect(
+      store.update({ ownerId: OWNER, caseId: CASE, documentId: DOC, assertionId: id, action: 'confirm', expectedDataVersion: 1 }).status,
+    ).toBe('stored');
+    expect(store.listConfirmed({ ownerId: OWNER, caseId: CASE, documentId: DOC })).toHaveLength(1);
+    expect(
+      store.update({ ownerId: OWNER, caseId: CASE, documentId: DOC, assertionId: id, action: 'revoke', expectedDataVersion: 2 }).status,
+    ).toBe('deleted');
+    expect(store.listConfirmed({ ownerId: OWNER, caseId: CASE, documentId: DOC })).toEqual([]);
+    expect((db!.prepare('SELECT COUNT(*) AS n FROM private_manual_assertions').get() as { n: number }).n).toBe(0);
+  });
+
   it('fails closed on tampered encrypted payloads when listing', () => {
     const { store } = setup();
     const created = create(store);

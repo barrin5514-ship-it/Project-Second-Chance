@@ -29,3 +29,13 @@ Status: builder checkpoint evidence for the owner-approved F-09 manual-assertion
 - No pagination; GET returns all confirmed assertions for the document bounded by the caps/response limit. No fuzzy matching to extraction fields (out of scope by contract). Caps are tested at store level with reduced limits; no HTTP-level cap exhaustion test yet.
 - Manual path is available while extraction is inactive by design; this is recorded for reviewer scrutiny.
 - No push, merge, deployment, real records, owner-runtime access or provider transmission; frozen `e6a4316` untouched.
+
+## Dated amendment — activation boundary and Codex verification corrections (2026-12-01)
+
+**F4 clarification (activation boundary):** the default-off `PSC_EXTRACTION_ENABLED` flag gates the extraction engine/capability routes (start/read/ack context availability), **not** the approved manual-assertion path. Manual assertions are intentionally available while extraction is inactive because they are user-provided data that never starts the engine; they still require Host/Auth/Origin/CSRF/session-reference/ownership, closed parsing, rate limits and encryption. The earlier wiring paragraph's "behind the default-off extraction flag" phrasing applies to the engine path, not manual endpoint availability.
+
+**Codex verification corrections (append-only):**
+- **F1 (tampered metadata re-authentication):** manual updates now validate the complete existing authenticated record (payload versus row metadata/AAD) before constructing any replacement revision; a tampered row fails closed and cannot be legitimized by confirm/edit.
+- **F2 (v2 database advancement):** extraction schema version advanced to **3** with a transactional forward migration from a valid pre-P9 version-2 database that adds the manual-revision table while preserving existing rows; regression starts from the pre-P9 v2 shape. Existing v2 DBs without the deadline column still fail closed as recorded for CP-P6.
+- **F3 (revocation at revision cap):** revocation remains available at the per-document revision cap by becoming a bounded delete of that assertion (no new revision appended), so a confirmed assertion can always be removed from context while preserving the approved storage bound; documented semantics.
+- **F4:** clarified above.

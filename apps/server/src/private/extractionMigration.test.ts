@@ -29,17 +29,18 @@ describe('extraction schema migration v2', () => {
     const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
     for (const name of [
       'private_extractions', 'private_extraction_reviews', 'private_manual_assertions',
+      'private_manual_assertion_revisions',
       'private_extraction_processing', 'private_extraction_rate_windows', 'private_extraction_invalidation',
     ]) expect(tables).toContain(name);
-    expect((db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get() as { v: number }).v).toBe(2);
+    expect((db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get() as { v: number }).v).toBe(EXTRACTION_SCHEMA_VERSION);
   });
 
   it('is idempotent, preserves existing base rows and indexes uniqueness', () => {
     db = baseDb();
     const one = migrateExtractionSchema(db, 1000);
     const two = migrateExtractionSchema(db, 2000);
-    expect(one.to).toBe(2);
-    expect(two).toMatchObject({ from: 2, to: 2, changed: false });
+    expect(one.to).toBe(EXTRACTION_SCHEMA_VERSION);
+    expect(two).toMatchObject({ from: EXTRACTION_SCHEMA_VERSION, to: EXTRACTION_SCHEMA_VERSION, changed: false });
     expect((db.prepare('SELECT COUNT(*) AS n FROM private_documents').get() as { n: number }).n).toBe(1);
     expect(() => {
       db!.prepare(`INSERT INTO private_extractions
@@ -62,6 +63,23 @@ describe('extraction schema migration v2', () => {
       new_version TEXT NOT NULL, created_at INTEGER NOT NULL, acknowledged_at INTEGER,
       PRIMARY KEY (owner_id, document_id, old_version))`);
     expect(() => migrateExtractionSchema(db!, 2000)).toThrow(/mismatch/i);
+  });
+
+  it('forward-migrates a valid pre-P9 version-2 schema and preserves rows', () => {
+    db = baseDb();
+    migrateExtractionSchema(db, 1000);
+    db.prepare(`INSERT INTO private_manual_assertions
+      (id, owner_id, case_id, document_id, field_id, page, revision, confirmation_state, payload, payload_version, data_version, created_at, updated_at)
+      VALUES ('man_preserved','usr_a','case_a','doc_a','document-type',1,1,'pending',x'00',1,1,1,1)`).run();
+    db.prepare('DELETE FROM schema_migrations WHERE version = ?').run(EXTRACTION_SCHEMA_VERSION);
+    db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (2, 1)').run();
+    db.exec('DROP TABLE private_manual_assertion_revisions');
+    const migrated = migrateExtractionSchema(db, 2000);
+    expect(migrated).toMatchObject({ from: 2, to: EXTRACTION_SCHEMA_VERSION, changed: true });
+    expect(
+      db.prepare("SELECT 1 AS present FROM sqlite_master WHERE type='table' AND name='private_manual_assertion_revisions'").get(),
+    ).toBeDefined();
+    expect((db.prepare('SELECT COUNT(*) AS n FROM private_manual_assertions').get() as { n: number }).n).toBe(1);
   });
 
   it('fails closed when a database is ahead of this code or lacks the base migration table', () => {

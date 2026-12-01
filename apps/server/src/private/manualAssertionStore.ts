@@ -312,18 +312,11 @@ export function createManualAssertionStore(options: {
     }
     const found = document(input.ownerId, input.caseId, input.documentId);
     if (found === null) return { status: 'not-found' };
-    let page = row.page;
-    let value = (JSON.parse(openEnvelope(keys, 'extraction', aad(
-      {
-        ownerId: row.owner_id,
-        caseId: row.case_id,
-        documentId: row.document_id,
-        documentSha256: found.sha256,
-      },
-      row.id,
-      row.field_id,
-      row.revision,
-    ), row.payload).toString('utf8')) as { value: string }).value;
+    // Validate the complete authenticated existing record before constructing
+    // any replacement revision; tampered row metadata must fail closed.
+    const existing = decode(row, found.sha256);
+    let page = existing.page;
+    let value = existing.value;
     let state: 'pending' | 'confirmed' | 'revoked';
     if (input.action === 'confirm') {
       state = 'confirmed';
@@ -346,7 +339,20 @@ export function createManualAssertionStore(options: {
     const revisionCount = (db.prepare(`SELECT COUNT(*) AS n FROM private_manual_assertion_revisions r
       JOIN private_manual_assertions a ON a.id = r.assertion_id
       WHERE a.owner_id = ? AND a.document_id = ?`).get(input.ownerId, input.documentId) as { n: number }).n;
-    if (revisionCount >= maxRevisions) return { status: 'manual-limit' };
+    if (revisionCount >= maxRevisions) {
+      if (input.action === 'revoke') {
+        // Revocation must always remove a confirmed assertion from context, even
+        // at the storage bound. At capacity, revoke becomes a bounded delete
+        // rather than appending a revision (documented semantics).
+        try {
+          db.prepare('DELETE FROM private_manual_assertions WHERE id = ?').run(row.id);
+        } catch {
+          return { status: 'unavailable' };
+        }
+        return { status: 'deleted' };
+      }
+      return { status: 'manual-limit' };
+    }
     const revision = row.revision + 1;
     const at = now();
     const payload: ManualPayload = {

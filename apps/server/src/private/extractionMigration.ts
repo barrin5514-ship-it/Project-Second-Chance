@@ -1,6 +1,14 @@
 import type Database from 'better-sqlite3';
 
-export const EXTRACTION_SCHEMA_VERSION = 2;
+export const EXTRACTION_SCHEMA_VERSION = 3;
+
+const MANUAL_REVISIONS_TABLE = `CREATE TABLE IF NOT EXISTS private_manual_assertion_revisions (
+  assertion_id TEXT NOT NULL REFERENCES private_manual_assertions(id) ON DELETE CASCADE,
+  revision INTEGER NOT NULL CHECK (revision >= 1),
+  payload BLOB NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (assertion_id, revision)
+);`;
 
 const TABLES = `
 -- Needed for the composite foreign keys below (contract §3.1).
@@ -55,13 +63,7 @@ CREATE TABLE IF NOT EXISTS private_manual_assertions (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS private_manual_assertion_revisions (
-  assertion_id TEXT NOT NULL REFERENCES private_manual_assertions(id) ON DELETE CASCADE,
-  revision INTEGER NOT NULL CHECK (revision >= 1),
-  payload BLOB NOT NULL,
-  created_at INTEGER NOT NULL,
-  PRIMARY KEY (assertion_id, revision)
-);
+${MANUAL_REVISIONS_TABLE}
 CREATE TABLE IF NOT EXISTS private_extraction_processing (
   attempt_id TEXT PRIMARY KEY,
   owner_id TEXT NOT NULL REFERENCES users(id),
@@ -117,6 +119,19 @@ export function migrateExtractionSchema(
   if (current >= EXTRACTION_SCHEMA_VERSION) {
     verifyExtractionSchema(db);
     return { from: current, to: current, changed: false };
+  }
+  // CP-P9 forward migration from a previously valid version-2 database: add the
+  // encrypted manual-assertion revision table transactionally and preserve all
+  // existing rows. (Version-2 databases created by this code already include it.)
+  if (current === 2) {
+    const applyV3 = db.transaction(() => {
+      db.exec(MANUAL_REVISIONS_TABLE);
+      db.prepare('INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)')
+        .run(EXTRACTION_SCHEMA_VERSION, now);
+    });
+    applyV3();
+    verifyExtractionSchema(db);
+    return { from: 2, to: EXTRACTION_SCHEMA_VERSION, changed: true };
   }
   for (const table of ['users', 'private_cases', 'private_documents']) {
     if (!hasTable(db, table)) throw new Error('extraction-migration-base-missing');
