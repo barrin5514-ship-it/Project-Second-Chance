@@ -2702,6 +2702,59 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(h.engine.calls).toHaveLength(0);
   });
 
+  it('acknowledges multiple outdated generations through one HTTP request', async () => {
+    const { h, alice, caseId, fixture, document, oldVersion } = await upgradeFixture();
+    const secondOld = 'myra-l2-engine/r2+older';
+    const claim = h.extractionStore.claim({
+      ownerId: alice.id,
+      caseId,
+      documentId: document.id,
+      documentSha256: fixture.sha256,
+      extractorVersion: secondOld,
+    });
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('second old claim failed');
+    h.extractionStore.markStarted({ attemptId: claim.attemptId, ownerId: alice.id });
+    expect(
+      h.extractionStore.finalize({
+        attemptId: claim.attemptId,
+        ownerId: alice.id,
+        caseId,
+        documentId: document.id,
+        documentSha256: fixture.sha256,
+        extractorVersion: secondOld,
+        outcome: { ...storedOutcome(fixture.outcome, fixture.sha256), extractorVersion: secondOld },
+      }).status,
+    ).toBe('stored');
+    h.extractionStore.reconcile();
+    const warning = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(warning.body.upgrade.oldExtractorVersions).toEqual(
+      [secondOld, oldVersion].sort(),
+    );
+    const ack = await ackRequest(alice.agent, alice.token, caseId, document.id);
+    expect(ack.status).toBe(200);
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    expect(countRows(h, 'private_extraction_invalidation')).toBe(0);
+  });
+
+  it('returns uniform 404 for acknowledgement after expiry has swept the notice', async () => {
+    const clock = { now: Date.now() };
+    const h = await harness({ enabled: true, now: () => clock.now });
+    const alice = await account(h, 'ack-expired@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    const fixture = await readyFixture();
+    const document = await uploadPdf(alice.agent, alice.token, caseId, fixture.bytes);
+    storeOldGeneration(h, alice, caseId, document, fixture, 'myra-l2-engine/r3+old');
+    clock.now += 30 * 24 * 60 * 60 * 1000;
+    const ack = await ackRequest(alice.agent, alice.token, caseId, document.id);
+    expect(ack.status).toBe(404);
+    expect(ack.body).toEqual({ error: 'not-found' });
+    expect(countRows(h, 'private_extractions')).toBe(0);
+    expect(countRows(h, 'private_extraction_invalidation')).toBe(0);
+  });
+
   it('keeps current reads available while retention storage is degraded and refuses new starts', async () => {
     let degraded = false;
     const h = await harness({ enabled: true, retentionDegraded: () => degraded });
