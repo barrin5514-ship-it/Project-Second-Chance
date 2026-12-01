@@ -87,6 +87,8 @@ interface ManualPayload {
   source: 'manual_assertion';
   confirmationState: 'pending' | 'confirmed' | 'revoked';
   revision: number;
+  dataVersion: number;
+  payloadVersion: 1;
   createdAt: number;
   updatedAt: number;
 }
@@ -96,7 +98,7 @@ const MAX_REVISIONS_PER_DOCUMENT = 2000;
 const FIELD_SET = new Set<string>(FIELD_KEYS as readonly string[]);
 const PAYLOAD_KEYS = [
   'schema', 'id', 'fieldId', 'label', 'page', 'value', 'source',
-  'confirmationState', 'revision', 'createdAt', 'updatedAt',
+  'confirmationState', 'revision', 'dataVersion', 'payloadVersion', 'createdAt', 'updatedAt',
 ].sort();
 const MANUAL_AAD_VERSION = 'manual-assertion-v1';
 
@@ -200,6 +202,9 @@ export function createManualAssertionStore(options: {
         value['source'] !== 'manual_assertion' ||
         value['confirmationState'] !== row.confirmation_state ||
         value['revision'] !== row.revision ||
+        value['dataVersion'] !== row.data_version ||
+        value['payloadVersion'] !== row.payload_version ||
+        row.payload_version !== 1 ||
         value['createdAt'] !== row.created_at ||
         value['updatedAt'] !== row.updated_at ||
         typeof value['value'] !== 'string' ||
@@ -269,6 +274,8 @@ export function createManualAssertionStore(options: {
       source: 'manual_assertion',
       confirmationState: 'pending',
       revision: 1,
+      dataVersion: 1,
+      payloadVersion: 1,
       createdAt: at,
       updatedAt: at,
     };
@@ -365,6 +372,8 @@ export function createManualAssertionStore(options: {
       source: 'manual_assertion',
       confirmationState: state,
       revision,
+      dataVersion: row.data_version + 1,
+      payloadVersion: 1,
       createdAt: row.created_at,
       updatedAt: at,
     };

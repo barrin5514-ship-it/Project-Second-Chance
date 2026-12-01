@@ -212,6 +212,35 @@ describe('CP-P9 manual assertion store', () => {
     expect((db!.prepare('SELECT COUNT(*) AS n FROM private_manual_assertions').get() as { n: number }).n).toBe(0);
   });
 
+  it('rejects unauthenticated data_version rollback and unsupported payload_version', () => {
+    const { store } = setup();
+    const created = create(store);
+    if (created.status !== 'stored') throw new Error('create failed');
+    const id = created.assertion.id;
+    expect(
+      store.update({ ownerId: OWNER, caseId: CASE, documentId: DOC, assertionId: id, action: 'confirm', expectedDataVersion: 1 }).status,
+    ).toBe('stored');
+    // A stale edit is correctly rejected before tampering.
+    expect(
+      store.update({
+        ownerId: OWNER, caseId: CASE, documentId: DOC, assertionId: id,
+        action: 'edit', expectedDataVersion: 1, value: 'Synthetic stale',
+      }).status,
+    ).toBe('version-conflict');
+    // Tampering only data_version must not let the stale edit through.
+    db!.prepare('UPDATE private_manual_assertions SET data_version = 1 WHERE id = ?').run(id);
+    expect(() =>
+      store.update({
+        ownerId: OWNER, caseId: CASE, documentId: DOC, assertionId: id,
+        action: 'edit', expectedDataVersion: 1, value: 'Synthetic stale',
+      }),
+    ).toThrow(/integrity/);
+    db!.prepare('UPDATE private_manual_assertions SET data_version = 2, payload_version = 99 WHERE id = ?').run(id);
+    expect(() =>
+      store.update({ ownerId: OWNER, caseId: CASE, documentId: DOC, assertionId: id, action: 'confirm', expectedDataVersion: 2 }),
+    ).toThrow(/integrity/);
+  });
+
   it('fails closed on tampered encrypted payloads when listing', () => {
     const { store } = setup();
     const created = create(store);
