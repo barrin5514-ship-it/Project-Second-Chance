@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import Database from 'better-sqlite3';
 import { acquireExtractionProcessLock, ExtractionLockError } from './extractionProcessLock';
 
@@ -68,4 +70,34 @@ describe('extraction single-process lock', () => {
       if (attempt.status === 'fulfilled') attempt.value.release();
     }
   });
+
+  it('serializes real two-process contention to exactly one winner', async () => {
+    const root = setup();
+    const lockPath = join(root, 'extraction.lock.sqlite');
+    const workerPath = join(root, 'lock-worker.mjs');
+    const moduleUrl = pathToFileURL(join(process.cwd(), 'apps/server/src/private/extractionProcessLock.ts')).href;
+    writeFileSync(
+      workerPath,
+      `import { acquireExtractionProcessLock } from ${JSON.stringify(moduleUrl)};
+const handle = acquireExtractionProcessLock(process.argv[2]);
+await new Promise((resolve) => setTimeout(resolve, 700));
+handle.release();
+process.exit(0);
+`,
+      'utf8',
+    );
+    const run = (): Promise<number> =>
+      new Promise((resolve) => {
+        const child = spawn(process.execPath, ['--import', 'tsx', workerPath, lockPath], {
+          cwd: process.cwd(),
+          stdio: 'ignore',
+          windowsHide: true,
+        });
+        child.once('exit', (code) => resolve(code ?? 1));
+        child.once('error', () => resolve(1));
+      });
+    const exits = await Promise.all([run(), run()]);
+    expect(exits.filter((code) => code === 0)).toHaveLength(1);
+    expect(exits.filter((code) => code !== 0)).toHaveLength(1);
+  }, 30_000);
 });

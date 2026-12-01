@@ -25,6 +25,7 @@ import { createPrivateRouter } from './privateRoutes';
 import {
   createExtractionAbortRegistry,
   createExtractionRouter,
+  createUnavailableExtractionRouter,
   type ExtractionAbortRegistry,
 } from './extractionRoutes';
 import type { EngineState, EngineOutcome } from './extractionEngine';
@@ -2212,6 +2213,32 @@ describe('extraction review PATCH API (CP-P5)', () => {
 });
 
 describe('case context and upgrade warning (CP-P6)', () => {
+  it('mounts a degraded capability and fail-closed extraction routes when wiring is unavailable', async () => {
+    const h = await harness({ enabled: true });
+    const router = createUnavailableExtractionRouter(h.auth);
+    const degradedApp = createApp({
+      hasApiKey: false,
+      readApiKey: () => null,
+      fetchImpl: (async () => {
+        throw new Error('provider must not be called');
+      }) as never,
+      registry: new AttemptRegistry({ clock: { now: () => Date.now() }, tokenTtlMs: 60_000 }),
+      clock: { now: () => Date.now() },
+      auth: h.auth,
+      extraction: { router },
+    });
+    const alice = await account({ ...h, app: degradedApp }, 'degraded-router@example.test');
+    const capability = await alice.agent.get('/api/extraction/capability').set('Host', HOST);
+    expect(capability.status).toBe(200);
+    expect(capability.body).toMatchObject({ enabled: false, reason: 'degraded' });
+    const context = await alice.agent
+      .get('/api/cases/case_aaaaaaaaaaaaaaaaaaaaaa/context')
+      .set('Host', HOST);
+    expect(context.status).toBe(503);
+    expect(context.body).toEqual({ error: 'extraction-unavailable' });
+    expect(context.headers['retry-after']).toBe('60');
+  });
+
   async function reviewedFixture(contextLimits?: { maxEntries?: number; maxBytes?: number }) {
     const h = await harness({ enabled: true, ...(contextLimits === undefined ? {} : { contextLimits }) });
     const alice = await account(h, 'context@example.test');
@@ -2309,6 +2336,8 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(ack.status).toBe(200);
     expect(ack.body).toMatchObject({ accountId: alice.id, caseId, documentId: document.id, acknowledged: true });
     expect(ack.body.deletionAt).toBe(upgrade.deletionAt);
+    expectSafeHeaders(ack);
+    expect(ack.headers['x-psc-session-ref']).toBeTruthy();
     expect(countRows(h, 'private_extractions')).toBe(0);
     expect(countRows(h, 'private_extraction_invalidation')).toBe(0);
 
@@ -2336,6 +2365,98 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(statuses).toEqual([200, 404]);
     expect(countRows(h, 'private_extractions')).toBe(0);
     expect(countRows(h, 'private_extraction_invalidation')).toBe(0);
+  });
+
+  it('returns uniform 404 for foreign acknowledgement and enforces the shared mutation budget', async () => {
+    const { h, alice, caseId, document } = await upgradeFixture();
+    const bob = await account(h, 'ack-foreign@example.test');
+    const foreign = await ackRequest(bob.agent, bob.token, caseId, document.id);
+    expect(foreign.status).toBe(404);
+    expect(foreign.body).toEqual({ error: 'not-found' });
+
+    const limited = await harness({
+      enabled: true,
+      patchRateLimit: { limit: 1, windowMs: 60_000 },
+    });
+    const carol = await account(limited, 'ack-budget@example.test');
+    const limitedCase = await createCase(carol.agent, carol.token);
+    const fixture = await readyFixture();
+    const limitedDocument = await uploadPdf(carol.agent, carol.token, limitedCase, fixture.bytes);
+    storeOldGeneration(limited, carol, limitedCase, limitedDocument, fixture, 'myra-l2-engine/r3+old');
+    const accepted = await ackRequest(carol.agent, carol.token, limitedCase, limitedDocument.id);
+    expect(accepted.status).toBe(200);
+    // Create a second outdated generation after acknowledgement; the shared
+    // 60/minute mutation budget has already been consumed by the accepted ack.
+    const secondOld = 'myra-l2-engine/r2+older';
+    const claim = limited.extractionStore.claim({
+      ownerId: carol.id,
+      caseId: limitedCase,
+      documentId: limitedDocument.id,
+      documentSha256: fixture.sha256,
+      extractorVersion: secondOld,
+    });
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('second old claim failed');
+    limited.extractionStore.markStarted({ attemptId: claim.attemptId, ownerId: carol.id });
+    expect(
+      limited.extractionStore.finalize({
+        attemptId: claim.attemptId,
+        ownerId: carol.id,
+        caseId: limitedCase,
+        documentId: limitedDocument.id,
+        documentSha256: fixture.sha256,
+        extractorVersion: secondOld,
+        outcome: { ...storedOutcome(fixture.outcome, fixture.sha256), extractorVersion: secondOld },
+      }).status,
+    ).toBe('stored');
+    limited.extractionStore.reconcile();
+    const overBudget = await ackRequest(carol.agent, carol.token, limitedCase, limitedDocument.id);
+    expect(overBudget.status).toBe(429);
+    expect(overBudget.body).toEqual({ error: 'rate-limited' });
+    expect(overBudget.headers['retry-after']).toBeDefined();
+  });
+
+  it('does not let retry:true bypass the pending-notice 409 or consume a reservation', async () => {
+    const { h, alice, caseId, document } = await upgradeFixture();
+    expect(countRows(h, 'private_extraction_reservations')).toBe(0);
+    const blocked = await extractRequest(alice.agent, alice.token, caseId, document.id, { retry: true });
+    expect(blocked.status).toBe(409);
+    expect(blocked.body).toMatchObject({ error: 'upgrade-acknowledgement-required' });
+    expect(countRows(h, 'private_extraction_reservations')).toBe(0);
+    expect(countRows(h, 'private_extraction_processing')).toBe(0);
+    expect(h.engine.calls).toHaveLength(0);
+  });
+
+  it('returns the pending-notice 409 instead of replaying a current row', async () => {
+    const { h, alice, caseId, fixture, document } = await upgradeFixture();
+    const meta = {
+      ownerId: alice.id,
+      caseId,
+      documentId: document.id,
+      documentSha256: fixture.sha256,
+      extractorVersion: EXTRACTOR_VERSION,
+    };
+    const claim = h.extractionStore.claim(meta);
+    expect(claim.kind).toBe('claimed');
+    if (claim.kind !== 'claimed') throw new Error('current claim failed');
+    h.extractionStore.markStarted({ attemptId: claim.attemptId, ownerId: alice.id });
+    expect(
+      h.extractionStore.finalize({
+        ...meta,
+        attemptId: claim.attemptId,
+        outcome: storedOutcome(fixture.outcome, fixture.sha256),
+      }).status,
+    ).toBe('stored');
+    const latest = await alice.agent
+      .get(`/api/cases/${caseId}/documents/${document.id}/extractions/latest`)
+      .set('Host', HOST);
+    expect(latest.status).toBe(200);
+    expect(latest.body.extraction).toMatchObject({ status: 'ready' });
+    expect(latest.body).toHaveProperty('upgrade');
+    const blocked = await extractRequest(alice.agent, alice.token, caseId, document.id);
+    expect(blocked.status).toBe(409);
+    expect(blocked.body).toMatchObject({ error: 'upgrade-acknowledgement-required' });
+    expect(h.engine.calls).toHaveLength(0);
   });
 
   it('keeps current reads available while retention storage is degraded and refuses new starts', async () => {
@@ -2414,7 +2535,9 @@ describe('case context and upgrade warning (CP-P6)', () => {
     expect(latest.body).toEqual({ error: 'unavailable' });
     const ack = await ackRequest(alice.agent, alice.token, caseId, document.id);
     expect(ack.status).toBe(503);
-    expect(ack.body).toEqual({ error: 'unavailable' });
+    // A mutation after a failed retention sweep is refused as degraded storage,
+    // not as an unconfigured feature.
+    expect(ack.body).toEqual({ error: 'extraction-unavailable' });
     expect(ack.headers['retry-after']).toBe('60');
   });
 

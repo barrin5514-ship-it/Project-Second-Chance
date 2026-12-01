@@ -22,10 +22,9 @@ export function loadExtractionSettings(env = process.env): ExtractionSettings {
   return { enabled: env['PSC_EXTRACTION_ENABLED'] === '1' };
 }
 
-/** CP-P7: local single-process lock path. */
-export function loadExtractionLockPath(root = PROJECT_ROOT, env = process.env): string {
-  const runtimeRoot = env['PSC_RUNTIME_DIR'] ? resolve(env['PSC_RUNTIME_DIR']) : join(root, 'runtime');
-  return join(runtimeRoot, 'extraction.lock');
+/** CP-P7: single-process lock path, derived from the database location. */
+export function loadExtractionLockPath(databasePath: string): string {
+  return `${databasePath}.extraction-lock.sqlite`;
 }
 
 export class ExtractionStorageError extends Error {

@@ -48,13 +48,11 @@ describe('extraction wiring configuration', () => {
     expect(loadExtractionSettings({ PSC_EXTRACTION_ENABLED: '1' })).toEqual({ enabled: true });
   });
 
-  it('derives the single-process lock path from the runtime directory', () => {
+  it('derives the single-process lock path from the database location', () => {
     const root = mkdtempSync(join(tmpdir(), 'psc-extraction-config-'));
     roots.push(root);
-    expect(loadExtractionLockPath(root, {})).toBe(join(root, 'runtime', 'extraction.lock'));
-    expect(loadExtractionLockPath(root, { PSC_RUNTIME_DIR: join(root, 'custom-runtime') })).toBe(
-      join(root, 'custom-runtime', 'extraction.lock'),
-    );
+    const databasePath = join(root, 'auth.sqlite');
+    expect(loadExtractionLockPath(databasePath)).toBe(`${databasePath}.extraction-lock.sqlite`);
   });
 });
 

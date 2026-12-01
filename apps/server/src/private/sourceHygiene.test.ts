@@ -33,6 +33,10 @@ describe('source hygiene', () => {
     expect(main).toContain('createExtractionEngine');
     expect(main).toContain('createExtractionDeadlineScheduler');
     expect(main).toContain('acquireExtractionProcessLock');
+    expect(main).toContain('extractions:');
+    expect(main).toContain('extractionLifecycle');
+    expect(main).toContain('startupReconcileRetry');
+    expect(main).toContain('createUnavailableExtractionRouter');
     expect(main).not.toContain('createExtractionEngineForTest');
   });
 });

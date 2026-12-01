@@ -262,16 +262,57 @@ function methodNotAllowed(allow: string): RequestHandler {
   };
 }
 
+export function createUnavailableExtractionRouter(auth: AuthDependencies): Router {
+  const router = createRouter();
+  const headers: RequestHandler = (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    next();
+  };
+  const readAuth: RequestHandler[] = [auth.requireLoopbackHost, auth.requireAuth];
+  const degradedCapability: ExtractionCapability = {
+    enabled: false,
+    reason: 'degraded',
+    extractorVersion: EXTRACTOR_VERSION,
+    limits: {
+      maxInputBytes: ENGINE_LIMITS.maxInputBytes,
+      maxPages: ENGINE_LIMITS.maxPages,
+      wallTimeoutMs: ENGINE_LIMITS.wallTimeoutMs,
+    },
+    synthetic: true,
+  };
+  const unavailable: RequestHandler = (_req, res) => {
+    res.setHeader('Retry-After', '60');
+    res.status(503).json({ error: 'extraction-unavailable' });
+  };
+  router.get('/api/extraction/capability', headers, ...readAuth, (_req, res) => {
+    res.status(200).json(degradedCapability);
+  });
+  const patterns = [
+    '/api/cases/:caseId/documents/:documentId/extractions',
+    '/api/cases/:caseId/documents/:documentId/extractions/latest',
+    '/api/cases/:caseId/documents/:documentId/extractions/:extractionId/fields/:fieldId',
+    '/api/cases/:caseId/documents/:documentId/extractions/invalidation/ack',
+    '/api/cases/:caseId/context',
+  ];
+  for (const pattern of patterns) router.all(pattern, headers, ...readAuth, unavailable);
+  return router;
+}
+
 export function createExtractionRouter(options: ExtractionRouterOptions): Router {
   const { auth } = options;
   const platform = options.platform ?? process.platform;
   // F-02: a cleanup failure leaves readiness fail-closed until a restart repairs it.
   let cleanupDegraded = false;
+  // §19.8: a failed physical retention sweep is disclosed as degraded storage;
+  // current-generation reads may continue, new starts fail closed.
+  let sweepDegraded = false;
 
   const capabilityState = (): ExtractionCapability => {
     const degraded =
       options.engine.state().degraded ||
       cleanupDegraded ||
+      sweepDegraded ||
       (options.retentionDegraded?.() ?? false);
     const enabled = options.enabled && platform === 'win32' && !degraded;
     const reason: CapabilityReason | null = enabled
@@ -311,7 +352,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
 
   const readAuth: RequestHandler[] = [auth.requireLoopbackHost, auth.requireAuth];
   const storageDegraded = (): boolean =>
-    options.enabled && (options.retentionDegraded?.() ?? false);
+    options.enabled && ((options.retentionDegraded?.() ?? false) || sweepDegraded);
   const requireActive: RequestHandler = (_req, res, next) => {
     if (capabilityState().enabled) {
       next();
@@ -799,9 +840,13 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
         let pending: PendingInvalidation | null;
         try {
           options.extractionStore.sweepExpired();
+          sweepDegraded = false;
           pending = options.extractionStore.pendingInvalidation({ ownerId, documentId });
         } catch {
-          return unavailable(res);
+          sweepDegraded = true;
+          res.setHeader('Retry-After', '60');
+          res.status(503).json({ error: 'extraction-unavailable' });
+          return;
         }
         if (pending !== null) {
           res.status(409).json({
@@ -1176,8 +1221,9 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
         // If physical cleanup fails, safe current-generation reads continue;
         // mutations stay fail-closed through the capability gate.
         options.extractionStore.sweepExpired();
+        sweepDegraded = false;
       } catch {
-        // Degraded storage is disclosed by capability; current rows remain readable.
+        sweepDegraded = true;
       }
       try {
         stored = options.extractionStore.readLatest({ ownerId, caseId, documentId });
@@ -1268,6 +1314,7 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
           options.extractionStore.sweepExpired();
           result = options.extractionStore.acknowledgeInvalidation({ ownerId, caseId, documentId });
         } catch {
+          sweepDegraded = true;
           res.setHeader('Retry-After', '60');
           res.status(503).json({ error: 'unavailable' });
           return;
@@ -1312,8 +1359,9 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
       // physical cleanup fails, current-generation reads continue while
       // mutations remain fail-closed through the capability gate.
       options.extractionStore.sweepExpired();
+      sweepDegraded = false;
     } catch {
-      // Degraded storage is disclosed by capability; current rows remain readable.
+      sweepDegraded = true;
     }
 
     const documents = options.store

@@ -12,6 +12,7 @@ import { createExtractionEngine } from './private/extractionEngine';
 import {
   createExtractionAbortRegistry,
   createExtractionRouter,
+  createUnavailableExtractionRouter,
   type ExtractionAbortRegistry,
 } from './private/extractionRoutes';
 import {
@@ -75,6 +76,10 @@ let startupReconcileRetry: ReturnType<typeof setTimeout> | null = null;
 let extractionPurgeBridge: Pick<ExtractionStore, 'purgeDocument' | 'purgeCase'> | null = null;
 let extractionAbortRegistry: ExtractionAbortRegistry | null = null;
 try {
+  // CP-P7: the single-process lock is taken before any destructive private
+  // reconciliation, and is keyed to the shared auth/private database location.
+  const extractionSettings = loadExtractionSettings();
+  extractionLock = acquireExtractionProcessLock(loadExtractionLockPath(authSettings.databasePath));
   privateStore = initializePrivateStore({
     db: auth.accountStore.db,
     paths: loadPrivatePaths(),
@@ -106,8 +111,6 @@ try {
   });
   // CP-P7: extraction wiring is opt-in (flag default off), single-process, and
   // always reconciles/sweeps at startup even while the feature is inactive.
-  const extractionSettings = loadExtractionSettings();
-  extractionLock = acquireExtractionProcessLock(loadExtractionLockPath());
   migrateExtractionSchema(auth.accountStore.db);
   const extractionStore = createExtractionStore({
     db: auth.accountStore.db,
@@ -123,7 +126,13 @@ try {
   const registry = createExtractionAbortRegistry();
   extractionAbortRegistry = registry;
   let startupDegraded = false;
-  const scheduler = createExtractionDeadlineScheduler({ store: extractionStore });
+  const scheduler = createExtractionDeadlineScheduler({
+    store: extractionStore,
+    onFailure: () => {
+      // Sanitized only: never log deadlines, document ids or content.
+      console.error('[api] Extraction deadline maintenance degraded; retry scheduled.');
+    },
+  });
   const scheduleStartupRetry = (): void => {
     startupReconcileRetry = setTimeout(() => {
       startupReconcileRetry = null;
@@ -132,6 +141,8 @@ try {
         startupDegraded = false;
         scheduler.reschedule();
       } catch {
+        // Sanitized: reconciliation failure is disclosed via capability/log only.
+        console.error('[api] Extraction reconciliation retry degraded; rescheduled.');
         if (startupDegraded) scheduleStartupRetry();
       }
     }, 60_000);
@@ -141,6 +152,7 @@ try {
   } catch {
     // Keep routing/scheduler alive in degraded mode and retry reconciliation
     // operationally; the failure is disclosed and new starts stay fail-closed.
+    console.error('[api] Extraction startup reconciliation degraded; retry scheduled.');
     startupDegraded = true;
     scheduleStartupRetry();
   }
@@ -163,8 +175,15 @@ try {
   // Do not expose key/path/database details. Health/auth/Mira stay live;
   // private/extraction endpoints fail closed with 503.
   const code = error instanceof PrivateStorageError ? error.code : 'unavailable';
-  console.error(`[api] Private storage unavailable (${code}); private routes will answer 503.`);
-  extractionRouter = null;
+  if (privateStore === null) {
+    console.error(`[api] Private storage unavailable (${code}); private routes will answer 503.`);
+    extractionRouter = null;
+  } else {
+    // Private document reads/uploads remain, but extraction is degraded and
+    // disclosed; deletion stays fail-closed without the purge bridge.
+    console.error(`[api] Extraction unavailable (${code}); extraction routes are degraded.`);
+    extractionRouter = createUnavailableExtractionRouter(auth);
+  }
   extractionScheduler = null;
   extractionPurgeBridge = null;
   extractionAbortRegistry = null;

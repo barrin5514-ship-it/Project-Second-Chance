@@ -92,7 +92,7 @@ export function acquireExtractionProcessLock(path: string): ExtractionLockHandle
           db.prepare('DELETE FROM extraction_process_lock WHERE id = 1 AND pid = ?').run(process.pid);
         }).immediate();
       } catch {
-        // Closing the database below still releases the OS-level lock.
+        // No further acquirer can rely on this handle after close.
       } finally {
         try {
           db.close();
