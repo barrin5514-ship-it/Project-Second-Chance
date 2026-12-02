@@ -1,4 +1,4 @@
-﻿# Myra OD-27 verification record — Codex full regression, fixes, Claude review (2026-12-02)
+# Myra OD-27 verification record — Codex full regression, fixes, Claude review (2026-12-02)
 
 Owner priority reset: Myra is the highest Dec-14 development priority. E1-S3 implementation/contract work is paused; E1-S3 remains required, not abandoned. No provider activation/spend/real data.
 
@@ -45,7 +45,21 @@ Builder verification after fixes: Myra page **22/22**, client **3/3** (25 total)
 
 ## Fresh full independent Codex regression
 
-A fresh full Codex regression on exact `c03f190` + server `133b41e` was started using the installed Playwright browser cache (the installed Playwright browser cache (`ms-playwright`; no installation), no installation) to address the prior environment blocker. Its result will be appended as soon as it completes. Until that fresh exact-commit PASS, **OD-27 remains unsatisfied** and no independent full-suite/browser result is claimed. C1 is a non-blocking follow-up for the next Myra change unless the owner wants it closed first.
+A fresh full Codex regression on exact `c03f190` + server `133b41e` was attempted using the installed Playwright browser cache (`ms-playwright`; no installation) to address the prior environment blocker.
+
+### Actual final attempt (BLOCKED; OD-27 still unsatisfied)
+
+- UI full maintained suite (exact snapshot): **1312/1312 passed, 80 files**, one run, 439.8 s.
+- Myra targeted: **25/25 passed**, 15.8 s.
+- Myra diagnostic scenarios for F1–F5: **5/5 expected safe observations**.
+- Typecheck, build, publication safety 12/12, secrets 7/7 PASS.
+- **Chromium 159.0 integrated probe PASS**: Myra consent/revoke flags true, no page errors.
+- Dashboard Playwright: all **28 cases reported passing**, but the runner **stalled during teardown** and was interrupted; aggregate exit was non-zero, so no dashboard PASS is claimed.
+- **Firefox 159.0 integrated probe BLOCKED**: `browserContext.newPage` target crashed with tab-subprocess/framebuffer errors; application flow never started. This is a verifier/browser-environment failure, not an application failure claim.
+- Server full maintained and API suites: both **stalled after the Vitest banner** in the exact-archive environment and were interrupted; no completed totals. An earlier attempt executed API **898/899** with the single failure caused by the disposable directory name not ending in `ProjectSecondChance`; configuration diagnostic **8/8** passed once renamed. Server Myra targeted **15/15** and typecheck PASS.
+- Ports 3001/5173/5183 free after cleanup; no application edits/installs/provider/spend/push.
+
+**Conclusion:** the F1–F5 fixes are supported by independent source inspection, exact-snapshot UI full-suite pass and Myra tests; Claude approved exact `c03f190`. **OD-27's required full independent Codex regression remains UNSATISFIED** due to verifier environment blockers (Firefox crash, Playwright/API teardown or Vitest stalls), not due to a new reproduced Myra finding. Remaining verification work is environment stabilization and a fresh full pass, not a new Myra architecture change. C1 remains LOW and unclosed.
 
 No push/merge/deploy/provider/spend/real records occurred. R13/R18/R19/publication/accessibility/security/owner gates remain OPEN. Frozen `e6a4316` and rehearsal backend `4c60089`/UI `4843b34` preserved.
 
