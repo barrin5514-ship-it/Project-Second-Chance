@@ -265,6 +265,42 @@ describe('MyraPage controlled document guidance', () => {
     expect(screen.getByLabelText(/your question/i)).toHaveValue('');
   });
 
+  it('rejects a pending grant that resolves after session verification is lost', async () => {
+    let reference: string | null = 'sessref-verified';
+    let resolveGrant: ((value: boolean) => void) | undefined;
+    const client = {
+      getConsent: async () => false,
+      grantConsent: () =>
+        new Promise<boolean>((resolve) => {
+          resolveGrant = resolve;
+        }),
+      revokeConsent: async () => true,
+      guidance: vi.fn(async () => REPLY),
+      sessionReference: async () => reference,
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is off/i);
+    await userEvent.click(screen.getByRole('button', { name: /allow myra to use confirmed details/i }));
+    reference = null;
+    window.dispatchEvent(new Event('focus'));
+    await screen.findByText(/could not be verified/i);
+    resolveGrant!(true);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.getAllByText(/permission is off/i).length).toBeGreaterThan(0);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    expect(client.guidance).toHaveBeenCalledWith({
+      query: 'What does my notice say?',
+      jurisdiction: 'GA',
+    });
+  });
+
   it('describes the durable account-wide permission rather than a single-case grant', async () => {
     setup();
     await screen.findByText(/permission is off/i);

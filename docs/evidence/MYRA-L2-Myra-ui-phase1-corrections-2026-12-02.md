@@ -59,3 +59,11 @@ Codex verification of `1e91d5f` confirmed V1-V3, targeted Myra 14/14, server Myr
 - Firefox verification blocker was verifier-environment only (builder Firefox 159.0 probes had passed): final independent verification must point to the existing builder Playwright browser cache; no browser installation occurred.
 
 Correction validation: Myra page **13/13**, client **3/3**; full **1303/1303**, Playwright **28/28**, typecheck/build/publication 12/12/secrets PASS; integrated Chromium and Firefox 159.0 probes PASS including Myra consent/revoke. No provider activation/spend; all gates remain OPEN.
+
+## Dated amendment — fourth independent review V6 (2026-12-02)
+
+Codex verification of `ef67061` confirmed V4/V5 with targeted Myra 16/16, server 15/15, typecheck, and **both Chromium 159.0 and Firefox 159.0 integrated probes PASS**, but returned CHANGES_REQUIRED for one interleaving:
+
+- **V6** A pending consent grant could resolve after session verification was lost and set permission ON while `sessionVerified` was false, allowing a later request to carry `caseId`. Fixed by capturing the session generation/verified state before grant, rejecting stale grant completions (with a re-grant message), adding a `sessionVerified` ref guard, and requiring `sessionVerified` before attaching `caseId` to any guidance request. Prospective RED test: verified session → pending grant → null session reference/focus fail-closed → grant resolves true → permission remains OFF → guidance call contains no case.
+
+Validation after V6: Myra page **14/14**, client **3/3**; full **1304/1304**, 80 files, Playwright **28/28**, typecheck/build/publication 12/12/secrets PASS; integrated Chromium and Firefox 159.0 probes PASS. Remaining unverified interleavings: cross-tab revocation, initial-loading races and other delayed-validation races; full suites and browser results are builder-run for this last correction. Final independent verification of this correction commit is requested; no provider activation/spend; all gates remain OPEN.

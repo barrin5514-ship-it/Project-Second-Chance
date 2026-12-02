@@ -44,6 +44,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const logRef = useRef<HTMLDivElement | null>(null);
   const userRef = useRef<string | null>(null);
   const sessionReferenceRef = useRef<string | null>(null);
+  const sessionVerifiedRef = useRef(false);
   const sessionGeneration = useRef(0);
   const consentGeneration = useRef(0);
 
@@ -65,6 +66,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         if (!current) return;
         sessionReferenceRef.current = reference;
         const sessionVerified = reference !== null;
+        sessionVerifiedRef.current = sessionVerified;
         setState({ kind: 'ready', cases: owned, consent: sessionVerified && consent, sessionVerified });
         if (!sessionVerified) {
           setNotice(
@@ -95,6 +97,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         if (user === null || user.id !== userRef.current) {
           userRef.current = null;
           sessionReferenceRef.current = null;
+          sessionVerifiedRef.current = false;
           sessionGeneration.current += 1;
           consentGeneration.current += 1;
           setBusy(false);
@@ -117,6 +120,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           setMessages([]);
           setQuery('');
           const sessionVerified = currentReference !== null;
+          sessionVerifiedRef.current = sessionVerified;
           setNotice(
             sessionVerified
               ? 'Your sign-in session changed. This conversation was cleared. Grant document permission again if you want Myra to use confirmed details.'
@@ -130,6 +134,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         if (!current) return;
         userRef.current = null;
         sessionReferenceRef.current = null;
+        sessionVerifiedRef.current = false;
         sessionGeneration.current += 1;
         consentGeneration.current += 1;
         setBusy(false);
@@ -150,10 +155,16 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   }, [account, state.kind]);
 
   const grant = async () => {
+    const generationAtStart = sessionGeneration.current;
+    const verifiedAtStart = sessionVerifiedRef.current;
     setConsentBusy(true);
     setConsentError(null);
     const granted = await myra.grantConsent();
     setConsentBusy(false);
+    if (!verifiedAtStart || !sessionVerifiedRef.current || generationAtStart !== sessionGeneration.current) {
+      setConsentError('Your sign-in session changed before permission was saved. Grant permission again after verification.');
+      return;
+    }
     if (!granted) {
       setConsentError('Myra could not save your permission right now. No external provider received anything.');
       return;
@@ -196,7 +207,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     const reply = await myra.guidance({
       query: trimmed,
       jurisdiction: 'GA',
-      ...(state.kind === 'ready' && state.consent && caseId !== '' ? { caseId } : {}),
+      ...(state.kind === 'ready' && state.consent && state.sessionVerified && caseId !== '' ? { caseId } : {}),
     });
     setBusy(false);
     if (
