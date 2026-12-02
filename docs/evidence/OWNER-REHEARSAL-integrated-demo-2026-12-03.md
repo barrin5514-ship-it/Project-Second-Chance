@@ -1,4 +1,4 @@
-﻿# Owner rehearsal runbook — synthetic integrated demonstration candidate (Thursday 2026-12-03)
+# Owner rehearsal runbook — synthetic integrated demonstration candidate (Thursday 2026-12-03)
 
 Status: private, synthetic-only rehearsal candidate. Not owner acceptance, merge, deployment, publication, real-record or provider authorization. All security/publication/integration/owner gates remain open.
 
@@ -7,7 +7,7 @@ Status: private, synthetic-only rehearsal candidate. Not owner acceptance, merge
 | Lane | Commit |
 |---|---|
 | Persistence/API backend | `4c60089` on `feature/myra-l2-persistence` (docs tip; verified server implementation retained) |
-| Dashboard/UI | `3879c0b` on `feature/myra-l2-dashboard-ui` (integrated-demonstration probe; app source independently verified at `1605752`) |
+| Dashboard/UI | `4843b34` on `feature/myra-l2-dashboard-ui` (final plain-language employment explanation; app/test source independently verified at `4843b34`; integrated probe verified at `3654801`/`3879c0b`) |
 | Frozen classroom fallback | `e6a4316` UI-only checkpoint — unchanged and available if the integrated candidate fails |
 
 The candidate is **not merged**. It runs the persistence server from the persistence worktree and the Vite UI from the UI worktree over loopback. The frozen `e6a4316` remains the safe classroom fallback.
@@ -75,8 +75,8 @@ Open `http://127.0.0.1:5173/dashboard`. This is the labeled UI-only synthetic wa
 
 ## Verification already performed
 
-- Full maintained UI suite at the app snapshot `1605752`: **1278/1278**; dashboard Playwright **28/28**; typecheck/build/publication 12/12/secrets PASS.
-- Codex exact-commit PASS for `1605752`, including F1–F3 (employment state/approval, live privacy) and court accessibility.
+- Full maintained UI suite at final app snapshot `4843b34`: **1287/1287**; dashboard Playwright **28/28**; typecheck/build/publication 12/12/secrets PASS.
+- Codex exact-commit PASS for `1605752` (F1–F3/court accessibility), then final Codex exact-commit **PASS for `4843b34`** including the plain-language employment explanation, punctuation-safe negation, corrected-date provenance and 100 targeted assertions.
 - Integrated demonstration probe (Chromium and Firefox 159.0): account/case/PDF, warning/ack, review, manual assertions, employment draft gate, fictional court selection, live privacy accuracy, and synthetic legal RAG all PASS; no page errors/provider/off-site court calls; temp runtime cleaned. Probe commit `3654801` verified by Codex; diagnostic header redaction is in `3879c0b` (diagnostic-only).
 - Full evidence: `docs/evidence/MVP-feature-coverage-and-integration-audit-2026-12-02.md`; `docs/evidence/MYRA-L2-CP-P10-final-verification-2026-12-01.md`; UI `docs/evidence/MYRA-L2-MVP-coverage-gap-implementation-2026-12-02.md`.
 
