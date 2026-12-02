@@ -2,8 +2,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import EmploymentJourney from './EmploymentJourney';
-import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID } from './extractionClient';
+import EmploymentJourney, { explainNotice, statedNoticeDates } from './EmploymentJourney';
+import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, syntheticEmploymentNotice } from './extractionClient';
 import { createSyntheticExtractionClient, type ExtractionReviewClient } from './extractionClient';
 
 async function goToEvidence() {
@@ -31,6 +31,22 @@ describe('EmploymentJourney', () => {
       expect.stringMatching(/summary/i),
     ]);
     expect(items[0]).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('explains a possible pre-adverse notice in plain language and treats stated dates as dates, not deadlines', async () => {
+    render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
+    await goToEvidence();
+    await userEvent.click(screen.getByRole('button', { name: /continue to check and correct/i }));
+    await screen.findByRole('group', { name: /organization name/i });
+    await userEvent.click(screen.getByRole('button', { name: /continue to summary/i }));
+
+    expect(await screen.findByRole('heading', { name: /what this notice may be/i })).toBeInTheDocument();
+    expect(screen.getByText(/pre-adverse action notice wording/i)).toBeInTheDocument();
+    expect(screen.getByText(/chance to respond before a final decision|before a final decision/i)).toBeInTheDocument();
+    expect(screen.getByText(/myra does not decide whether this notice applies to you/i)).toBeInTheDocument();
+    expect(screen.getByText(/march 3, 2026/i)).toBeInTheDocument();
+    expect(screen.getByText(/this is a date written in the notice, not a deadline calculation/i)).toBeInTheDocument();
+    expect(screen.queryByText(/the deadline is|must respond by/i)).not.toBeInTheDocument();
   });
 
   it('uses the live case and document selection it is given', async () => {
@@ -193,6 +209,50 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
   });
 });
 
+describe('EmploymentJourney notice-type safety', () => {
+  const notice = syntheticEmploymentNotice();
+  const unknown = (key: string) =>
+    notice.fields.map((field) =>
+      field.key === key ? { ...field, state: 'unknown' as const, originalValue: null, correctedValue: null } : field,
+    );
+
+  it('explains only a pre-adverse marker as a possible pre-adverse notice', () => {
+    const explanation = explainNotice(notice.fields);
+    expect(explanation.kind).toBe('pre-adverse');
+    expect(explanation.text).toMatch(/chance to respond before a final decision/i);
+    expect(explanation.text).toMatch(/does not decide/i);
+  });
+
+  it('does not guess when no notice-type marker is readable', () => {
+    const explanation = explainNotice(unknown('pre-adverse-notice-marker'));
+    expect(explanation.kind).toBe('unclear');
+    expect(explanation.text).toMatch(/do not assume/i);
+    expect(explanation.text).not.toMatch(/may give you a chance/i);
+  });
+
+  it('treats both markers as unclear rather than choosing one', () => {
+    const both = [
+      ...notice.fields.map((field) =>
+        field.key === 'pre-adverse-notice-marker' ? { ...field, state: 'extracted' as const, originalValue: 'Pre-Adverse Action Notice' } : field,
+      ),
+      {
+        id: 'f-test-adverse',
+        key: 'adverse-notice-marker' as const,
+        state: 'extracted' as const,
+        originalValue: 'Adverse Action Notice',
+        correctedValue: null,
+        source: { page: 1, start: 0, end: 10, excerpt: 'Adverse Action Notice' },
+      },
+    ];
+    expect(explainNotice(both).kind).toBe('unclear');
+  });
+
+  it('returns written dates without converting them to deadlines', () => {
+    const dates = statedNoticeDates(notice.fields);
+    expect(dates).toEqual([{ value: 'March 3, 2026', page: 1 }]);
+  });
+});
+
 describe('EmploymentJourney focus on first load', () => {
   it('does not steal focus on the first render, even under StrictMode', () => {
     render(
@@ -203,6 +263,7 @@ describe('EmploymentJourney focus on first load', () => {
     expect(document.body).toHaveFocus();
   });
 });
+
 
 
 

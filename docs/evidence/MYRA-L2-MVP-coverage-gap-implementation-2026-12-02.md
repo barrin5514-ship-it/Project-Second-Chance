@@ -80,3 +80,13 @@ Limitations: court search is local fictional fixtures (no server adapter/live co
 
 Codex focused verification of the integrated rehearsal candidate (UI 3654801) passed both engines and noted one low finding: raw diagnostic JSON included transient synthetic session references and Firefox Set-Cookie headers. The probe now records only response status/body for latest/extraction diagnostics, omitting authentication headers, while retaining the same user-facing assertions. Builder rerun after redaction: Chromium PASS, all required flags true, no page errors, no headers in diagnostic output. This is a diagnostic-only change; no application behavior changed.
 
+
+## Dated amendment - plain-language employment notice explanation (FR-12/FR-13, 2026-12-02)
+
+The audit identified plain-language notice explanation as an explicitly required FR that remained partial. Added cautious explanation and date presentation in the employment summary:
+
+- Notice type is inferred only from readable pre-adverse/adverse marker wording, not from assumptions; a single marker produces a plain-language 'may mean' explanation with the explicit 'Myra does not decide whether this notice applies to you' boundary. Both markers or no marker produce an unclear state rather than choosing one.
+- Dates written in the notice are listed with their source page and explicitly labelled 'This is a date written in the notice, not a deadline calculation.' No deadline is calculated or inferred; no date found is stated as not found rather than invented.
+- TDD: the new UI explanation test failed before implementation (missing heading/content); 4 additional safety tests cover pre-adverse, no-marker, both-marker and date extraction. EmploymentJourney suite **18/18**; full maintained **1283/1283**; dashboard Playwright **28/28**; typecheck/build/publication 12/12/secrets PASS.
+- This closes the specific FR-12/FR-13 UI gap for the synthetic demonstration; it is not legal review or a live deadline engine. Independent Codex verification of the final commit is requested.
+

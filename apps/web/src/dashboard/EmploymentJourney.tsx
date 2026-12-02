@@ -44,8 +44,55 @@ function withheldPages(extraction: Extraction): number[] {
  * Builds a response draft only from details the user has explicitly confirmed
  * or corrected. Never invents a deadline, legal conclusion or fact.
  */
-export function buildResponseDraft(fields: readonly FieldView[]): string | null {
-  const checked = fields.filter((field) => field.state === 'confirmed' || field.state === 'corrected');
+function fieldValue(field: FieldView): string | null {
+  return field.state === 'corrected' ? field.correctedValue : field.originalValue;
+}
+
+function hasNoticeMarker(fields: readonly FieldView[], key: 'pre-adverse-notice-marker' | 'adverse-notice-marker'): boolean {
+  const field = fields.find((item) => item.key === key);
+  return field !== undefined && field.state !== 'unknown' && (fieldValue(field) ?? '').trim().length > 0;
+}
+
+export interface NoticeExplanation {
+  readonly kind: 'pre-adverse' | 'adverse' | 'unclear';
+  readonly text: string;
+}
+
+/**
+ * A cautious plain-language explanation of what the readable notice wording may
+ * be. It never decides that the notice applies to the user and never calculates
+ * a deadline.
+ */
+export function explainNotice(fields: readonly FieldView[]): NoticeExplanation {
+  const preAdverse = hasNoticeMarker(fields, 'pre-adverse-notice-marker');
+  const adverse = hasNoticeMarker(fields, 'adverse-notice-marker');
+  if (preAdverse && !adverse) {
+    return {
+      kind: 'pre-adverse',
+      text: 'The text that could be read includes a pre-adverse action notice wording. This may mean the employer or background-check company is considering a decision based on a background report and may give you a chance to respond before a final decision. Myra does not decide whether this notice applies to you.',
+    };
+  }
+  if (adverse && !preAdverse) {
+    return {
+      kind: 'adverse',
+      text: 'The text that could be read includes adverse action notice wording. This may mean a decision was made based on a background report. You can ask for information about the report and your options. Myra does not decide whether this notice applies to you.',
+    };
+  }
+  return {
+    kind: 'unclear',
+    text: 'The notice type is not clear from the text that could be read. Do not assume it is a pre-adverse or adverse action notice. Read the original notice and ask a legal aid organization or qualified lawyer if you need help.',
+  };
+}
+
+/** Dates as written in the notice, never a deadline calculation. */
+export function statedNoticeDates(fields: readonly FieldView[]): Array<{ value: string; page: number | null }> {
+  return fields
+    .filter((field) => field.key === 'stated-date')
+    .map((field) => ({ value: fieldValue(field) ?? '', page: field.source?.page ?? null }))
+    .filter((item) => item.value.trim().length > 0);
+}
+
+export function buildResponseDraft(fields: readonly FieldView[]): string | null {  const checked = fields.filter((field) => field.state === 'confirmed' || field.state === 'corrected');
   if (checked.length === 0) return null;
   const lines = checked.map((field) => {
     const value = field.state === 'corrected' ? field.correctedValue : field.originalValue;
@@ -303,6 +350,23 @@ export default function EmploymentJourney({
       const notRead = extraction !== null ? withheldPages(extraction) : [];
       content = (
         <>
+          <h3>What this notice may be</h3>
+          <p>{explainNotice(ready?.fields ?? []).text}</p>
+          <h3>Dates written in the notice</h3>
+          {statedNoticeDates(ready?.fields ?? []).length > 0 ? (
+            <ul aria-label="Dates written in the notice">
+              {statedNoticeDates(ready?.fields ?? []).map((date) => (
+                <li key={`${date.value}-${date.page ?? 'unknown'}`}>
+                  {date.value}
+                  {date.page === null ? '' : ` (page ${date.page})`}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No explicit date was found in the pages that could be read. Do not infer one.</p>
+          )}
+          <p className="journey-boundary">This is a date written in the notice, not a deadline calculation.</p>
+
           <h3>Details you checked</h3>
           {checked.length > 0 ? (
             <ul aria-label="Details you checked">
