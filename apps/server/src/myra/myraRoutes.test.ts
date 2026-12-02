@@ -116,11 +116,14 @@ describe('Myra consent and local guidance routes', () => {
     const granted = await mutation(request(app).post('/api/myra/consent'));
     expect(granted.status).toBe(200);
     expect(granted.body.documentGuidance).toBe(true);
+    expect(granted.headers['x-psc-session-ref']).toBe('sessref-fictional-0001');
+    expect(granted.headers['cache-control']).toBe('no-store');
     expect((await auth(request(app).get('/api/myra/consent'))).body.documentGuidance).toBe(true);
 
     const revoked = await mutation(request(app).delete('/api/myra/consent'));
     expect(revoked.status).toBe(200);
     expect(revoked.body.documentGuidance).toBe(false);
+    expect(revoked.headers['x-psc-session-ref']).toBe('sessref-fictional-0001');
   });
 
   it('does not read or send document context without consent', async () => {

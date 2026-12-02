@@ -74,7 +74,7 @@ export function createMyraRouter(options: MyraRouterOptions): Router {
     res.status(200).json({ documentGuidance: options.consent.isGranted(ownerId), synthetic: true });
   });
 
-  router.post('/api/myra/consent', noStore, ...mutateAuth, (req, res) => {
+  router.post('/api/myra/consent', headers, ...mutateAuth, (req, res) => {
     const ownerId = ownerOf(req);
     if (ownerId === null) return generic(res, 401, 'unauthenticated');
     try {
@@ -85,7 +85,7 @@ export function createMyraRouter(options: MyraRouterOptions): Router {
     res.status(200).json({ documentGuidance: true, synthetic: true });
   });
 
-  router.delete('/api/myra/consent', noStore, ...mutateAuth, (req, res) => {
+  router.delete('/api/myra/consent', headers, ...mutateAuth, (req, res) => {
     const ownerId = ownerOf(req);
     if (ownerId === null) return generic(res, 401, 'unauthenticated');
     try {

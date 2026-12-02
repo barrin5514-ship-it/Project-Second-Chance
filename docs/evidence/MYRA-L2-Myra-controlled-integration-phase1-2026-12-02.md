@@ -47,3 +47,14 @@ The initial server module scaffold and `/myra` UI scaffold were written before t
 - No real legal sources, real records, account deletion/backup recovery, or production/TLS/hosted work.
 - Provider capability/cost/privacy/latency/spending-control investigation remains to be documented; owner billing/account data has not been accessed.
 - R13, R19, publication-history, security certification and owner acceptance remain OPEN; no push/merge/deployment occurred. Frozen classroom fallback `e6a4316` and verified rehearsal candidate backend `4c60089`/UI `4843b34` are preserved.
+
+## Dated correction - server/UI provenance and consent headers (2026-12-02)
+
+Independent Codex verification of server commit 7d8fd9a confirmed full server 1130/1130 and API 896/896, typecheck/build/audit/publication/secrets and 81 independent consent/security/fallback assertions, but returned CHANGES_REQUIRED on evidence and one header:
+
+1. The server evidence file described a UI implementation that lives in a separate UI worktree and is not in the server snapshot. Correct provenance: server 7d8fd9a contains only the consent/context/guidance backend; the /myra page, client and five page tests are UI commit 82a38b0, with integrated probe commit 25239c9. Server full/API counts must not be presented as including UI tests.
+2. Consent POST/DELETE used no-store without the shared X-PSC-Session-Ref header. Fixed: both consent mutations now use the shared headers middleware; maintained route test asserts the session-reference header and no-store.
+3. The initial-scaffold implementation-before-tests deviation remains recorded and **requires owner disposition**; passing independent functional/security checks do not establish prospective RED/GREEN.
+
+Server correction validation: Myra tests 6+6; typecheck PASS. Fresh independent server verification of the correction is requested. UI /myra remains separately committed and must be verified against its own exact commit; no external provider activation or spending occurred.
+
