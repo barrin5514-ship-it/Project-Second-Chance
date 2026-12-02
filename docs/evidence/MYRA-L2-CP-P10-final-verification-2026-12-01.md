@@ -41,3 +41,19 @@ Both runs used isolated synthetic runtime data, observed real loopback API respo
 - Publication-history blocker `19c3e8a:.probe-a7/out.txt` remains OPEN; no history rewrite/push/publication occurred.
 - Owner acceptance, merge, security certification, publication and integration gates remain OPEN.
 - The final branch may add docs/diagnostic-only commits after `a6d899e`; application source remains the Codex-verified snapshot. No push, merge, deployment, real records or provider transmission occurred; frozen `e6a4316` preserved.
+
+## Final exact-commit Codex verification — UI `97f05b25532c04609fcf1c4f3aa3393d11946715` — PASS
+
+Codex independently verified the final UI commit in the clean isolated clone:
+
+- Provenance: parent `6b9993b`; exact detached checkout; clean before/after; diff `6b9993b..97f05b2` is **one trailing blank-line deletion in the diagnostic probe only** (zero additions), `git diff --check` exit 0; no application, test or config change.
+- Full maintained suite at the application snapshot `6b9993b`: **1264/1264 passed**, 77 files, 331.37 s runner, one attempt; typecheck/build/check:publication/test:publication (12/12)/verify:secrets PASS; explicit strict check of the excluded diagnostic probe PASS. Because `97f05b2` is whitespace-only in the diagnostic, Codex correctly did not rerun the suite and recorded the parent-suite evidence as applicable.
+- Independent final browser probes on exact `97f05b2`:
+  - **Chromium PASS**: `ok:true`, warning seen, deletion datetime, review ran, manual entry, confirmed manual assertion, no page errors.
+  - **Firefox PASS**: same required fields; Firefox required the verifier's `MOZ_DISABLE_CONTENT_SANDBOX=1`, `MOZ_DISABLE_GMP_SANDBOX=1`, `MOZ_CRASHREPORTER_DISABLE=1` environment.
+  - Ports 3001/5173 free afterward; no synthetic runtime directories left; working tree clean.
+- **Verdict PASS** for the final snapshot, with limitations: WebKit not exercised; publication-history blocker remains open; Firefox sandbox settings are verifier-environment-specific; parent suite is prior evidence for the whitespace-only commit.
+
+Additional builder security checks at this snapshot: `npm audit` **0 vulnerabilities**, `npm audit --omit=dev` **0 vulnerabilities**, secret self-tests **7/7**, publication self-tests **12/12**.
+
+This closes the CP-P10 independent-verification gate for the UI snapshot. It does not close owner acceptance, merge, security certification, publication-history disposition or any other owner gate.
