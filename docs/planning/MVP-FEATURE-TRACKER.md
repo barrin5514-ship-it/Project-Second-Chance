@@ -168,6 +168,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **OD-27 overall remains UNSATISFIED pending owner decision:** accept UI/browser full + server-targeted evidence, or require a clean full server/API run. **C1 LOW remains unclosed.** Do not claim closure/acceptance.
 - **E1-S3 paused** after `1226e74`; contract `41b81f7` preserved; no E1-S3 code beyond recovery utility/session revocation. No provider activation/spend/live voice; all R13/R18/R19/publication/accessibility/security/owner gates remain OPEN; preserved `e6a4316`/`4c60089`/`4843b34`.
 
+## Status update — 2026-12-02 (OD-27 verification conditions satisfied)
+
+- **OD-27 verification conditions SATISFIED for exact UI `c03f190` + server `133b41e`:** Claude independent review **APPROVED** (targeted Myra 25/25; C1 LOW unclosed, C2/C3 informational); **full independent Codex server regression PASS — full maintained 1133/1133 (76 files, exit 0), API 899/899 (56 files, exit 0), typecheck/build/publication safety/test:publication 12/12/secrets PASS**; independent Codex UI full **1312/1312**, dashboard harness **28/28 exit 0**, Chromium+Firefox integrated Myra probes PASS, Myra targeted **25/25**, server Myra **15/15**. Full/API suites overlap; counts not additive.
+- Initial TDD deviation permanently documented with no retroactive TDD claim; required cross-tab/in-flight/initial-load/out-of-order race gaps closed with prospective RED.
+- **C1 remains LOW/unclosed** (UI consistency during consent revalidation; server re-checks consent and no disclosure). This is **not owner acceptance, merge, security certification or publication**; no provider activation/spend/live voice, real data, push or deployment.
+- **E1-S3 remains paused** after `1226e74`; contract `41b81f7` preserved; E1-S3 remains an outstanding MVP requirement, not abandoned. All R13/R18/R19/publication/accessibility/security/owner gates remain OPEN; preserved `e6a4316`/`4c60089`/`4843b34`. Evidence: UI `a008952`.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

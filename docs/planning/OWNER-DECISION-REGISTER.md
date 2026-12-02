@@ -157,3 +157,17 @@ Owner decisions on the four E1-S3 contract-review questions (O-1..O-4). **All fo
 - **C1 remains LOW/unclosed.** E1-S3 remains paused after checkpoint `1226e74`; approved contract `41b81f7` preserved; no E1-S3 code beyond the recovery utility/session revocation. No provider activation/spend/live voice; no owner acceptance/merge; all R13/R18/R19/publication/accessibility/security/owner gates remain OPEN. Preserved `e6a4316`/`4c60089`/`4843b34`.
 
 **Effect:** verification-status record only. UI/browser scope satisfied; overall OD-27 requires the owner's sufficiency decision, C1 remains LOW/unclosed, and no gate/risk/acceptance condition is closed.
+
+## 2026-12-02 — OD-27 verification conditions SATISFIED
+
+**Append-only verification update. OD-27's required verification conditions are now satisfied for exact UI `c03f190` + server `133b41e`. This is verification evidence only — not owner acceptance, merge approval, security certification or publication approval.**
+
+- **Claude independent review:** **APPROVED** exact UI `c03f190` + server `133b41e`; targeted Myra **25/25**; C1 LOW remains unclosed, C2/C3 informational; Claude did not run full suite/playwright/build/server and does not claim them.
+- **Full independent Codex server regression PASS:** full maintained **1133/1133** (76 files, exit 0), API **899/899** (56 files, exit 0), typecheck/build/publication safety/`test:publication` 12/12/secrets PASS. (Full and API suites overlap; counts are not additive.)
+- **Independent Codex UI:** full maintained **1312/1312** exact UI; dashboard verification-harness Playwright **28/28 exit 0**; Chromium 159.0 and Firefox 159.0 integrated Myra probes PASS (consent/guidance/revoke flags true, no page errors); Myra targeted **25/25**; server Myra **15/15**.
+- **TDD/race conditions:** initial TDD deviation permanently documented and **not retroactively claimed**; required cross-tab consent revocation/in-flight, initial-load session changes and out-of-order revalidation gaps closed with prospective RED tests.
+- **C1 remains LOW/unclosed** (UI consistency during consent revalidation: busy can be false with the old consent value; server re-checks consent and returns no document context, so no disclosure).
+- No owner acceptance, merge, security certification or publication approval implied; no provider activation/spend/live voice; no real data, push, merge or deployment.
+- **E1-S3 remains paused** after checkpoint `1226e74`; approved contract `41b81f7` preserved; E1-S3 remains an outstanding MVP requirement, not abandoned. All R13/R18/R19/publication/accessibility/security/owner gates remain OPEN. Preserved `e6a4316`/`4c60089`/`4843b34`. Evidence: UI docs commit `a008952` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`).
+
+**Effect:** OD-27 verification conditions satisfied; C1 stays LOW/unclosed as a follow-up; no owner acceptance/merge/security/publication or E1-S3 implementation is claimed; all gates remain OPEN.

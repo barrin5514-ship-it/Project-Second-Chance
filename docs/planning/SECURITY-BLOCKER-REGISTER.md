@@ -220,3 +220,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Provider/model/live voice | **NOT ACTIVATED** | No live activation, paid request, subscription or spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; no owner acceptance/merge/provider spend is claimed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md`; UI `c2fef8b` / `8529dd1` / prior `b0ed793` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`).
+
+## Update — 2026-12-02 — OD-27 verification conditions SATISFIED
+
+| Area | Status | Disposition |
+|---|---|---|
+| OD-27 verification conditions | **SATISFIED** | Claude independent review APPROVED exact UI `c03f190`/server `133b41e` (targeted Myra 25/25; C1 LOW, C2/C3 info). Full independent Codex server regression PASS (full 1133/1133, 76 files, exit 0; API 899/899, 56 files, exit 0; typecheck/build/publication 12/12/secrets PASS). Independent Codex UI full 1312/1312, dashboard harness 28/28 exit 0, Chromium+Firefox probes PASS, Myra 25/25, server Myra 15/15. Initial TDD deviation permanently documented; race gaps closed with prospective RED; no retroactive TDD claim. |
+| C1 (LOW) | **UNCLOSED** | UI consistency during consent revalidation (busy can be false with old consent value; server re-checks consent and returns no document context → no disclosure). Follow-up remains open. |
+| Owner acceptance / merge / security certification / publication | **OPEN** | Verification conditions satisfied only; this is not owner acceptance, merge, security certification or publication approval. No provider activation/spend/live voice/real data/push. |
+| E1-S3 | **PAUSED — CHECKPOINT/CONTRACT PRESERVED** | Checkpoint `1226e74` and approved contract `41b81f7` preserved; E1-S3 remains an outstanding MVP requirement, not abandoned; no E1-S3 code beyond recovery utility/session revocation. |
+| Other gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security and owner gates. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; no owner acceptance/merge/provider spend is claimed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md`; UI `a008952` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`).
