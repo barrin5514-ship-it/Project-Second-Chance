@@ -150,3 +150,15 @@ No security control, assertion or execution budget was weakened; no risk is clos
 | Missing verification coverage | **OPEN** | Cross-tab revoke/in-flight responses; initial-loading races; overlapping/out-of-order session revalidation; full WCAG/screen-reader; WebKit. |
 
 No security control, assertion or execution budget was weakened; no risk is closed. Initial Myra scaffolds implemented before behavior tests remain an escalated owner-disposition item (TDD-MYRA-1), not a TDD-compliant claim. Evidence: `../evidence/MYRA-L2-owner-authorization-register-update-2026-12-02.md`.
+
+## Update — 2026-12-02 — Myra phase 2 / E1-S3 policy decisions
+
+| Area | Status | Disposition |
+|---|---|---|
+| E1-S3 policy | **APPROVED (policy only; implementation NOT started)** | OD-29..OD-34 approve deletion authentication/scope, encrypted 30-day backup expiration/no-resurrection/access restrictions, global revocation, 30-day recovery state machine, and truthful disclosures. Implementation is BLOCKED pending a precise security contract and independent review; no contract exists yet. |
+| R18/R19 backup/recovery | **OPEN until implementation + independent verification** | Backup retention/no-resurrection enforcement, access control, key custody, restore authorization, expiration failure detection and deletion residue all remain unresolved. Synthetic rehearsal `66accb8` does not close R19. |
+| Myra race coverage | **OPEN — required work, not accepted complete** | Cross-tab consent revocation, in-flight responses, initial-load session changes and out-of-order session revalidation remain unresolved; TDD-MYRA-1 conditional acceptance (OD-27) does not close them and requires independent Claude review + full independent Codex regression. |
+| Provider/model/live voice | **NOT ACTIVATED** | No live activation, paid requests, subscriptions or spending authorized; provider investigation continues mocks/synthetic only (OD-28). |
+| Existing blockers | **OPEN** | R12/R14/R16/R18/R19, R13, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk is closed; no implementation or verification is claimed. Evidence: `../evidence/MYRA-L2-owner-phase2-e1s3-authorization-2026-12-02.md`.

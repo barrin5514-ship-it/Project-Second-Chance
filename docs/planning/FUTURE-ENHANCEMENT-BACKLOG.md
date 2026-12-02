@@ -33,3 +33,10 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - **Personalized action plans and guided onboarding remain explicit future backlog**; no scope expansion is authorized.
 - **Account deletion and backup/recovery are required E1-S3 work, NOT future backlog** (approved FR-04/NFR-05/R18/R19), subject to the owner policy decisions recorded in the E1-S3 synthetic rehearsal evidence.
 - No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-02 (phase 2 policy decisions)
+
+- **Provider-backed model/live voice remains unactivated** and requires separate owner approval under OD-28 (pricing, Nuance plan coverage, privacy terms, spending limits/safeguards); no live activation, paid requests, subscriptions or spending are authorized.
+- **Personalized action plans and guided onboarding remain future backlog**; no scope expansion is authorized.
+- **E1-S3 account deletion, 30-day recovery and encrypted backup retention are REQUIRED work, not backlog** (policy approved under OD-29..OD-34), subject to a precise security contract and independent review before implementation.
+- No other backlog item is added, removed or reclassified by this note.
