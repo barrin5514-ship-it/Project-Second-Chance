@@ -115,3 +115,8 @@ Prospective RED: a new negated-marker test failed (pre-adverse instead of unclea
 - EmploymentJourney **22/22**; full maintained **1287/1287** (host-slow 920.88 s); dashboard Playwright **28/28**; typecheck/build/publication 12/12/secrets PASS.
 - Fresh independent Codex verification of this correction is requested; all earlier commits are superseded for the employment explanation.
 
+
+## Dated amendment - punctuation-safe negation correction (2026-12-02)
+
+Codex verification of 09f1dfb confirmed the rendered correction-date distinction and standard negations, but found one medium bypass: negation immediately after punctuation, e.g. '(No pre-adverse action notice was issued)', bypassed the start/whitespace regex. The guard now tokenizes punctuation-separated words and rejects no/not/none/never/without/neither anywhere. Test updated to the parenthesized form. EmploymentJourney **22/22**; full maintained **1287/1287**; dashboard Playwright **28/28**; typecheck/build/publication 12/12/secrets PASS; git diff --check clean. Fresh independent Codex verification of this final correction is requested; 09f1dfb is superseded.
+

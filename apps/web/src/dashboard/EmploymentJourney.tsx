@@ -53,7 +53,14 @@ function hasNoticeMarker(fields: readonly FieldView[], key: 'pre-adverse-notice-
   if (field === undefined || field.state === 'unknown') return false;
   const value = (fieldValue(field) ?? '').trim().toLowerCase();
   if (value.length === 0) return false;
-  if (/(^|\s)(no|not|none|never|without|neither)\b/.test(value)) return false;
+  if (
+    value
+      .replace(/[^a-z0-9]+/g, ' ')
+      .split(' ')
+      .some((token) => ['no', 'not', 'none', 'never', 'without', 'neither'].includes(token))
+  ) {
+    return false;
+  }
   const supported = key === 'pre-adverse-notice-marker' ? /pre[\s-]*adverse/.test(value) : /\badverse\b/.test(value);
   if (!supported) return false;
   // Extracted evidence must retain its document source; a user correction is

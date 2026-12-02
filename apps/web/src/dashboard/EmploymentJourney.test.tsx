@@ -273,7 +273,7 @@ describe('EmploymentJourney notice-type safety', () => {
   it('does not treat an explicitly negated marker as a positive notice type', () => {
     const negated = notice.fields.map((field) =>
       field.key === 'pre-adverse-notice-marker'
-        ? { ...field, state: 'corrected' as const, correctedValue: 'No pre-adverse action notice was issued' }
+        ? { ...field, state: 'corrected' as const, correctedValue: '(No pre-adverse action notice was issued)' }
         : field,
     );
     expect(explainNotice(negated).kind).toBe('unclear');
@@ -299,9 +299,3 @@ describe('EmploymentJourney focus on first load', () => {
     expect(document.body).toHaveFocus();
   });
 });
-
-
-
-
-
-
