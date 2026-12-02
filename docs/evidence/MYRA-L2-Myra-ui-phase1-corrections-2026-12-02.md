@@ -67,3 +67,15 @@ Codex verification of `ef67061` confirmed V4/V5 with targeted Myra 16/16, server
 - **V6** A pending consent grant could resolve after session verification was lost and set permission ON while `sessionVerified` was false, allowing a later request to carry `caseId`. Fixed by capturing the session generation/verified state before grant, rejecting stale grant completions (with a re-grant message), adding a `sessionVerified` ref guard, and requiring `sessionVerified` before attaching `caseId` to any guidance request. Prospective RED test: verified session → pending grant → null session reference/focus fail-closed → grant resolves true → permission remains OFF → guidance call contains no case.
 
 Validation after V6: Myra page **14/14**, client **3/3**; full **1304/1304**, 80 files, Playwright **28/28**, typecheck/build/publication 12/12/secrets PASS; integrated Chromium and Firefox 159.0 probes PASS. Remaining unverified interleavings: cross-tab revocation, initial-loading races and other delayed-validation races; full suites and browser results are builder-run for this last correction. Final independent verification of this correction commit is requested; no provider activation/spend; all gates remain OPEN.
+
+## Final independent verification — Codex PASS (2026-12-02)
+
+Codex independently verified exact UI commit **`b1309ca21f36c95d9737318d5f5a300e9e7529de`** (parent `ef67061`) against exact server **`133b41e0449bc3968735e10bf6f2dcb812d56a99`**:
+
+- UI provenance clean; diff `ef67061..b1309ca` (MyraPage/test/evidence only); diff-check clean.
+- Committed Myra suite **17/17**; independent V6/positive-control/replacement-session tests **3/3**; the independent V6 test correctly **failed on the parent** and passed on `b1309ca` (regression sensitivity).
+- Verified: pending grant resolving after null-session fail-closed leaves permission OFF; subsequent guidance omits `caseId`; normal verified explicit grant attaches `caseId`; pending grant after non-null replacement is rejected.
+- Exact server snapshot Myra suite **15/15**; typecheck PASS.
+- Integrated probes: **Chromium 159.0.8154.6 PASS** and **Firefox 159.0 PASS**; Myra consent/revoke flags true, no page errors, ports 3001/5173 free.
+- **No confirmed high/medium safety findings in reviewed scope.** Not independently rerun: full 1304 suite, Playwright 28/28, build, publication/history and secrets — those remain builder-reported. Missing coverage: cross-tab revoke/in-flight responses, session changes during initial multi-request loading, overlapping/out-of-order session revalidation. Parent-source failure establishes regression-test sensitivity, not historical builder TDD chronology.
+- Verdict: **PASS for this correction/integration scope, not owner acceptance, merge, security certification or publication approval.** No Claude review claimed; no provider/real records/installs/push/merge/deployment. The original scaffold TDD deviation remains a separate owner-disposition item.
