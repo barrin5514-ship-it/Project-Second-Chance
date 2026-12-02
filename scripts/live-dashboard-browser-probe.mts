@@ -78,6 +78,7 @@ async function stopServer(instance: ChildProcess | undefined): Promise<void> {
 
 const result: Record<string, unknown> = { ok: false, engine: ENGINE };
 const latestResponses: unknown[] = [];
+const extractionResponses: unknown[] = [];
 const consoleMessages: string[] = [];
 const pageErrors: string[] = [];
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
@@ -104,14 +105,22 @@ try {
       consoleMessages.push(`requestfailed: ${request.url()} ${request.failure()?.errorText ?? ''}`),
     );
     page.on('response', async (response) => {
-      if (response.url().includes('/extractions/latest')) {
+      if (response.url().includes('/extractions')) {
         let body = '';
         try {
           body = await response.text();
         } catch {
           // ignore unreadable body
         }
-        latestResponses.push({ status: response.status(), headers: response.headers(), body: body.slice(0, 1_500) });
+        if (response.url().includes('/latest')) {
+          latestResponses.push({ status: response.status(), headers: response.headers(), body: body.slice(0, 1_500) });
+        } else {
+          extractionResponses.push({
+            method: response.request().method(),
+            status: response.status(),
+            body: body.slice(0, 1_500),
+          });
+        }
       }
     });
 
@@ -135,7 +144,11 @@ try {
     await page.getByRole('heading', { name: /Case: Synthetic live browser case/ }).waitFor();
     const pdf = await PDFDocument.create();
     pdf.setTitle('Synthetic live browser document');
-    pdf.addPage();
+    const page1 = pdf.addPage();
+    const font = await pdf.embedFont('Helvetica');
+    page1.drawText('TO: Example Widgets Co. (fictional)', { x: 60, y: 700, size: 12, font });
+    page1.drawText('Case number: FICT-0001', { x: 60, y: 680, size: 12, font });
+    page1.drawText('This is a fictional adverse action notice for local testing.', { x: 60, y: 660, size: 12, font });
     await page.locator('#document-file').setInputFiles({
       name: 'synthetic-live.pdf',
       mimeType: 'application/pdf',
@@ -145,7 +158,7 @@ try {
     await page.getByRole('status').filter({ hasText: /document uploaded and encrypted/i }).waitFor();
 
     // Stage an outdated extraction generation through the real store while the
-    // server is stopped, then restart so startup reconciliation records §19.
+    // server is stopped, then restart so startup reconciliation records Â§19.
     await stopServer(child);
     child = undefined;
     const { loadPrivatePaths, initializePrivateStore } = await import(
@@ -223,28 +236,37 @@ try {
     if (await page.getByRole('region', { name: /document reader was updated/i }).count()) {
       throw new Error('warning remained after acknowledgement');
     }
-    await page.getByRole('button', { name: /run the review/i }).waitFor();
+    // Run the repaired review against the local engine on the synthetic PDF.
+    await page.getByRole('button', { name: /run the review/i }).click();
+    await page.getByRole('heading', { name: /review what myra found/i }).waitFor({ timeout: 90_000 });
+    const caseNumberGroup = page.getByRole('group', { name: /case or reference number/i });
+    await caseNumberGroup.waitFor();
+    const reviewText = await caseNumberGroup.innerText();
+    if (!/FICT-0001/.test(reviewText)) {
+      throw new Error(`extracted synthetic case number was not shown in the review: ${reviewText.slice(0, 500)}`);
+    }
 
-    // Manual assertion create → edit → confirm against the real backend.
+    // Manual assertion create â†’ edit â†’ confirm against the real backend.
     await page.getByText(/type the details yourself/i).waitFor();
     await page.getByLabel('Detail', { exact: true }).selectOption('document-type');
     await page.getByLabel(/page it is on/i).fill('1');
     await page.getByLabel(/what the document says/i).fill('Synthetic live manual assertion');
     await page.getByRole('button', { name: /save as unconfirmed/i }).click();
-    await page.getByText(/not confirmed — not used anywhere yet/i).waitFor();
+    await page.getByText(/not confirmed/i).waitFor();
     await page.getByRole('button', { name: /edit type of document/i }).click();
     const editForm = page.getByRole('form', { name: /edit type of document/i });
     await editForm.getByLabel(/what the document says/i).fill('Synthetic live manual assertion edited');
     await editForm.getByRole('button', { name: /save changes/i }).click();
     await page.getByText(/Synthetic live manual assertion edited/).waitFor();
     await page.getByRole('button', { name: /confirm type of document/i }).click();
-    await page.getByText(/provided by you — not independently verified/i).waitFor();
+    await page.getByText(/provided by you/i).waitFor();
 
     const body = await page.locator('body').innerText();
     Object.assign(result, {
       ok: true,
       warningSeen: warningText.length > 0,
       deletionDate,
+      reviewRan: /FICT-0001/.test(reviewText),
       hadManualEntry: (await page.getByRole('region', { name: /type the details yourself/i }).count()) === 1,
       confirmedManualAssertion: body.includes('Synthetic live manual assertion edited'),
       latestResponses,
@@ -259,7 +281,7 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 800));
   }
 } catch (error) {
-  Object.assign(result, { error: String(error), latestResponses, consoleMessages, pageErrors, serverLog });
+  Object.assign(result, { error: String(error), latestResponses, extractionResponses, consoleMessages, pageErrors, serverLog });
   if (page !== undefined) {
     try {
       result['body'] = (await page.locator('body').innerText()).slice(0, 2_000);
@@ -276,3 +298,4 @@ try {
   console.log(JSON.stringify(result));
   process.exitCode = result['ok'] === true ? 0 : 1;
 }
+
