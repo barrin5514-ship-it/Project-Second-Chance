@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import DashboardApp, { viewFromPath } from './DashboardApp';
 import {
   createSyntheticExtractionClient,
+  SYNTHETIC_CASE_ID,
+  SYNTHETIC_DOCUMENT_ID,
   syntheticEmploymentNotice,
   syntheticUpgradeNotice,
   type ExtractionReviewClient,
@@ -219,6 +221,49 @@ describe('Document review preview states (UI-only)', () => {
     await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
     expect(await screen.findByRole('group', { name: /organization name/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /review what myra found/i })).toHaveFocus();
+  });
+
+  it('discards an action result that belongs to a document the user has already left', async () => {
+    const base = createSyntheticExtractionClient();
+    const loaded = await base.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID);
+    let resolveAction: ((load: Awaited<ReturnType<ExtractionReviewClient['requestExtraction']>>) => void) | undefined;
+    const action = new Promise<Awaited<ReturnType<ExtractionReviewClient['requestExtraction']>>>((resolve) => {
+      resolveAction = resolve;
+    });
+    const clientA: ExtractionReviewClient = {
+      ...base,
+      mode: 'api',
+      loadLatest: async () => ({ kind: 'none' }),
+      requestExtraction: () => action,
+    };
+    const clientB: ExtractionReviewClient = {
+      ...base,
+      mode: 'api',
+      loadLatest: async () => ({ kind: 'none' }),
+    };
+    const { rerender } = render(
+      <DashboardApp
+        client={clientA}
+        initialView="review"
+        caseId="case_AAAAAAAAAAAAAAAAAAAAAA"
+        documentId="doc_BBBBBBBBBBBBBBBBBBBBBB"
+      />,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /run the review/i }));
+    rerender(
+      <DashboardApp
+        client={clientB}
+        initialView="review"
+        caseId="case_CCCCCCCCCCCCCCCCCCCCCC"
+        documentId="doc_DDDDDDDDDDDDDDDDDDDDDD"
+      />,
+    );
+    expect(await screen.findByText(/this document has not been reviewed yet/i)).toBeInTheDocument();
+    resolveAction!(loaded);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('heading', { name: /review what myra found/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Example Widgets Co\. \(fictional\)/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/this document has not been reviewed yet/i)).toBeInTheDocument();
   });
 
   it('keeps the validated warning and deadline, with closed error copy and a retry, when acknowledgement fails', async () => {

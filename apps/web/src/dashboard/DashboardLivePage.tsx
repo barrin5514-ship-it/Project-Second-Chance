@@ -3,7 +3,7 @@
  * signed-in owner's own case/document. Synthetic-only deployment; no provider,
  * real records or network outside loopback.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DashboardApp from './DashboardApp';
 import {
   asReviewClient,
@@ -60,16 +60,13 @@ type LiveState =
   | { kind: 'signed-out' }
   | { kind: 'unavailable' }
   | { kind: 'no-cases' }
-  | { kind: 'no-documents'; caseLabel: string }
   | {
       kind: 'ready';
       identity: SessionIdentity;
       cases: PrivateCase[];
       caseId: string;
-      caseLabel: string;
       documents: PrivateDocument[];
       documentId: string;
-      documentLabel: string;
     };
 
 export default function DashboardLivePage({ deps: injectedDeps }: { deps?: DashboardLiveDeps }): JSX.Element {
@@ -77,59 +74,128 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
   // would restart the load effect and tear down the review client repeatedly.
   const deps = useMemo(() => injectedDeps ?? liveDeps(), [injectedDeps]);
   const [state, setState] = useState<LiveState>({ kind: 'loading' });
+  const [reloadKey, setReloadKey] = useState(0);
   const [selection, setSelection] = useState<{ caseId: string; documentId: string } | null>(null);
   const [extraDocuments, setExtraDocuments] = useState<{
     caseId: string;
     documents: PrivateDocument[];
   } | null>(null);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+  const loadRequest = useRef(0);
+  const caseRequest = useRef(0);
+  const revalidating = useRef(false);
 
   useEffect(() => {
+    const request = ++loadRequest.current;
     let current = true;
     void (async () => {
       try {
         const user = await deps.account.me();
+        if (!current || request !== loadRequest.current) return;
         if (user === null) {
-          if (current) setState({ kind: 'signed-out' });
+          setState({ kind: 'signed-out' });
           return;
         }
         const identity = await deps.identity();
+        if (!current || request !== loadRequest.current) return;
         if (identity === null) {
-          if (current) setState({ kind: 'signed-out' });
+          setState({ kind: 'signed-out' });
           return;
         }
         const cases = await deps.cases.listCases();
+        if (!current || request !== loadRequest.current) return;
         if (cases.length === 0) {
-          if (current) setState({ kind: 'no-cases' });
+          setState({ kind: 'no-cases' });
           return;
         }
         const firstCase = cases[0]!;
         const documents = await deps.cases.listDocuments(firstCase.id);
-        if (documents.length === 0) {
-          if (current) setState({ kind: 'no-documents', caseLabel: firstCase.label });
-          return;
-        }
-        const firstDocument = documents[0]!;
-        if (current) {
-          setState({
-            kind: 'ready',
-            identity,
-            cases,
-            caseId: firstCase.id,
-            caseLabel: firstCase.label,
-            documents,
-            documentId: firstDocument.id,
-            documentLabel: firstDocument.originalName,
-          });
-          setSelection({ caseId: firstCase.id, documentId: firstDocument.id });
-        }
+        if (!current || request !== loadRequest.current) return;
+        const firstDocument = documents[0];
+        setExtraDocuments(null);
+        setSwitchError(null);
+        setState({
+          kind: 'ready',
+          identity,
+          cases,
+          caseId: firstCase.id,
+          documents,
+          documentId: firstDocument?.id ?? '',
+        });
+        setSelection({ caseId: firstCase.id, documentId: firstDocument?.id ?? '' });
       } catch {
-        if (current) setState({ kind: 'unavailable' });
+        if (current && request === loadRequest.current) setState({ kind: 'unavailable' });
       }
     })();
     return () => {
       current = false;
+      loadRequest.current += 1;
     };
-  }, [deps]);
+  }, [deps, reloadKey]);
+
+  // Revalidate the signed-in session on focus/visibility and periodically. A
+  // session that signed out or changed must never leave prior-session content,
+  // a warning or a destructive retry button on screen.
+  useEffect(() => {
+    if (state.kind !== 'ready') return;
+    const check = async () => {
+      if (revalidating.current) return;
+      revalidating.current = true;
+      try {
+        const user = await deps.account.me();
+        const identity = await deps.identity();
+        if (
+          user === null ||
+          identity === null ||
+          identity.id !== state.identity.id ||
+          identity.sessionRef !== state.identity.sessionRef
+        ) {
+          loadRequest.current += 1;
+          caseRequest.current += 1;
+          setSelection(null);
+          setExtraDocuments(null);
+          setState({ kind: 'signed-out' });
+        }
+      } catch {
+        loadRequest.current += 1;
+        caseRequest.current += 1;
+        setSelection(null);
+        setExtraDocuments(null);
+        setState({ kind: 'unavailable' });
+      } finally {
+        revalidating.current = false;
+      }
+    };
+    const onFocus = () => void check();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void check();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    const timer = window.setInterval(() => void check(), 60_000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearInterval(timer);
+    };
+  }, [deps, state]);
+
+  const switchCase = useCallback(
+    async (caseId: string) => {
+      const request = ++caseRequest.current;
+      try {
+        const documents = await deps.cases.listDocuments(caseId);
+        if (request !== caseRequest.current) return;
+        setExtraDocuments({ caseId, documents });
+        setSelection({ caseId, documentId: documents[0]?.id ?? '' });
+        setSwitchError(null);
+      } catch {
+        if (request !== caseRequest.current) return;
+        setSwitchError('Myra could not open that case. Your previous selection is unchanged.');
+      }
+    },
+    [deps],
+  );
 
   if (state.kind === 'loading') return <p role="status">Loading your local dashboard…</p>;
   if (state.kind === 'signed-out') {
@@ -146,15 +212,6 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
       <main className="dash-card">
         <h1>No cases yet</h1>
         <p>Create a synthetic case and upload a synthetic document first.</p>
-        <a href="/cases">Go to cases</a>
-      </main>
-    );
-  }
-  if (state.kind === 'no-documents') {
-    return (
-      <main className="dash-card">
-        <h1>No documents in this case</h1>
-        <p>Upload a synthetic document to case “{state.caseLabel}” first.</p>
         <a href="/cases">Go to cases</a>
       </main>
     );
@@ -176,10 +233,7 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
       : active.caseId === state.caseId
         ? state.documents
         : [];
-  const selectedDocument =
-    documents.find((item) => item.id === active.documentId) ?? documents[0];
-  if (selectedDocument === undefined) return <p role="status">Loading the selected document…</p>;
-  const reviewClientForSelection = deps.createReviewClient(state.identity, selectedDocument.originalName);
+  const selectedDocument = documents.find((item) => item.id === active.documentId) ?? documents[0];
 
   return (
     <div className="dash-live">
@@ -190,18 +244,7 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
         </p>
         <label>
           Case
-          <select
-            value={active.caseId}
-            onChange={(event) => {
-              const caseId = event.target.value;
-              const nextCase = state.cases.find((item) => item.id === caseId);
-              if (nextCase === undefined) return;
-              void deps.cases.listDocuments(caseId).then((nextDocuments) => {
-                setExtraDocuments({ caseId, documents: nextDocuments });
-                setSelection({ caseId, documentId: nextDocuments[0]?.id ?? '' });
-              });
-            }}
-          >
+          <select value={active.caseId} onChange={(event) => void switchCase(event.target.value)}>
             {state.cases.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.label}
@@ -209,29 +252,46 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
             ))}
           </select>
         </label>
-        <label>
-          Document
-          <select
-            value={active.documentId}
-            onChange={(event) => setSelection({ caseId: active.caseId, documentId: event.target.value })}
-          >
-            {documents.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.originalName}
-              </option>
-            ))}
-          </select>
-        </label>
+        {documents.length > 0 ? (
+          <label>
+            Document
+            <select
+              value={active.documentId}
+              onChange={(event) => setSelection({ caseId: active.caseId, documentId: event.target.value })}
+            >
+              {documents.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.originalName}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p role="status">
+            No documents in this case. Upload a synthetic document to this case first.
+          </p>
+        )}
+        {switchError !== null ? (
+          <p role="alert" className="review-alert">
+            {switchError}
+          </p>
+        ) : null}
         <p className="dash-sidebar-note">
           Local synthetic data only. No legal advice, provider, filing or external transmission.
         </p>
       </section>
-      <DashboardApp
-        client={reviewClientForSelection}
-        initialView="review"
-        caseId={active.caseId}
-        documentId={selectedDocument.id}
-      />
+      {selectedDocument !== undefined ? (
+        <DashboardApp
+          client={deps.createReviewClient(state.identity, selectedDocument.originalName)}
+          initialView="review"
+          caseId={active.caseId}
+          documentId={selectedDocument.id}
+        />
+      ) : (
+        <p className="dash-sidebar-note">
+          <a href="/cases">Go to cases</a>
+        </p>
+      )}
     </div>
   );
 }

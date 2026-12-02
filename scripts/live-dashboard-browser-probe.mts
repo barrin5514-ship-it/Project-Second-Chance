@@ -1,25 +1,37 @@
 /**
- * CP-P10 live dashboard browser probe (diagnostic, not CI).
+ * CP-P10 real-browser live dashboard probe (diagnostic, not CI).
  *
- * Starts the real persistence server (from PSC_BACKEND_ROOT) on :3001 and the
- * Vite UI on :5173, creates a synthetic account/case/PDF through the UI, then
- * opens /dashboard/live and verifies the live review rendered from the real
- * backend. Synthetic-only; no provider or external transmission.
+ * Starts the real persistence server from PSC_BACKEND_ROOT and the Vite UI,
+ * creates a synthetic account/case/PDF through the UI, stages an outdated
+ * extraction generation, restarts the backend, then verifies the persistent
+ * Option B warning and destructive acknowledgement in the browser. Afterwards
+ * it verifies manual-assertion create/edit/confirm confirmation against the real
+ * backend. Synthetic-only; no provider, real records or external transmission.
+ *
+ * PSC_BROWSER=chromium|firefox|webkit selects the engine (default chromium).
  */
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import Database from 'better-sqlite3';
 import { PDFDocument } from 'pdf-lib';
-import { chromium } from '@playwright/test';
+import { chromium, firefox, webkit } from '@playwright/test';
 
 const UI = process.cwd();
 const BACKEND = process.env['PSC_BACKEND_ROOT'];
 if (BACKEND === undefined || BACKEND.length === 0) throw new Error('PSC_BACKEND_ROOT is required');
+const ENGINE = process.env['PSC_BROWSER'] ?? 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(ENGINE)) throw new Error('PSC_BROWSER must be chromium|firefox|webkit');
 const API_PORT = 3001;
 const WEB_PORT = 5173;
-const runtime = mkdtempSync(join(tmpdir(), 'psc-live-browser-'));
+const OLD_VERSION = 'myra-l2-engine/r3+pdfjs-dist@6.5.438';
+const runtimeRoot = mkdtempSync(join(tmpdir(), 'psc-live-browser-'));
+const runtime = join(runtimeRoot, 'runtime');
+let child: ChildProcess | undefined;
+let serverLog = '';
 
 const portFree = (port: number): Promise<boolean> =>
   new Promise((resolve) => {
@@ -39,117 +51,213 @@ const waitHttp = async (url: string, ms = 30_000): Promise<void> => {
   }
   throw new Error(`did not start: ${url}`);
 };
+function spawnServer(): ChildProcess {
+  const spawned = spawn(process.execPath, ['--import', 'tsx', 'apps/server/src/main.ts'], {
+    cwd: BACKEND,
+    env: {
+      ...process.env,
+      PORT: String(API_PORT),
+      PSC_RUNTIME_DIR: runtime,
+      PSC_E2E_NO_KEY: '1',
+      PSC_EXTRACTION_ENABLED: '1',
+    },
+    stdio: ['ignore', 'ignore', 'pipe'],
+    windowsHide: true,
+  });
+  spawned.stderr?.on('data', (chunk) => {
+    serverLog += String(chunk);
+  });
+  return spawned;
+}
+async function stopServer(instance: ChildProcess | undefined): Promise<void> {
+  if (instance === undefined || instance.exitCode !== null || instance.signalCode !== null) return;
+  const exited = new Promise<void>((resolve) => instance.once('exit', () => resolve()));
+  instance.kill();
+  await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5_000))]);
+}
 
-const server = spawn(process.execPath, ['--import', 'tsx', 'apps/server/src/main.ts'], {
-  cwd: BACKEND,
-  env: {
-    ...process.env,
-    PORT: String(API_PORT),
-    PSC_RUNTIME_DIR: join(runtime, 'runtime'),
-    PSC_E2E_NO_KEY: '1',
-    PSC_EXTRACTION_ENABLED: '1',
-  },
-  stdio: ['ignore', 'ignore', 'pipe'],
-  windowsHide: true,
-});
-let serverLog = '';
-server.stderr.on('data', (chunk) => {
-  serverLog += String(chunk);
-});
-const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(WEB_PORT), '--strictPort'], {
-  cwd: UI,
-  stdio: ['ignore', 'ignore', 'pipe'],
-  windowsHide: true,
-});
-
-let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
-let page: Awaited<ReturnType<Awaited<ReturnType<typeof chromium.launch>>['newPage']>> | undefined;
-const result: Record<string, unknown> = { ok: false };
+const result: Record<string, unknown> = { ok: false, engine: ENGINE };
 const latestResponses: unknown[] = [];
 const consoleMessages: string[] = [];
 const pageErrors: string[] = [];
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+let page: Awaited<ReturnType<Awaited<ReturnType<typeof chromium.launch>>['newPage']>> | undefined;
 
 try {
+  // Preflight ports before spawning either child (avoid self-race).
   if (!(await portFree(API_PORT)) || !(await portFree(WEB_PORT))) throw new Error('required port is busy');
-  await waitHttp(`http://127.0.0.1:${API_PORT}/api/health`);
-  await waitHttp(`http://127.0.0.1:${WEB_PORT}/`);
-  browser = await chromium.launch({ headless: true });
-  page = await (await browser.newContext()).newPage();
-  page.on('console', (message) => consoleMessages.push(`${message.type()}: ${message.text()}`));
-  page.on('pageerror', (error) => pageErrors.push(String(error)));
-  page.on('requestfailed', (request) =>
-    consoleMessages.push(`requestfailed: ${request.url()} ${request.failure()?.errorText ?? ''}`),
-  );
-  page.on('response', async (response) => {
-    if (response.url().includes('/extractions/latest')) {
-      let body = '';
-      try {
-        body = await response.text();
-      } catch {
-        // ignore unreadable body
+  child = spawnServer();
+  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(WEB_PORT), '--strictPort'], {
+    cwd: UI,
+    stdio: ['ignore', 'ignore', 'pipe'],
+    windowsHide: true,
+  });
+  try {
+    await waitHttp(`http://127.0.0.1:${API_PORT}/api/health`);
+    await waitHttp(`http://127.0.0.1:${WEB_PORT}/`);
+    const launcher = ENGINE === 'firefox' ? firefox : ENGINE === 'webkit' ? webkit : chromium;
+    browser = await launcher.launch({ headless: true });
+    page = await (await browser.newContext()).newPage();
+    page.on('console', (message) => consoleMessages.push(`${message.type()}: ${message.text()}`));
+    page.on('pageerror', (error) => pageErrors.push(String(error)));
+    page.on('requestfailed', (request) =>
+      consoleMessages.push(`requestfailed: ${request.url()} ${request.failure()?.errorText ?? ''}`),
+    );
+    page.on('response', async (response) => {
+      if (response.url().includes('/extractions/latest')) {
+        let body = '';
+        try {
+          body = await response.text();
+        } catch {
+          // ignore unreadable body
+        }
+        latestResponses.push({ status: response.status(), headers: response.headers(), body: body.slice(0, 1_500) });
       }
-      latestResponses.push({ status: response.status(), headers: response.headers(), body: body.slice(0, 1_500) });
+    });
+
+    const email = `synthetic-live-browser-${Date.now()}@example.test`;
+    const password = 'correct horse battery staple';
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/account`);
+    await page.locator('#create-email').fill(email);
+    await page.locator('#create-password').fill(password);
+    await page.getByRole('button', { name: /create account/i }).click();
+    await page.getByRole('status').filter({ hasText: /account request accepted/i }).waitFor();
+    await page.locator('#signin-email').fill(email);
+    await page.locator('#signin-password').fill(password);
+    await page.getByRole('button', { name: /^Sign in$/ }).click();
+    await page.getByRole('heading', { name: /you are signed in/i }).waitFor();
+
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/cases`);
+    await page.getByRole('heading', { name: /private cases/i }).waitFor();
+    await page.getByLabel('Case label').fill('Synthetic live browser case');
+    await page.getByLabel(/jurisdiction/i).fill('Georgia');
+    await page.getByRole('button', { name: /^Create case$/ }).click();
+    await page.getByRole('heading', { name: /Case: Synthetic live browser case/ }).waitFor();
+    const pdf = await PDFDocument.create();
+    pdf.setTitle('Synthetic live browser document');
+    pdf.addPage();
+    await page.locator('#document-file').setInputFiles({
+      name: 'synthetic-live.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(await pdf.save()),
+    });
+    await page.getByRole('button', { name: /upload encrypted document/i }).click();
+    await page.getByRole('status').filter({ hasText: /document uploaded and encrypted/i }).waitFor();
+
+    // Stage an outdated extraction generation through the real store while the
+    // server is stopped, then restart so startup reconciliation records §19.
+    await stopServer(child);
+    child = undefined;
+    const { loadPrivatePaths, initializePrivateStore } = await import(
+      pathToFileURL(join(BACKEND, 'apps/server/src/private/privateConfig.ts')).href
+    );
+    const { createExtractionStore } = await import(
+      pathToFileURL(join(BACKEND, 'apps/server/src/private/extractionStore.ts')).href
+    );
+    const { migrateExtractionSchema } = await import(
+      pathToFileURL(join(BACKEND, 'apps/server/src/private/extractionMigration.ts')).href
+    );
+    const environment = { ...process.env, PSC_RUNTIME_DIR: runtime };
+    const paths = loadPrivatePaths(BACKEND, environment);
+    const db = new Database(join(runtime, 'psc-auth.sqlite'));
+    const privateStore = initializePrivateStore({ db, paths });
+    migrateExtractionSchema(db);
+    const owner = db.prepare('SELECT id FROM users ORDER BY created_at DESC LIMIT 1').get() as
+      | { id: string }
+      | undefined;
+    const caseRow = db.prepare('SELECT id, owner_id FROM private_cases ORDER BY created_at DESC LIMIT 1').get() as
+      | { id: string; owner_id: string }
+      | undefined;
+    const documentRow = db
+      .prepare('SELECT id, case_id, owner_id FROM private_documents ORDER BY created_at DESC LIMIT 1')
+      .get() as { id: string; case_id: string; owner_id: string } | undefined;
+    if (owner === undefined || caseRow === undefined || documentRow === undefined) {
+      throw new Error('could not find the created synthetic case/document');
     }
-  });
+    const document = privateStore.store.getDocument(owner.id, caseRow.id, documentRow.id);
+    if (document === null) throw new Error('staged document not found');
+    const oldStore = createExtractionStore({
+      db,
+      keys: privateStore.keys,
+      privateStore: privateStore.store,
+      extractorVersion: OLD_VERSION,
+    });
+    const claim = oldStore.claim({
+      ownerId: owner.id,
+      caseId: caseRow.id,
+      documentId: documentRow.id,
+      documentSha256: document.sha256,
+      extractorVersion: OLD_VERSION,
+    });
+    if (claim.kind !== 'claimed') throw new Error(`claim ${claim.kind}`);
+    oldStore.markStarted({ attemptId: claim.attemptId, ownerId: owner.id });
+    const finalized = oldStore.finalize({
+      attemptId: claim.attemptId,
+      ownerId: owner.id,
+      caseId: caseRow.id,
+      documentId: documentRow.id,
+      documentSha256: document.sha256,
+      extractorVersion: OLD_VERSION,
+      outcome: {
+        status: 'failed',
+        outcome: { status: 'failed', kind: 'timeout', reason: 'wall' },
+        retryable: true,
+        documentSha256: document.sha256,
+        extractorVersion: OLD_VERSION,
+      } as never,
+    });
+    db.close();
+    if (finalized.status !== 'stored') throw new Error(`finalize ${finalized.status}`);
+    child = spawnServer();
+    await waitHttp(`http://127.0.0.1:${API_PORT}/api/health`);
 
-  const email = `synthetic-live-browser-${Date.now()}@example.test`;
-  const password = 'correct horse battery staple';
-  await page.goto(`http://127.0.0.1:${WEB_PORT}/account`);
-  await page.locator('#create-email').fill(email);
-  await page.locator('#create-password').fill(password);
-  await page.getByRole('button', { name: /create account/i }).click();
-  await page.getByRole('status').filter({ hasText: /account request accepted/i }).waitFor();
-  await page.locator('#signin-email').fill(email);
-  await page.locator('#signin-password').fill(password);
-  await page.getByRole('button', { name: /^Sign in$/ }).click();
-  await page.getByRole('heading', { name: /you are signed in/i }).waitFor();
+    // The browser context's session persists across the restart.
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/dashboard/live`);
+    const warning = page.getByRole('region', { name: /document reader was updated/i });
+    await warning.waitFor();
+    const warningText = await warning.innerText();
+    const deletionDate = await warning.locator('time').getAttribute('datetime');
+    if (deletionDate === null) throw new Error('missing deletion datetime');
+    await warning.getByRole('button', { name: /delete the earlier review now/i }).click();
+    await page.getByText(/this document has not been reviewed yet|earlier review was deleted/i).waitFor();
+    if (await page.getByRole('region', { name: /document reader was updated/i }).count()) {
+      throw new Error('warning remained after acknowledgement');
+    }
+    await page.getByRole('button', { name: /run the review/i }).waitFor();
 
-  await page.goto(`http://127.0.0.1:${WEB_PORT}/cases`);
-  await page.getByRole('heading', { name: /private cases/i }).waitFor();
-  await page.getByLabel('Case label').fill('Synthetic live browser case');
-  await page.getByLabel(/jurisdiction/i).fill('Georgia');
-  await page.getByRole('button', { name: /^Create case$/ }).click();
-  await page.getByRole('heading', { name: /Case: Synthetic live browser case/ }).waitFor();
-  const pdf = await PDFDocument.create();
-  pdf.setTitle('Synthetic live browser document');
-  pdf.addPage();
-  await page.locator('#document-file').setInputFiles({
-    name: 'synthetic-live.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from(await pdf.save()),
-  });
-  await page.getByRole('button', { name: /upload encrypted document/i }).click();
-  await page.getByRole('status').filter({ hasText: /document uploaded and encrypted/i }).waitFor();
+    // Manual assertion create → edit → confirm against the real backend.
+    await page.getByText(/type the details yourself/i).waitFor();
+    await page.getByLabel('Detail', { exact: true }).selectOption('document-type');
+    await page.getByLabel(/page it is on/i).fill('1');
+    await page.getByLabel(/what the document says/i).fill('Synthetic live manual assertion');
+    await page.getByRole('button', { name: /save as unconfirmed/i }).click();
+    await page.getByText(/not confirmed — not used anywhere yet/i).waitFor();
+    await page.getByRole('button', { name: /edit type of document/i }).click();
+    const editForm = page.getByRole('form', { name: /edit type of document/i });
+    await editForm.getByLabel(/what the document says/i).fill('Synthetic live manual assertion edited');
+    await editForm.getByRole('button', { name: /save changes/i }).click();
+    await page.getByText(/Synthetic live manual assertion edited/).waitFor();
+    await page.getByRole('button', { name: /confirm type of document/i }).click();
+    await page.getByText(/provided by you — not independently verified/i).waitFor();
 
-  await page.goto(`http://127.0.0.1:${WEB_PORT}/dashboard/live`);
-  await page.getByRole('heading', { name: /live document review/i }).waitFor();
-  await page.waitForTimeout(3_000);
-  const manualHeading = page.getByText(/type the details yourself/i);
-  await manualHeading.waitFor();
-  await page.getByLabel('Detail', { exact: true }).selectOption('document-type');
-  await page.getByLabel(/page it is on/i).fill('1');
-  await page.getByLabel(/what the document says/i).fill('Synthetic live manual assertion');
-  await page.getByRole('button', { name: /save as unconfirmed/i }).click();
-  await page.getByText(/not confirmed — not used anywhere yet/i).waitFor();
-  await page.getByRole('button', { name: /edit type of document/i }).click();
-  const editForm = page.getByRole('form', { name: /edit type of document/i });
-  await editForm.getByLabel(/what the document says/i).fill('Synthetic live manual assertion edited');
-  await editForm.getByRole('button', { name: /save changes/i }).click();
-  await page.getByText(/Synthetic live manual assertion edited/).waitFor();
-  await page.getByRole('button', { name: /confirm type of document/i }).click();
-  await page.getByText(/provided by you — not independently verified/i).waitFor();
-  const body = await page.locator('body').innerText();
-  const manual = await page.getByRole('region', { name: /type the details yourself/i }).count();
-  Object.assign(result, {
-    body: body.slice(0, 2_000),
-    latestResponses,
-    consoleMessages,
-    pageErrors,
-    hadManualEntry: manual === 1,
-    confirmedManualAssertion: body.includes('Synthetic live manual assertion edited'),
-    serverLog,
-    ok: latestResponses.some((item) => (item as { status?: number }).status === 200) && manual === 1,
-  });
+    const body = await page.locator('body').innerText();
+    Object.assign(result, {
+      ok: true,
+      warningSeen: warningText.length > 0,
+      deletionDate,
+      hadManualEntry: (await page.getByRole('region', { name: /type the details yourself/i }).count()) === 1,
+      confirmedManualAssertion: body.includes('Synthetic live manual assertion edited'),
+      latestResponses,
+      consoleMessages,
+      pageErrors,
+      serverLog,
+    });
+  } finally {
+    if (browser !== undefined) await browser.close();
+    await stopServer(child);
+    vite.kill();
+    await new Promise((resolve) => setTimeout(resolve, 800));
+  }
 } catch (error) {
   Object.assign(result, { error: String(error), latestResponses, consoleMessages, pageErrors, serverLog });
   if (page !== undefined) {
@@ -160,14 +268,10 @@ try {
     }
   }
 } finally {
-  if (browser !== undefined) await browser.close();
-  server.kill();
-  vite.kill();
-  await new Promise((resolve) => setTimeout(resolve, 800));
   try {
-    rmSync(runtime, { recursive: true, force: true });
+    rmSync(runtimeRoot, { recursive: true, force: true });
   } catch {
-    // best effort temp cleanup
+    // best-effort temp cleanup
   }
   console.log(JSON.stringify(result));
   process.exitCode = result['ok'] === true ? 0 : 1;

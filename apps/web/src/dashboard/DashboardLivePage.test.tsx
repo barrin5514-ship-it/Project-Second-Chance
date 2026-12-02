@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+﻿import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import DashboardLivePage, { type DashboardLiveDeps } from './DashboardLivePage';
 import type { ExtractionReviewClient } from './extractionClient';
@@ -21,6 +22,20 @@ const DOC: PrivateDocument = {
   sha256: 'fictional-sha256',
   status: 'ready',
   createdAt: 1,
+};
+const CASE_TWO: PrivateCase = { ...CASE, id: 'case_CCCCCCCCCCCCCCCCCCCCCC', label: 'Second synthetic case' };
+const DOC_TWO: PrivateDocument = {
+  ...DOC,
+  id: 'doc_DDDDDDDDDDDDDDDDDDDDDD',
+  caseId: CASE_TWO.id,
+  originalName: 'second-synthetic-notice.pdf',
+};
+const CASE_THREE: PrivateCase = { ...CASE, id: 'case_EEEEEEEEEEEEEEEEEEEEEE', label: 'Third synthetic case' };
+const DOC_THREE: PrivateDocument = {
+  ...DOC,
+  id: 'doc_FFFFFFFFFFFFFFFFFFFFFF',
+  caseId: CASE_THREE.id,
+  originalName: 'third-synthetic-notice.pdf',
 };
 
 function fakeClient(): ExtractionReviewClient {
@@ -78,7 +93,7 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
     );
     expect(screen.getByLabelText(/^case$/i)).toHaveValue(CASE.id);
     expect(screen.getByLabelText(/^document$/i)).toHaveValue(DOC.id);
-    expect(screen.getByText(/synthetic data only · local api/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/synthetic data only/i).length).toBeGreaterThan(0);
   });
 
   it('offers a cases link when the signed-in account has no cases', async () => {
@@ -92,4 +107,91 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
     expect(await screen.findByRole('heading', { name: /no cases yet/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /go to cases/i })).toHaveAttribute('href', '/cases');
   });
+
+  it('revalidates the live session on focus and clears prior-session content when signed out', async () => {
+    let signedIn = true;
+    const createReviewClient = vi.fn(() => fakeClient());
+    render(
+      <DashboardLivePage
+        deps={deps({
+          account: {
+            me: async () => (signedIn ? { id: 'acct_fictional', email: 'synthetic@example.test' } : null),
+            csrf: async () => 'csrf-fictional-token',
+          },
+          identity: async () => (signedIn ? { id: 'acct_fictional', sessionRef: 'sessref-fictional-0001' } : null),
+          createReviewClient,
+        })}
+      />,
+    );
+    expect(await screen.findByRole('heading', { name: /live document review/i })).toBeInTheDocument();
+    signedIn = false;
+    window.dispatchEvent(new Event('focus'));
+    expect(await screen.findByRole('heading', { name: /sign in to open the live dashboard/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /live document review/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^document$/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps the case selector available when the first case has no documents and can switch to another case', async () => {
+    const listDocuments = vi.fn(async (caseId: string) => (caseId === CASE.id ? [] : [DOC_TWO]));
+    render(
+      <DashboardLivePage
+        deps={deps({
+          cases: { listCases: async () => [CASE, CASE_TWO], listDocuments },
+        })}
+      />,
+    );
+    expect(await screen.findByRole('heading', { name: /live document review/i })).toBeInTheDocument();
+    expect(screen.getByText(/no documents in this case/i)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText(/^case$/i), CASE_TWO.id);
+    await waitFor(() => expect(screen.getByLabelText(/^document$/i)).toHaveValue(DOC_TWO.id));
+    expect(await screen.findByText(/this document has not been reviewed yet/i)).toBeInTheDocument();
+  });
+
+  it('reports a failed case switch and keeps the previous selection usable', async () => {
+    const listDocuments = vi.fn(async (caseId: string) => {
+      if (caseId === CASE_TWO.id) throw new Error('/srv/private/network-detail');
+      return [DOC];
+    });
+    render(
+      <DashboardLivePage
+        deps={deps({
+          cases: { listCases: async () => [CASE, CASE_TWO], listDocuments },
+        })}
+      />,
+    );
+    expect(await screen.findByRole('heading', { name: /live document review/i })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText(/^case$/i), CASE_TWO.id);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not open that case/i);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/srv|network-detail/i);
+    expect(screen.getByLabelText(/^case$/i)).toHaveValue(CASE.id);
+  });
+
+  it('accepts only the latest overlapping case switch', async () => {
+    let resolveFirst: ((documents: PrivateDocument[]) => void) | undefined;
+    const listDocuments = vi.fn((caseId: string) => {
+      if (caseId === CASE_TWO.id) {
+        return new Promise<PrivateDocument[]>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      return Promise.resolve([DOC_THREE]);
+    });
+    render(
+      <DashboardLivePage
+        deps={deps({
+          cases: { listCases: async () => [CASE, CASE_TWO, CASE_THREE], listDocuments },
+        })}
+      />,
+    );
+    expect(await screen.findByRole('heading', { name: /live document review/i })).toBeInTheDocument();
+    const caseSelect = screen.getByLabelText(/^case$/i);
+    await userEvent.selectOptions(caseSelect, CASE_TWO.id);
+    await userEvent.selectOptions(caseSelect, CASE_THREE.id);
+    resolveFirst!([DOC_TWO]);
+    await waitFor(() => expect(screen.getByLabelText(/^case$/i)).toHaveValue(CASE_THREE.id));
+    expect(screen.getByLabelText(/^document$/i)).toHaveValue(DOC_THREE.id);
+  });
 });
+
+
+

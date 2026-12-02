@@ -102,6 +102,16 @@ function ReviewView({
   const [userActed, setUserActed] = useState(false);
   const [ackFailed, setAckFailed] = useState(false);
   const stateName = useId();
+  // Any action result that belongs to a previous document/client selection is
+  // discarded; only the current selection may change what is rendered.
+  const actionGeneration = useRef(0);
+
+  useEffect(() => {
+    actionGeneration.current += 1;
+    return () => {
+      actionGeneration.current += 1;
+    };
+  }, [active, caseId, documentId]);
 
   useEffect(() => {
     let current = true;
@@ -118,14 +128,17 @@ function ReviewView({
   }, [active, caseId, documentId]);
 
   const act = async (action: () => Promise<ExtractionLoad>) => {
+    const generation = actionGeneration.current;
     setBusy(true);
     setUserActed(true);
     try {
-      setLoad(await action());
+      const result = await action();
+      if (generation !== actionGeneration.current) return;
+      setLoad(result);
     } catch {
-      setLoad({ kind: 'unavailable' });
+      if (generation === actionGeneration.current) setLoad({ kind: 'unavailable' });
     } finally {
-      setBusy(false);
+      if (generation === actionGeneration.current) setBusy(false);
     }
   };
   const run = () => act(() => active.requestExtraction(caseId, documentId));
@@ -133,6 +146,7 @@ function ReviewView({
   // choice. A recoverable failure keeps the validated warning and its
   // deadline in place (never a generic unavailable state) so the user can retry.
   const acknowledge = async (notice: UpgradeInvalidationNotice) => {
+    const generation = actionGeneration.current;
     setBusy(true);
     setUserActed(true);
     setAckFailed(false);
@@ -142,6 +156,7 @@ function ReviewView({
     } catch {
       result = { kind: 'unavailable' };
     }
+    if (generation !== actionGeneration.current) return;
     if (result.kind === 'unavailable') {
       setLoad({ kind: 'upgrade-invalidated', notice });
       setAckFailed(true);
