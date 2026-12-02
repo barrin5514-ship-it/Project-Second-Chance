@@ -37,3 +37,14 @@ Independent Codex verification of the initial UI (commit `25239c9`, page `82a38b
 - No external AI/provider, voice coupling/shared transcript, real legal sources, real records or provider activation; `/mira` remains a separate bounded prototype and text fallback.
 - No account deletion/backup recovery, full WCAG/screen-reader, R13/R19, publication-history or owner acceptance; all gates remain OPEN.
 - Fresh independent Codex verification of the corrected UI/server commits is requested. Frozen `e6a4316` and verified rehearsal candidate backend `4c60089`/UI `4843b34` are preserved.
+
+## Dated amendment — second independent review V1-V3 (2026-12-02)
+
+Codex verification of 2c3082a confirmed targeted Myra 12/12 and both integrated probes, and confirmed the original F1/F2/F3/F4/F5 fixes, but returned CHANGES_REQUIRED for three remaining UI issues and two trailing blank lines. Prospective RED tests were added for V1-V3 before the fixes:
+
+- **V1** Discarding a reply after revoke returned before clearing `busy`, so Send stayed disabled. Fixed by clearing busy before stale-response checks; test types a new question after revoke + deferred reply and asserts Send enabled.
+- **V2** Same-account replacement session kept the old transcript because only user id was compared. Added a Myra session-reference read (`X-PSC-Session-Ref` via `/api/auth/me`); focus/session revalidation now compares session reference, clears messages/busy, drops account-bound permission locally, and shows a session-changed notice. Test changes only the session reference while keeping the same user and asserts the transcript is cleared/permission off.
+- **V3** Session-check error screen still falsely assured the user that nothing was sent or saved. Replaced with truthful copy: conversation cleared, no external AI provider received information. Test forces a post-success session-check failure and asserts the old assurance is absent, canary is cleared, and no provider received data.
+- Removed trailing EOF blank lines; `git diff --check` clean.
+
+Correction validation: Myra page **11/11**, client **3/3**; full **1301/1301**, 80 files, Playwright **28/28**, typecheck/build/publication 12/12/secrets PASS; integrated Chromium and Firefox probes PASS including Myra consent/revoke. Remaining independently noted gaps: cross-tab revoke, initial-loading races, delayed session-validation races; not claimed as verified. Fresh independent verification of this correction commit requested; original TDD scaffold deviation remains owner disposition.

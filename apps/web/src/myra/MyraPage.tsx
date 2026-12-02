@@ -1,4 +1,4 @@
-﻿import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { accountClient, type AccountClient } from '../account/accountClient';
 import { casesClient, type CasesClient, type PrivateCase } from '../cases/casesClient';
 import { subscribeSessionChange } from '../session/sessionSignal';
@@ -43,6 +43,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const queryId = useId();
   const logRef = useRef<HTMLDivElement | null>(null);
   const userRef = useRef<string | null>(null);
+  const sessionReferenceRef = useRef<string | null>(null);
   const sessionGeneration = useRef(0);
   const consentGeneration = useRef(0);
 
@@ -60,6 +61,8 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         const consent = (await myra.getConsent()) === true;
         if (!current) return;
         userRef.current = user.id;
+        sessionReferenceRef.current = await myra.sessionReference();
+        if (!current) return;
         setState({ kind: 'ready', cases: owned, consent });
         setCaseId(owned[0]?.id ?? '');
       } catch {
@@ -84,16 +87,34 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         if (!current) return;
         if (user === null || user.id !== userRef.current) {
           userRef.current = null;
+          sessionReferenceRef.current = null;
           sessionGeneration.current += 1;
           consentGeneration.current += 1;
+          setBusy(false);
           setMessages([]);
           setState({ kind: 'signed-out' });
+          return;
+        }
+        const currentReference = await myra.sessionReference();
+        if (!current) return;
+        if (sessionReferenceRef.current !== null && currentReference !== sessionReferenceRef.current) {
+          sessionReferenceRef.current = currentReference;
+          sessionGeneration.current += 1;
+          consentGeneration.current += 1;
+          setBusy(false);
+          setMessages([]);
+          setNotice(
+            'Your sign-in session changed. This conversation was cleared. Grant document permission again if you want Myra to use confirmed details.',
+          );
+          setState((ready) => (ready.kind === 'ready' ? { ...ready, consent: false } : ready));
         }
       } catch {
         if (!current) return;
         userRef.current = null;
+        sessionReferenceRef.current = null;
         sessionGeneration.current += 1;
         consentGeneration.current += 1;
+        setBusy(false);
         setMessages([]);
         setState({ kind: 'error' });
       }
@@ -157,6 +178,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
       jurisdiction: 'GA',
       ...(state.kind === 'ready' && state.consent && caseId !== '' ? { caseId } : {}),
     });
+    setBusy(false);
     if (
       generation !== sessionGeneration.current ||
       consentAtSend !== consentGeneration.current ||
@@ -165,7 +187,6 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     ) {
       return;
     }
-    setBusy(false);
     if (reply === null) {
       setMessages((current) => [
         ...current,
@@ -193,7 +214,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     return (
       <main className="dash-card">
         <h1>Myra is unavailable</h1>
-        <p role="alert">The local guidance service could not be reached. Nothing was sent or saved.</p>
+        <p role="alert">The local guidance service could not be checked. This conversation was cleared. No external AI provider received your information.</p>
         <a href="/dashboard">Open the dashboard preview</a>
       </main>
     );
@@ -321,4 +342,3 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     </main>
   );
 }
-

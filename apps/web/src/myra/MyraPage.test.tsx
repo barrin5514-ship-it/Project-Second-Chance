@@ -1,4 +1,4 @@
-﻿import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import MyraPage from './MyraPage';
@@ -41,6 +41,7 @@ function setup(overrides: Partial<MyraClient> = {}) {
     grantConsent: vi.fn(async () => true),
     revokeConsent: vi.fn(async () => true),
     guidance: vi.fn(async () => REPLY),
+    sessionReference: vi.fn(async () => 'sessref-test'),
     ...overrides,
   };
   render(
@@ -127,6 +128,63 @@ describe('MyraPage controlled document guidance', () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(screen.queryByText(/PRIVATE CANARY AFTER REVOKE/)).not.toBeInTheDocument();
     expect(screen.queryByText(/confirmed detail used/i)).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/your question/i), 'Next synthetic question');
+    expect(screen.getByRole('button', { name: /send/i })).toBeEnabled();
+  });
+
+  it('clears private state when the same user gets a new session reference', async () => {
+    let reference = 'sessref-first';
+    const client = {
+      getConsent: async () => true,
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => REPLY,
+      sessionReference: async () => reference,
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    await screen.findByText(/confirmed detail used/i);
+    reference = 'sessref-replacement';
+    window.dispatchEvent(new Event('focus'));
+    expect(await screen.findByText(/sign-in session changed/i)).toBeInTheDocument();
+    expect(screen.queryByText(/confirmed detail used/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/permission is off/i)).toBeInTheDocument();
+  });
+
+  it('does not claim nothing was sent/saved on the session-error screen', async () => {
+    let failMe = false;
+    const client = {
+      getConsent: async () => true,
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => REPLY,
+      sessionReference: async () => 'sessref-test',
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => { if (failMe) throw new Error('synthetic session check failure'); return { id: 'usr_fictional', email: 'synthetic@example.test' }; } }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    await screen.findByText(/confirmed detail used/i);
+    failMe = true;
+    window.dispatchEvent(new Event('focus'));
+    expect(await screen.findByRole('heading', { name: /myra is unavailable/i })).toBeInTheDocument();
+    expect(screen.queryByText(/nothing was sent or saved/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/no external ai provider received/i)).toBeInTheDocument();
+    expect(screen.queryByText(/confirmed detail used/i)).not.toBeInTheDocument();
   });
 
   it('clears private Myra state when the session changes', async () => {
@@ -136,6 +194,7 @@ describe('MyraPage controlled document guidance', () => {
       grantConsent: async () => true,
       revokeConsent: async () => true,
       guidance: async () => REPLY,
+      sessionReference: async () => 'sessref-test',
     };
     render(
       <MyraPage
@@ -190,6 +249,6 @@ function setupClient(): MyraClient {
     grantConsent: async () => true,
     revokeConsent: async () => true,
     guidance: async () => REPLY,
+    sessionReference: async () => 'sessref-test',
   };
 }
-

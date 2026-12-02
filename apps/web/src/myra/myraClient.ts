@@ -24,6 +24,7 @@ export interface MyraClient {
   grantConsent(): Promise<boolean>;
   revokeConsent(): Promise<boolean>;
   guidance(input: { caseId?: string; query: string; jurisdiction: 'GA' | 'NE' }): Promise<MyraReply | null>;
+  sessionReference(): Promise<string | null>;
 }
 
 const FALLBACK = new Set(['none', 'no-supported-legal-source', 'legal-source-unavailable', 'no-confirmed-details']);
@@ -101,6 +102,16 @@ export function createMyraClient(deps: { fetch: typeof fetch; csrf: () => Promis
     getConsent: () => consent('GET'),
     grantConsent: async () => (await consent('POST')) === true,
     revokeConsent: async () => (await consent('DELETE')) === false,
+    async sessionReference() {
+      try {
+        const response = await request('/api/auth/me', { method: 'GET', headers: { Accept: 'application/json' } });
+        if (!response.ok) return null;
+        const value = response.headers.get('x-psc-session-ref');
+        return value === null || value.length === 0 ? null : value;
+      } catch {
+        return null;
+      }
+    },
     async guidance(input) {
       try {
         const headers = new Headers({ Accept: 'application/json', 'Content-Type': 'application/json' });
