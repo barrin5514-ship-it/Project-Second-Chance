@@ -45,7 +45,7 @@ describe('EmploymentJourney', () => {
     expect(screen.getByText(/chance to respond before a final decision|before a final decision/i)).toBeInTheDocument();
     expect(screen.getByText(/myra does not decide whether this notice applies to you/i)).toBeInTheDocument();
     expect(screen.getByText(/march 3, 2026/i)).toBeInTheDocument();
-    expect(screen.getByText(/this is a date written in the notice, not a deadline calculation/i)).toBeInTheDocument();
+    expect(screen.getByText(/dates marked.*written in the notice|your own edits/i)).toBeInTheDocument();
     expect(screen.queryByText(/the deadline is|must respond by/i)).not.toBeInTheDocument();
   });
 
@@ -270,6 +270,15 @@ describe('EmploymentJourney notice-type safety', () => {
     expect(statedNoticeDates(corrected)).toEqual([{ value: 'April 9, 2028', page: null, source: 'correction' }]);
   });
 
+  it('does not treat an explicitly negated marker as a positive notice type', () => {
+    const negated = notice.fields.map((field) =>
+      field.key === 'pre-adverse-notice-marker'
+        ? { ...field, state: 'corrected' as const, correctedValue: 'No pre-adverse action notice was issued' }
+        : field,
+    );
+    expect(explainNotice(negated).kind).toBe('unclear');
+  });
+
   it('does not treat an unsupported marker correction as a notice marker', () => {
     const corrected = notice.fields.map((field) =>
       field.key === 'pre-adverse-notice-marker'
@@ -290,6 +299,7 @@ describe('EmploymentJourney focus on first load', () => {
     expect(document.body).toHaveFocus();
   });
 });
+
 
 
 

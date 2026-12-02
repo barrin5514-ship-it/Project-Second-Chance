@@ -53,6 +53,7 @@ function hasNoticeMarker(fields: readonly FieldView[], key: 'pre-adverse-notice-
   if (field === undefined || field.state === 'unknown') return false;
   const value = (fieldValue(field) ?? '').trim().toLowerCase();
   if (value.length === 0) return false;
+  if (/(^|\s)(no|not|none|never|without|neither)\b/.test(value)) return false;
   const supported = key === 'pre-adverse-notice-marker' ? /pre[\s-]*adverse/.test(value) : /\badverse\b/.test(value);
   if (!supported) return false;
   // Extracted evidence must retain its document source; a user correction is
@@ -368,9 +369,9 @@ export default function EmploymentJourney({
         <>
           <h3>What this notice may be</h3>
           <p>{explainNotice(ready?.fields ?? []).text}</p>
-          <h3>Dates written in the notice</h3>
+          <h3>Dates in the notice and your corrections</h3>
           {statedNoticeDates(ready?.fields ?? []).length > 0 ? (
-            <ul aria-label="Dates written in the notice">
+            <ul aria-label="Dates in the notice and your corrections">
               {statedNoticeDates(ready?.fields ?? []).map((date) => (
                 <li key={`${date.value}-${date.page ?? 'unknown'}`}>
                   {date.value}
@@ -381,10 +382,16 @@ export default function EmploymentJourney({
           ) : (
             <p>No explicit date was found in the pages that could be read. Do not infer one.</p>
           )}
-          <p className="journey-boundary">
-            This is a date written in the notice, not a deadline calculation. Your corrections are shown separately as
-            your own edits, not as text quoted from the document.
-          </p>
+          {statedNoticeDates(ready?.fields ?? []).some((date) => date.source === 'document') ? (
+            <p className="journey-boundary">
+              Dates marked with a page are written in the notice. Dates marked “your correction” are your own edits.
+              Neither is a deadline calculation.
+            </p>
+          ) : statedNoticeDates(ready?.fields ?? []).length > 0 ? (
+            <p className="journey-boundary">
+              These are your corrections, not text written in the notice, and not a deadline calculation.
+            </p>
+          ) : null}
 
           <h3>Details you checked</h3>
           {checked.length > 0 ? (

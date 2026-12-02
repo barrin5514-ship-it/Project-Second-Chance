@@ -103,3 +103,15 @@ Prospective RED for the corrections (written before implementation): 3 tests fai
 - EmploymentJourney 21/21; full maintained **1286/1286**; dashboard Playwright **28/28**; typecheck/build/publication 12/12/secrets PASS.
 - Fresh independent Codex verification of this correction is requested. The earlier 2a96c0d commit is superseded by the correction commit and must not be used as the verified candidate.
 
+
+## Dated amendment - second Codex correction round (2026-12-02)
+
+Codex verification of 0494404 confirmed the prior unknown-date and correction-provenance fixes but raised two further medium findings: corrected dates were still listed under 'Dates written in the notice' while the caveat claimed document provenance; and an explicitly negated corrected marker ('No pre-adverse action notice was issued') was still classified as pre-adverse because classification used keyword presence only.
+
+Prospective RED: a new negated-marker test failed (pre-adverse instead of unclear); the rendered section was relabelled in the same correction. GREEN:
+
+- The section is now 'Dates in the notice and your corrections'; page-attributed dates are distinguished from 'your correction', with separate caveats: page dates are written in the notice; corrections are not text written in the notice; neither is a deadline calculation.
+- Marker classification rejects negated wording ('no/not/none/never/without/neither') in addition to requiring supported marker wording and provenance; explicitly negated corrections return unclear.
+- EmploymentJourney **22/22**; full maintained **1287/1287** (host-slow 920.88 s); dashboard Playwright **28/28**; typecheck/build/publication 12/12/secrets PASS.
+- Fresh independent Codex verification of this correction is requested; all earlier commits are superseded for the employment explanation.
+
