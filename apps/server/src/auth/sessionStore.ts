@@ -135,6 +135,32 @@ export class SqliteSessionStore extends session.Store {
     }
   }
 
+  /**
+   * Account-deletion primitive: destroys every session whose serialized
+   * Passport user matches. Malformed/foreign rows are left untouched so a
+   * corrupt session never causes unrelated data loss.
+   */
+  destroyAllForUser(userId: string): number {
+    const rows = this.db.prepare('SELECT sid, sess FROM auth_sessions').all() as Array<{
+      sid: string;
+      sess: string;
+    }>;
+    let destroyed = 0;
+    const remove = this.db.prepare('DELETE FROM auth_sessions WHERE sid = ?');
+    for (const row of rows) {
+      try {
+        const parsed = JSON.parse(row.sess) as { passport?: { user?: unknown } };
+        if (parsed.passport?.user === userId) {
+          remove.run(row.sid);
+          destroyed += 1;
+        }
+      } catch {
+        // Corrupt rows are left for the normal store error/prune path.
+      }
+    }
+    return destroyed;
+  }
+
   override touch(
     sid: string,
     sess: SessionData,
