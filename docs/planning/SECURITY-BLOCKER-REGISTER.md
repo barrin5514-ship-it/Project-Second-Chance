@@ -123,3 +123,17 @@ No security control, assertion or execution budget was weakened; no risk is clos
 | Publication history | **BLOCKED** (`19c3e8a` / `.probe-a7/out.txt`) | No history rewrite/push; owner decision required before publication. |
 
 No security control, assertion or execution budget was weakened; no risk is closed. Evidence: `../evidence/MYRA-L2-new-phase-MVP-audit-rehearsal-2026-12-02.md`.
+
+## Update — 2026-12-02 03:10 — requirement reconciliation and final employment verification
+
+| Area | Status | Disposition |
+|---|---|---|
+| Requirement reconciliation | **RECORDED** (`MVP-requirements-reconciliation-2026-12-02.md` at `01f049c`) | Corrected classifications without changing approved requirements: Nuance avatar/voice subsequently approved bounded prototype (not five-feature; integration not approved); functional/model-backed Myra text not approved (owner provider/consent/scope decision required); OD-6 constraint approved but document-informed legal guidance feature not approved; standalone F4 RAG required/complete synthetically, Myra RAG integration not approved; F3 plain-language explanations required and now independently verified; personalized action plans/onboarding future backlog; account deletion + backup/recovery approved requirements deferred E1-S3 and OPEN. No security control weakened; no scope expansion authorized. |
+| Plain-language employment explanation (F3/FR-12/FR-13) | **VERIFIED at UI `4843b34`** (parent `09f1dfb`): Codex exact-commit PASS (full 1287/1287, Playwright 28/28, typecheck/build/publication 12/12/secrets, 100 targeted negation/date assertions, date provenance, integrated Chromium+Firefox rehearsal probes PASS); earlier `2a96c0d`/`0494404`/`09f1dfb` superseded. | Synthetic UI verification only; not legal review/owner acceptance/publication; no deadline engine. |
+| Rehearsal candidate | **backend `4c60089` + UI `4843b34`** (per audit amendment/lead state); runbook corrected at persistence `921cfe7` (Candidate identity UI `4843b34`; verification bullets final Codex PASS 1287/1287; prior `1605752`/`3879c0b`/`3654801` retained as history) | Earlier integrated probe `3654801` applies to the prior snapshot; no stale-table gap remains. Frozen fallback `e6a4316` untouched; candidate private/synthetic only, not owner acceptance. |
+| Owner decisions required for scope expansion | **OPEN** | Provider-backed/functional Myra text/conversation; document-informed legal guidance; Myra RAG integration; integrated Nuance avatar/voice (provider terms/consent/scope). None authorized. |
+| Account deletion / backup/recovery (FR-04/NFR-05/R18/R19) | **OPEN — approved requirements deferred to E1-S3** | Required for full MVP/Dec-14 acceptance evidence; NOT future backlog and not silently waived; not required for the private synthetic Thursday rehearsal. |
+| Publication history | **BLOCKED** (`19c3e8a` / `.probe-a7/out.txt`) | No history rewrite/push; owner decision required before publication. |
+| Owner acceptance/merge/security certification/publication/integration | **OPEN** | Final candidate is private/synthetic only and not owner acceptance; no push/merge/deploy. |
+
+No security control, assertion or execution budget was weakened; no risk is closed. Evidence: `../evidence/MYRA-L2-requirements-reconciliation-register-update-2026-12-02.md`.
