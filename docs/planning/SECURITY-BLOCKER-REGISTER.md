@@ -174,3 +174,14 @@ No security control, assertion or execution budget was weakened; no risk is clos
 | Existing blockers | **OPEN** | R12/R14/R16/R18/R19, R13, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk is closed; no E1-S3 implementation or verification is claimed. Evidence: `../evidence/MYRA-L2-owner-e1s3-contract-decisions-2026-12-02.md`.
+
+## Update — 2026-12-02 — owner priority reset (Myra first; E1-S3 paused)
+
+| Area | Status | Disposition |
+|---|---|---|
+| Myra OD-27 | **NOT SATISFIED — INDEPENDENT REGRESSION REQUIRED** | Codex full regression on UI `0a47f33`/server `133b41e` returned CHANGES_REQUIRED F1–F5 with full-suite/browser environment BLOCKED. Builder fixes at UI `c03f190` (Myra 22/22 page + 3/3 client, full UI 1312/1312, Playwright 28/28, probes PASS) are not independently re-verified. Claude review in progress — not claimed. Fresh full independent Codex regression required. |
+| E1-S3 | **PAUSED — SAFE CHECKPOINT PRESERVED; STILL A REQUIRED MVP ITEM** | Approved lifecycle contract `41b81f7` preserved (independent Codex PASS at `a804423`); checkpoint `1226e74` preserves recovery-secret utility + global session revocation (focused 13/13, typecheck/build/publication/secrets; no full or independent verification). No E1-S3 code beyond the utility. R18/R19 remain OPEN; no implementation/verification claim. |
+| Provider/model/live voice | **NOT ACTIVATED** | No live activation, paid request, subscription or spend; mocks/synthetic only. |
+| Existing blockers | **OPEN** | R12/R14/R16/R18/R19, R13, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk is closed; no verification beyond the cited builder-focused checkpoint is claimed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md`.

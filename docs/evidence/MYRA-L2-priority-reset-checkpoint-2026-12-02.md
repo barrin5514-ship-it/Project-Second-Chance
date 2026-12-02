@@ -1,0 +1,44 @@
+# Owner priority reset — Myra first, E1-S3 paused (2026-12-02)
+
+Status: append-only register/evidence record of the 2026-12-02 owner priority reset. It is **not** owner acceptance of Myra, contract revision, E1-S3 implementation evidence or a verification claim. No code or contract changed by this record; no push, merge, deployment, real records, owner-runtime access, provider call or spending occurred. Frozen classroom fallback `e6a4316` and rehearsal candidate backend `4c60089`/UI `4843b34` are preserved.
+
+## 1. Owner directive
+
+- **Myra is the highest development priority for the Dec-14 demonstration.**
+- **E1-S3 implementation and contract revisions are PAUSED after the safe checkpoint.** E1-S3 remains an **outstanding MVP requirement — not abandoned and not future backlog**.
+- **No provider activation, spending or live voice** (OD-28 boundary unchanged).
+- Preserve `4c60089`/`4843b34`/`e6a4316`; all R13/R18/R19/publication/accessibility/security/owner gates remain OPEN.
+
+## 2. Myra — completed, outstanding, and verification status
+
+- **Completed (builder):** local controlled text + consent document guidance at server `133b41e` and UI source `b1309ca`/docs `29fe9bd`; race hardening at UI `0a47f33`; F1–F5 corrections at UI `c03f190` (parent `0a47f33`).
+- **Outstanding / not accepted:** OD-27 conditional TDD acceptance is **NOT satisfied**.
+  - Independent Codex full regression on exact UI `0a47f33` + server `133b41e` returned **CHANGES_REQUIRED** with **F1–F5**: failed consent reads preserving private state; consent revalidations committing out of order; stale session-check rejection overriding a newer successful validation; pending consent revalidation crossing a session generation; pending replies rendering while revocation revalidation is pending.
+  - That Codex run's full UI/server/API suites stalled after the Vitest banner and were interrupted; Playwright/browser caches were unavailable in the verifier checkout; audit was blocked by registry certificate validation — **environment BLOCKED, not PASS**.
+  - Builder corrections at UI `c03f190`: prospective RED for all five; Myra page **22/22**, client **3/3**, full maintained UI **1312/1312**, Playwright **28/28**, typecheck/build/publication/secrets PASS, integrated Chromium+Firefox 159.0 probes PASS. **These are builder evidence only and have not been independently re-verified.**
+  - **Independent Claude review is in progress and must not be claimed as complete.**
+  - **A fresh full independent Codex regression on the corrected exact commits remains required** before OD-27 can be satisfied.
+- Previous verified Myra phase-1 targeted Codex PASS remains UI `b1309ca` + server `133b41e`; it does not cover the later race/F1–F5 corrections.
+- No provider/network path, live Nuance activation or spend in any phase.
+
+## 3. E1-S3 — paused safe checkpoint (outstanding requirement)
+
+- **Approved lifecycle contract preserved:** final reviewed commit `41b81f72c4661ea405d818c7ec16099f0cb18bb9`; independent Codex PASS recorded in `docs/evidence/E1-S3-contract-independent-approval-2026-12-02.md` at commit `a80442316b5625681391025fe5907c295a7ec8bf`. No further contract revision authorized while paused.
+- **Recovery utility + global session revocation checkpoint:** `1226e74f3bd563a3f2aef3eddd78877c44a59f21` (parent `a804423`).
+  - `apps/server/src/account/recoverySecret.ts`: strict 32-byte/unpadded-base64url validation and domain-separated SHA-256 derivation (`psc-recovery-secret-v1` + NUL + raw bytes); raw secret not transmitted; known-answer vector and malformed-input tests.
+  - `SqliteSessionStore.destroyAllForUser(userId)`: destroys only sessions whose serialized Passport user matches; foreign/malformed rows untouched; idempotent; tests cover two sessions for one account, another account, anonymous/malformed rows.
+  - **Verification:** focused server tests **13/13** (recovery utility 3, session revocation 2, existing session-store tests 8); typecheck/build/publication 12/12/secrets PASS. **No full-suite and no independent verification** for this checkpoint; no security closure claimed.
+- **Not started:** deletion/recovery API, UI, backup implementation, database migration or further E1-S3 implementation. R18/R19 remain OPEN.
+- E1-S3 remains a **required MVP item**; the pause is a sequencing decision, not a scope removal.
+
+## 4. Preserved state and open gates
+
+- Preserved: frozen `e6a4316`; rehearsal candidate backend `4c60089`/UI `4843b34`; approved E1-S3 contract `41b81f7`; E1-S3 utility checkpoint `1226e74`.
+- **OPEN:** R12/R14/R16/R18/R19, R13, publication-history blocker `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; Myra OD-27 independent verification; E1-S3 implementation beyond the utility; provider activation/spend not authorized.
+- No push, merge, deployment, real records, owner-runtime access, provider call or spending occurred. No gate or risk is closed by this record.
+
+## 5. Attribution
+
+- Owner priority directive and preservation instruction recorded from the owner directive.
+- Myra completed-work figures (`c03f190`) are **builder evidence**; the earlier independent F1–F5 CHANGES_REQUIRED and environment BLOCKED result is preserved; Claude review is in progress and not claimed.
+- E1-S3 checkpoint figures are **focused builder verification only**; contract approval is an independent Codex PASS on `41b81f7` as recorded at `a804423`, not owner acceptance or implementation verification.
