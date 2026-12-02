@@ -162,3 +162,15 @@ No security control, assertion or execution budget was weakened; no risk is clos
 | Existing blockers | **OPEN** | R12/R14/R16/R18/R19, R13, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk is closed; no implementation or verification is claimed. Evidence: `../evidence/MYRA-L2-owner-phase2-e1s3-authorization-2026-12-02.md`.
+
+## Update — 2026-12-02 — E1-S3 contract review decisions and Myra race hardening
+
+| Area | Status | Disposition |
+|---|---|---|
+| E1-S3 contract | **REVISION UNDER INDEPENDENT RE-REVIEW; IMPLEMENTATION BLOCKED** | Contract revision `9a561fa` resolves Codex F01–F12 technical findings and isolates owner decisions; HEAD `42781f4` §14 records owner resolutions O-1..O-4 as OD-35..OD-38 (conditional tombstone retention, separate key custody/owner principal, client-generated recovery secret, owner-authorized manual backups with manual assertions excluded). Contract remains a proposal; **independent contract re-review is the next gate before any E1-S3 code.** No implementation/verification claimed. |
+| R18/R19 backup/recovery | **OPEN** | Retention/no-resurrection enforcement, access control, key custody, restore authorization, expiration failure detection and deletion residue remain unresolved; no E1-S3 code exists. |
+| Myra races (OD-27) | **PARTIALLY ADDRESSED — BUILDER ONLY** | Race-hardening commit `0a47f33` (builder full UI 1307/1307, Playwright 28/28, probes PASS) addresses cross-tab revocation, initial-load session changes and out-of-order revalidation, but **full independent Codex regression and independent Claude review are still required**; remaining edge interleavings and real multi-tab behavior not covered. OD-27 is not satisfied. |
+| Provider/model/live voice | **NOT ACTIVATED** | Mocks/investigation only; no live activation, paid request, subscription or spend (OD-28). |
+| Existing blockers | **OPEN** | R12/R14/R16/R18/R19, R13, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk is closed; no E1-S3 implementation or verification is claimed. Evidence: `../evidence/MYRA-L2-owner-e1s3-contract-decisions-2026-12-02.md`.
