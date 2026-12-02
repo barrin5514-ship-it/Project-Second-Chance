@@ -395,6 +395,174 @@ describe('MyraPage controlled document guidance', () => {
     expect(screen.getByText(/permission is on/i)).toBeInTheDocument();
   });
 
+  it('invalidates an in-flight reply immediately while consent revalidation is pending', async () => {
+    let blockConsent = false;
+    let releaseConsent: ((value: boolean | null) => void) | undefined;
+    let releaseReply: ((reply: MyraReply) => void) | undefined;
+    const client = {
+      getConsent: async () => {
+        if (!blockConsent) return true;
+        return new Promise<boolean | null>((resolve) => {
+          releaseConsent = resolve;
+        });
+      },
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: () =>
+        new Promise<MyraReply>((resolve) => {
+          releaseReply = resolve;
+        }),
+      sessionReference: async () => 'sessref-test',
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    blockConsent = true;
+    window.dispatchEvent(new Event(MYRA_CONSENT_EVENT));
+    releaseReply!({ ...REPLY, text: 'PENDING EVENT CANARY' });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByText(/PENDING EVENT CANARY/)).not.toBeInTheDocument();
+    releaseConsent!(false);
+  });
+
+  it('clears private state and invalidates pending replies when consent revalidation fails', async () => {
+    let consentReads = 0;
+    let release: ((reply: MyraReply) => void) | undefined;
+    const client = {
+      getConsent: async () => {
+        consentReads += 1;
+        return consentReads <= 2 ? true : null;
+      },
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: () =>
+        new Promise<MyraReply>((resolve) => {
+          release = resolve;
+        }),
+      sessionReference: async () => 'sessref-test',
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    window.dispatchEvent(new Event(MYRA_CONSENT_EVENT));
+    await waitFor(() => expect(screen.getAllByText(/permission is off/i).length).toBeGreaterThan(0));
+    release!({ ...REPLY, text: 'FAILED CONSENT CANARY' });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByText(/FAILED CONSENT CANARY/)).not.toBeInTheDocument();
+  });
+
+  it('ignores an older consent revalidation that resolves after a newer revocation', async () => {
+    let reads = 0;
+    const pending: Array<(value: boolean) => void> = [];
+    const client = {
+      getConsent: async () => {
+        reads += 1;
+        if (reads <= 2) return true;
+        return new Promise<boolean>((resolve) => pending.push(resolve));
+      },
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => REPLY,
+      sessionReference: async () => 'sessref-test',
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    window.dispatchEvent(new Event(MYRA_CONSENT_EVENT));
+    window.dispatchEvent(new Event(MYRA_CONSENT_EVENT));
+    await waitFor(() => expect(pending).toHaveLength(2));
+    pending[1]!(false);
+    await waitFor(() => expect(screen.getAllByText(/permission is off/i).length).toBeGreaterThan(0));
+    pending[0]!(true);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByText(/permission is on/i)).not.toBeInTheDocument();
+  });
+
+  it('ignores a stale session-check rejection after a newer successful validation', async () => {
+    let calls = 0;
+    const checks: Array<{ reject: () => void; resolve: () => void }> = [];
+    const account = {
+      me: async () => {
+        calls += 1;
+        if (calls <= 2) return { id: 'usr_fictional', email: 'synthetic@example.test' };
+        return new Promise<{ id: string; email: string } | null>((resolve, reject) => {
+          checks.push({
+            resolve: () => resolve({ id: 'usr_fictional', email: 'synthetic@example.test' }),
+            reject: () => reject(new Error('synthetic stale failure')),
+          });
+        });
+      },
+    };
+    const client = {
+      getConsent: async () => true,
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => REPLY,
+      sessionReference: async () => 'sessref-test',
+    };
+    render(<MyraPage account={account} cases={{ listCases: async () => [CASE] }} client={client} />);
+    await screen.findByText(/permission is on/i);
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(checks).toHaveLength(2));
+    checks[1]!.resolve();
+    checks[0]!.reject();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByRole('heading', { name: /myra is unavailable/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/permission is on/i)).toBeInTheDocument();
+  });
+
+  it('does not restore stale consent when a session replacement occurs during revalidation', async () => {
+    let consentReads = 0;
+    let releaseConsent: ((value: boolean) => void) | undefined;
+    let reference = 'sessref-first';
+    const client = {
+      getConsent: async () => {
+        consentReads += 1;
+        return consentReads <= 2 ? true : new Promise<boolean>((resolve) => { releaseConsent = resolve; });
+      },
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => REPLY,
+      sessionReference: async () => reference,
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    window.dispatchEvent(new Event(MYRA_CONSENT_EVENT));
+    await waitFor(() => expect(releaseConsent).toBeDefined());
+    reference = 'sessref-replacement';
+    window.dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(screen.getAllByText(/permission is off/i).length).toBeGreaterThan(0));
+    releaseConsent!(true);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByText(/permission is on/i)).not.toBeInTheDocument();
+  });
+
   it('describes the durable account-wide permission rather than a single-case grant', async () => {
     setup();
     await screen.findByText(/permission is off/i);

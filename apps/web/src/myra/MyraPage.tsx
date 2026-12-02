@@ -49,6 +49,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const sessionGeneration = useRef(0);
   const consentGeneration = useRef(0);
   const validationSeq = useRef(0);
+  const consentValidationSeq = useRef(0);
 
   useEffect(() => {
     let current = true;
@@ -160,7 +161,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           );
         }
       } catch {
-        if (!current) return;
+        if (!current || sequence !== validationSeq.current) return;
         userRef.current = null;
         sessionReferenceRef.current = null;
         sessionVerifiedRef.current = false;
@@ -187,10 +188,27 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     if (state.kind !== 'ready') return;
     let current = true;
     const revalidateConsent = async () => {
+      const sequence = (consentValidationSeq.current += 1);
+      const sessionAtStart = sessionGeneration.current;
+      const referenceAtStart = sessionReferenceRef.current;
+      // An external consent signal invalidates all replies in flight before the
+      // server read completes; fail closed until the current state is known.
+      consentGeneration.current += 1;
+      setBusy(false);
       try {
         const granted = await myra.getConsent();
-        if (!current || granted === null) return;
-        consentGeneration.current += 1;
+        if (!current || sequence !== consentValidationSeq.current) return;
+        if (
+          granted === null ||
+          sessionAtStart !== sessionGeneration.current ||
+          referenceAtStart !== sessionReferenceRef.current
+        ) {
+          setMessages([]);
+          setQuery('');
+          setState((ready) => (ready.kind === 'ready' ? { ...ready, consent: false } : ready));
+          setNotice('Myra could not verify document permission. This conversation was cleared and permission is off.');
+          return;
+        }
         setBusy(false);
         if (!granted) {
           setMessages([]);
@@ -201,8 +219,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           ready.kind === 'ready' ? { ...ready, consent: granted && ready.sessionVerified } : ready,
         );
       } catch {
-        if (!current) return;
-        consentGeneration.current += 1;
+        if (!current || sequence !== consentValidationSeq.current) return;
         setMessages([]);
         setQuery('');
         setBusy(false);

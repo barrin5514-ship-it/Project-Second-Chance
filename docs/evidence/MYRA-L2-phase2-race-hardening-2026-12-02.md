@@ -24,3 +24,19 @@ Prospective RED tests were added before implementation; all three initially fail
 - **Full independent Codex regression** on the final exact UI + server commits (not yet run; builder counts above are not independent).
 - Remaining independent-review-noted interleavings not covered by this increment: overlapping recovery of a pending grant/revalidation in exotic timing; cross-tab consent grant (not just revocation); browser-level BroadcastChannel delivery is exercised through the same signal abstraction but real multi-tab behavior still warrants independent browser verification.
 - R18/R19, accessibility/WebKit, publication-history and owner acceptance/merge/security certification remain OPEN. Frozen `e6a4316` and rehearsal candidate backend `4c60089`/UI `4843b34` preserved.
+
+## Independent Codex full-regression result and F1–F5 corrections (2026-12-02)
+
+Codex verified exact UI `0a47f33` + server `133b41e` and returned **CHANGES_REQUIRED / OD27 not satisfied**. Independent environment limits: UI/server/API full-suite runs stalled after the Vitest banner and were interrupted (no retry); Playwright/browser caches were unavailable in that verifier checkout; audit was blocked by registry certificate validation. Its diagnostics nevertheless reproduced five Myra race defects (F1–F5):
+
+1. **F1 failed consent reads preserve private state** when `getConsent()` returns null.
+2. **F2 consent revalidations commit out of order** (older true restores after newer false).
+3. **F3 stale session-check rejection overrides a newer successful validation** (catch lacked sequence check).
+4. **F4 pending consent revalidation crosses a session generation** and restores stale ON.
+5. **F5 pending replies render while revocation revalidation is still pending.**
+
+Prospective RED tests were added for all five before fixes; all failed initially. Corrections: external signal immediately increments consent generation/clears busy (invalidating in-flight replies); try/catch both use monotonic validation sequences; consent revalidation has its own sequence and captures session generation/reference, failing closed on null/mismatch; stale session-check catch is sequence-gated.
+
+Builder validation after corrections: Myra page **22/22**, client **3/3**; full maintained UI **1312/1312**, Playwright **28/28**, typecheck/build/publication/secrets PASS; integrated Chromium and Firefox 159.0 probes PASS with Myra consent/revoke flags and no page errors.
+
+Still required by OD-27: **independent Claude review** and a **fresh full independent Codex regression** on the corrected exact commit; the prior Codex run does not satisfy OD-27. Its full-suite/browser operations remain BLOCKED in that environment and must be rerun with working browser caches and stable host load. No provider activation/spend; all gates remain OPEN.
