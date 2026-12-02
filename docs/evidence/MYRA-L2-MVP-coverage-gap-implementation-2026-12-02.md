@@ -75,3 +75,8 @@ Builder results on the integrated probe:
 No page errors, no provider/real-record/off-origin court request, temp runtime/server/Vite cleaned. This is builder evidence; independent Codex verification of the final demonstration-probe commit is requested. The candidate remains synthetic-only and is not owner acceptance/merge/publication approval.
 
 Limitations: court search is local fictional fixtures (no server adapter/live court data, selection is session-only); employment draft is copy-only and synthetic; legal corpus is synthetic; Myra avatar/voice and conversational RAG integration remain separate/future; full accessibility/screen-reader, backup/recovery and real-source/legal review are not covered.
+
+## Dated amendment - diagnostic redaction (2026-12-02)
+
+Codex focused verification of the integrated rehearsal candidate (UI 3654801) passed both engines and noted one low finding: raw diagnostic JSON included transient synthetic session references and Firefox Set-Cookie headers. The probe now records only response status/body for latest/extraction diagnostics, omitting authentication headers, while retaining the same user-facing assertions. Builder rerun after redaction: Chromium PASS, all required flags true, no page errors, no headers in diagnostic output. This is a diagnostic-only change; no application behavior changed.
+

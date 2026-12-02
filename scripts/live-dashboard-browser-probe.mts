@@ -113,7 +113,7 @@ try {
           // ignore unreadable body
         }
         if (response.url().includes('/latest')) {
-          latestResponses.push({ status: response.status(), headers: response.headers(), body: body.slice(0, 1_500) });
+          latestResponses.push({ status: response.status(), body: body.slice(0, 1_500) });
         } else {
           extractionResponses.push({
             method: response.request().method(),
