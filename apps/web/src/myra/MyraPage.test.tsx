@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import MyraPage from './MyraPage';
 import type { MyraClient, MyraReply } from './myraClient';
 import type { PrivateCase } from '../cases/casesClient';
+import { announceMyraConsentChange, MYRA_CONSENT_EVENT } from './myraConsentSignal';
 
 const CASE: PrivateCase = {
   id: 'case_AAAAAAAAAAAAAAAAAAAAAA',
@@ -299,6 +300,99 @@ describe('MyraPage controlled document guidance', () => {
       query: 'What does my notice say?',
       jurisdiction: 'GA',
     });
+  });
+
+  it('clears pending and existing guidance when another tab revokes consent', async () => {
+    let consent = true;
+    let release: ((reply: MyraReply) => void) | undefined;
+    const client = {
+      getConsent: async () => consent,
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: () =>
+        new Promise<MyraReply>((resolve) => {
+          release = resolve;
+        }),
+      sessionReference: async () => 'sessref-test',
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    consent = false;
+    announceMyraConsentChange();
+    window.dispatchEvent(new Event(MYRA_CONSENT_EVENT));
+    await waitFor(() => expect(screen.queryByText(/permission is on/i)).not.toBeInTheDocument());
+    release!({ ...REPLY, text: 'CROSS-TAB PRIVATE CANARY' });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByText(/CROSS-TAB PRIVATE CANARY/)).not.toBeInTheDocument();
+    expect(screen.getByText(/permission is off/i)).toBeInTheDocument();
+  });
+
+  it('rejects stale confirmation when a different account becomes active during initial loading', async () => {
+    let activeUser = 'usr_first';
+    let resolveCases: ((cases: PrivateCase[]) => void) | undefined;
+    const client = {
+      getConsent: async () => true,
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => REPLY,
+      sessionReference: async () => 'sessref-test',
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: activeUser, email: `${activeUser}@example.test` }) }}
+        cases={{ listCases: () => new Promise<PrivateCase[]>((resolve) => { resolveCases = resolve; }) }}
+        client={client}
+      />,
+    );
+    await waitFor(() => expect(resolveCases).toBeDefined());
+    activeUser = 'usr_second';
+    resolveCases!([CASE]);
+    expect(await screen.findByRole('heading', { name: /sign in to talk with myra|myra is unavailable/i })).toBeInTheDocument();
+    expect(screen.queryByText(/permission is on/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(CASE.label)).not.toBeInTheDocument();
+  });
+
+  it('ignores an older out-of-order session revalidation result', async () => {
+    const revalidations: Array<{ resolve: (value: { id: string; email: string } | null) => void }> = [];
+    let calls = 0;
+    const account = {
+      me: async () => {
+        calls += 1;
+        if (calls <= 2) {
+          return { id: 'usr_fictional', email: 'synthetic@example.test' };
+        }
+        return new Promise<{ id: string; email: string } | null>((resolve) => {
+          revalidations.push({ resolve });
+        });
+      },
+    };
+    const client = {
+      getConsent: async () => true,
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => REPLY,
+      sessionReference: async () => 'sessref-test',
+    };
+    render(
+      <MyraPage account={account} cases={{ listCases: async () => [CASE] }} client={client} />,
+    );
+    await screen.findByText(/permission is on/i);
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(revalidations).toHaveLength(2));
+    revalidations[1]!.resolve({ id: 'usr_fictional', email: 'synthetic@example.test' });
+    revalidations[0]!.resolve(null);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByRole('heading', { name: /sign in to talk with myra/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/permission is on/i)).toBeInTheDocument();
   });
 
   it('describes the durable account-wide permission rather than a single-case grant', async () => {

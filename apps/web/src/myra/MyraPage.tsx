@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { accountClient, type AccountClient } from '../account/accountClient';
 import { casesClient, type CasesClient, type PrivateCase } from '../cases/casesClient';
 import { subscribeSessionChange } from '../session/sessionSignal';
+import { announceMyraConsentChange, subscribeMyraConsentChange } from './myraConsentSignal';
 import { createMyraClient, type MyraClient, type MyraReply } from './myraClient';
 import '../dashboard/dashboard.css';
 
@@ -47,6 +48,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const sessionVerifiedRef = useRef(false);
   const sessionGeneration = useRef(0);
   const consentGeneration = useRef(0);
+  const validationSeq = useRef(0);
 
   useEffect(() => {
     let current = true;
@@ -61,13 +63,39 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         const owned = await cases.listCases();
         const consent = (await myra.getConsent()) === true;
         if (!current) return;
-        userRef.current = user.id;
         const reference = await myra.sessionReference();
         if (!current) return;
-        sessionReferenceRef.current = reference;
-        const sessionVerified = reference !== null;
+        // Initial UI state must not be committed if the account/session changed
+        // while the multi-request load was in flight.
+        const finalUser = await account.me();
+        if (!current) return;
+        if (finalUser === null || finalUser.id !== user.id) {
+          userRef.current = null;
+          sessionReferenceRef.current = null;
+          sessionVerifiedRef.current = false;
+          setState({ kind: 'signed-out' });
+          return;
+        }
+        const finalReference = await myra.sessionReference();
+        if (!current) return;
+        if (finalReference !== reference) {
+          userRef.current = null;
+          sessionReferenceRef.current = null;
+          sessionVerifiedRef.current = false;
+          setState({ kind: 'error' });
+          return;
+        }
+        const finalConsent = await myra.getConsent();
+        if (!current) return;
+        if (finalConsent === null) {
+          setState({ kind: 'error' });
+          return;
+        }
+        userRef.current = user.id;
+        sessionReferenceRef.current = finalReference;
+        const sessionVerified = finalReference !== null;
         sessionVerifiedRef.current = sessionVerified;
-        setState({ kind: 'ready', cases: owned, consent: sessionVerified && consent, sessionVerified });
+        setState({ kind: 'ready', cases: owned, consent: sessionVerified && finalConsent, sessionVerified });
         if (!sessionVerified) {
           setNotice(
             'Your sign-in session could not be verified, so document permission is off. Reload this page before granting access again.',
@@ -91,9 +119,10 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     if (state.kind !== 'ready') return;
     let current = true;
     const check = async () => {
+      const sequence = (validationSeq.current += 1);
       try {
         const user = await account.me();
-        if (!current) return;
+        if (!current || sequence !== validationSeq.current) return;
         if (user === null || user.id !== userRef.current) {
           userRef.current = null;
           sessionReferenceRef.current = null;
@@ -106,7 +135,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           return;
         }
         const currentReference = await myra.sessionReference();
-        if (!current) return;
+        if (!current || sequence !== validationSeq.current) return;
         const previousReference = sessionReferenceRef.current;
         if (
           previousReference === null ||
@@ -154,6 +183,35 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     };
   }, [account, state.kind]);
 
+  useEffect(() => {
+    if (state.kind !== 'ready') return;
+    let current = true;
+    const revalidateConsent = async () => {
+      try {
+        const granted = await myra.getConsent();
+        if (!current || granted === null) return;
+        consentGeneration.current += 1;
+        setBusy(false);
+        if (!granted) {
+          setMessages([]);
+          setQuery('');
+          setNotice('Myra document permission was revoked in another tab. This conversation was cleared.');
+        }
+        setState((ready) =>
+          ready.kind === 'ready' ? { ...ready, consent: granted && ready.sessionVerified } : ready,
+        );
+      } catch {
+        if (!current) return;
+        consentGeneration.current += 1;
+        setMessages([]);
+        setQuery('');
+        setBusy(false);
+        setState((ready) => (ready.kind === 'ready' ? { ...ready, consent: false } : ready));
+      }
+    };
+    return subscribeMyraConsentChange(() => void revalidateConsent());
+  }, [myra, state.kind]);
+
   const grant = async () => {
     const generationAtStart = sessionGeneration.current;
     const verifiedAtStart = sessionVerifiedRef.current;
@@ -173,6 +231,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     setState((current) =>
       current.kind === 'ready' ? { ...current, consent: true, sessionVerified: current.sessionVerified } : current,
     );
+    announceMyraConsentChange();
   };
 
   const revoke = async () => {
@@ -191,6 +250,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
       'Permission revoked. Myra will not use details from your documents. This conversation was cleared from the page.',
     );
     setState((current) => (current.kind === 'ready' ? { ...current, consent: false } : current));
+    announceMyraConsentChange();
   };
 
   const send = async (event: FormEvent) => {
