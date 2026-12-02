@@ -29,6 +29,10 @@ import {
   createUnavailablePrivateRouter,
 } from './private/privateRoutes';
 import { PrivateStorageError } from './private/privateStore';
+import { createMyraConsentStore } from './myra/myraConsentStore';
+import { createMyraContextReader } from './myra/myraContext';
+import { createMyraLegalRetriever } from './myra/myraLegal';
+import { createMyraRouter } from './myra/myraRoutes';
 import { createLegalRouter } from './legal/legalRoutes';
 import { LegalRetrievalService } from './legal/retrievalService';
 import { createLegalSourceRepository } from './legal/sourceRepository';
@@ -76,6 +80,9 @@ let extractionLock: ExtractionLockHandle | null = null;
 let startupReconcileRetry: ReturnType<typeof setTimeout> | null = null;
 let extractionPurgeBridge: Pick<ExtractionStore, 'purgeDocument' | 'purgeCase'> | null = null;
 let extractionAbortRegistry: ExtractionAbortRegistry | null = null;
+let extractionStoreRef: ExtractionStore | null = null;
+let reviewStoreRef: ReturnType<typeof createExtractionReviewStore> | null = null;
+let manualAssertionsRef: ReturnType<typeof createManualAssertionStore> | null = null;
 try {
   // CP-P7: the single-process lock is taken before any destructive private
   // reconciliation, and is a runtime lock file inside the managed data directory
@@ -120,17 +127,20 @@ try {
     keys: privateStore.keys,
     privateStore: privateStore.store,
   });
+  extractionStoreRef = extractionStore;
   const reviewStore = createExtractionReviewStore({
     db: auth.accountStore.db,
     keys: privateStore.keys,
     privateStore: privateStore.store,
     extractionStore,
   });
+  reviewStoreRef = reviewStore;
   const manualAssertions = createManualAssertionStore({
     db: auth.accountStore.db,
     keys: privateStore.keys,
     privateStore: privateStore.store,
   });
+  manualAssertionsRef = manualAssertions;
   const registry = createExtractionAbortRegistry();
   extractionAbortRegistry = registry;
   let startupDegraded = false;
@@ -217,11 +227,27 @@ try {
 const e2eLegalFixtures = e2eLegalFixturesEnabled(process.env);
 const legalRepository = createLegalSourceRepository(':memory:');
 legalRepository.seed(e2eLegalFixtures ? E2E_LEGAL_SOURCES : SYNTHETIC_LEGAL_SOURCES);
+const legalService = new LegalRetrievalService({ repository: legalRepository });
+const claimSupport = e2eLegalFixtures ? createE2EClaimSupportEvaluator() : createSyntheticClaimSupportEvaluator();
 const legalRouter = createLegalRouter({
   auth,
-  service: new LegalRetrievalService({ repository: legalRepository }),
-  claimSupport: e2eLegalFixtures ? createE2EClaimSupportEvaluator() : createSyntheticClaimSupportEvaluator(),
+  service: legalService,
+  claimSupport,
 });
+const myraRouter =
+  privateStore !== null && extractionStoreRef !== null && reviewStoreRef !== null
+    ? createMyraRouter({
+        auth,
+        consent: createMyraConsentStore(auth.accountStore.db),
+        readContext: createMyraContextReader({
+          store: privateStore.store,
+          extractionStore: extractionStoreRef,
+          reviewStore: reviewStoreRef,
+          ...(manualAssertionsRef === null ? {} : { manualAssertions: manualAssertionsRef }),
+        }),
+        legal: createMyraLegalRetriever({ service: legalService, claimSupport }),
+      })
+    : null;
 
 const app = createApp({
   hasApiKey,
@@ -233,6 +259,7 @@ const app = createApp({
   privateDocuments: { router: privateRouter },
   ...(extractionRouter === null ? {} : { extraction: { router: extractionRouter } }),
   legalRetrieval: { router: legalRouter },
+  ...(myraRouter === null ? {} : { myraGuidance: { router: myraRouter } }),
   privateReady: () => privateStore !== null,
 });
 

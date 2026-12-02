@@ -43,6 +43,8 @@ export interface AppDependencies {
   legalRetrieval?: { router: RequestHandler };
   /** Authenticated extraction API; requires auth middleware. */
   extraction?: { router: RequestHandler };
+  /** Authenticated Myra consent/guidance API; requires auth middleware. */
+  myraGuidance?: { router: RequestHandler };
   /** Optional readiness signal; absent means no readiness route. */
   privateReady?: () => boolean;
 }
@@ -76,6 +78,8 @@ export function createApp(deps: AppDependencies): Express {
   // before authentication/Origin/CSRF checks.
   const isLegalRetrievalPath = (value: string): boolean =>
     value.replace(/\/+$/, '').toLowerCase() === '/api/legal/retrieve';
+  const isMyraGuidancePath = (value: string): boolean =>
+    value.replace(/\/+$/, '').toLowerCase() === '/api/myra/guidance';
   // F-06: every extraction mutation route parses its body locally after auth,
   // Origin/CSRF and activation. Trailing-slash and case-insensitive variants must
   // not slip into the pre-authentication global parser.
@@ -93,7 +97,7 @@ export function createApp(deps: AppDependencies): Express {
     );
   };
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (isLegalRetrievalPath(req.path) || isExtractionMutationPath(req.path)) {
+    if (isLegalRetrievalPath(req.path) || isMyraGuidancePath(req.path) || isExtractionMutationPath(req.path)) {
       next();
       return;
     }
@@ -111,6 +115,7 @@ export function createApp(deps: AppDependencies): Express {
   if (deps.auth !== undefined) {
     for (const middleware of deps.auth.middleware) app.use(middleware);
     if (deps.legalRetrieval !== undefined) app.use(deps.legalRetrieval.router);
+    if (deps.myraGuidance !== undefined) app.use(deps.myraGuidance.router);
     app.use(deps.auth.router);
   }
   if (deps.extraction !== undefined) app.use(deps.extraction.router);

@@ -1,0 +1,49 @@
+# Myra controlled integration — phase 1 local text guidance (2026-12-02)
+
+Scope: owner-authorized Myra integration, implemented **without any external provider activation, paid request or spending change**. The local text guidance, consent store, context reader and legal-citation adapter run entirely against synthetic fixtures and existing local legal RAG. This record is not owner acceptance, security certification, merge or publication approval.
+
+## Delivered
+
+### Server: explicit consent + local deterministic guidance
+- `apps/server/src/myra/myraConsentStore.ts`: per-account revocable SQLite consent row (`myra_document_guidance_consent`); no consent value is inferred or pre-enabled.
+- `apps/server/src/myra/myraContext.ts`: reads **only confirmed/corrected extraction fields and confirmed manual assertions** for an owned, ready case; corrected values are labelled user corrections with no document-page claim; manual entries keep `notIndependentlyVerified`.
+- `apps/server/src/myra/myraLegal.ts`: reuses `LegalRetrievalService` and the approved-claim evaluator; only supported synthetic claims become citations. No unsupported passage is turned into a legal conclusion.
+- `apps/server/src/myra/myraGuidance.ts`: deterministic local response composer. It:
+  - explicitly says it is legal information, not legal advice;
+  - uses document details only when consent is granted and the case is selected;
+  - withholds eligibility/deadline/outcome conclusions;
+  - labels synthetic citations and uncertainty;
+  - handles no-consent, no-confirmed-details, no-supported-legal-source and legal-source-unavailable fallbacks without inventing law;
+  - recommends human legal help and says nothing is sent or filed.
+- `apps/server/src/myra/myraRoutes.ts`: authenticated loopback routes:
+  - `GET /api/myra/consent` → current permission;
+  - `POST /api/myra/consent` / `DELETE /api/myra/consent` → explicit grant/revoke with exact Origin + CSRF;
+  - `POST /api/myra/guidance` → bounded JSON, query length/control-character validation, case-id validation, per-account rate limit, no-store/session-reference headers, generic errors, no document read without consent.
+- `app.ts`/`main.ts`: mount and local wiring; no provider/network dependency added.
+
+### UI: text guidance with controls and safe fallback
+- New `/myra` page (`apps/web/src/myra/MyraPage.tsx`, `myraClient.ts`):
+  - explicit **Allow Myra to use confirmed details from this case** action and **Revoke permission and clear this conversation**;
+  - own-case selector; explicit label that permission is on/off;
+  - chat transcript with synthetic citation list, uncertainty list, used-confirmed-detail count, and closed fallback text;
+  - optional link to the existing bounded `/mira` Nuance prototype, clearly stating text remains usable if avatar/voice is unavailable and the avatar does not share the conversation;
+  - no auto-send/file/eligibility/deadline conclusion; signed-out/error states.
+- Route added in `main.tsx`; no provider SDK loaded on `/myra`.
+
+## Verification (builder)
+
+- Server full maintained: **1130/1130**, 75 files; API: **896/896**, 55 files; typecheck/build/audit/publication/secret checks PASS.
+- Myra guidance unit tests 6/6; Myra route tests 6/6; Myra page tests 5/5 (mocked service/account/cases).
+- Tests exercise: explicit grant/revoke, no-context-without-consent, confirmed-context use, citation mapping, negation/decision withholding, unavailable fallback, invalid input/host/CSRF, and UI revoke clearing.
+
+## Recorded TDD deviation (must remain visible)
+
+The initial server module scaffold and `/myra` UI scaffold were written before their behavioral tests; therefore this record does **not** claim prospective RED evidence for those initial scaffolds. Tests were added afterward and all pass. This is a TDD-process deviation for owner disposition, analogous to prior recorded deviations; subsequent behavior changes must use prospective RED→GREEN→REFACTOR. No test was weakened to obtain GREEN.
+
+## Not done / intentionally excluded
+
+- No external AI model/provider call, no paid request, no subscription/spend, no live Nuance activation.
+- No voice transcription/coupling or avatar/text transcript sharing; `/mira` remains a separate bounded prototype.
+- No real legal sources, real records, account deletion/backup recovery, or production/TLS/hosted work.
+- Provider capability/cost/privacy/latency/spending-control investigation remains to be documented; owner billing/account data has not been accessed.
+- R13, R19, publication-history, security certification and owner acceptance remain OPEN; no push/merge/deployment occurred. Frozen classroom fallback `e6a4316` and verified rehearsal candidate backend `4c60089`/UI `4843b34` are preserved.
