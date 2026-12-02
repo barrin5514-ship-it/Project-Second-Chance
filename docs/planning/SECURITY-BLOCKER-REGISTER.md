@@ -137,3 +137,16 @@ No security control, assertion or execution budget was weakened; no risk is clos
 | Owner acceptance/merge/security certification/publication/integration | **OPEN** | Final candidate is private/synthetic only and not owner acceptance; no push/merge/deploy. |
 
 No security control, assertion or execution budget was weakened; no risk is closed. Evidence: `../evidence/MYRA-L2-requirements-reconciliation-register-update-2026-12-02.md`.
+
+## Update — 2026-12-02 — Myra local controls, provider boundary and E1-S3 rehearsal
+
+| Area | Status | Disposition |
+|---|---|---|
+| Myra local text/consent controls | **IMPLEMENTED + TARGETED CODEX-VERIFIED within scope** (server `133b41e`; UI `b1309ca`): per-account revocable consent; confirmed/corrected/manual-only context; claim-gated citations; no consent = no document context; safe no-claim/unavailable fallbacks; no provider/network; bounded input/output; session/consent generation fail-closed; CSRF/Origin/loopback/auth/rate controls. | Targeted PASS only (Myra 17/17 UI, 15/15 server, typecheck, Chromium+Firefox integrated probes, no high/medium findings); full suites/build/publication/secrets builder-run, not independently rerun; Claude review not run. Not owner acceptance/security certification. |
+| Provider-backed model / live avatar voice | **NOT ACTIVATED** | Requires separate owner approval for plan/pricing, spend cap, provider controls, terms/privacy and explicit bounded live activation. No cost estimate or spend claim established; local/mocks only. |
+| E1-S3 synthetic backup/restore | **SYNTHETIC REHEARSAL ONLY** (`66accb8`) | Restored login/case/PDF SHA matched; missing-key readiness 503 fail-closed; temp cleaned. **R19 remains OPEN**; no production backup, restore authorization, key custody/escrow, retention/versioning, monitoring or disaster runbook. |
+| Account deletion/backup policy | **OPEN — OWNER POLICY DECISIONS REQUIRED** | Reauth/grace; deletion scope/audit; backups-on-deletion/restore; global session invalidation/UX; undo/recovery; user disclosure. Required E1-S3 work, not future backlog. |
+| Existing blockers | **OPEN** | R12/R14/R16/R18/R19; R13; publication-history `19c3e8a`; owner acceptance/merge/security certification/publication. R19 is not closed by the synthetic rehearsal; deletion residue, restore authorization and key custody unresolved. |
+| Missing verification coverage | **OPEN** | Cross-tab revoke/in-flight responses; initial-loading races; overlapping/out-of-order session revalidation; full WCAG/screen-reader; WebKit. |
+
+No security control, assertion or execution budget was weakened; no risk is closed. Initial Myra scaffolds implemented before behavior tests remain an escalated owner-disposition item (TDD-MYRA-1), not a TDD-compliant claim. Evidence: `../evidence/MYRA-L2-owner-authorization-register-update-2026-12-02.md`.

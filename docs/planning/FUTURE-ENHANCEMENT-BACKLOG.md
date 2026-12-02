@@ -26,3 +26,10 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 |---|---|
 | Assistant-dock narrow-button-width scoping | `apps/web/src/dashboard/dashboard.css:383-387` `.assistant-dock button` also drops the shared narrow-screen full-width rule from the open panel's topic buttons at <=420 px (cosmetic). Recorded by independent failover verification; deferred until after the 2026-12-04 demonstration unless the owner asks sooner; any fix is a new traceable UI-lane commit after the frozen `e6a4316`, with a narrow-viewport assertion, and must not weaken existing focus/overlap/overflow checks. |
 | T-PS-6c fixture reconciliation | Not an enhancement: the independently verified test-only correction `6ede96e` must be ported to the UI/integration path before any merge (frozen `e6a4316` does not contain it); recorded here only so the follow-up stays visible. |
+
+## Clarifying notes — 2026-12-02 (no items added or removed)
+
+- **Provider-backed conversational model and live avatar/voice remain unactivated** and require separate owner approval under OD-22/OD-24/OD-25 (provider plan/pricing, spend cap, controls, terms/privacy, explicit bounded activation). They are not authorized scope.
+- **Personalized action plans and guided onboarding remain explicit future backlog**; no scope expansion is authorized.
+- **Account deletion and backup/recovery are required E1-S3 work, NOT future backlog** (approved FR-04/NFR-05/R18/R19), subject to the owner policy decisions recorded in the E1-S3 synthetic rehearsal evidence.
+- No other backlog item is added, removed or reclassified by this note.
