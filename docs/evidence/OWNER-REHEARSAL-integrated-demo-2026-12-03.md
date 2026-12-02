@@ -1,4 +1,4 @@
-# Owner rehearsal runbook — synthetic integrated demonstration candidate (Thursday 2026-12-03)
+﻿# Owner rehearsal runbook — synthetic integrated demonstration candidate (Thursday 2026-12-03)
 
 Status: private, synthetic-only rehearsal candidate. Not owner acceptance, merge, deployment, publication, real-record or provider authorization. All security/publication/integration/owner gates remain open.
 
@@ -92,3 +92,4 @@ Open `http://127.0.0.1:5173/dashboard`. This is the labeled UI-only synthetic wa
 ## Shutdown
 
 Stop the Vite and API processes with Ctrl+C, then remove the isolated temp runtime directory. Do not point `PSC_RUNTIME_DIR` at owner data. The frozen `e6a4316` worktree must remain untouched.
+
