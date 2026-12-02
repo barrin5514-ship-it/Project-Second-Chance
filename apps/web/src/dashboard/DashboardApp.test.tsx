@@ -266,6 +266,81 @@ describe('Document review preview states (UI-only)', () => {
     expect(screen.getByText(/this document has not been reviewed yet/i)).toBeInTheDocument();
   });
 
+  it('re-enables the new selection after an extraction is superseded by a document switch', async () => {
+    const base = createSyntheticExtractionClient();
+    const action = new Promise<Awaited<ReturnType<ExtractionReviewClient['requestExtraction']>>>(() => undefined);
+    const clientA: ExtractionReviewClient = {
+      ...base,
+      mode: 'api',
+      loadLatest: async () => ({ kind: 'none' }),
+      requestExtraction: () => action,
+    };
+    const clientB: ExtractionReviewClient = {
+      ...base,
+      mode: 'api',
+      loadLatest: async () => ({ kind: 'none' }),
+    };
+    const { rerender } = render(
+      <DashboardApp
+        client={clientA}
+        initialView="review"
+        caseId="case_AAAAAAAAAAAAAAAAAAAAAA"
+        documentId="doc_BBBBBBBBBBBBBBBBBBBBBB"
+      />,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /run the review/i }));
+    expect(screen.getByRole('button', { name: /run the review/i })).toBeDisabled();
+    rerender(
+      <DashboardApp
+        client={clientB}
+        initialView="review"
+        caseId="case_CCCCCCCCCCCCCCCCCCCCCC"
+        documentId="doc_DDDDDDDDDDDDDDDDDDDDDD"
+      />,
+    );
+    expect(await screen.findByText(/this document has not been reviewed yet/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /run the review/i })).toBeEnabled();
+  });
+
+  it('re-enables the new selection after an acknowledgement is superseded by a document switch', async () => {
+    const base = createSyntheticExtractionClient();
+    const pendingAcknowledgement = new Promise<Awaited<ReturnType<ExtractionReviewClient['acknowledgeUpgradeNotice']>>>(
+      () => undefined,
+    );
+    const clientA: ExtractionReviewClient = {
+      ...base,
+      mode: 'api',
+      loadLatest: async () => ({ kind: 'upgrade-invalidated', notice: syntheticUpgradeNotice() }),
+      acknowledgeUpgradeNotice: () => pendingAcknowledgement,
+    };
+    const clientB: ExtractionReviewClient = {
+      ...createSyntheticExtractionClient(),
+      mode: 'api',
+      loadLatest: async () => ({ kind: 'none' }),
+    };
+    const { rerender } = render(
+      <DashboardApp
+        client={clientA}
+        initialView="review"
+        caseId="case_AAAAAAAAAAAAAAAAAAAAAA"
+        documentId="doc_BBBBBBBBBBBBBBBBBBBBBB"
+      />,
+    );
+    const notice = await screen.findByRole('region', { name: /document reader was updated/i });
+    await userEvent.click(within(notice).getByRole('button', { name: /delete the earlier review now/i }));
+    expect(within(notice).getByRole('button', { name: /delete the earlier review now/i })).toBeDisabled();
+    rerender(
+      <DashboardApp
+        client={clientB}
+        initialView="review"
+        caseId="case_CCCCCCCCCCCCCCCCCCCCCC"
+        documentId="doc_DDDDDDDDDDDDDDDDDDDDDD"
+      />,
+    );
+    expect(await screen.findByText(/this document has not been reviewed yet/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /run the review/i })).toBeEnabled();
+  });
+
   it('keeps the validated warning and deadline, with closed error copy and a retry, when acknowledgement fails', async () => {
     const base = createSyntheticExtractionClient(syntheticEmploymentNotice(), { upgradeNotice: syntheticUpgradeNotice() });
     const acknowledgeUpgradeNotice = vi

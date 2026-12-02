@@ -49,3 +49,13 @@ Both runs observed three real `latest` 200 responses (warning, warning reread, p
 ## Remaining
 
 Fresh Codex exact-commit verification of the corrected UI commit; WebKit coverage; owner acceptance/merge/security/publication gates; publication-history blocker remains OPEN. No push, merge, deployment, real records or provider transmission.
+
+## Dated amendment — Codex verification of `5698cd6`, UI-R9, and independent-browser setup (2026-12-01)
+
+Codex independently verified committed UI `5698cd67688d2cbd9e874251b00b6589f1ea2639` in a clean isolated clone:
+
+- Full maintained suite **1262/1262**, 77 files, 341.74 s, one attempt; typecheck/build/check:publication (12/12)/verify:secrets PASS; explicit strict typecheck of the excluded `.mts` probe PASS.
+- Verdict **CHANGES_REQUIRED** for one P2 regression: **UI-R9** — switching documents while an extraction/acknowledgement was pending left the new selection's button permanently disabled because the selection-load effect reset `load`/flags but not `busy`, while the generation guard intentionally ignored the stale completion. Both independent behavior tests failed at `toBeEnabled()`.
+- UI-R4..R8 closure confirmed by Codex; no new disclosure found. Codex could not execute the browser probes because its sandbox denied access to the host Playwright browser cache (Chromium headless-shell and Firefox executables not found); this is an environment/verification limitation, not a probe-flow result.
+
+Prospective RED for UI-R9 (committed tests, written before the fix): extraction-superseded and acknowledgement-superseded switch tests both failed with the new selection's Run button disabled. GREEN: `ReviewView`'s selection-load effect resets `busy` for the new selection while retaining the action-generation guard against stale completions. Full maintained **1264/1264**, typecheck/build/publication (12/12)/secrets PASS. Browser builder evidence remains Chromium + Firefox PASS; fresh Codex verification including independent browser execution is requested with browsers placed inside its workspace-accessible path.

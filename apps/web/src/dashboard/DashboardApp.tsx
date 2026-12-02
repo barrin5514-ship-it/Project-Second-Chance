@@ -118,6 +118,9 @@ function ReviewView({
     setLoad({ kind: 'loading' });
     setUserActed(false);
     setAckFailed(false);
+    // A superseded action may still be pending; the new selection must be
+    // actionable without waiting for that old request to settle.
+    setBusy(false);
     active.loadLatest(caseId, documentId).then(
       (result) => current && setLoad(result),
       () => current && setLoad({ kind: 'unavailable' }),
