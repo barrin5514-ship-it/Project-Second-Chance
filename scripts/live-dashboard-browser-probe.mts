@@ -298,4 +298,3 @@ try {
   console.log(JSON.stringify(result));
   process.exitCode = result['ok'] === true ? 0 : 1;
 }
-
