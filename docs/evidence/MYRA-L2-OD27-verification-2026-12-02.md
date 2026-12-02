@@ -89,3 +89,21 @@ A final independent Codex run resolved the dashboard teardown blocker with a ver
 **OD-27 UI/browser scope: SATISFIED** by fresh independent Codex evidence on exact UI `c03f190` + server `133b41e`. Server full maintained/API execution remains outstanding: a sharded attempt stalled after the Vitest banner before any test count, and earlier full attempts also stalled under the verifier environment. The server Myra subset is independently 15/15 and typecheck passes, but a full server/API regression PASS is not claimed. **OD-27 overall remains UNSATISFIED** until the owner decides whether the UI/browser full regression plus server targeted evidence is sufficient or a clean server full/API run is mandatory. C1 remains LOW/unclosed.
 
 No application source changed in this verification. All security/owner/publication gates remain OPEN.
+
+## Final independent Codex server regression PASS — OD-27 conditions satisfied (2026-12-02)
+
+Codex independently verified exact server **`133b41e0449bc3968735e10bf6f2dcb812d56a99`** in a clean isolated clone named `ProjectSecondChance` (no archive/junction, preinstalled dependencies, no installs/edits):
+
+- Full maintained suite: **1133/1133 passed**, 76 files, exit 0, 363.5 s.
+- API suite: **899/899 passed**, 56 files, exit 0, 279.8 s (API tests overlap the full suite; counts are not additive).
+- Typecheck, build, publication safety, publication tests **12/12**, and secret verification PASS.
+- Nonfatal warnings only: Node localStorage unavailable without `--localstorage-file`; build chunk >500 kB.
+
+Combined with the earlier exact-commit independent evidence:
+- Claude review of exact UI `c03f190` + server `133b41e`: **APPROVED** (targeted Myra 25/25; low C1; C2/C3 informational).
+- Independent Codex UI full maintained: **1312/1312**, exact UI `c03f190`.
+- Independent Codex dashboard harness: **28/28, exit 0**, exact UI.
+- Independent Codex Chromium and Firefox integrated Myra probes: **both PASS** (consent/guidance/revoke flags true, no page errors).
+- Independent Myra targeted **25/25**; server Myra **15/15**.
+
+**OD-27 verification conditions are SATISFIED:** the initial TDD deviation is permanently documented and not retroactively claimed; independent Claude review and full independent Codex regression are complete; the required cross-tab/in-flight/initial-load/out-of-order gaps were closed with prospective RED tests. **C1 remains LOW/unclosed** as a UI consistency follow-up (server re-checks consent; no disclosure). This is not owner acceptance, merge, security certification or publication approval. R13/R18/R19/publication-history/accessibility/WebKit/security/owner gates remain OPEN. No provider activation/spend/real records/push/merge/deployment occurred.
