@@ -1,4 +1,4 @@
-# E1-S3 account lifecycle, recovery and encrypted-backup security contract (proposal for independent review)
+﻿# E1-S3 account lifecycle, recovery and encrypted-backup security contract (proposal for independent review)
 
 Status: **contract proposal — implementation is NOT authorized until this document receives independent review and all material findings are resolved.** Owner policy authorization: OD-27…OD-34 (register, 2026-12-02). This document does not replace the PRD, ADRs or the existing persistence/API contract. Synthetic-only demonstration; no real records, live provider, hosted access, push, merge or deployment.
 
@@ -194,3 +194,129 @@ Mandatory invariants/negative paths:
 6. Exact UI placement/wording and accessibility review of deletion/recovery disclosures (design/UX pending).
 
 Implementation may not begin until this contract receives independent review and the open questions are resolved or explicitly deferred without weakening an invariant.
+
+## 12. Revision 2 — independent review findings and resolutions (2026-12-02)
+
+Independent Codex review of `35e47e1` returned **CHANGES_REQUIRED** with F01–F12. This revision resolves the technical items and narrows owner decisions; implementation remains blocked. Review evidence is retained outside this contract; this is a proposal, not a reviewed/approved contract.
+
+### 12.1 Ledger identity, authenticity, freshness and append-only recovery (F01)
+
+- A separate **deletion-control ledger** lives outside ordinary backups and the data directory. It is an append-only, ordered event log. Each event contains: schema version; ledger id; monotonic sequence; previous-event hash; event type (`delete_requested`, `recovered`, `purge_started`, `purge_completed`, `backup_retired`, resource tombstone); opaque account/resource HMAC token; lifecycle generation; recovery-attempt id (opaque); UTC timestamps; archive ids affected; no email, plaintext account id, document content, IP or user-agent.
+- Event authentication: canonical JSON hash chain with SHA-256 `prevEventHash`, plus `HMAC-SHA256(ledgerAuthKey, keyVersion || canonicalEventWithoutMac)`. Unknown/missing key version → fail closed; key rotation adds a new version, old events remain verifiable with retained old public verification/key-custody record.
+- **Account token**: `HMAC-SHA256(ledgerTokenKey, keyVersion || constant || accountId)`. It is pseudonymous, not anonymous; never reversible without the key. Resource tokens use the same construction with a `case`/`document` domain separator.
+- **Freshness anchor** outside backups: `{ledgerId, latestSequence, latestHash, activeKeyVersion, anchorMac}` stored in a separate security directory/file with restrictive ACL, updated only after the ledger event is durably written. The ledger must extend the anchor head exactly. Any mismatch, gap, regressed sequence, unknown ledger id/key version or missing anchor → restore, recovery and deletion completion fail closed; no auth/private route may become available.
+- Recovery is recorded as a new append-only `recovered` event, never an UPDATE of an earlier event. Latest authenticated event per token determines its state. A stale but structurally valid ledger cannot authorize restore because its head does not match the external anchor; a truncated/altered chain is rejected before extraction/activation.
+- Ledger/control-store key and anchor custody are owner decisions (O-2); until approved, only the synthetic test/prototype may use separate local files.
+
+### 12.2 Tombstone retirement without resurrection (F02)
+
+- A tombstone is retired only when **all** of the following are verifiably true: no backup generation that could contain the resource/account remains recoverable (all copies disposed or cryptographically excluded), the authenticated ledger/anchor confirms the permanent-deletion completion, and the owner-approved minimum security-record retention has elapsed.
+- If expiration/deletion of any backup fails or its state is unknown, tombstones and the affected account-exclusion records are retained **indefinitely while the risk persists**. Calendar expiry of a backup timestamp alone is never proof.
+- Unknown/copied archives discovered later must be access-restricted and cannot be restored without the current ledger; if the ledger/anchor is unavailable, restore fails closed/quarantine. Tombstone retirement conditions and disclosures are owner decisions (O-1); no unconditional calendar cutoff is implemented.
+
+### 12.3 Durable deletion ordering and crash recovery (F03)
+
+Deletion is linearized by a main-DB transaction, then durable external effects, then purge; no external effect precedes the committed intent:
+
+1. `BEGIN`: CAS account state to `recovery_pending` or `deleting`, increment the lifecycle generation, create a durable purge/recovery inventory and intent id, and commit. Normal auth already fails after this commit.
+2. Revoke all sessions, Myra consent, and cancel/invalidate pending operations; persist a revocation-complete marker. If this fails, account remains disabled/`deleting`, normal access stays blocked, and the operation retries; it never returns success.
+3. Append the signed/fresh delete-intent ledger event and update the freshness anchor. If this fails, no purge completion is claimed; the account stays disabled and retry/repair is disclosed (503).
+4. Purge data in the reviewed FK/table order; append `purge_completed` only after verified completion. If purge fails, retain encrypted/inaccessible data, a durable retry inventory and truthful degraded status.
+5. Recovery uses a new `recovered` event and generation; old sessions/generation remain invalid.
+
+**Startup reconciliation** checks lifecycle states before mounting auth/private routes: `deleting` resumes purge; overdue `recovery_pending` becomes permanent deletion; valid pending remains disabled; unknown/inconsistent lifecycle or ledger/anchor mismatch → quarantine/fail closed. **Restore** treats `deleting` as permanently suppressed with purge resumption, suppresses `deleted`, disables overdue/valid `recovery_pending` per deadline, and quarantines unknown/conflicting records before authentication. Truthful 503/degraded responses are required when ledger persistence or global revocation cannot be completed.
+
+### 12.4 Consistent, authenticated snapshots and restore validation (F04)
+
+Backups use a quiescent snapshot, never a live mixed DB/blob copy:
+
+- Stop accepting mutations and wait for/abort in-flight work under the existing single-process lock; checkpoint WAL; use the SQLite backup API (or a verified quiescent file copy) and copy encrypted blobs/keys into a staging directory.
+- Build a manifest with archive id, format/schema versions, data-key generation/ids, extractor version, creation/expiry UTC, deletion-ledger head sequence/hash at snapshot, and a SHA-256 inventory for every file. Encrypt the archive with AES-256-GCM using the backup key; authenticate header/manifest before extraction.
+- Extract to a clean destination with bounds (files, bytes, path traversal/symlink/device-file rejection). Validate every hash, schema/key compatibility, blob-document correspondence, ownership/provenance bindings and restore-policy compatibility **before** activating or running the existing reconciler. Mixed, tampered, truncated, unsupported or mismatched data is quarantined; no destructive reconciliation or serving occurs.
+- Activation is atomic via staged destination/rename after validation; interrupted activation must leave the live destination untouched. Sessions are never restored; restored active accounts require fresh authentication; Myra permission stays revoked.
+
+### 12.5 Key custody and privileged operations (F05)
+
+- Three independent key classes:
+  1. **Existing private-data master key** (ADR-0003): shared across accounts. Account deletion MUST NOT destroy or rotate this key; it removes the account's ciphertext and data. Key loss consequences remain as ADR-0003.
+  2. **Backup encryption key**: separate from the data key, never stored in runtime/backup/archive; used only by the authorized recovery tool. Missing/wrong key → restore fails closed, no partial recovery.
+  3. **Ledger authentication/token key + anchor**: separate from backup/data keys, outside backups, key-versioned; missing/wrong/unknown key → restore/recovery fail closed, never regenerate over an existing ledger.
+- Synthetic-local custody (pending O-2): dedicated files outside repository/runtime under an owner-designated Windows principal, restrictive effective ACL verified before use, no key in command line/environment/logs, no browser/API access. Only an owner-authorized local recovery tool/principal may create, decrypt, expire, inspect or restore backups; ordinary account APIs cannot.
+- Owner must accept unrecoverable-loss consequences before implementation; production custody remains out of scope. This revision does not claim that restrictive file permissions alone equal effective security.
+
+### 12.6 Session/epoch binding and late writes (F06)
+
+- `account_lifecycle.generation` is a monotonically increasing per-account integer; it increments on every deletion request, recovery, repeated deletion and permanent purge. It is never reused.
+- Authenticated session data records account id + lifecycle generation. On every request, auth reloads the account state/generation; any non-active state or mismatch → 401, session destroyed, no data.
+- Login password verification is followed by a fresh account-state/generation re-read before session creation; a stale pre-deletion login snapshot cannot publish a session. Session-store save/insert validates the account lifecycle generation and state; late saves are rejected. The account-wide session index allows destroying all sessions by account/generation.
+- Protected mutations and upload publication capture the generation at authentication and CAS on it before commit; stale requests write nothing. This covers uploads, reviews, manual assertions, Myra consent/guidance, reauth and recovery. Recovery creates a **new generation**; all old sessions/cookies remain invalid. Cross-tab/session signals still revalidate on the server.
+
+### 12.7 Authoritative recovery-control records (F07)
+
+- Recovery attempts, code hashes, consumption state and deletion-attempt ids are authoritative **outside snapshots**, in the same separately keyed control/ledger store or an equally protected adjacent store. They contain no email/content; the recovery verifier is an Argon2id hash bound to account token + generation + attempt id.
+- A code is bound to exactly one account generation/attempt; consumption is atomic CAS (one concurrent success). Recovery/permanent deletion invalidates the code; a restored snapshot can neither recreate a consumed code nor roll back consumption. Clearing/loss of a control record means recovery fails closed; it is not reissued by restore.
+- Restore of a pre-issuance snapshot without matching authoritative control state → recoverable account remains permanently disabled until owner-authorized recovery review, or is suppressed; no invented verifier.
+- Session creation failure during recovery leaves `recovery_pending`, not active; the response fails, and no partial usable session is published.
+
+### 12.8 Lost responses, idempotency and status access (F08)
+
+- Deletion request includes a client-generated `deletionRequestId` (UUID) and idempotency semantics: duplicates return the same non-sensitive lifecycle result for a bounded window; conflicting mode/confirmation is rejected. A lost response cannot be repaired by re-serving a one-time code.
+- **Proposed recovery-secret delivery (O-3)**: generate the high-entropy recovery secret on the client before submission, display it for the user to save, require explicit “I saved this” acknowledgement, and send only a hash to the server. Then a lost deletion response does not lose the recovery secret. If owner instead chooses server-generated one-time display, the owner must explicitly accept that a lost response/code can permanently prevent recovery (unless a secure support path is approved).
+- Status is not a receipt-only unauthenticated oracle. Use the recovery verifier (email + password + recovery code) to return non-sensitive state/dates while pending; expired/used/unknown all return the same generic response. Rate-limit and CSRF-bootstrap requirements apply. After purge the status is generically unavailable; normal access is never restored for status.
+- Recovery codes are sensitive credentials: memory-only display, no logs/URLs/cache/analytics, masked input, constant-time verification; receipt is random and non-sensitive.
+
+### 12.9 Recovery-pending identity, account-owned table purge and residue (F09)
+
+- On deletion request, normal users-row email/password are replaced (email with a unique opaque non-routable value; password hash with an unusable random value) in the same transaction. The original email/password verification material needed for recovery is stored encrypted under the account's private data key in a dedicated recovery-identity record, with a blind-email HMAC lookup under a separate recovery index key. No plaintext email is retained for a recovery-pending account. Purge removes the encrypted identity and blind index.
+- Account-owned tables and artifacts are enumerated and purged in dependency order: sessions; Myra consent; persisted Myra conversation/action-plan tables (currently none server-persisted; verify); manual revisions then assertions; extraction reviews, processing attempts/finalizations, retention/upgrade/acknowledgement and invalidation rows; extraction rows; documents and encrypted blobs; cases; recovery identity/control; user row last. Staging files, orphan blobs, abort/rate-limit registries and pending-operation queues are cleaned/invalidated. A durable purge inventory is retained until verified completion; retries and failure status are truthful.
+- Contract assertions distinguish (a) logical purge of rows/blobs/references, (b) absence of plaintext canaries, and (c) ciphertext/free-page residue; no physical-erasure claim is made. Backup inclusion/transformation rules for recovery identity are explicit in the manifest; restored sessions/permissions are never resurrected.
+
+### 12.10 UTC deadlines, overdue guards and backup-bound semantics (F10)
+
+- All lifecycle timestamps are server UTC. Recovery deadline is exactly `requestedAt + 30 days`; recovery at/after deadline is rejected and permanent purge is required. Auth/private reads and restore apply overdue guards from the clock independently of timer execution; startup processes overdue states.
+- Account-specific backup bound: any archive containing deletion-pending/deleted account data must expire no later than `min(archive.createdAt + 30d, deletionRequestedAt + 30d)` under normal operation. Backups created after the request must exclude that account's data or carry the earlier bound. The disclosed `backupExpiresBy` is the latest known possible expiry; if expiry/deletion fails or copies/state are unknown, disclose “unknown/degraded, cleanup incomplete”, never a false successful date.
+- Account recovery deadline and backup retention are displayed separately. Account permanent deletion does not wait for backup expiration. Failure to retire backups extends only the truthful disclosure/ledger retention, not normal access or recovery.
+- Any change to the approved 30-day periods requires owner escalation.
+
+### 12.11 Resource-level deletion suppression (F11)
+
+- The ledger also records opaque, authenticated resource tombstones for individual case/document deletion while the account remains active. Restore suppresses matching rows, blobs and derived extraction/review/manual data before activation, even for an active account. Resource tombstones are retained under the same conditional retirement rule as account tombstones (while any backup may contain the resource).
+- Existing persistence-contract provenance is preserved. Manual assertions are **excluded from backups** under the existing F-09 rule; a restored account from a backup cannot recover manual assertions, and the deletion/backup UI must disclose that recovery loss. Any proposal to include them is a contract change requiring owner resolution (O-4), not silently implemented.
+- The backup manifest enumerates included tables/artifacts; no broad “managed data” promise.
+
+### 12.12 Exact API, CSRF, error equivalence and privacy wording (F12)
+
+- Exact routes/schemas (implementation must follow this table and existing middleware order):
+  - `POST /api/auth/reauthenticate`: authenticated loopback/exact Origin/CSRF; body `{password}` max 256 chars, no unknown keys, JSON ≤2 KiB; 204 on success; generic 400/403/429; recent marker 5 min.
+  - `POST /api/account/deletion`: authenticated+recent reauth+loopback/exact Origin/CSRF; body max 4 KiB: `{password≤256, confirmText=="DELETE", mode:"recovery"|"immediate", acknowledgeConsequences:true, deletionRequestId:UUID}`; 200 non-sensitive lifecycle body (never email/account id/content); 400 invalid, 403 generic auth/verification, 409 conflicting idempotent mode, 429, 503 truthful degraded.
+  - `POST /api/account/recovery/verify`: loopback/exact Origin/CSRF-bootstrapped; JSON ≤2 KiB `{email≤254,password≤256,recoveryCode≤256}`; unknown/expired/used/wrong all return identical generic 400 `recovery-failed` (same body/timing class where practical), 429 throttled; success returns a fresh session cookie + fresh CSRF token + no sensitive content.
+  - Status uses the same recovery verifier; no receipt-only route. GET/status by sensitive credential only; after purge returns generic failure.
+  - Internal backup/ledger operations are local privileged tooling only, not HTTP user routes.
+- CSRF: anonymous `/api/auth/csrf` bootstrap allowed before recovery verify; session regeneration after recovery provides a fresh CSRF token in the success body; session-provenance headers/behaviors continue to apply to recovered sessions. Scope “no ids/email” to lifecycle responses; authorized recovered-account APIs may return the account id as before after reauthentication.
+- No-store headers, bounded parsers, rate limits, exact Origin/Host checks and generic errors apply to every lifecycle route. Recovery code/receipt handling follows §12.8.
+
+### 12.13 Review finding disposition
+
+| Finding | Disposition |
+|---|---|
+| F01 ledger authenticity/freshness | Resolved in §12.1 (authenticated chained ledger + external freshness anchor; fail closed) |
+| F02 tombstone retirement | Resolved technically in §12.2; **owner approval O-1 required** for minimum retained record/disclosure |
+| F03 crash consistency | Resolved in §12.3 (intent linearization, ordering, startup/restore reconciliation) |
+| F04 backup consistency | Resolved in §12.4 (quiescence, manifest/hash validation, quarantine, atomic activation) |
+| F05 key custody/privilege | Resolved technically in §12.5; **owner approval O-2 required** for local custodian/loss acceptance |
+| F06 session/epoch races | Resolved in §12.6 (generation-bound sessions, login/save revalidation, CAS mutations, global index) |
+| F07 recovery control plane | Resolved in §12.7 (authoritative outside backups, bound/atomic code, restore fail-closed) |
+| F08 lost response/status | Resolved technically in §12.8; **owner approval O-3 required** for recovery-secret delivery/loss |
+| F09 encrypted retention/schema | Resolved in §12.9 (opaque/encrypted recovery identity, full purge inventory, residue distinctions) |
+| F10 deadline/backup semantics | Resolved in §12.10 (UTC, overdue guards, account-specific backup bound, truthful unknown) |
+| F11 resource restore/manual assertions | Resolved in §12.11 (resource tombstones, manual exclusion); **owner confirmation O-4 required** |
+| F12 API/CSRF/privacy | Resolved in §12.12 (exact routes, equivalent errors, CSRF/session behavior, sensitive code handling) |
+
+## 13. Remaining owner decisions before implementation
+
+- **O-1 Minimum retained security records / tombstone retirement.** Approve indefinite conditional retention while any backup/cleanup is unverified, the exact non-identifying fields/access, and disclosure that retention may extend beyond 30 days for security. Recommendation: retain minimal ledger records until all affected backups are verifiably retired, then review/deletion under an owner-approved schedule.
+- **O-2 Key custody and privileged local operator.** Approve separate local key files for backup/ledger (outside runtime/backups), the owner-designated Windows principal/tool authorized to recover, and acceptance that key loss makes backups/recovery unrecoverable. Recommendation: synthetic-only local files under a dedicated owner principal with effective-ACL verification; production custody deferred.
+- **O-3 Recovery-secret delivery/loss.** Approve client-generated recovery secret saved before submission (recommended; lost response does not lose it), or accept server-generated one-time display with permanent recovery loss if the response/code is lost. Recommendation: client-generated secret + explicit saved acknowledgement.
+- **O-4 Backup trigger/scope and manual assertions.** Approve backup trigger/frequency and expected recoverable scope; confirm that manual assertions are excluded from backups (existing F-09 rule), so recovery from backup loses them; disclose this. Recommendation: owner-authorized manual backup operation for the synthetic demo; exclude manual assertions; no silent expansion.
+
+No implementation may begin until these four owner decisions are resolved and this revision receives independent re-review with all material findings closed. Technical mechanics in §12 do not reopen the approved 30-day recovery/backup policy.
