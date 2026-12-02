@@ -437,14 +437,29 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
     expect(offenders).toEqual([]);
   });
 
-  test('the court records guide only links out to official pages in a new tab and runs no search', async ({
+  test('the fictional court search runs locally and official lookup remains the manual fallback', async ({
     page,
     baseURL,
   }) => {
     const offenders = guardNetwork(page, baseURL!);
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard/court-records');
-    await expect(page.getByText(/myra does not search court records/i)).toBeVisible();
+    await expect(page.getByText(/not live records/i)).toBeVisible();
+    await page.getByLabel('State').selectOption('GA');
+    await page.getByLabel('Name or details').fill('Rivera');
+    await page.getByRole('button', { name: /search fictional records/i }).click();
+    await expect(page.getByText(/possible matches in this fictional data/i)).toBeVisible();
+    await expect(page.getByText(/a name match is not proof that a record is yours/i).first()).toBeVisible();
+    const candidates = page.getByRole('group', { name: /possible fictional candidates/i });
+    await expect(candidates.getByRole('radio')).toHaveCount(2);
+    await candidates.getByLabel(/Jordan A\. Rivera.*Fictional County Court/i).check();
+    await page.getByRole('button', { name: /select this candidate/i }).click();
+    const selected = page.getByRole('region', { name: /selected fictional candidate/i });
+    await expect(selected).toBeVisible();
+    await expect(selected).toContainText(/selected for this session only/i);
+    await expect(selected).toContainText(/not attached to your account or saved/i);
+    await expect(page.locator('.dash-main').getByRole('searchbox')).toHaveCount(0);
+
     const pages = page.getByRole('region', { name: 'Official court record pages' });
     const links = pages.getByRole('link');
     await expect(links).toHaveCount(2);
@@ -454,10 +469,30 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
       await expect(link).toHaveAccessibleName(/opens in a new tab/i);
     }
-    await expect(page.locator('.dash-main').getByRole('textbox')).toHaveCount(0);
-    await expect(page.locator('.dash-main').getByRole('searchbox')).toHaveCount(0);
     await expectUniqueIds(page);
-    // Showing the guide fetches nothing from the courts.
+    // The fictional search and guide fetch nothing from the courts or API.
+    expect(offenders).toEqual([]);
+  });
+
+  test('the employment journey drafts only confirmed facts and gates copying', async ({ page, baseURL }) => {
+    const offenders = guardNetwork(page, baseURL!);
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/dashboard/employment-notice');
+    await page.getByRole('button', { name: /use the fictional sample notice/i }).click();
+    await expect(page.getByRole('heading', { name: /step 3 of 5/i })).toBeVisible();
+    await page.getByRole('button', { name: /continue to check and correct/i }).click();
+    const org = page.getByRole('group', { name: /organization name/i });
+    await org.getByRole('button', { name: /this is correct/i }).click();
+    await expect(org.getByText(/you confirmed this/i)).toBeVisible();
+    await page.getByRole('button', { name: /continue to summary/i }).click();
+    await expect(page.getByRole('heading', { name: /step 5 of 5/i })).toBeFocused();
+    const draft = page.getByLabel('Draft response');
+    await expect(draft).toHaveValue(/Example Widgets Co\. \(fictional\)/);
+    const copy = page.getByRole('button', { name: /copy draft/i });
+    await expect(copy).toBeDisabled();
+    await page.getByRole('checkbox', { name: /i have reviewed this draft/i }).check();
+    await expect(copy).toBeEnabled();
+    await expect(page.getByRole('button', { name: /send|submit|file/i })).toHaveCount(0);
     expect(offenders).toEqual([]);
   });
 

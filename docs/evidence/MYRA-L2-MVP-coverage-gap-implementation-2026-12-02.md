@@ -1,0 +1,39 @@
+# MVP coverage-gap implementation — court fallback, employment draft, live privacy copy (2026-12-02)
+
+Scope: confirmed approved-MVP gaps only (FR-14/15, FR-21–26, FR-04 live privacy accuracy). No live court integration, provider, real record, RAG/Myra expansion or new product scope.
+
+## 1. Court discovery fictional fallback (FR-21–FR-26)
+
+- New `apps/web/src/dashboard/CourtSearch.tsx` and `CourtSearch.test.tsx`; mounted in the existing court-records view of `CourtResources.tsx`.
+- The search is explicitly labelled **FICTIONAL COURT SEARCH — NOT LIVE RECORDS** and uses only in-memory synthetic fixtures. No network request, official system, identifier storage or account linkage occurs.
+- Supports search without a known case number; ambiguous multiple candidate results; no-result state that explicitly says it is not proof no case exists; unavailable state; name-match-is-not-identity warning; explicit radio selection then **Select this candidate**; selected-session-only state that is not attached to the account or saved.
+- The pre-existing guided official lookup (FR-26) and its two official links remain below the fictional search as the manual fallback.
+- **TDD:** new component stub → all 5 new tests failed (no labels/results); implemented → 5/5 pass. `CourtResources` tests were updated for the new approved behavior (fictional search present; live search still explicitly absent).
+- **Tests:** CourtSearch 5/5; CourtResources 7/7; dashboard Playwright court test covers search, ambiguous results, explicit selection and no off-origin/API network.
+- **Limitations:** no server court adapter, no live official integration, no persistence of selection, no account/case linking. The approved fallback is demonstrated, but this is not evidence of live court access or completeness in either state.
+
+## 2. Employment response draft (FR-14/FR-15)
+
+- `EmploymentJourney.tsx` now renders `ResponseDraft` in step 5. The draft is generated **only from user-confirmed or corrected fields**; unconfirmed/unknown values are excluded, and the copy is explicitly a user-editable draft, not legal advice or a deadline calculation.
+- Copy requires an explicit **“I have reviewed this draft and approve copying it.”** checkbox; the **Copy draft** button is disabled until approval; no auto-copy, send, file or submit path exists. Copy uses `navigator.clipboard` only on explicit activation; failure shows a closed message asking the user to copy manually.
+- **TDD:** 3 new tests written before implementation failed (no draft label/copy control); implemented → all 9 EmploymentJourney tests pass. Tests cover confirmed-only content, editability, approval gating, copy-on-request only, no send path, and no draft without confirmed facts.
+- The journey, review step and action plan now use injected live `caseId`/`documentId` in API mode instead of hardcoded synthetic IDs; synthetic preview defaults remain unchanged.
+- **Limitations:** draft is copy-only (no file export), local synthetic journey only; no notice-type/date-specific plain-language explanation engine beyond the reviewed fields and existing boundary copy.
+
+## 3. Live privacy accuracy (FR-04)
+
+- `PrivacyControls` now takes `live`; in the live dashboard it accurately states that documents are stored encrypted on this device, points deletion to `/cases`, and does not claim backup/recovery is connected. Synthetic mode retains the existing honest preview copy.
+- **TDD:** live test failed against the old “no stored documents / not connected” copy; implemented → 6/6 PrivacyControls tests pass.
+- **Limitations:** account deletion, backup retention and recovery rehearsal remain unimplemented (E1-S3/R19); deletion of individual cases/documents is on the existing Cases page and is not duplicated in the dashboard.
+
+## Verification at this worktree checkpoint
+
+| Gate | Result |
+|---|---|
+| Full maintained | **1274/1274**, 78 files, one run |
+| Dashboard Playwright (`npm run test:e2e:ui`) | **28/28**, Chromium, one run |
+| Typecheck / build | PASS |
+| Publication check / self-tests | PASS / 12/12 |
+| Secret verification | PASS |
+
+No dependencies were added. All data is synthetic; no provider, court system, real record, push, merge, deployment or owner-runtime access occurred. Owner acceptance and all security/publication/integration gates remain open. Independent verification of this new UI checkpoint is requested separately.

@@ -465,13 +465,28 @@ export default function DashboardApp({
             {...(documentId === undefined ? {} : { documentId })}
           />
         ) : null}
-        {view === 'employment' ? <EmploymentJourney client={reviewClient} /> : null}
+        {view === 'employment' ? (
+          <EmploymentJourney
+            client={reviewClient}
+            {...(caseId === undefined ? {} : { caseId })}
+            {...(documentId === undefined ? {} : { documentId })}
+          />
+        ) : null}
         {view === 'action-plan' ? (
-          <ActionPlan client={reviewClient} hrefFor={pathFor} onNavigate={(to, event) => go(to)(event)} />
+          <ActionPlan
+            client={reviewClient}
+            hrefFor={pathFor}
+            onNavigate={(to, event) => go(to)(event)}
+            {...(caseId === undefined ? {} : { caseId })}
+            {...(documentId === undefined ? {} : { documentId })}
+          />
         ) : null}
         {view === 'court-records' ? <CourtResources /> : null}
         {view === 'privacy' ? (
-          <PrivacyControls onClearPreview={canClear ? () => setGeneration((n) => n + 1) : undefined} />
+          <PrivacyControls
+            onClearPreview={canClear ? () => setGeneration((n) => n + 1) : undefined}
+            live={reviewClient.mode === 'api'}
+          />
         ) : null}
         {view === 'assistant' ? (
           <section className="assistant-page" aria-label="Talk with Myra">

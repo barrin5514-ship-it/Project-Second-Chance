@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import DocumentReview, { FIELD_LABELS } from './DocumentReview';
 import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, type ExtractionReviewClient } from './extractionClient';
-import type { Extraction, PageView, ReadyExtraction } from './extractionTypes';
+import type { Extraction, FieldView, PageView, ReadyExtraction } from './extractionTypes';
 
 export interface EmploymentJourneyProps {
   client: ExtractionReviewClient;
+  /** Live dashboard selection; synthetic preview defaults keep the sample ids. */
+  caseId?: string;
+  documentId?: string;
 }
 
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -38,11 +41,108 @@ function withheldPages(extraction: Extraction): number[] {
 }
 
 /**
+ * Builds a response draft only from details the user has explicitly confirmed
+ * or corrected. Never invents a deadline, legal conclusion or fact.
+ */
+export function buildResponseDraft(fields: readonly FieldView[]): string | null {
+  const checked = fields.filter((field) => field.state === 'confirmed' || field.state === 'corrected');
+  if (checked.length === 0) return null;
+  const lines = checked.map((field) => {
+    const value = field.state === 'corrected' ? field.correctedValue : field.originalValue;
+    return `- ${FIELD_LABELS[field.key]}: ${value ?? ''}`;
+  });
+  return [
+    'Hello,',
+    '',
+    'I am writing about the notice I received. These are the details I checked:',
+    '',
+    ...lines,
+    '',
+    'Please let me know if you need anything else from me.',
+    '',
+    '[Your name]',
+  ].join('\n');
+}
+
+export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX.Element {
+  const seed = buildResponseDraft(fields);
+  const [draft, setDraft] = useState(seed ?? '');
+  const [approved, setApproved] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+  const draftId = useRef(`draft-${Math.random().toString(36).slice(2)}`);
+
+  if (seed === null) {
+    return (
+      <section className="journey-draft" aria-label="Draft a response">
+        <h3>Draft a response</h3>
+        <p>Confirm at least one detail before drafting a response.</p>
+      </section>
+    );
+  }
+
+  const copy = async () => {
+    setCopyError(false);
+    try {
+      await navigator.clipboard.writeText(draft);
+      setCopied(true);
+    } catch {
+      setCopyError(true);
+    }
+  };
+
+  return (
+    <section className="journey-draft" aria-labelledby={draftId.current}>
+      <h3 id={draftId.current}>Draft a response</h3>
+      <p>This draft is yours to review and edit. It uses only the details you confirmed or corrected.</p>
+      <label>
+        Draft response
+        <textarea
+          rows={8}
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setCopied(false);
+          }}
+        />
+      </label>
+      <label className="journey-approval">
+        <input type="checkbox" checked={approved} onChange={(event) => setApproved(event.target.checked)} />
+        I have reviewed this draft and approve copying it.
+      </label>
+      <div className="journey-actions">
+        <button type="button" disabled={!approved} onClick={() => void copy()}>
+          Copy draft
+        </button>
+      </div>
+      {copyError ? (
+        <p role="alert" className="review-alert">
+          The draft could not be copied. Select and copy it yourself.
+        </p>
+      ) : null}
+      {copied ? (
+        <p role="status" className="review-status">
+          Draft copied. Nothing was sent or filed.
+        </p>
+      ) : null}
+      <p className="journey-boundary">
+        Myra does not send this, file it or decide what it means. Review every word and get qualified help if you are
+        unsure.
+      </p>
+    </section>
+  );
+}
+
+/**
  * Guided journey for a fictional employment notice (for example a
  * pre-adverse action notice). UI-only: the sample is synthetic, nothing is
  * uploaded, sent or filed, and no legal decision or deadline is produced.
  */
-export default function EmploymentJourney({ client }: EmploymentJourneyProps): JSX.Element {
+export default function EmploymentJourney({
+  client,
+  caseId = SYNTHETIC_CASE_ID,
+  documentId = SYNTHETIC_DOCUMENT_ID,
+}: EmploymentJourneyProps): JSX.Element {
   const [step, setStep] = useState<Step>(1);
   const [extraction, setExtraction] = useState<Extraction | null>(null);
   const [readProblem, setReadProblem] = useState<string | null>(null);
@@ -62,7 +162,7 @@ export default function EmploymentJourney({ client }: EmploymentJourneyProps): J
     setStep(2);
     setReadProblem(null);
     try {
-      const load = await client.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID);
+      const load = await client.requestExtraction(caseId, documentId);
       if (load.kind === 'loaded') {
         setExtraction(load.extraction);
         setStep(3);
@@ -164,7 +264,7 @@ export default function EmploymentJourney({ client }: EmploymentJourneyProps): J
           {extraction !== null ? (
             <DocumentReview
               client={client}
-              caseId={SYNTHETIC_CASE_ID}
+              caseId={caseId}
               initialLoad={{ kind: 'loaded', extraction }}
               onUpdated={setExtraction}
             />
@@ -216,6 +316,7 @@ export default function EmploymentJourney({ client }: EmploymentJourneyProps): J
             <li>Keep the original notice somewhere safe and compare any dates in it against the original.</li>
             <li>If you have questions about what the notice means for you, a legal aid organization or a qualified lawyer can help.</li>
           </ul>
+          <ResponseDraft fields={ready?.fields ?? []} />
           <p className="journey-boundary">
             Myra does not decide eligibility or work out deadlines, and nothing has been sent or filed.
           </p>

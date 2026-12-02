@@ -1,12 +1,12 @@
-import { render, screen, within } from '@testing-library/react';
+﻿import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import CourtResources, { OFFICIAL_COURT_LOOKUPS } from './CourtResources';
 
 describe('CourtResources (guided official lookup, FR-26)', () => {
   it('says plainly that no court search runs here and nothing is a live result', () => {
     render(<CourtResources />);
-    expect(screen.getByText(/myra does not search court records/i)).toBeInTheDocument();
-    expect(screen.getByText(/nothing here is a court result/i)).toBeInTheDocument();
+    expect(screen.getByText(/no live court records are searched/i)).toBeInTheDocument();
+    expect(screen.getByText(/nothing here is a real court result/i)).toBeInTheDocument();
   });
 
   it('only links to the official pages recorded in the E0-S2 research, over https', () => {
@@ -53,8 +53,8 @@ describe('CourtResources (guided official lookup, FR-26)', () => {
     expect(help).toHaveTextContent(/clerk/i);
     expect(help).toHaveTextContent(/legal aid/i);
     expect(screen.getByText(/this preview cannot save them/i)).toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/name or details/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /search fictional records/i })).toBeInTheDocument();
   });
 
   it('states no fee amounts, deadlines or outcomes that could go out of date', () => {
@@ -63,3 +63,4 @@ describe('CourtResources (guided official lookup, FR-26)', () => {
     expect(container.textContent).not.toMatch(/\b(deadline|eligible|guarantee)\b/i);
   });
 });
+

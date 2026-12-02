@@ -3,6 +3,8 @@ import { useId, useState } from 'react';
 export interface PrivacyControlsProps {
   /** Present only when the review is an in-page fictional double that can be cleared. */
   onClearPreview?: () => void;
+  /** True when the dashboard is connected to the local API and stored documents exist. */
+  live?: boolean;
 }
 
 /**
@@ -12,7 +14,7 @@ export interface PrivacyControlsProps {
  * marked not connected. The one working control clears the in-page fictional
  * review.
  */
-export default function PrivacyControls({ onClearPreview }: PrivacyControlsProps): JSX.Element {
+export default function PrivacyControls({ onClearPreview, live = false }: PrivacyControlsProps): JSX.Element {
   const aiId = useId();
   const docsId = useId();
   const clearId = useId();
@@ -50,18 +52,37 @@ export default function PrivacyControls({ onClearPreview }: PrivacyControlsProps
 
       <section className="dash-card privacy-section" aria-labelledby={docsId}>
         <h2 id={docsId}>Your documents</h2>
-        <p>
-          This preview has no stored documents. The fictional sample lives only in this browser tab and is gone when
-          you close it.
-        </p>
-        <p>
-          Deleting stored documents: <span className="pending-badge">Not connected in this preview</span>
-        </p>
+        {live ? (
+          <>
+            <p>
+              Your cases and documents are stored encrypted on this device. You choose what to upload, and deleting a
+              document or case removes it from live storage.
+            </p>
+            <p>
+              <a href="/cases">Go to cases to review or delete your documents</a>
+            </p>
+            <p className="privacy-note">
+              Deletion removes live storage. Backup and recovery behavior is not connected in this local demo.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              This preview has no stored documents. The fictional sample lives only in this browser tab and is gone when
+              you close it.
+            </p>
+            <p>
+              Deleting stored documents: <span className="pending-badge">Not connected in this preview</span>
+            </p>
+          </>
+        )}
       </section>
 
       <section className="dash-card privacy-section" aria-labelledby={clearId}>
-        <h2 id={clearId}>Clear this preview</h2>
-        {onClearPreview !== undefined ? (
+        <h2 id={clearId}>{live ? 'Your cases and documents' : 'Clear this preview'}</h2>
+        {live ? (
+          <p>Deletion is managed from the cases page so you can choose the exact document or case.</p>
+        ) : onClearPreview !== undefined ? (
           <>
             <p>Remove the fictional review, including any checks or corrections, from this page.</p>
             <button

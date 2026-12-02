@@ -12,6 +12,9 @@ export interface ActionPlanProps {
   client: ExtractionReviewClient;
   hrefFor: (to: PlanLink) => string;
   onNavigate: (to: PlanLink, event: MouseEvent<HTMLAnchorElement>) => void;
+  /** Live dashboard selection; synthetic preview defaults keep the sample ids. */
+  caseId?: string;
+  documentId?: string;
 }
 
 type PlanPreview = 'sample' | 'no-readable-text';
@@ -26,7 +29,13 @@ const PLAN_PREVIEWS: readonly { preview: PlanPreview; label: string }[] = [
  * the in-page review, ticks live in this component's state and are never
  * saved, and no step is a legal finding, deadline or decision.
  */
-export default function ActionPlan({ client, hrefFor, onNavigate }: ActionPlanProps): JSX.Element {
+export default function ActionPlan({
+  client,
+  hrefFor,
+  onNavigate,
+  caseId = SYNTHETIC_CASE_ID,
+  documentId = SYNTHETIC_DOCUMENT_ID,
+}: ActionPlanProps): JSX.Element {
   const synthetic = client.mode === 'ui-only-synthetic';
   const [preview, setPreview] = useState<PlanPreview>('sample');
   const active = useMemo(
@@ -41,14 +50,14 @@ export default function ActionPlan({ client, hrefFor, onNavigate }: ActionPlanPr
     let current = true;
     setLoad({ kind: 'loading' });
     setDone(new Set());
-    active.loadLatest(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID).then(
+    active.loadLatest(caseId, documentId).then(
       (result) => current && setLoad(result),
       () => current && setLoad({ kind: 'unavailable' }),
     );
     return () => {
       current = false;
     };
-  }, [active]);
+  }, [active, caseId, documentId]);
 
   const steps = useMemo(() => buildActionPlan(load), [load]);
   const tickable = steps.filter((s) => s.status === 'to-do');

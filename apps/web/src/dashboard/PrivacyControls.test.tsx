@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+﻿import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import PrivacyControls from './PrivacyControls';
@@ -38,6 +38,19 @@ describe('PrivacyControls', () => {
     expect(docs).not.toHaveTextContent(/permanently deleted|has been deleted|deleted successfully/i);
   });
 
+  it('describes live encrypted documents accurately and points deletion to the cases page', () => {
+    render(<PrivacyControls live />);
+    const docs = screen.getByRole('region', { name: 'Your documents' });
+    expect(within(docs).getByText(/stored encrypted on this device/i)).toBeInTheDocument();
+    expect(within(docs).getByRole('link', { name: /go to cases/i })).toHaveAttribute('href', '/cases');
+    expect(within(docs).queryByText(/no stored documents/i)).not.toBeInTheDocument();
+    expect(within(docs).queryByText(/not connected in this preview/i)).not.toBeInTheDocument();
+    expect(docs).not.toHaveTextContent(/permanently deleted|has been deleted|deleted successfully/i);
+    const clear = screen.getByRole('region', { name: 'Your cases and documents' });
+    expect(clear).toHaveTextContent(/cases page/i);
+    expect(within(clear).queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('clears the fictional review from this page when asked and announces it', async () => {
     const onClearPreview = vi.fn();
     render(<PrivacyControls onClearPreview={onClearPreview} />);
@@ -57,3 +70,4 @@ describe('PrivacyControls', () => {
     expect(within(clear).getByText(/not available here/i)).toBeInTheDocument();
   });
 });
+

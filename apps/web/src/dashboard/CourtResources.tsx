@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import CourtSearch from './CourtSearch';
 
 export interface OfficialCourtLookup {
   state: string;
@@ -87,8 +88,10 @@ export default function CourtResources(): JSX.Element {
   return (
     <div className="court">
       <p role="note" className="court-boundary">
-        Guidance only. Myra does not search court records, and nothing here is a court result.
+        Fictional court search demo only. No live court records are searched, and nothing here is a real court result.
       </p>
+
+      <CourtSearch />
 
       <section aria-labelledby={stepsId}>
         <h2 id={stepsId}>How to look yourself</h2>
