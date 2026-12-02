@@ -249,7 +249,34 @@ describe('EmploymentJourney notice-type safety', () => {
 
   it('returns written dates without converting them to deadlines', () => {
     const dates = statedNoticeDates(notice.fields);
-    expect(dates).toEqual([{ value: 'March 3, 2026', page: 1 }]);
+    expect(dates).toEqual([{ value: 'March 3, 2026', page: 1, source: 'document' }]);
+  });
+
+  it('excludes a date the user marked unknown', () => {
+    const rejected = notice.fields.map((field) =>
+      field.key === 'stated-date'
+        ? { ...field, state: 'unknown' as const, originalValue: null, correctedValue: null }
+        : field,
+    );
+    expect(statedNoticeDates(rejected)).toEqual([]);
+  });
+
+  it('separates a corrected date from the original document attribution', () => {
+    const corrected = notice.fields.map((field) =>
+      field.key === 'stated-date'
+        ? { ...field, state: 'corrected' as const, correctedValue: 'April 9, 2028' }
+        : field,
+    );
+    expect(statedNoticeDates(corrected)).toEqual([{ value: 'April 9, 2028', page: null, source: 'correction' }]);
+  });
+
+  it('does not treat an unsupported marker correction as a notice marker', () => {
+    const corrected = notice.fields.map((field) =>
+      field.key === 'pre-adverse-notice-marker'
+        ? { ...field, state: 'corrected' as const, correctedValue: 'This is an invoice, not a notice' }
+        : field,
+    );
+    expect(explainNotice(corrected).kind).toBe('unclear');
   });
 });
 
@@ -263,6 +290,7 @@ describe('EmploymentJourney focus on first load', () => {
     expect(document.body).toHaveFocus();
   });
 });
+
 
 
 

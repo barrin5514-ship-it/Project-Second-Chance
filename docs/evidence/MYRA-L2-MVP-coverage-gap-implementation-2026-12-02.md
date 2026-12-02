@@ -90,3 +90,16 @@ The audit identified plain-language notice explanation as an explicitly required
 - TDD: the new UI explanation test failed before implementation (missing heading/content); 4 additional safety tests cover pre-adverse, no-marker, both-marker and date extraction. EmploymentJourney suite **18/18**; full maintained **1283/1283**; dashboard Playwright **28/28**; typecheck/build/publication 12/12/secrets PASS.
 - This closes the specific FR-12/FR-13 UI gap for the synthetic demonstration; it is not legal review or a live deadline engine. Independent Codex verification of the final commit is requested.
 
+
+## Dated amendment - Codex employment-explanation findings corrected (2026-12-02)
+
+Codex verification of the plain-language explanation commit 2a96c0d raised three correctness findings: rejected (unknown) dates could reappear in the summary; corrected dates inherited original document page attribution; and a corrected marker with unsupported wording still classified as a notice. Builder full suite for 2a96c0d was 1283/1283, but Codex's own full suite/Playwright runner stalled without totals and was recorded BLOCKED; integrated browser probes on both engines passed.
+
+Prospective RED for the corrections (written before implementation): 3 tests failed - unknown dates still returned, corrected dates lacked separate provenance, unsupported corrected marker remained 'pre-adverse'. GREEN:
+
+- statedNoticeDates excludes state 'unknown' and returns {value,page,source} where original evidence keeps page attribution (document) and user corrections are separate (correction, no page).
+- The summary renders corrected dates as 'your correction' rather than as text written in the document.
+- Marker classification requires supported pre-adverse/adverse wording; unsupported corrected text returns unclear, and extracted markers require document source provenance.
+- EmploymentJourney 21/21; full maintained **1286/1286**; dashboard Playwright **28/28**; typecheck/build/publication 12/12/secrets PASS.
+- Fresh independent Codex verification of this correction is requested. The earlier 2a96c0d commit is superseded by the correction commit and must not be used as the verified candidate.
+

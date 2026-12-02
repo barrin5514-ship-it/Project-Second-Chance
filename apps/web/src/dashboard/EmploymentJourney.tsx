@@ -50,7 +50,14 @@ function fieldValue(field: FieldView): string | null {
 
 function hasNoticeMarker(fields: readonly FieldView[], key: 'pre-adverse-notice-marker' | 'adverse-notice-marker'): boolean {
   const field = fields.find((item) => item.key === key);
-  return field !== undefined && field.state !== 'unknown' && (fieldValue(field) ?? '').trim().length > 0;
+  if (field === undefined || field.state === 'unknown') return false;
+  const value = (fieldValue(field) ?? '').trim().toLowerCase();
+  if (value.length === 0) return false;
+  const supported = key === 'pre-adverse-notice-marker' ? /pre[\s-]*adverse/.test(value) : /\badverse\b/.test(value);
+  if (!supported) return false;
+  // Extracted evidence must retain its document source; a user correction is
+  // shown as the user's own edit and must still contain supported marker wording.
+  return field.state === 'corrected' || field.source !== null;
 }
 
 export interface NoticeExplanation {
@@ -84,11 +91,20 @@ export function explainNotice(fields: readonly FieldView[]): NoticeExplanation {
   };
 }
 
-/** Dates as written in the notice, never a deadline calculation. */
-export function statedNoticeDates(fields: readonly FieldView[]): Array<{ value: string; page: number | null }> {
+/** Dates written in the notice, or user corrections kept separate from source evidence. */
+export function statedNoticeDates(
+  fields: readonly FieldView[],
+): Array<{ value: string; page: number | null; source: 'document' | 'correction' }> {
   return fields
-    .filter((field) => field.key === 'stated-date')
-    .map((field) => ({ value: fieldValue(field) ?? '', page: field.source?.page ?? null }))
+    .filter((field) => field.key === 'stated-date' && field.state !== 'unknown')
+    .map((field) => {
+      const correction = field.state === 'corrected';
+      return {
+        value: (correction ? field.correctedValue : field.originalValue) ?? '',
+        page: correction ? null : (field.source?.page ?? null),
+        source: correction ? ('correction' as const) : ('document' as const),
+      };
+    })
     .filter((item) => item.value.trim().length > 0);
 }
 
@@ -358,14 +374,17 @@ export default function EmploymentJourney({
               {statedNoticeDates(ready?.fields ?? []).map((date) => (
                 <li key={`${date.value}-${date.page ?? 'unknown'}`}>
                   {date.value}
-                  {date.page === null ? '' : ` (page ${date.page})`}
+                  {date.source === 'document' && date.page !== null ? ` (page ${date.page})` : ' (your correction)'}
                 </li>
               ))}
             </ul>
           ) : (
             <p>No explicit date was found in the pages that could be read. Do not infer one.</p>
           )}
-          <p className="journey-boundary">This is a date written in the notice, not a deadline calculation.</p>
+          <p className="journey-boundary">
+            This is a date written in the notice, not a deadline calculation. Your corrections are shown separately as
+            your own edits, not as text quoted from the document.
+          </p>
 
           <h3>Details you checked</h3>
           {checked.length > 0 ? (
