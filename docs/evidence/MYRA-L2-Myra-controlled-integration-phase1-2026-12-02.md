@@ -69,3 +69,9 @@ Independent Codex verification of server 7d8fd9a raised two server-side items an
 
 Server full maintained now **1133/1133**, API **899/899**, typecheck/build/audit/publication 12/12/secrets PASS. The initial-scaffold TDD deviation remains recorded and subject to owner disposition; these corrections were implemented after the independent findings, not claimed as prospective RED for the original scaffold. Fresh independent verification requested.
 
+## Final targeted independent verification of server `133b41e` (2026-12-02)
+
+Codex's final targeted verification of exact server **`133b41e0449bc3968735e10bf6f2dcb812d56a99`** passed Myra server tests **15/15** and typecheck on an exact isolated snapshot; it reviewed consent/context filtering, bounded composition, session headers and authorization/CSRF boundaries and reported **no additional high/medium server regression in scope**. The same final job passed integrated **Chromium and Firefox 159.0** probes against the exact server snapshot with Myra consent/revoke flags and no page errors.
+
+Not independently rerun for this server commit: full server 1133/1133, API 899/899, build/audit/publication/secrets (builder-reported). This is targeted PASS for the corrected Myra server scope, **not** owner acceptance, merge, security certification or publication approval. The initial-scaffold TDD deviation remains an open owner-disposition item; passing functional/security checks do not establish prospective RED/GREEN. UI final commit is `29fe9bd` (Myra source `b1309ca`), separately verified.
+
