@@ -573,7 +573,35 @@ with fresh session cookie bound to the new generation. No old session is valid.
 
 Middleware precedence: loopback Host → exact Origin → (for session routes) session/auth → CSRF → content-type → size/parser → route. Failures use the fixed generic codes/status above; no route reveals account existence/state beyond a valid credential-bound pending body. All responses `Cache-Control: no-store`.
 
-### 17.5 Attempt failure transitions, retry bounds, status and verifier lifetime (R4-05)
+**Common middleware statuses (apply to every route unless a route explicitly narrows them):**
+
+| Condition | Status/code |
+|---|---|
+| Non-loopback/invalid Host | 403 `forbidden` |
+| Missing/wrong Origin | 403 `forbidden` |
+| Missing/invalid CSRF bootstrap or CSRF token | **403 `forbidden` consistently for all lifecycle routes, including deletion/status, recovery/verify and recovery/status; these routes do not require a normal signed-in session** |
+| Missing/expired normal session on authenticated routes (reauthenticate, deletion) | 401 `unauthenticated` |
+| Content type not JSON | 415 `unsupported-media-type` |
+| Body exceeds route limit | 413 `request-too-large` |
+| Parser/malformed/unknown fields | 400 `invalid-request` |
+| Rate limit | 429 `rate-limited` |
+| Internal/storage unavailable | 503 `unavailable` |
+
+`POST /api/auth/reauthenticate` therefore also returns 413/415; every lifecycle route enumerates the common middleware statuses even where the route-specific credential failure is generic `recovery-failed`. §17.4 explicitly supersedes conflicting §16.4 statuses and any earlier claim that missing bootstrap is 401. This revision is the normative route contract.
+
+### 17.5 Known-answer recovery-hash vector (R4-05)
+
+The concrete vector is fixed before implementation:
+
+- Raw secret hex: `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`
+- Raw secret unpadded base64url: `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8` (43 chars)
+- Domain: UTF-8 `psc-recovery-secret-v1`, then one NUL byte (`00`), then the 32 raw bytes.
+- Expected transmitted hash: `5XAgqJ22yZF2i8_Mv8SmBaE2QeHXwOBc6WhG9b30AbM` (43 unpadded base64url chars, SHA-256).
+- Server verifier: Argon2id over that transmitted hash with per-attempt random salt/binding; verification constant-time.
+
+A test must assert this exact vector, reject raw-secret fields, and ensure the raw secret/hash are absent from logs, URLs and caches. This closes R4-05's missing-vector prerequisite.
+
+### 17.6 Attempt failure transitions, retry bounds, status and verifier lifetime (R4-05)
 
 - `verified`: valid for the earlier of 10 minutes from creation or `recoverUntil`; a transient failure may be retried with the same credentials (at most 3 consecutive attempts in that window) and cannot create a session.
 - `activating`: valid until `recoverUntil`; completion can commit only through the deadline predicate; startup reconciles every activating attempt before auth/private routes. If authoritative completion is valid, activate; otherwise mark `expired/failed` and purge at deadline.
@@ -582,14 +610,6 @@ Middleware precedence: loopback Host → exact Origin → (for session routes) s
 - Cleanup: verified attempts expire after 10 minutes/no later than deadline; failed attempts retained only for rate-limit/audit minimum then deleted; activating attempts are never cleaned before reconciliation; completed attempt verifier/status material is deleted immediately after successful DB activation (status becomes generic; no credential-bound status after completion), and in all cases by permanent deletion/account cleanup. No authority needed for pending activation is removed.
 - Password change rotates the account credential and invalidates any client-hash status/retry binding; a new deletion generation requires a new attempt/hash. After permanent deletion no status/attempt record links to the old account beyond the minimal tombstone/ledger record permitted by O-1.
 
-### 17.6 Verifier derivation test vector and hashing protocol
-
-Before implementation, a known-answer test vector must pin:
-- raw secret: 32 random bytes, unencoded base64url 43 chars (no padding);
-- derivation bytes: UTF-8 domain string `psc-recovery-secret-v1`, a single NUL byte, then the 32 raw bytes;
-- transmitted hash: `base64url(SHA-256(derivationBytes))` = 43 unpadded base64url chars;
-- server verifier: Argon2id over the transmitted hash with a per-attempt random salt and attempt/account-generation binding; constant-time verification; raw secret/hash never logged, cached, placed in URLs or returned.
-
 ### 17.7 Disposition
 
-R4-01 resolved by the single deadline-predicate linearization rule (§17.1); R4-02 by no post-completion session recreation (§17.2); R4-03 by explicit immediate-mode uncertain-outcome disclosure (§17.3); R4-04 by the closed matrix (§17.4); R4-05 by bounded attempt transitions/lifetimes (§17.5) plus the hash test vector (§17.6). **Implementation remains BLOCKED** pending independent re-review of this revision. No E1-S3 code has been written. R18/R19 and all gates remain OPEN.
+R4-01 resolved by the single deadline-predicate linearization rule (§17.1); R4-02 by no post-completion session recreation (§17.2); R4-03 by explicit immediate-mode uncertain-outcome disclosure (§17.3); R4-04 by the closed matrix and common middleware statuses (§17.4); R4-05 by bounded attempt transitions/lifetimes (§17.6) plus the concrete known-answer hash vector (§17.5). §17.4 explicitly supersedes conflicting §16.4 status entries, including missing-bootstrap = 403 `forbidden`. **Implementation remains BLOCKED** pending independent re-review of this revision. No E1-S3 code has been written. R18/R19 and all gates remain OPEN.
