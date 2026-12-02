@@ -474,3 +474,122 @@ All routes are JSON-only, closed schemas (unknown keys rejected), bounded, loopb
 
 - CR01 resolved by hash-only submission (§16.1); CR02 by single security-store transactions, terminal attempt state and auth gating (§16.2); CR03 by atomic verifier/intent preparation and recovery/immediate/expiry branches (§16.3); CR04 by the normative matrix (§16.4); CR05 by bounded status/retry semantics (§16.5).
 - No owner decision is reopened; OD-27…OD-38 remain authoritative. **Implementation remains BLOCKED** pending independent review of this revision. No E1-S3 code has been written. R18/R19 and all publication/security/accessibility/owner gates remain OPEN.
+
+## 17. Revision 5 — resolution of fourth independent review R4-01–R4-05 (2026-12-02)
+
+This revision supersedes §15.2, §15.4, §15.5, §16.2 and §16.5 where they conflict. No owner decision is reopened. Implementation remains blocked pending independent review.
+
+### 17.1 Recovery linearization point and deadline race (R4-01)
+
+- The **recovery linearization point** is the atomic security-store transaction that writes the authenticated `recovery_completed` ledger event and sets the attempt state to `completed`. The transaction includes the UTC deadline predicate: it may commit only if the server-estimated transition time is strictly before `recoverUntil` and the attempt has a valid `verified`/`activating` history. A completion that loses the race or occurs at/after the deadline fails generically and cannot create an active account.
+- Once that transaction commits with a valid pre-deadline timestamp, recovery wins permanently over later wall-clock expiry: startup/activation must consult the authoritative control/ledger record and complete DB activation/access even if restart happens after `recoverUntil`. The deadline purge must consult the same authoritative record under the same security-store lock; if completion won, purge transitions to normal permanent deletion only for a future deletion cycle, never destroys the recovered account in that cycle.
+- Verified/activating attempts that reach `recoverUntil` without a valid pre-deadline completion event are **terminal-expired**: further completion is rejected; cleanup marks them failed/expired and the account proceeds to permanent purge. A completion transaction racing purge is serialized by the security store; the first authoritative commit wins, and the other observes a terminal state and must not override.
+- Authoritative timestamps come from the server UTC clock under the single-process lock; no client timestamps are trusted. The disclosed `recoverBy` is the authoritative deadline; clock anomalies are logged sanitized and fail closed if the deadline predicate cannot be evaluated safely.
+- This is the only rule needed for the apparent conflict: pre-deadline authoritative completion is durable proof; post-deadline absence of that proof means purge.
+
+### 17.2 Single completed-recovery retry rule (R4-02)
+
+- After the authoritative completion transaction, a recovery verify retry **never creates or recreates a session**. It returns generic `recovery-failed` (or, if the user has not yet authenticated, directs them to normal sign-in only after DB activation via startup/status).
+- The initial verify request creates the fresh session only after completion and DB activation; if session creation fails, response is 503 and the account is active (authoritative completion), but no partial/recovery session can be created by retrying verify. The user signs in normally with their password, which creates a fresh session bound to the new generation.
+- Credential-bound status remains non-consuming while pending/activating; after completion or permanent deletion it returns a generic failure. There is no second session-recreation path.
+
+### 17.3 Immediate-mode lost response (R4-03)
+
+- Immediate deletion sends no recovery secret and retains no post-request credential/status channel. If its response is lost, the outcome is **not recoverable/queryable** after revocation; the contract does not promise a status path for immediate mode. The user is told in advance to complete the request in one session and that immediate deletion has no recovery; they may attempt normal sign-in/new-account registration, which will fail or create a new account according to whether the deletion completed. This uncertain-outcome behavior is disclosed; no extra identity/credential record is retained to support reconciliation.
+- Recovery-mode lost responses use the client-saved hash + `POST /api/account/deletion/status` as specified; that path is explicitly not available for immediate mode.
+
+### 17.4 Exact closed schemas and middleware statuses (R4-04)
+
+All ISO timestamps are UTC `YYYY-MM-DDTHH:mm:ss.sssZ` strings. Null is explicit; fields are required unless marked `?`. All bodies are closed schemas, JSON ≤ the stated limit, unknown/malformed fields rejected with generic 400.
+
+**POST /api/auth/reauthenticate**
+- Request ≤2 KiB: `{password:string(1..256)}`
+- 204 no body.
+- Errors: 400 `invalid-request`, 401 `unauthenticated`, 403 `forbidden`, 429 `rate-limited`, 503 `unavailable`.
+
+**POST /api/account/deletion** (authenticated, recent reauth)
+- Request ≤4 KiB:
+  - recovery: `{password:string(1..256), confirmText:"DELETE", mode:"recovery", acknowledgeConsequences:true, acknowledgeSecretSaved:true, deletionRequestId:uuid, recoverySecretHash:string(43, unpadded base64url)}`
+  - immediate: `{password:string(1..256), confirmText:"DELETE", mode:"immediate", acknowledgeConsequences:true, deletionRequestId:uuid}`; any recovery field is rejected.
+- 200 exact body:
+```
+{
+  deletionRequestId: uuid,
+  mode: "recovery"|"immediate",
+  state: "recovery_pending"|"deleting",
+  requestedAt: isoTimestamp,
+  recoverBy: isoTimestamp|null,          // null only for immediate
+  permanentDeletionAt: isoTimestamp,     // deadline for recovery; current/queued purge target for immediate
+  backupExpiresBy: isoTimestamp,         // truthful upper bound; if unknown cleanup, cleanup=unknown
+  backupCleanup: "ok"|"unknown"|"not-applicable"
+}
+```
+- Errors: 400 `invalid-request`/`secret-not-saved`, 401 `unauthenticated`, 403 `forbidden`, 409 `conflict`, 413 `request-too-large`, 415 `unsupported-media-type`, 429 `rate-limited`, 503 `unavailable`.
+
+**POST /api/account/deletion/status** (credential-bearing body, no normal session)
+- Request ≤2 KiB: `{email:string(1..254), password:string(1..256), deletionRequestId:uuid, recoverySecretHash:string(43)}`; raw secret field rejected.
+- 200 only while a matching recovery-mode deletion is pending/activating:
+```
+{
+  state: "recovery_pending"|"recovery_activating",
+  requestedAt: isoTimestamp,
+  recoverBy: isoTimestamp,
+  permanentDeletionAt: isoTimestamp,
+  backupExpiresBy: isoTimestamp,
+  backupCleanup: "ok"|"unknown"
+}
+```
+- Any unknown/mismatch/expired/used/invalid credential or after permanent deletion → identical 400 `recovery-failed` (no dates/distinction); 401 only if middleware lacks a required bootstrap? Deletion/status has no session; CSRF bootstrap required. Other errors: 403 `forbidden` for Host/Origin/CSRF, 413, 415, 429, 503.
+- Deletion/status never returns `deleted` success and never restores access.
+
+**POST /api/account/recovery/verify** (CSRF bootstrap, no normal session)
+- Request ≤2 KiB: `{email:string(1..254), password:string(1..256), recoverySecretHash:string(43)}`
+- 200 exact success:
+```
+{
+  status: "recovered",
+  sessionRestored: true,
+  user: { id: string, email: string },
+  csrfToken: string
+}
+```
+with fresh session cookie bound to the new generation. No old session is valid.
+- All credential failures (unknown, wrong, expired, used, wrong generation, malformed hash) → identical 400 `recovery-failed`; 401 only not applicable (no auth required); 403 `forbidden` for Host/Origin/CSRF; 413, 415, 429, 503. A completed attempt retry is a generic 400, not a session.
+
+**POST /api/account/recovery/status** (CSRF bootstrap, no normal session; non-consuming)
+- Request ≤2 KiB: same as verify.
+- 200 only pending/activating:
+```
+{
+  state: "recovery_pending"|"recovery_activating",
+  requestedAt: isoTimestamp,
+  recoverBy: isoTimestamp,
+  permanentDeletionAt: isoTimestamp,
+  backupExpiresBy: isoTimestamp,
+  backupCleanup: "ok"|"unknown"
+}
+```
+- Completed/expired/deleted/unknown/mismatch → identical 400 `recovery-failed`; no attempt creation/consumption; 403/413/415/429/503 as above.
+
+Middleware precedence: loopback Host → exact Origin → (for session routes) session/auth → CSRF → content-type → size/parser → route. Failures use the fixed generic codes/status above; no route reveals account existence/state beyond a valid credential-bound pending body. All responses `Cache-Control: no-store`.
+
+### 17.5 Attempt failure transitions, retry bounds, status and verifier lifetime (R4-05)
+
+- `verified`: valid for the earlier of 10 minutes from creation or `recoverUntil`; a transient failure may be retried with the same credentials (at most 3 consecutive attempts in that window) and cannot create a session.
+- `activating`: valid until `recoverUntil`; completion can commit only through the deadline predicate; startup reconciles every activating attempt before auth/private routes. If authoritative completion is valid, activate; otherwise mark `expired/failed` and purge at deadline.
+- `failed`: terminal for that attempt. A transient failure (defined non-sensitive classes: storage unavailable, anchor write failure before completion, session store unavailable) may permit a **new attempt** with a fresh client verification while the account is still `recovery_pending` and before the deadline, subject to rate limits and a maximum of 3 attempts per deletion cycle. A non-transient/credential failure never permits a new attempt and returns generic failure. No failed attempt can be resumed or converted to completed.
+- `completed`: terminal; no new attempt, no session from verify; normal password login only. Per-deletion uniqueness scope is account id + lifecycle generation; concurrent verify attempts are serialized and only one can be active/complete.
+- Cleanup: verified attempts expire after 10 minutes/no later than deadline; failed attempts retained only for rate-limit/audit minimum then deleted; activating attempts are never cleaned before reconciliation; completed attempt verifier/status material is deleted immediately after successful DB activation (status becomes generic; no credential-bound status after completion), and in all cases by permanent deletion/account cleanup. No authority needed for pending activation is removed.
+- Password change rotates the account credential and invalidates any client-hash status/retry binding; a new deletion generation requires a new attempt/hash. After permanent deletion no status/attempt record links to the old account beyond the minimal tombstone/ledger record permitted by O-1.
+
+### 17.6 Verifier derivation test vector and hashing protocol
+
+Before implementation, a known-answer test vector must pin:
+- raw secret: 32 random bytes, unencoded base64url 43 chars (no padding);
+- derivation bytes: UTF-8 domain string `psc-recovery-secret-v1`, a single NUL byte, then the 32 raw bytes;
+- transmitted hash: `base64url(SHA-256(derivationBytes))` = 43 unpadded base64url chars;
+- server verifier: Argon2id over the transmitted hash with a per-attempt random salt and attempt/account-generation binding; constant-time verification; raw secret/hash never logged, cached, placed in URLs or returned.
+
+### 17.7 Disposition
+
+R4-01 resolved by the single deadline-predicate linearization rule (§17.1); R4-02 by no post-completion session recreation (§17.2); R4-03 by explicit immediate-mode uncertain-outcome disclosure (§17.3); R4-04 by the closed matrix (§17.4); R4-05 by bounded attempt transitions/lifetimes (§17.5) plus the hash test vector (§17.6). **Implementation remains BLOCKED** pending independent re-review of this revision. No E1-S3 code has been written. R18/R19 and all gates remain OPEN.
