@@ -1,4 +1,4 @@
-# E1-S3 account lifecycle, recovery and encrypted-backup security contract (proposal for independent review)
+﻿# E1-S3 account lifecycle, recovery and encrypted-backup security contract (proposal for independent review)
 
 Status: **contract proposal — implementation is NOT authorized until this document receives independent review and all material findings are resolved.** Owner policy authorization: OD-27…OD-34 (register, 2026-12-02). This document does not replace the PRD, ADRs or the existing persistence/API contract. Synthetic-only demonstration; no real records, live provider, hosted access, push, merge or deployment.
 
@@ -46,7 +46,7 @@ Invariants (all are mandatory):
 - The response must be non-sensitive and must not include email, account id, document names or case content. It may include:
   - random `deletionReceipt` (not derived from account id);
   - `mode`, `requestedAt`, `recoverBy` (recovery only), `permanentDeletionAt`, `backupExpiresBy`;
-  - a **one-time recovery code** only for recovery mode (high entropy, shown once, never logged or re-served); the server stores only a salted hash.
+  - a client-generated high-entropy recovery secret (saved by the user before submission; only an Argon2id verifier is stored; never logged or re-served). The server never returns a recovery secret.
 - No deletion receipt/recovery code may be usable as a normal session.
 
 ### 2.3 Recovery verification
@@ -54,11 +54,11 @@ Invariants (all are mandatory):
 `POST /api/account/recovery/verify` (unauthenticated but loopback/exact Origin/CSRF/rate-limited, generic errors):
 
 ```
-{ "email": "...", "password": "...", "recoveryCode": "..." }
+{ "email": "...", "password": "...", "recoverySecret": "..." }
 ```
 
 - Only while state is `recovery_pending` and before `recoverBy`; after the deadline the account is permanently purged and verification returns generic failure.
-- Requires password + one-time recovery code; failures are generic and rate-limited. No account existence disclosure.
+- Requires password + client-generated recovery secret; failures are generic and rate-limited. No account existence disclosure.
 - A successful verification creates a fresh authenticated session; all prior sessions remain dead. The account is returned to `active` with the same encrypted data, but **Myra document permission stays revoked** and must be granted again. A new recovery code is not issued for the same deletion request.
 - Recovery is not available for `mode=immediate` or after permanent deletion. Permanently deleted users must register a new account; no in-place resurrection.
 
@@ -68,10 +68,10 @@ States and transitions:
 
 | From | Event | To | Required effects |
 |---|---|---|---|
-| `active` | verified recovery deletion request | `recovery_pending` | Disable normal access; destroy all sessions; revoke Myra consent; cancel/invalidate pending operations; encrypt/retain private data; set `recover_until = now+30d`, `backup_expires_by = now+30d`; append deletion ledger entry; issue receipt/recovery code. |
+| `active` | verified recovery deletion request | `recovery_pending` | Disable normal access; destroy all sessions; revoke Myra consent; cancel/invalidate pending operations; encrypt/retain private data; set `recover_until = now+30d`, `backup_expires_by = now+30d`; append deletion ledger entry; issue non-sensitive receipt; store client-secret verifier. |
 | `active` | verified immediate deletion request | `deleting` → `deleted` | Same immediate revocation; then complete purge synchronously (or safe durable purge queue with truthful pending state). No recovery. |
 | `recovery_pending` | successful recovery verification before deadline | `active` | Fresh session only; access restored; Myra consent remains revoked; ledger entry updated `recovered` (retain only minimum security record). |
-| `recovery_pending` | deadline reached | `deleting` → `deleted` | Automatic permanent purge; delete recovery code hash; no normal access. |
+| `recovery_pending` | deadline reached | `deleting` → `deleted` | Automatic permanent purge; delete client-secret verifier; no normal access. |
 | `deleting` | purge completes | `deleted` | Data deleted; sessions/permissions absent; retain only ledger record/receipt minimal security info. |
 | `deleting` | storage failure | `deleting` (failure disclosed) | Data remains encrypted/inaccessible; retries; no false completion claim; backup expiration/deletion still attempted truthfully. |
 | `deleted` | any normal request / re-registration | new account only | No restoration of old identity/data; email may be reused only for a new account with a new id. |
@@ -144,9 +144,9 @@ Display: scheduled permanent-deletion date, recovery deadline, separate backup-e
 | Route | Auth | Success | Failure |
 |---|---|---|---|
 | `POST /api/auth/reauthenticate` | session+CSRF+Origin | 204 recent-verification marker | generic 403/429 |
-| `POST /api/account/deletion` | recent re-auth+CSRF+Origin | 200 non-sensitive receipt/state/dates (+one-time recovery code for recovery mode) | generic 400/403/429/503 |
+| `POST /api/account/deletion` | recent re-auth+CSRF+Origin | 200 non-sensitive receipt/state/dates (client secret saved before submit) | generic 400/403/409/429/503 |
 | `POST /api/account/recovery/verify` | loopback+CSRF+Origin, generic | 200 fresh session or 204 | generic 403/410/429 (never reveal account existence/state) |
-| `GET /api/account/deletion/status` | active session or recovery flow only | state/dates for current account | generic 401/404 |
+| `POST /api/account/deletion/status` | recovery credentials (non-consuming, rate-limited) | non-sensitive state/dates for matching pending request | generic 400/429 |
 | internal backup create/restore/expire | privileged operation only | auditable result | fail closed, no user-visible data |
 
 No route returns deleted content, email, account id or recovery code after initial display. All responses `Cache-Control: no-store` and existing security headers. Deletion/recovery endpoints are rate-limited and bounded.
@@ -184,7 +184,7 @@ Mandatory invariants/negative paths:
 - Residual metadata → minimal non-identifying ledger only; logs must not contain deleted content.
 - R12/R14 integrity/tail rollback, R16 grounding/prompt injection, R18 deletion residue, R19 recovery remain OPEN until independent implementation verification; R13 remains real-upload blocker.
 
-## 11. Open questions requiring owner/contract review (do not invent)
+## 11. Historical open questions (resolved by §14–§15; retained for provenance)
 
 1. Ledger HMAC key custody and backup-key custody for the synthetic local demo: owner-selected local file vs owner-supplied key? Contract proposes separate restrictive local files for synthetic only; production custody is out of scope.
 2. Recovery-code delivery: owner has not authorized email/SMS/provider; contract proposes one-time display only. Is that acceptable for the synthetic demo?
@@ -289,7 +289,7 @@ Backups use a quiescent snapshot, never a live mixed DB/blob copy:
 - Exact routes/schemas (implementation must follow this table and existing middleware order):
   - `POST /api/auth/reauthenticate`: authenticated loopback/exact Origin/CSRF; body `{password}` max 256 chars, no unknown keys, JSON ≤2 KiB; 204 on success; generic 400/403/429; recent marker 5 min.
   - `POST /api/account/deletion`: authenticated+recent reauth+loopback/exact Origin/CSRF; body max 4 KiB: `{password≤256, confirmText=="DELETE", mode:"recovery"|"immediate", acknowledgeConsequences:true, deletionRequestId:UUID}`; 200 non-sensitive lifecycle body (never email/account id/content); 400 invalid, 403 generic auth/verification, 409 conflicting idempotent mode, 429, 503 truthful degraded.
-  - `POST /api/account/recovery/verify`: loopback/exact Origin/CSRF-bootstrapped; JSON ≤2 KiB `{email≤254,password≤256,recoveryCode≤256}`; unknown/expired/used/wrong all return identical generic 400 `recovery-failed` (same body/timing class where practical), 429 throttled; success returns a fresh session cookie + fresh CSRF token + no sensitive content.
+  - `POST /api/account/recovery/verify`: loopback/exact Origin/CSRF-bootstrapped; JSON ≤2 KiB `{email≤254,password≤256,recoverySecret≤43}`; unknown/expired/used/wrong all return identical generic 400 `recovery-failed` (same body/timing class where practical), 429 throttled; success returns a fresh session cookie + fresh CSRF token + no sensitive content.
   - Status uses the same recovery verifier; no receipt-only route. GET/status by sensitive credential only; after purge returns generic failure.
   - Internal backup/ledger operations are local privileged tooling only, not HTTP user routes.
 - CSRF: anonymous `/api/auth/csrf` bootstrap allowed before recovery verify; session regeneration after recovery provides a fresh CSRF token in the success body; session-provenance headers/behaviors continue to apply to recovered sessions. Scope “no ids/email” to lifecycle responses; authorized recovered-account APIs may return the account id as before after reauthentication.
@@ -331,3 +331,72 @@ The owner selected all four recommended synthetic-local options; these are now b
 - **O-4 resolved — owner-authorized manual backups; manual assertions excluded.** Only a privileged local owner-authorized operation creates backups for the synthetic demo; no automatic scheduled backup implementation. Manual assertions remain excluded from backups under the existing F-09 rule; backup recovery of those assertions is not promised and the loss must be disclosed. Any later change to include them or automate backup scheduling requires owner/contract approval.
 
 Implementation remains **blocked** pending (a) independent re-review of this revised contract with material findings closed, (b) prospective RED→GREEN→REFACTOR implementation and (c) exact-commit independent verification. All R13/R19/publication/accessibility/security/owner gates remain OPEN.
+
+## 15. Revision 3 — resolution of second independent review (2026-12-02)
+
+Independent re-review of `42781f4` accepted F02/F06/F10 and returned RR01–RR10. O-1…O-4 owner decisions are authoritative and recorded in OD-35…OD-38 (register commit `976ea44`); the re-review snapshot predated those register rows. Revision 3 resolves the remaining technical/crash/API points below. **Where earlier sections conflict, this revision supersedes them** (notably client-generated recovery secret instead of server-returned code, sanitized key-free backups, and POST rather than GET status). Implementation stays blocked until a new independent review of this committed revision passes.
+
+### 15.1 Freshness authority and threat boundary (RR01/RR02)
+
+- The **freshness authority** is the security anchor directory (`ledger.head` plus a monotonic anchor sequence and ledger id) under the owner-designated local principal. The restore tool never reads the anchor/ledger from a backup; it must be supplied the current authoritative security store. The backup archive itself contains only the ledger head sequence/hash captured at snapshot, never the ledger contents or anchor.
+- Normal restore/startup requires anchor head == authenticated ledger head and both at least the head declared in the archive. Ledger ahead + authentic chain extending anchor → an authenticated append-only repair may advance the anchor monotonically (verified chain, fsync, then anchor update); anchor ahead of ledger, gap, unknown ledger id, or coordinated regressions → **quarantine/fail closed** and disclose that freshness cannot be established. The anchor is never advanced by restoring a backup.
+- **Threat boundary (explicit):** this local synthetic design protects against stale/partial backups, a stale ledger without its anchor, altered/truncated ledgers, and accidental rollback of one store. It does **not** protect against an owner-authorized administrator who coordinates rollback of both the ledger and its anchor, nor against OS-level compromise of the security directory. No external monotonic timestamp/TPM/service is available or authorized. This limitation must be disclosed; a production freshness authority is required before real-user use and is out of scope here.
+- Key versioning: the synthetic MVP **does not rotate** ledger/token keys at runtime. Unknown key versions are rejected; only the current version is accepted. Old account/resource tokens are not looked up across versions. If rotation is later introduced it requires a contract amendment, retained verification-key custody and cross-version lookup rules; no signature/public-key scheme is invented.
+
+### 15.2 Intent-first deletion and crash reconciliation (RR03)
+
+Revised ordering makes the authoritative control durable **before** the main-DB transition:
+
+1. Append an authenticated `delete_requested` ledger event containing opaque account/resource token, mode, generation-to-be, request id and UTC timestamp; fsync; advance the external anchor. This is the durable deletion intent and exists outside snapshots.
+2. Main-DB transaction CAS active→`recovery_pending`/`deleting`, increment generation, persist intent/request id, durable purge/recovery inventory. Commit. If commit fails, the ledger intent remains; startup reconciliation applies it (disable/complete) and the request does not report success.
+3. Revoke sessions/consent/pending operations; persist completion marker. Failure keeps normal access blocked; retry/degraded response.
+4. Purge; append authenticated `purge_completed`; update state/anchor. Failure retains encrypted/inaccessible data/inventory and truthful status.
+
+Startup reconciliation scans both stores before auth/private routes: a ledger intent without a matching DB state is applied (disable/continue); DB active with ledger intent is never served; ledger missing anchor/chain or vice versa → quarantine/fail closed. Crash between append and anchor update is repaired only by the authenticated monotonic advance rule above, never by truncating history or blindly advancing the anchor. Restore of a pre-intent snapshot plus the current ledger applies the intent (suppression/disabled), so a pre-intent backup cannot lose the committed deletion.
+
+### 15.3 Sanitized backup snapshot and key exclusion (RR04/RR05)
+
+- Snapshot only encrypted managed data needed for recovery; **never copy key files, ledger, anchor, recovery-control records, sessions, or manual assertions/revisions** into the archive. Use a quiescent SQLite snapshot/staging copy, then explicitly delete `auth_sessions`, manual assertion tables/revisions, recovery-control tables and any unapproved tables from the staging DB before encryption. Blobs are copied only for allowed documents. The archive manifest lists included tables/files and counts; the restore test scans decrypted contents for key material, session canaries, recovery controls and manual-assertion canaries to prove exclusion, not just manifest intent.
+- Data keys are acquired separately from the O-2 custody store, never included in the archive. Backup key/ledger key remain separate. Restore requires all three inputs (archive, backup key, data key/custody, freshness-authoritative ledger/anchor as applicable); missing/wrong any → fail closed.
+- Snapshot/manifest/validation/quarantine/atomic activation rules from §12.4 remain.
+
+### 15.4 Recovery-attempt state machine (RR05/RR07)
+
+External authoritative control store (outside snapshots) records attempts: attempt id, account token, generation, client-secret verifier hash, state (`verified`→`activating`→`completed` / `failed`), created/expiry, consumed marker, continuation token hash. Protocol:
+
+1. `POST /api/account/recovery/verify` with email/password/client-secret: generic verification; on success CAS code binding to **one** attempt (`verified`), return a fresh session only after the completion protocol; if client needs to retry, it re-presents the same credentials and the existing unexpired `verified` attempt may resume (no code burn on transient failure). Concurrent verify → at most one active attempt; conflicting/used states generic.
+2. Completion: CAS attempt `verified`→`activating`; append authenticated `recovery_attempt_started` ledger event (if this fails, revert attempt to verified and return retryable generic error); update main DB recovery_pending→active generation+1 with attempt id; commit. Append `recovery_completed` (if this fails, authoritative state stays activating; startup reconciles: DB active + activating → retry completion, or if unrecoverable → quarantine; it never reverts to pending while serving data).
+3. Create a **fresh** session bound to the new generation and fresh CSRF; on session-save failure, account remains active but no session is published. The client may retry using the same client-secret/attempt within a bounded window; old sessions remain dead. A lost success response cannot restore a code, but the identity was verified and normal password login is permitted after recovery (with a fresh session); this is disclosed.
+4. Once `completed`, the client-secret verifier cannot start another attempt; it may be used for non-consuming status while the original request is pending. Permanent deletion/mode=immediate rejects recovery fields and never creates an attempt.
+
+This orders consumption/activation deterministically; no failure can leave a partially usable old session.
+
+### 15.5 Closed API schemas and status (RR06/RR07)
+
+- `POST /api/auth/reauthenticate` as §12.12.
+- `POST /api/account/deletion` body max 4 KiB, exact closed shape:
+  - recovery mode: `{password:string(1..256), confirmText:"DELETE", mode:"recovery", acknowledgeConsequences:true, acknowledgeSecretSaved:true, deletionRequestId:UUID, recoverySecret:string(base64url 43 chars, 32 random bytes)}`.
+  - immediate mode: `{password, confirmText:"DELETE", mode:"immediate", acknowledgeConsequences:true, deletionRequestId:UUID}`; recovery fields must be absent.
+  - Server derives an Argon2id verifier for the client secret with a server salt bound to the attempt; never stores/logs the raw secret. Invalid encoding/length/base64url → generic 400.
+- `POST /api/account/deletion/status` (not GET; no credentials in URLs): bounded JSON `{email≤254,password≤256,deletionRequestId:UUID,recoverySecret≤43}`; generic errors for unknown/mismatched/expired/used/wrong; returns only `{state:"recovery_pending"|"deleting"|"deleted", requestedAt, recoverBy?, permanentDeletionAt?, backupExpiresBy?, cleanup:"ok"|"unknown"}` for a matching pending request; does not consume or re-serve secrets and does not restore normal access. Rate-limited; no account enumeration.
+- `POST /api/account/recovery/status` uses the same recovery credentials and returns the same bounded non-consuming state while pending; after completion/expiry generic failure. `POST /api/account/recovery/verify` returns only generic success/error; success body includes fresh CSRF token and no account identifiers beyond the authenticated recovered session.
+- `POST /api/account/recovery/complete` is not needed; completion is part of verify's same request with the state machine above (client retries verify with same credentials for transient failures). If implementation needs two phases, it must preserve the same verifier/attempt binding and closed schemas.
+- All lifecycle bodies are closed schemas (reject unknown keys); errors `{error:<generic-code>}`; no content/email/account id/timestamps that reveal existence. CSRF bootstrap before recovery; after recovery fresh session + fresh CSRF; session-provenance headers apply. Recovery secret is sensitive; receipt remains non-sensitive.
+
+### 15.6 Identity residue and truthful disclosure (RR08)
+
+- Logical deletion replaces the live plaintext email/password material; historical SQLite free pages, WAL, journals, OS caches, backups and copies may retain prior plaintext identity/ciphertext until physically overwritten/expired. The contract does **not** claim plaintext-identity physical erasure.
+- Feasible synthetic mitigation: checkpoint/truncate WAL, best-effort `VACUUM` after logical deletion, and deletion of staging files; these are best effort and do not cover backups/OS/journal copies. The privacy disclosure explicitly separates (a) logical access/data deletion, (b) encrypted/ciphertext residue, (c) possible historical plaintext identity residue, and (d) backup retention; it never claims guaranteed physical erasure. Tests assert logical/API absence and scan accessible canaries, not a guaranteed byte-erasure claim.
+
+### 15.7 Resource deletion intent and restore suppression (RR09)
+
+- Individual case/document deletion uses the same intent-first protocol: append authenticated opaque resource tombstone (`case`/`document` domain) + generation/request id to the external ledger and anchor **before** the main-DB deleting transaction; if ledger publication fails, return failure/no success and keep the resource accessible. On commit failure, startup applies/repairs the tombstone; on crash after intent, startup completes or safely resumes the deletion.
+- An acknowledged case/document deletion must always be suppressed when restoring any older snapshot: restore removes/suppresses the resource token, its rows and derived data before activation. Partial case cascades use a durable intent/inventory so restore cannot revive a partially deleted document. Fail-closed on ledger/freshness mismatch.
+- Manual assertions are excluded from backups per O-4; resource tombstones cover manual rows/derived data within their document/case scope.
+
+### 15.8 Register and review disposition
+
+- OD-35…OD-38 are now in the owner register (`976ea44`); no missing-decision fabrication. The re-review snapshot's RR10 is thereby resolved; a new review must use the final contract commit plus register.
+- RR01 resolved as an explicit local threat boundary/disclosure (coordinated administrator rollback out of scope; production freshness authority required before real use); RR02 resolved by no-rotation/unknown-version fail-closed.
+- RR03/RR05/RR07 resolved by intent-first ordering and the recovery-attempt state machine; RR04/RR09 by sanitized snapshot/resource intent; RR06/RR08 by closed schemas and residue disclosure.
+- Implementation remains **BLOCKED**. Next gates: independent review of this revision + register, then prospective RED→GREEN→REFACTOR for the approved E1-S3 scope. No E1-S3 code has been written. R18/R19 and every owner/publication/security gate remain OPEN.
