@@ -185,3 +185,14 @@ No security control, assertion or execution budget was weakened; no risk is clos
 | Existing blockers | **OPEN** | R12/R14/R16/R18/R19, R13, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk is closed; no verification beyond the cited builder-focused checkpoint is claimed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md`.
+
+## Update — 2026-12-02 — OD-27 verification closure status
+
+| Condition | Status | Disposition |
+|---|---|---|
+| OD-27 independent Claude review | **SATISFIED — APPROVED** | Claude Code `claude-opus-5.5`, exact UI `c03f190` + server `133b41e`, read-only/no edits, targeted Myra **25/25**; low **C1** (UI busy/consent consistency window; server re-checks consent, no disclosure) remains LOW/unclosed; C2/C3 informational. Claude did not run full suite/Playwright/build/probes/server tests; no full-regression claim. Evidence `bda8d1a`/`01cfb8a`. |
+| OD-27 full independent Codex regression | **NOT SATISFIED — BLOCKED BY VERIFIER ENVIRONMENT** | Actual independent results: UI full **1312/1312**, Myra **25/25**, F1–F5 diagnostics **5/5**, Chromium integrated probe PASS; 28 Playwright cases reported passing but teardown stalled (no dashboard PASS claimed); Firefox target crashed; server full/API stalled (earlier API 898/899 with only the disposable directory-name failure; config 8/8). No aggregate Codex PASS; remaining work is environment stabilization + fresh full pass, not a new Myra finding. Evidence `b0ed793`. |
+| E1-S3 | **PAUSED — CHECKPOINT/CONTRACT PRESERVED** | Checkpoint `1226e74` (recovery utility + session revocation; focused 13/13, gates PASS; no full/independent verification) and approved contract `41b81f7` preserved; no code beyond utility. R18/R19 and all existing security/publication/accessibility/owner gates remain OPEN. |
+| Provider/model/live voice | **NOT ACTIVATED** | No live activation, paid request, subscription or spend. |
+
+No security control, assertion or execution budget was weakened; no risk is closed; no gate is closed; no owner acceptance/merge/provider spend is claimed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md` and `../evidence/MYRA-L2-OD27-verification-2026-12-02.md` (commit `b0ed793`).

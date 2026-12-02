@@ -148,6 +148,12 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Provider:** no activation, spending or live voice; synthetic/mock only (OD-28 boundary unchanged).
 - **Preserved:** frozen `e6a4316`, rehearsal candidate backend `4c60089`/UI `4843b34`. All R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification and owner acceptance/merge/publication gates remain OPEN. Dec-14 remains at risk pending Myra independent verification and the paused E1-S3 path.
 
+## Status update — 2026-12-02 (OD-27 verification: Claude approved; full Codex regression still blocked)
+
+- **OD-27 Claude-review condition SATISFIED:** independent **Claude Code `claude-opus-5.5`** reviewed exact UI `c03f190` + server `133b41e` read-only/no-edit and ran targeted Myra **25/25**; verdict **APPROVED** for the Claude-review requirement; **C1 LOW/unclosed** (UI busy/consent consistency window; server re-checks consent, no disclosure), C2/C3 informational. Claude did not run full suite/Playwright/build/probes/server tests. Evidence `bda8d1a`/`01cfb8a`.
+- **OD-27 full independent Codex regression NOT SATISFIED:** fresh full Codex regression on exact `c03f190`/`133b41e` remained **BLOCKED by verifier environment** — actual independent UI full **1312/1312**, Myra **25/25**, F1–F5 diagnostics **5/5**, **Chromium probe PASS**; 28 Playwright cases reported passing but teardown stalled (no PASS claimed); Firefox target crashed; server full/API stalled (earlier API **898/899**, only disposable directory-name failure; config 8/8). OD-27 remains unsatisfied; remaining work is **environment stabilization + fresh full independent Codex pass**, not a new Myra finding. Evidence `b0ed793`.
+- **E1-S3 remains paused** after checkpoint `1226e74`; contract `41b81f7` preserved; no code beyond recovery utility/session revocation. No provider activation/spend/live voice; no owner acceptance/merge; all R13/R18/R19/publication/accessibility/security/owner gates remain OPEN. Preserved `e6a4316`/`4c60089`/`4843b34`; Dec-14 remains at risk pending the outstanding full Codex regression.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
