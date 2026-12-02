@@ -63,3 +63,15 @@ A fresh full Codex regression on exact `c03f190` + server `133b41e` was attempte
 
 No push/merge/deploy/provider/spend/real records occurred. R13/R18/R19/publication/accessibility/security/owner gates remain OPEN. Frozen `e6a4316` and rehearsal backend `4c60089`/UI `4843b34` preserved.
 
+
+## Additional Codex browser gate after environment flags (2026-12-02)
+
+Using the verifier clone-local browser cache plus `MOZ_DISABLE_CONTENT_SANDBOX=1`, `MOZ_DISABLE_GMP_SANDBOX=1`, `MOZ_DISABLE_GPU_SANDBOX=1`, `MOZ_CRASHREPORTER_DISABLE=1`, `MOZ_HEADLESS=1`, `LIBGL_ALWAYS_SOFTWARE=1`:
+
+- **Chromium 159.0 integrated probe PASS**: Myra consent/revoke/guidance flags true, no page errors.
+- **Firefox 159.0 integrated probe PASS**: same flags true, no page errors. This resolves the prior Firefox target-crash as a verifier environment issue, not an application defect.
+- Myra targeted **25/25**; server Myra **15/15**; typecheck PASS; exact server files matched.
+- Dashboard Playwright: **all 28 cases reported passing**, but the runner again stalled during teardown and was interrupted; aggregate exit was non-zero. No dashboard PASS is claimed.
+- Ports 3001/5173/5183 free after cleanup.
+
+**OD-27 status:** the browser probes and targeted suites now have fresh independent PASS evidence, but the required full independent regression still lacks a clean dashboard runner exit 0 and full server/API execution. **OD-27 remains unsatisfied**; C1 remains LOW/unclosed. No application source changed in this verification. The environment workaround is documented so a future verifier can reproduce the browser passes without installing anything.
