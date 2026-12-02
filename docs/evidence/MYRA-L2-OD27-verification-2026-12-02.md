@@ -75,3 +75,17 @@ Using the verifier clone-local browser cache plus `MOZ_DISABLE_CONTENT_SANDBOX=1
 - Ports 3001/5173/5183 free after cleanup.
 
 **OD-27 status:** the browser probes and targeted suites now have fresh independent PASS evidence, but the required full independent regression still lacks a clean dashboard runner exit 0 and full server/API execution. **OD-27 remains unsatisfied**; C1 remains LOW/unclosed. No application source changed in this verification. The environment workaround is documented so a future verifier can reproduce the browser passes without installing anything.
+
+## Independent Codex dashboard-harness PASS (2026-12-02)
+
+A final independent Codex run resolved the dashboard teardown blocker with a verification-only harness: the committed Playwright UI config's managed webServer teardown was what stalled. Using an externally started Vite (`npx vite --port 5183 --strictPort`) plus a scratch config with the same testDir/baseURL/projects but no `webServer`:
+
+- **Dashboard Playwright 28/28 passed, exit 0**, wrapper exit 0; ports free afterward.
+- **Chromium 159.0 integrated probe PASS** and **Firefox 159.0 integrated probe PASS**, both with Myra consent/guidance/revoke flags true and no page errors, using the documented clone-local cache + MOZ/software-render flags.
+- Independent Myra targeted **25/25**; server Myra **15/15**; UI and server typecheck PASS.
+- Prior independent UI full maintained **1312/1312** on exact `c03f190` is carried; it was not rerun in this final dashboard gate.
+- Exact server archive files compared byte-for-byte with zero mismatches; no application/test edits, installs, provider/spend, push or real data.
+
+**OD-27 UI/browser scope: SATISFIED** by fresh independent Codex evidence on exact UI `c03f190` + server `133b41e`. Server full maintained/API execution remains outstanding: a sharded attempt stalled after the Vitest banner before any test count, and earlier full attempts also stalled under the verifier environment. The server Myra subset is independently 15/15 and typecheck passes, but a full server/API regression PASS is not claimed. **OD-27 overall remains UNSATISFIED** until the owner decides whether the UI/browser full regression plus server targeted evidence is sufficient or a clean server full/API run is mandatory. C1 remains LOW/unclosed.
+
+No application source changed in this verification. All security/owner/publication gates remain OPEN.
