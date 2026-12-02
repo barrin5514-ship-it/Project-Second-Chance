@@ -27,7 +27,7 @@ export interface MyraClient {
 }
 
 const FALLBACK = new Set(['none', 'no-supported-legal-source', 'legal-source-unavailable', 'no-confirmed-details']);
-const LIMIT = 3000;
+const LIMIT = 5000;
 
 function record(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;

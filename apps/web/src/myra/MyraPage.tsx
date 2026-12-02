@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+﻿import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { accountClient, type AccountClient } from '../account/accountClient';
 import { casesClient, type CasesClient, type PrivateCase } from '../cases/casesClient';
+import { subscribeSessionChange } from '../session/sessionSignal';
 import { createMyraClient, type MyraClient, type MyraReply } from './myraClient';
 import '../dashboard/dashboard.css';
 
@@ -41,6 +42,9 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const logId = useId();
   const queryId = useId();
   const logRef = useRef<HTMLDivElement | null>(null);
+  const userRef = useRef<string | null>(null);
+  const sessionGeneration = useRef(0);
+  const consentGeneration = useRef(0);
 
   useEffect(() => {
     let current = true;
@@ -55,6 +59,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         const owned = await cases.listCases();
         const consent = (await myra.getConsent()) === true;
         if (!current) return;
+        userRef.current = user.id;
         setState({ kind: 'ready', cases: owned, consent });
         setCaseId(owned[0]?.id ?? '');
       } catch {
@@ -70,15 +75,51 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight });
   }, [messages]);
 
+  useEffect(() => {
+    if (state.kind !== 'ready') return;
+    let current = true;
+    const check = async () => {
+      try {
+        const user = await account.me();
+        if (!current) return;
+        if (user === null || user.id !== userRef.current) {
+          userRef.current = null;
+          sessionGeneration.current += 1;
+          consentGeneration.current += 1;
+          setMessages([]);
+          setState({ kind: 'signed-out' });
+        }
+      } catch {
+        if (!current) return;
+        userRef.current = null;
+        sessionGeneration.current += 1;
+        consentGeneration.current += 1;
+        setMessages([]);
+        setState({ kind: 'error' });
+      }
+    };
+    const unsubscribe = subscribeSessionChange(() => void check());
+    const onFocus = () => void check();
+    window.addEventListener('focus', onFocus);
+    const timer = window.setInterval(() => void check(), 60_000);
+    return () => {
+      current = false;
+      unsubscribe();
+      window.removeEventListener('focus', onFocus);
+      window.clearInterval(timer);
+    };
+  }, [account, state.kind]);
+
   const grant = async () => {
     setConsentBusy(true);
     setConsentError(null);
     const granted = await myra.grantConsent();
     setConsentBusy(false);
     if (!granted) {
-      setConsentError('Myra could not save your permission right now. Nothing was shared.');
+      setConsentError('Myra could not save your permission right now. No external provider received anything.');
       return;
     }
+    consentGeneration.current += 1;
     setState((current) => (current.kind === 'ready' ? { ...current, consent: true } : current));
   };
 
@@ -91,8 +132,12 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
       setConsentError('Myra could not revoke your permission right now. Try again.');
       return;
     }
+    consentGeneration.current += 1;
+    sessionGeneration.current += 1;
     setMessages([]);
-    setNotice('Permission revoked. Myra will not use details from your document. This conversation was cleared from the page.');
+    setNotice(
+      'Permission revoked. Myra will not use details from your documents. This conversation was cleared from the page.',
+    );
     setState((current) => (current.kind === 'ready' ? { ...current, consent: false } : current));
   };
 
@@ -100,6 +145,9 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     event.preventDefault();
     const trimmed = query.trim();
     if (trimmed.length < 2) return;
+    const generation = sessionGeneration.current;
+    const consentAtSend = consentGeneration.current;
+    const userIdAtSend = userRef.current;
     setQuery('');
     setBusy(true);
     setNotice(null);
@@ -109,11 +157,22 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
       jurisdiction: 'GA',
       ...(state.kind === 'ready' && state.consent && caseId !== '' ? { caseId } : {}),
     });
+    if (
+      generation !== sessionGeneration.current ||
+      consentAtSend !== consentGeneration.current ||
+      userIdAtSend === null ||
+      userIdAtSend !== userRef.current
+    ) {
+      return;
+    }
     setBusy(false);
     if (reply === null) {
       setMessages((current) => [
         ...current,
-        { role: 'myra', text: 'I could not reach the local guidance service. Nothing was sent or saved. Try again when it is available.' },
+        {
+          role: 'myra',
+          text: 'I could not receive or validate a response from the local guidance service. No external AI provider received your information. Check the original document and try again.',
+        },
       ]);
       return;
     }
@@ -159,8 +218,8 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         <h2 id={`${logId}-consent`}>Document guidance permission</h2>
         <p>
           {state.consent
-            ? 'Permission is ON. Myra may use confirmed details from the selected case while you are on this page.'
-            : 'Permission is OFF. Myra will not use details from your documents.'}
+            ? 'Permission is ON for this account. It is remembered for your account until you revoke it. Each answer uses only the currently selected case’s confirmed details.'
+             : 'Permission is OFF. It is remembered for your account until you revoke it. Myra will not use details from your documents. When you grant it, each answer uses only the currently selected case.'}
         </p>
         <label>
           Case for document guidance
@@ -187,7 +246,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
             </button>
           ) : (
             <button type="button" disabled={consentBusy || state.cases.length === 0} onClick={() => void grant()}>
-              Allow Myra to use confirmed details from this case
+              Allow Myra to use confirmed details from my cases
             </button>
           )}
         </div>
@@ -262,3 +321,4 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     </main>
   );
 }
+

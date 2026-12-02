@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+﻿import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import MyraPage from './MyraPage';
@@ -104,8 +104,72 @@ describe('MyraPage controlled document guidance', () => {
     await screen.findByText(/permission is off/i);
     await userEvent.type(screen.getByLabelText(/your question/i), 'What now?');
     await userEvent.click(screen.getByRole('button', { name: /send/i }));
-    expect(await screen.findByText(/could not reach the local guidance service/i)).toBeInTheDocument();
+    expect(await screen.findByText(/could not receive or validate a response from the local guidance service/i)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('does not display pending guidance after permission is revoked', async () => {
+    let release: ((reply: MyraReply) => void) | undefined;
+    const client = setup({
+      guidance: () =>
+        new Promise<MyraReply>((resolve) => {
+          release = resolve;
+        }),
+    });
+    await screen.findByText(/permission is off/i);
+    await userEvent.click(screen.getByRole('button', { name: /allow myra to use confirmed details/i }));
+    await screen.findByText(/permission is on/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    await userEvent.click(screen.getByRole('button', { name: /revoke permission/i }));
+    await screen.findByText(/permission is off/i);
+    release!({ ...REPLY, text: 'PRIVATE CANARY AFTER REVOKE' });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByText(/PRIVATE CANARY AFTER REVOKE/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/confirmed detail used/i)).not.toBeInTheDocument();
+  });
+
+  it('clears private Myra state when the session changes', async () => {
+    let signedIn = true;
+    const client = {
+      getConsent: async () => true,
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => REPLY,
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => (signedIn ? { id: 'usr_fictional', email: 'synthetic@example.test' } : null) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    await screen.findByText(/confirmed detail used/i);
+    signedIn = false;
+    window.dispatchEvent(new Event('focus'));
+    expect(await screen.findByRole('heading', { name: /sign in to talk with myra/i })).toBeInTheDocument();
+    expect(screen.queryByText(/confirmed detail used/i)).not.toBeInTheDocument();
+  });
+
+  it('describes the durable account-wide permission rather than a single-case grant', async () => {
+    setup();
+    await screen.findByText(/permission is off/i);
+    expect(screen.getByText(/remembered for your account until you revoke it/i)).toBeInTheDocument();
+    expect(screen.getByText(/selected case/i)).toBeInTheDocument();
+  });
+
+  it('does not claim nothing was sent when a response cannot be validated', async () => {
+    setup({ guidance: async () => null });
+    await screen.findByText(/permission is off/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What now?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    const fallback = await screen.findByText(/could not receive or validate a response from the local guidance service/i);
+    expect(fallback).toBeInTheDocument();
+    expect(screen.queryByText(/nothing was sent or saved/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/no external ai provider received/i)).toBeInTheDocument();
   });
 
   it('asks a signed-out visitor to sign in', async () => {
@@ -128,3 +192,4 @@ function setupClient(): MyraClient {
     guidance: async () => REPLY,
   };
 }
+

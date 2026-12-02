@@ -1,0 +1,39 @@
+# Myra UI phase 1 — consent guidance and findings corrections (2026-12-02)
+
+Scope: owner-authorized controlled Myra integration. **No external provider activation, paid request, subscription change or spending occurred.** Local synthetic guidance only. Not owner acceptance, security certification, merge or publication approval.
+
+## Delivered UI
+
+- `/myra` page (`MyraPage.tsx`, `myraClient.ts`) with:
+  - explicit revocable permission; actual scope described as remembered account-wide while each answer uses only the currently selected case’s confirmed details;
+  - owned-case selector; text chat with synthetic claim-gated citations, uncertainty and confirmed-detail count;
+  - safe unavailable/fallback text and no misleading “live AI provider” claim;
+  - optional separate bounded `/mira` avatar link with text fallback; no shared transcript/voice activation;
+  - no auto-send/file/eligibility/deadline/outcome decision.
+- `/myra` route in `main.tsx`; dashboard assistant link.
+
+## Codex findings and prospective RED/GREEN corrections
+
+Independent Codex verification of the initial UI (commit `25239c9`, page `82a38b0`) confirmed full 1292/1292, Playwright 28/28 and both integrated probes, but returned CHANGES_REQUIRED with five findings. Tests were written before corrections for F1/F2/F4/F5; the F3 server bound test and client long-response test were also written before their fixes.
+
+- **F1 pending guidance after revoke:** delayed guidance could repopulate the cleared conversation. RED test failed; fixed with session/consent generation capture; responses from an earlier consent generation are discarded. GREEN test passes.
+- **F2 session change:** private conversation/case state persisted across auth-session change. RED test failed; fixed with session-change subscription, focus/safety revalidation, generation invalidation, private-state clearing and signed-out state. GREEN test passes.
+- **F3 response budget mismatch:** server could produce a 3,759-character valid reply while UI rejected >3,000. Server now bounds guidance to 4,000 characters with explicit shortened-response suffix/uncertainty; client accepts up to 5,000. Boundary tests pass.
+- **F4 consent scope wording:** corrected to accurately describe durable account-wide permission and selected-case use, rather than implying a one-case grant.
+- **F5 fallback assurance:** changed to “could not receive or validate a response… No external AI provider received your information” rather than claiming nothing was sent/saved.
+- Additional client contract tests cover long valid responses, unbounded/malformed rejection, and unavailable responses.
+
+## Verification
+
+- Direct Myra tests: page **9/9**, client **3/3**.
+- Full maintained UI: **1299/1299**, 80 files; typecheck/build/publication 12/12/secrets PASS.
+- Dashboard Playwright: **28/28**.
+- Integrated synthetic probe on **Chromium and Firefox 159.0 PASS** with all flags including `myraConsentGuidanceReady` and `myraRevokeReady`; no page errors/provider/off-site calls; temp/ports cleaned.
+- Server side: persistence `133b41e` — full **1133/1133**, API **899/899**, typecheck/build/audit/publication 12/12/secrets; test coverage includes consent headers, context-only confirmed data and response bound.
+
+## Recorded deviations / limits
+
+- Initial implementation scaffolds (server and UI) preceded their behavioral tests; this remains a recorded TDD-process deviation requiring owner disposition. It is not claimed as prospective RED evidence. The findings corrections above did use prospective RED tests.
+- No external AI/provider, voice coupling/shared transcript, real legal sources, real records or provider activation; `/mira` remains a separate bounded prototype and text fallback.
+- No account deletion/backup recovery, full WCAG/screen-reader, R13/R19, publication-history or owner acceptance; all gates remain OPEN.
+- Fresh independent Codex verification of the corrected UI/server commits is requested. Frozen `e6a4316` and verified rehearsal candidate backend `4c60089`/UI `4843b34` are preserved.
