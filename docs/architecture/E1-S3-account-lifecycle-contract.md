@@ -1,4 +1,4 @@
-﻿# E1-S3 account lifecycle, recovery and encrypted-backup security contract (proposal for independent review)
+# E1-S3 account lifecycle, recovery and encrypted-backup security contract (proposal for independent review)
 
 Status: **contract proposal — implementation is NOT authorized until this document receives independent review and all material findings are resolved.** Owner policy authorization: OD-27…OD-34 (register, 2026-12-02). This document does not replace the PRD, ADRs or the existing persistence/API contract. Synthetic-only demonstration; no real records, live provider, hosted access, push, merge or deployment.
 
@@ -320,3 +320,14 @@ Backups use a quiescent snapshot, never a live mixed DB/blob copy:
 - **O-4 Backup trigger/scope and manual assertions.** Approve backup trigger/frequency and expected recoverable scope; confirm that manual assertions are excluded from backups (existing F-09 rule), so recovery from backup loses them; disclose this. Recommendation: owner-authorized manual backup operation for the synthetic demo; exclude manual assertions; no silent expansion.
 
 No implementation may begin until these four owner decisions are resolved and this revision receives independent re-review with all material findings closed. Technical mechanics in §12 do not reopen the approved 30-day recovery/backup policy.
+
+## 14. Owner decisions on O-1…O-4 (2026-12-02)
+
+The owner selected all four recommended synthetic-local options; these are now binding for the E1-S3 contract:
+
+- **O-1 resolved — conditional tombstone retention.** Retain minimal authenticated pseudonymous tombstones while any affected backup may exist or cleanup is unverified; after verified retirement and owner-approved review, delete/minimize. Disclose possible retention beyond 30 days. No unconditional calendar deletion that could enable resurrection.
+- **O-2 resolved — dedicated local key files/owner principal.** Backup key, ledger authentication/token key+anchor, and existing shared data key are separate. The synthetic recovery tool runs only under the owner-designated local Windows principal with effective-ACL verification. Key loss means the corresponding backups/recovery are unrecoverable. Account deletion never destroys the shared data key; production key custody remains deferred/out of scope.
+- **O-3 resolved — client-generated recovery secret.** The client generates and displays a high-entropy recovery secret before submission, requires explicit saved acknowledgement, and sends only its hash. A lost deletion response does not lose recovery ability. The secret is sensitive and memory-only (no logging/cache/URL/analytics).
+- **O-4 resolved — owner-authorized manual backups; manual assertions excluded.** Only a privileged local owner-authorized operation creates backups for the synthetic demo; no automatic scheduled backup implementation. Manual assertions remain excluded from backups under the existing F-09 rule; backup recovery of those assertions is not promised and the loss must be disclosed. Any later change to include them or automate backup scheduling requires owner/contract approval.
+
+Implementation remains **blocked** pending (a) independent re-review of this revised contract with material findings closed, (b) prospective RED→GREEN→REFACTOR implementation and (c) exact-commit independent verification. All R13/R19/publication/accessibility/security/owner gates remain OPEN.
