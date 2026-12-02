@@ -161,6 +161,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **OD-27 remains UNSATISFIED** (full independent regression lacks dashboard exit 0 and full server/API); **C1 LOW remains unclosed**. Do not claim closure or owner acceptance.
 - **E1-S3 paused** after `1226e74`; contract `41b81f7` preserved; no code beyond recovery utility/session revocation. No provider activation/spend/live voice; no owner acceptance/merge; all R13/R18/R19/publication/accessibility/security/owner gates remain OPEN. Preserved `e6a4316`/`4c60089`/`4843b34`. Evidence: UI `8529dd1`, prior `b0ed793`.
 
+## Status update — 2026-12-02 (OD-27 dashboard harness PASS; UI/browser scope satisfied, overall pending owner decision)
+
+- **Fresh independent Codex dashboard harness PASSED on exact UI `c03f190` / server `133b41e`:** dashboard Playwright **28/28 exit 0** via verification-only config with externally started Vite (no managed webServer teardown); Chromium 159.0 + Firefox 159.0 integrated Myra probes PASS (consent/guidance/revoke true, no page errors); independent Myra **25/25**; server Myra **15/15**; typecheck PASS; prior independent UI full **1312/1312** on `c03f190` carried. Evidence UI `c2fef8b`.
+- **OD-27 UI/browser scope SATISFIED.** Server full maintained/API still BLOCKED (sharded attempt stalled after Vitest banner with zero test count; no full server/API PASS claimed).
+- **OD-27 overall remains UNSATISFIED pending owner decision:** accept UI/browser full + server-targeted evidence, or require a clean full server/API run. **C1 LOW remains unclosed.** Do not claim closure/acceptance.
+- **E1-S3 paused** after `1226e74`; contract `41b81f7` preserved; no E1-S3 code beyond recovery utility/session revocation. No provider activation/spend/live voice; all R13/R18/R19/publication/accessibility/security/owner gates remain OPEN; preserved `e6a4316`/`4c60089`/`4843b34`.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

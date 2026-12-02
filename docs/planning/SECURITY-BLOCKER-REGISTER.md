@@ -208,3 +208,15 @@ No security control, assertion or execution budget was weakened; no risk is clos
 | Provider/model/live voice | **NOT ACTIVATED** | No live activation, paid request, subscription or spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md`; UI evidence `8529dd1` / prior `b0ed793` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`).
+
+## Update — 2026-12-02 — OD-27 dashboard harness PASS; UI/browser scope satisfied, overall pending owner decision
+
+| Area | Status | Disposition |
+|---|---|---|
+| Independent Codex dashboard harness | **PASS** | Exact UI `c03f190`/server `133b41e`: dashboard Playwright **28/28 exit 0** (verification-only config, externally started Vite, no managed webServer teardown); Chromium+Firefox integrated Myra probes PASS; Myra **25/25**; server Myra **15/15**; typecheck PASS; prior independent UI full **1312/1312** carried. Evidence UI `c2fef8b`. |
+| OD-27 UI/browser scope | **SATISFIED** | Fresh independent Codex evidence on exact commits. |
+| OD-27 overall | **UNSATISFIED — OWNER DECISION REQUIRED** | Server full maintained/API still blocked (sharded attempt stalled after Vitest banner with zero test count; no full server/API PASS claimed). Owner must decide whether UI/browser full + server-targeted evidence suffices or a clean server full/API run is required. C1 remains LOW/unclosed. Do not claim closure. |
+| E1-S3 | **PAUSED — CHECKPOINT/CONTRACT PRESERVED** | Checkpoint `1226e74` and approved contract `41b81f7` preserved; no E1-S3 code beyond recovery utility/session revocation; no implementation/verification claim. |
+| Provider/model/live voice | **NOT ACTIVATED** | No live activation, paid request, subscription or spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; no owner acceptance/merge/provider spend is claimed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md`; UI `c2fef8b` / `8529dd1` / prior `b0ed793` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`).

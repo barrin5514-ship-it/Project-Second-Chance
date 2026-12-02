@@ -145,3 +145,15 @@ Owner decisions on the four E1-S3 contract-review questions (O-1..O-4). **All fo
 - **E1-S3 remains paused** after checkpoint `1226e74`; approved contract `41b81f7` preserved; no E1-S3 code beyond the recovery utility/session-revocation primitive. **No provider activation/spend/live voice; no owner acceptance/merge; all R13/R18/R19/publication/accessibility/security/owner gates remain OPEN.** Preserved `e6a4316`/`4c60089`/`4843b34`. Evidence: UI docs commit `8529dd1` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`), prior actual results `b0ed793`.
 
 **Effect:** verification-status record only. Browser probes PASS; full independent regression and OD-27 remain unsatisfied; C1 remains LOW/unclosed; no gate, risk or acceptance condition is closed.
+
+## 2026-12-02 — OD-27 dashboard harness PASS: UI/browser scope satisfied, overall still unsatisfied
+
+**Append-only final verification-status update; prior rows/effects are preserved. No application source changed.**
+
+- **Fresh independent Codex dashboard harness PASSED on exact UI `c03f190` / server `133b41e`:** dashboard Playwright **28/28 passed, exit 0**, using a verification-only harness with an externally started Vite and no managed `webServer` teardown; **Chromium 159.0 and Firefox 159.0 integrated Myra probes PASS** (consent/guidance/revoke flags true, no page errors); independent Myra targeted **25/25**; server Myra **15/15**; UI and server typecheck PASS; the prior independent exact-snapshot UI full maintained **1312/1312** on `c03f190` is carried (not rerun in this final gate). Evidence: UI docs commit **`c2fef8b`**.
+- **OD-27 UI/browser scope — SATISFIED.**
+- **Server full maintained/API — still BLOCKED:** a sharded attempt stalled after the Vitest banner before any test count, and earlier attempts also stalled in the verifier environment; **no full server/API PASS is claimed** (the server Myra subset is independently **15/15** with typecheck PASS).
+- **OD-27 overall — still UNSATISFIED pending an owner decision:** (A) accept the independent UI/browser full regression plus server-targeted evidence as sufficient for OD-27, or (B) require a clean full server/API regression run. This is an owner decision; do not claim OD-27 closure before it.
+- **C1 remains LOW/unclosed.** E1-S3 remains paused after checkpoint `1226e74`; approved contract `41b81f7` preserved; no E1-S3 code beyond the recovery utility/session revocation. No provider activation/spend/live voice; no owner acceptance/merge; all R13/R18/R19/publication/accessibility/security/owner gates remain OPEN. Preserved `e6a4316`/`4c60089`/`4843b34`.
+
+**Effect:** verification-status record only. UI/browser scope satisfied; overall OD-27 requires the owner's sufficiency decision, C1 remains LOW/unclosed, and no gate/risk/acceptance condition is closed.
