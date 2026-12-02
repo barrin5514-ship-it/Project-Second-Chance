@@ -58,3 +58,14 @@ Independent Codex verification of server commit 7d8fd9a confirmed full server 11
 
 Server correction validation: Myra tests 6+6; typecheck PASS. Fresh independent server verification of the correction is requested. UI /myra remains separately committed and must be verified against its own exact commit; no external provider activation or spending occurred.
 
+
+## Dated amendment - server findings and coverage correction (2026-12-02)
+
+Independent Codex verification of server 7d8fd9a raised two server-side items and noted missing direct context-reader coverage. Corrections:
+
+- Consent POST/DELETE now use the shared session-reference/no-store header middleware; maintained route test asserts X-PSC-Session-Ref and Cache-Control.
+- Guidance text is now bounded to 4,000 characters before the API response, with an explicit shortened-response suffix and uncertainty marker; the UI client accepts up to 5,000 characters so valid bounded replies are not rejected (F3 alignment).
+- Added direct confirmed-context reader tests covering confirmed fields, corrected values (no page attribution), manual assertions (not independently verified), exclusion of unreviewed/reverted/unknown fields, deleted documents and foreign/unknown cases.
+
+Server full maintained now **1133/1133**, API **899/899**, typecheck/build/audit/publication 12/12/secrets PASS. The initial-scaffold TDD deviation remains recorded and subject to owner disposition; these corrections were implemented after the independent findings, not claimed as prospective RED for the original scaffold. Fresh independent verification requested.
+

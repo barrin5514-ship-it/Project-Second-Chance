@@ -108,8 +108,16 @@ export function composeMyraGuidance(input: MyraGuidanceInput): MyraGuidanceResul
   );
   if (input.context?.truncated === true) uncertainty.push('The confirmed context was bounded/truncated.');
 
+  const MAX_TEXT = 4000;
+  let text = lines.join('\n');
+  if (text.length > MAX_TEXT) {
+    const suffix = '\n\n[Response shortened because the confirmed details are long.]';
+    text = `${text.slice(0, MAX_TEXT - suffix.length)}${suffix}`;
+    uncertainty.push('The response text was shortened to a bounded size.');
+  }
+
   return {
-    text: lines.join('\n'),
+    text,
     citations: input.legal.citations.slice(0, 3),
     uncertainty,
     usedConfirmedEntries: entries.length,

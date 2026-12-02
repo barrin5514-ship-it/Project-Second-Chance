@@ -118,6 +118,31 @@ describe('composeMyraGuidance', () => {
     expect(result.text).not.toMatch(/supported synthetic legal information:/i);
   });
 
+  it('bounds the response text and reports truncation for long permitted values', () => {
+    const longContext: MyraContext = {
+      caseId: 'case_AAAAAAAAAAAAAAAAAAAAAA',
+      truncated: false,
+      entries: ['organization-name', 'court-name', 'quoted-passage', 'case-number', 'stated-date', 'document-type'].map((key, index) => ({
+        documentId: 'doc_BBBBBBBBBBBBBBBBBBBBBB',
+        key,
+        basis: 'user-confirmed',
+        value: `${index}-${'x'.repeat(1000)}`,
+        page: 1,
+        source: 'document',
+      })),
+    };
+    const result = composeMyraGuidance({
+      query: 'What does this mean?',
+      jurisdiction: 'GA',
+      consentGranted: true,
+      context: longContext,
+      legal: supportedLegal,
+    });
+    expect(result.text.length).toBeLessThanOrEqual(4000);
+    expect(result.text).toMatch(/shortened|truncated/i);
+    expect(result.uncertainty.some((entry) => /shortened|truncated/i.test(entry))).toBe(true);
+  });
+
   it('handles no confirmed details without inventing document facts', () => {
     const result = composeMyraGuidance({
       query: 'What should I do?',
@@ -131,4 +156,5 @@ describe('composeMyraGuidance', () => {
     expect(result.usedConfirmedEntries).toBe(0);
   });
 });
+
 
