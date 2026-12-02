@@ -1,0 +1,130 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import MyraPage from './MyraPage';
+import type { MyraClient, MyraReply } from './myraClient';
+import type { PrivateCase } from '../cases/casesClient';
+
+const CASE: PrivateCase = {
+  id: 'case_AAAAAAAAAAAAAAAAAAAAAA',
+  label: 'Synthetic Myra case',
+  jurisdiction: 'Georgia',
+  status: 'ready',
+  createdAt: 1,
+  updatedAt: 2,
+};
+
+const REPLY: MyraReply = {
+  text: 'Confirmed detail used: Example Widgets Co. (fictional).\nSupported synthetic legal information:\n- A synthetic claim.',
+  citations: [
+    {
+      citationId: 'cit_source_v1_0_20',
+      authority: 'Synthetic Authority',
+      title: 'Synthetic notice guidance',
+      jurisdiction: 'GA',
+      versionLabel: 'v1',
+      claim: 'A synthetic claim.',
+      synthetic: true,
+    },
+  ],
+  uncertainty: ['Synthetic sources only.'],
+  usedConfirmedEntries: 1,
+  consentGranted: true,
+  fallback: 'none',
+  synthetic: true,
+  mode: 'local-deterministic-synthetic',
+};
+
+function setup(overrides: Partial<MyraClient> = {}) {
+  const client: MyraClient = {
+    getConsent: vi.fn(async () => false),
+    grantConsent: vi.fn(async () => true),
+    revokeConsent: vi.fn(async () => true),
+    guidance: vi.fn(async () => REPLY),
+    ...overrides,
+  };
+  render(
+    <MyraPage
+      account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+      cases={{ listCases: async () => [CASE] }}
+      client={client}
+    />,
+  );
+  return client;
+}
+
+describe('MyraPage controlled document guidance', () => {
+  it('starts with document permission off and requires an explicit grant', async () => {
+    const client = setup();
+    expect(await screen.findByText(/permission is off/i)).toBeInTheDocument();
+    expect(screen.getByText(/myra will not use details from your documents/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /allow myra to use confirmed details/i }));
+    expect(await screen.findByText(/permission is on/i)).toBeInTheDocument();
+    expect(client.grantConsent).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a general question without a case when permission is off', async () => {
+    const client = setup();
+    await screen.findByText(/permission is off/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What can I do next?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    const reply = await screen.findByText(/supported synthetic legal information/i);
+    expect(reply).toBeInTheDocument();
+    expect(client.guidance).toHaveBeenCalledWith({
+      query: 'What can I do next?',
+      jurisdiction: 'GA',
+    });
+    expect(screen.getByText(/synthetic authority/i)).toBeInTheDocument();
+    expect(screen.getByText(/synthetic sources only/i)).toBeInTheDocument();
+  });
+
+  it('uses the selected case only after consent and clears everything on revoke', async () => {
+    const client = setup();
+    await screen.findByText(/permission is off/i);
+    await userEvent.click(screen.getByRole('button', { name: /allow myra to use confirmed details/i }));
+    await screen.findByText(/permission is on/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    await screen.findByText(/confirmed detail used/i);
+    expect(client.guidance).toHaveBeenCalledWith({
+      query: 'What does my notice say?',
+      jurisdiction: 'GA',
+      caseId: CASE.id,
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /revoke permission/i }));
+    expect(await screen.findByText(/permission is off/i)).toBeInTheDocument();
+    expect(screen.getByText(/this conversation was cleared from the page/i)).toBeInTheDocument();
+    expect(screen.queryByText(/confirmed detail used/i)).not.toBeInTheDocument();
+    expect(client.revokeConsent).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a safe fallback when the local guidance service cannot answer', async () => {
+    setup({ guidance: async () => null });
+    await screen.findByText(/permission is off/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What now?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    expect(await screen.findByText(/could not reach the local guidance service/i)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('asks a signed-out visitor to sign in', async () => {
+    render(
+      <MyraPage
+        account={{ me: async () => null }}
+        cases={{ listCases: async () => [CASE] }}
+        client={setupClient()}
+      />,
+    );
+    expect(await screen.findByRole('heading', { name: /sign in to talk with myra/i })).toBeInTheDocument();
+  });
+});
+
+function setupClient(): MyraClient {
+  return {
+    getConsent: async () => false,
+    grantConsent: async () => true,
+    revokeConsent: async () => true,
+    guidance: async () => REPLY,
+  };
+}

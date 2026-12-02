@@ -1,0 +1,264 @@
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { accountClient, type AccountClient } from '../account/accountClient';
+import { casesClient, type CasesClient, type PrivateCase } from '../cases/casesClient';
+import { createMyraClient, type MyraClient, type MyraReply } from './myraClient';
+import '../dashboard/dashboard.css';
+
+export interface MyraPageProps {
+  account?: Pick<AccountClient, 'me'>;
+  cases?: Pick<CasesClient, 'listCases'>;
+  client?: MyraClient;
+}
+
+type LoadState =
+  | { kind: 'loading' }
+  | { kind: 'signed-out' }
+  | { kind: 'error' }
+  | { kind: 'ready'; cases: PrivateCase[]; consent: boolean };
+
+interface ChatMessage {
+  readonly role: 'you' | 'myra';
+  readonly text: string;
+  readonly reply?: MyraReply;
+}
+
+const PROMPT_SUGGESTIONS = [
+  'What can I do next?',
+  'What does this notice mean?',
+  'Where can I find help?',
+] as const;
+
+export default function MyraPage({ account = accountClient, cases = casesClient, client }: MyraPageProps): JSX.Element {
+  const myra = useMemo(() => client ?? createMyraClient({ fetch: (input, init) => fetch(input, init), csrf: () => accountClient.csrf() }), [client]);
+  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const [caseId, setCaseId] = useState('');
+  const [consentBusy, setConsentBusy] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const logId = useId();
+  const queryId = useId();
+  const logRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const user = await account.me();
+        if (!current) return;
+        if (user === null) {
+          setState({ kind: 'signed-out' });
+          return;
+        }
+        const owned = await cases.listCases();
+        const consent = (await myra.getConsent()) === true;
+        if (!current) return;
+        setState({ kind: 'ready', cases: owned, consent });
+        setCaseId(owned[0]?.id ?? '');
+      } catch {
+        if (current) setState({ kind: 'error' });
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [account, cases, myra]);
+
+  useEffect(() => {
+    logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight });
+  }, [messages]);
+
+  const grant = async () => {
+    setConsentBusy(true);
+    setConsentError(null);
+    const granted = await myra.grantConsent();
+    setConsentBusy(false);
+    if (!granted) {
+      setConsentError('Myra could not save your permission right now. Nothing was shared.');
+      return;
+    }
+    setState((current) => (current.kind === 'ready' ? { ...current, consent: true } : current));
+  };
+
+  const revoke = async () => {
+    setConsentBusy(true);
+    setConsentError(null);
+    const revoked = await myra.revokeConsent();
+    setConsentBusy(false);
+    if (!revoked) {
+      setConsentError('Myra could not revoke your permission right now. Try again.');
+      return;
+    }
+    setMessages([]);
+    setNotice('Permission revoked. Myra will not use details from your document. This conversation was cleared from the page.');
+    setState((current) => (current.kind === 'ready' ? { ...current, consent: false } : current));
+  };
+
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed.length < 2) return;
+    setQuery('');
+    setBusy(true);
+    setNotice(null);
+    setMessages((current) => [...current, { role: 'you', text: trimmed }]);
+    const reply = await myra.guidance({
+      query: trimmed,
+      jurisdiction: 'GA',
+      ...(state.kind === 'ready' && state.consent && caseId !== '' ? { caseId } : {}),
+    });
+    setBusy(false);
+    if (reply === null) {
+      setMessages((current) => [
+        ...current,
+        { role: 'myra', text: 'I could not reach the local guidance service. Nothing was sent or saved. Try again when it is available.' },
+      ]);
+      return;
+    }
+    setMessages((current) => [...current, { role: 'myra', text: reply.text, reply }]);
+  };
+
+  if (state.kind === 'loading') return <p role="status">Loading Myra…</p>;
+  if (state.kind === 'signed-out') {
+    return (
+      <main className="dash-card">
+        <h1>Sign in to talk with Myra</h1>
+        <p>Myra uses only synthetic account and document information in this local demonstration.</p>
+        <a href="/account">Go to sign in</a>
+      </main>
+    );
+  }
+  if (state.kind === 'error') {
+    return (
+      <main className="dash-card">
+        <h1>Myra is unavailable</h1>
+        <p role="alert">The local guidance service could not be reached. Nothing was sent or saved.</p>
+        <a href="/dashboard">Open the dashboard preview</a>
+      </main>
+    );
+  }
+
+  const selectedCase = state.cases.find((item) => item.id === caseId);
+  return (
+    <main className="myra-page">
+      <header className="dash-card">
+        <h1>Myra guidance</h1>
+        <p role="note" className="dash-boundary">
+          Local synthetic demonstration · no external AI provider · legal information, not legal advice
+        </p>
+        <p>
+          Myra can answer general questions from labelled synthetic legal sources. If you give explicit permission, she
+          can also use only the details you reviewed and confirmed for one of your cases. You can revoke that
+          permission at any time.
+        </p>
+      </header>
+
+      <section className="dash-card" aria-labelledby={`${logId}-consent`}>
+        <h2 id={`${logId}-consent`}>Document guidance permission</h2>
+        <p>
+          {state.consent
+            ? 'Permission is ON. Myra may use confirmed details from the selected case while you are on this page.'
+            : 'Permission is OFF. Myra will not use details from your documents.'}
+        </p>
+        <label>
+          Case for document guidance
+          <select value={caseId} onChange={(event) => setCaseId(event.target.value)} disabled={state.cases.length === 0}>
+            {state.cases.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {state.cases.length === 0 ? (
+          <p>
+            You have no cases yet. <a href="/cases">Create a synthetic case first</a> if you want document guidance.
+          </p>
+        ) : null}
+        {selectedCase !== undefined ? (
+          <p className="dash-sidebar-note">Selected: {selectedCase.label}</p>
+        ) : null}
+        <div className="field-actions">
+          {state.consent ? (
+            <button type="button" disabled={consentBusy} onClick={() => void revoke()}>
+              Revoke permission and clear this conversation
+            </button>
+          ) : (
+            <button type="button" disabled={consentBusy || state.cases.length === 0} onClick={() => void grant()}>
+              Allow Myra to use confirmed details from this case
+            </button>
+          )}
+        </div>
+        {consentError !== null ? (
+          <p role="alert" className="review-alert">
+            {consentError}
+          </p>
+        ) : null}
+        {notice !== null ? (
+          <p role="status" className="review-status">
+            {notice}
+          </p>
+        ) : null}
+      </section>
+
+      <section className="dash-card" aria-labelledby={`${logId}-chat`}>
+        <h2 id={`${logId}-chat`}>Talk with Myra</h2>
+        <p className="dash-sidebar-note">
+          Optional avatar and voice: <a href="/mira">open the separate bounded Mira prototype</a>. If avatar or voice is
+          unavailable, this text guidance remains usable. The avatar is not case-aware and does not share this
+          conversation.
+        </p>
+        <div className="assistant-log" role="log" aria-live="polite" aria-label="Conversation with Myra" ref={logRef}>
+          {messages.length === 0 ? <p>Ask a question to begin. Try: “{PROMPT_SUGGESTIONS[0]}”</p> : null}
+          {messages.map((message, index) => (
+            <article key={index} className={message.role === 'you' ? 'myra-message-you' : 'myra-message-myra'}>
+              <h3>{message.role === 'you' ? 'You' : 'Myra'}</h3>
+              <p className="myra-message-text">{message.text}</p>
+              {message.reply !== undefined && message.reply.citations.length > 0 ? (
+                <ul aria-label="Synthetic legal citations">
+                  {message.reply.citations.map((citation) => (
+                    <li key={citation.citationId}>
+                      <strong>{citation.claim}</strong> — {citation.authority}, {citation.title} ({citation.versionLabel};{' '}
+                      {citation.citationId}) · SYNTHETIC DEMONSTRATION SOURCE
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {message.reply !== undefined && message.reply.uncertainty.length > 0 ? (
+                <ul aria-label="Uncertainty">
+                  {message.reply.uncertainty.map((entry) => (
+                    <li key={entry}>{entry}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {message.reply !== undefined && message.reply.usedConfirmedEntries > 0 ? (
+                <p className="manual-badge">
+                  Used {message.reply.usedConfirmedEntries} confirmed detail(s) with your permission.
+                </p>
+              ) : null}
+            </article>
+          ))}
+        </div>
+        <form aria-label="Ask Myra a question" onSubmit={(event) => void send(event)}>
+          <label htmlFor={queryId}>Your question</label>
+          <textarea
+            id={queryId}
+            value={query}
+            rows={3}
+            maxLength={200}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Ask about synthetic legal information or your confirmed details"
+          />
+          <div className="field-actions">
+            <button type="submit" disabled={busy || query.trim().length < 2}>
+              Send
+            </button>
+          </div>
+        </form>
+        <p className="dash-sidebar-note">No automatic sending or filing. Myra will not decide eligibility, deadlines or outcomes.</p>
+      </section>
+    </main>
+  );
+}

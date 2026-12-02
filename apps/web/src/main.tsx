@@ -30,6 +30,26 @@ if (path === '/account') {
       <CasesPage />
     </StrictMode>,
   );
+} else if (path === '/myra') {
+  void import('./myra/MyraPage')
+    .then((myra) => {
+      root.render(
+        <StrictMode>
+          <myra.default />
+        </StrictMode>,
+      );
+    })
+    .catch(() => {
+      root.render(
+        <StrictMode>
+          <main className="foundation-page">
+            <h1>Myra guidance unavailable</h1>
+            <p role="alert">The local Myra page could not be loaded.</p>
+            <a href="/dashboard">Open the dashboard</a>
+          </main>
+        </StrictMode>,
+      );
+    });
 } else if (path === '/dashboard/live') {
   // CP-P10 live local dashboard: real loopback API for the signed-in owner's
   // synthetic case/document. Never sends records to a provider.

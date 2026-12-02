@@ -82,6 +82,10 @@ export default function AssistantPanel({ compact = false }: AssistantPanelProps)
           })
         )}
       </div>
+      <p className="assistant-boundary">
+        <a href="/myra">Open full Myra guidance</a> for local synthetic legal sources and, with your explicit
+        permission, details from one of your cases. Nothing is sent to an AI service.
+      </p>
     </div>
   );
 }
