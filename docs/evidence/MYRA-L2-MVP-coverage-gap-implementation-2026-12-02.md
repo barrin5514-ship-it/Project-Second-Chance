@@ -53,3 +53,25 @@ Prospective RED for the corrections (new tests written before implementation): e
 - Full maintained **1278/1278**, dashboard Playwright **28/28**, typecheck/build/publication (12/12)/secrets PASS.
 
 Limits unchanged: fictional UI-only court fallback, no live court integration, no account/case linking; draft copy-only; no backup/recovery; no screen-reader audit. Fresh independent Codex verification of this correction commit is requested. No gate is closed by this builder record.
+## Dated amendment — verified synthetic integrated demonstration candidate (2026-12-02)
+
+The real-browser probe was extended into an integrated synthetic demonstration candidate against the actual persistence backend; the frozen classroom fallback `e6a4316` remains untouched. The probe now verifies, in one authenticated session over the real loopback API:
+
+1. account creation/sign-in, synthetic case and extractable PDF upload;
+2. staged outdated extraction warning with deletion date, destructive acknowledgement, and clean review state;
+3. local extraction review (`FICT-0001`) and manual assertion create/edit/confirm with provenance;
+4. employment notice journey on the live case/document, confirmed-fact-only response draft and approval-gated Copy control (no send);
+5. fictional court search with ambiguous candidates, explicit selection, and manual official links;
+6. live privacy page stating encrypted local storage and pointing deletion to `/cases`, with no browser-tab-only claim;
+7. separate authenticated synthetic legal RAG search showing a citation-marked `SYNTHETIC DEMONSTRATION SOURCE` passage.
+
+Builder results on the integrated probe:
+
+| Engine | Result | Warning | Review | Manual | Employment draft | Court search | Privacy | Legal RAG |
+|---|---|---|---|---|---|---|---|---|
+| Chromium | **PASS** | yes | yes | yes | yes / approval-gated | yes | yes | yes |
+| Firefox 159.0 | **PASS** | yes | yes | yes | yes / approval-gated | yes | yes | yes |
+
+No page errors, no provider/real-record/off-origin court request, temp runtime/server/Vite cleaned. This is builder evidence; independent Codex verification of the final demonstration-probe commit is requested. The candidate remains synthetic-only and is not owner acceptance/merge/publication approval.
+
+Limitations: court search is local fictional fixtures (no server adapter/live court data, selection is session-only); employment draft is copy-only and synthetic; legal corpus is synthetic; Myra avatar/voice and conversational RAG integration remain separate/future; full accessibility/screen-reader, backup/recovery and real-source/legal review are not covered.
