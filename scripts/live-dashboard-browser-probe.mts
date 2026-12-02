@@ -260,6 +260,55 @@ try {
     await page.getByText(/Synthetic live manual assertion edited/).waitFor();
     await page.getByRole('button', { name: /confirm type of document/i }).click();
     await page.getByText(/provided by you/i).waitFor();
+    const hadManualEntry = (await page.getByRole('region', { name: /type the details yourself/i }).count()) === 1;
+    const confirmedManualAssertion = (await page.getByText(/Synthetic live manual assertion edited/).count()) > 0;
+
+    // Integrated demonstration candidate: employment draft and court fallback
+    // within the live dashboard, then the separate synthetic legal RAG page.
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await nav.getByRole('link', { name: /employment notice/i }).click();
+    await page.getByRole('heading', { name: /step 1 of 5/i }).waitFor();
+    await page.getByRole('button', { name: /use the fictional sample notice/i }).click();
+    await page.getByRole('heading', { name: /step 3 of 5/i }).waitFor();
+    await page.getByRole('button', { name: /continue to check and correct/i }).click();
+    const employmentCaseNumberGroup = page.getByRole('group', { name: /case or reference number/i });
+    await employmentCaseNumberGroup.getByRole('button', { name: /this is correct/i }).click();
+    await employmentCaseNumberGroup.getByText(/you confirmed this/i).waitFor();
+    await page.getByRole('button', { name: /continue to summary/i }).click();
+    const draft = page.getByLabel('Draft response');
+    await draft.waitFor();
+    const draftText = await draft.inputValue();
+    if (!/FICT-0001/.test(draftText)) throw new Error('employment draft did not use the confirmed fictional case number');
+    const copyButton = page.getByRole('button', { name: /copy draft/i });
+    if ((await copyButton.count()) !== 1) throw new Error('copy draft control missing');
+    if (!(await copyButton.isDisabled())) throw new Error('draft copy was not approval-gated');
+    await page.getByRole('checkbox', { name: /i have reviewed this draft/i }).check();
+    if (await copyButton.isDisabled()) throw new Error('draft copy did not enable after approval');
+    const draftCopyApprovalGated = true;
+
+    await nav.getByRole('link', { name: /court records help/i }).click();
+    await page.getByLabel('Name or details').fill('Rivera');
+    await page.getByRole('button', { name: /search fictional records/i }).click();
+    await page.getByText(/possible matches in this fictional data/i).waitFor();
+    await page.getByLabel(/Jordan A\. Rivera.*Fictional County Court/i).check();
+    await page.getByRole('button', { name: /select this candidate/i }).click();
+    await page.getByRole('region', { name: /selected fictional candidate/i }).waitFor();
+
+    await nav.getByRole('link', { name: /privacy/i }).click();
+    await page.getByText(/encrypted local storage/i).waitFor();
+    await page.getByRole('link', { name: /go to cases/i }).waitFor();
+    if ((await page.getByText(/everything you see here stays in this browser tab/i).count()) > 0) {
+      throw new Error('live privacy still claimed browser-tab-only storage');
+    }
+
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/legal`);
+    await page.locator('#legal-query').fill('notice copy');
+    await page.locator('#legal-jurisdiction').selectOption('GA');
+    await page.getByRole('button', { name: /search synthetic sources/i }).click();
+    await page.locator('.legal-match').first().waitFor({ timeout: 15_000 });
+    await page.locator('.legal-synthetic-badge').first().waitFor();
+    const legalText = await page.locator('body').innerText();
+    if (!/SYNTHETIC DEMONSTRATION SOURCE/.test(legalText)) throw new Error('legal demo lost its synthetic-source label');
 
     const body = await page.locator('body').innerText();
     Object.assign(result, {
@@ -267,9 +316,15 @@ try {
       warningSeen: warningText.length > 0,
       deletionDate,
       reviewRan: /FICT-0001/.test(reviewText),
-      hadManualEntry: (await page.getByRole('region', { name: /type the details yourself/i }).count()) === 1,
-      confirmedManualAssertion: body.includes('Synthetic live manual assertion edited'),
+      hadManualEntry,
+      confirmedManualAssertion,
+      employmentDraftReady: /FICT-0001/.test(draftText),
+      employmentCopyApprovalGated: draftCopyApprovalGated,
+      courtFictionalSearchReady: true,
+      livePrivacyAccurate: true,
+      legalSyntheticRagReady: true,
       latestResponses,
+      extractionResponses,
       consoleMessages,
       pageErrors,
       serverLog,
