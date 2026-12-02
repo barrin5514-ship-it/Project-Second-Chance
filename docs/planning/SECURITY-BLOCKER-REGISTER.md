@@ -107,3 +107,19 @@ No security control, assertion or execution budget was weakened; no gate or risk
 | Publication history | **BLOCKED** (pre-existing `19c3e8a` / `.probe-a7/out.txt` finding; target commits zero findings) | No history rewrite/push; owner decision required before publication. |
 
 No security control, assertion or execution budget was weakened; no risk is closed; dashboard/CP-P9/OD-9/spawned-coverage dispositions remain as previously recorded. Evidence: `../evidence/MYRA-L2-Task10-completion-CP-P10-2026-12-01.md`.
+
+## Update — 2026-12-02 00:20 — new phase: audit, gap implementations, integrated rehearsal candidate
+
+| Area | Status | Disposition |
+|---|---|---|
+| Approved-MVP coverage/integration audit | **RECORDED** (`MVP-feature-coverage-and-integration-audit-2026-12-02.md` at `fb47588`) | F1/F2/F3/F4/F5 synthetic readiness classified; future/open items explicit; **not owner acceptance or security certification**; Dec-14 five-feature synthetic acceptance still requires owner acceptance and full accessibility/recovery disclosures. |
+| New gap implementations (court fictional fallback FR-21–26, employment draft FR-14/15, live privacy FR-04) | **IMPLEMENTED + CODEX-VERIFIED at `1605752`** (parent `8c5f1f8`; full 1278/1278, Playwright 28/28, typecheck/build/publication/secrets PASS; F1–F3 closed; court a11y verified; no scope creep/server changes) | Synthetic-only; no live court/provider/real records. Not a security certification. |
+| Integrated synthetic rehearsal candidate (`4c60089` backend + `3879c0b` UI; app source `1605752`) | **CODEX FOCUSED PASS on probe `3654801` for Chromium and Firefox 159.0**; builder Chromium/Firefox PASS; diagnostic auth-header redaction at `3879c0b` (diagnostic-only) | Private synthetic rehearsal candidate only; **not owner acceptance/merge/publication**. Frozen fallback `e6a4316` preserved. |
+| WebKit / full WCAG / screen-reader | **OPEN** | Chromium/Firefox are the verified engines; no whole-app WCAG/screen-reader audit; court a11y fix is scoped evidence only. |
+| R13 upload-memory containment | **OPEN** | Real/untrusted document processing remains blocked. |
+| R19 backup/recovery/account lifecycle | **OPEN** | E1-S3; no backup/restore rehearsal or account-deletion claim; live-only deletion disclosure required. |
+| Live court access | **NOT PERMITTED / NOT IMPLEMENTED** | Fictional fallback + official manual lookup only; no paid/automated/live court access. |
+| Owner acceptance / merge / security certification / publication / integration | **OPEN** | Final snapshot/candidate is not owner acceptance; no push/merge/deploy. |
+| Publication history | **BLOCKED** (`19c3e8a` / `.probe-a7/out.txt`) | No history rewrite/push; owner decision required before publication. |
+
+No security control, assertion or execution budget was weakened; no risk is closed. Evidence: `../evidence/MYRA-L2-new-phase-MVP-audit-rehearsal-2026-12-02.md`.
