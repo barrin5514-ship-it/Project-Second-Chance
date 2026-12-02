@@ -196,3 +196,15 @@ No security control, assertion or execution budget was weakened; no risk is clos
 | Provider/model/live voice | **NOT ACTIVATED** | No live activation, paid request, subscription or spend. |
 
 No security control, assertion or execution budget was weakened; no risk is closed; no gate is closed; no owner acceptance/merge/provider spend is claimed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md` and `../evidence/MYRA-L2-OD27-verification-2026-12-02.md` (commit `b0ed793`).
+
+## Update — 2026-12-02 — OD-27 browser gate PASS; full regression still unsatisfied
+
+| Area | Status | Disposition |
+|---|---|---|
+| Independent Codex browser probes | **PASS — Chromium 159.0 + Firefox 159.0** | Exact UI `c03f190`/server `133b41e`; Myra consent/guidance/revoke flags true, no page errors. Required documented verifier flags: clone-local browser cache, `MOZ_DISABLE_CONTENT_SANDBOX/GMP/GPU=1`, `MOZ_CRASHREPORTER_DISABLE=1`, `MOZ_HEADLESS=1`, `LIBGL_ALWAYS_SOFTWARE=1`. Earlier Firefox crash was environmental; no application source changed. |
+| Independent targeted suites | **PASS** | Myra targeted **25/25**, server Myra **15/15**, server typecheck PASS; exact UI full **1312/1312** previously independently passed. |
+| Full independent Codex regression | **NOT SATISFIED** | Dashboard Playwright all 28 cases reported passing but runner teardown stalled with non-zero aggregate exit (no dashboard PASS claimed); full server/API execution incomplete. **OD-27 remains unsatisfied; C1 LOW/unclosed.** No closure claim. |
+| E1-S3 | **PAUSED — CHECKPOINT/CONTRACT PRESERVED** | Checkpoint `1226e74` and approved contract `41b81f7` preserved; no E1-S3 code beyond recovery utility/session revocation; no implementation/verification claim. |
+| Provider/model/live voice | **NOT ACTIVATED** | No live activation, paid request, subscription or spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md`; UI evidence `8529dd1` / prior `b0ed793` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`).

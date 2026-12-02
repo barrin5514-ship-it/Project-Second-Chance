@@ -134,3 +134,14 @@ Owner decisions on the four E1-S3 contract-review questions (O-1..O-4). **All fo
 - **E1-S3 remains paused** after checkpoint `1226e74`; approved contract `41b81f7` preserved; no E1-S3 code beyond the recovery utility/session-revocation primitive. No provider activation/spend/live voice; no owner acceptance/merge; all R13/R18/R19/publication/accessibility/security/owner gates remain **OPEN**. Preserved `e6a4316`/`4c60089`/`4843b34`.
 
 **Effect:** records verification status only. It does not close OD-27, close C1, approve merge/owner acceptance, authorize provider spend, or claim an E1-S3 implementation beyond the documented checkpoint. No gate/risk is closed.
+
+## 2026-12-02 — OD-27 browser-gate update: probes PASS, full regression still unsatisfied
+
+**Append-only status update; prior OD-27 rows/effects remain preserved and unchanged in substance.**
+
+- **Fresh independent Codex browser gate on exact UI `c03f190`/server `133b41e` now PASSED both Chromium 159.0 and Firefox 159.0 integrated probes** (Myra consent/guidance/revoke flags true, no page errors). This required documented verifier-environment flags: clone-local browser cache plus `MOZ_DISABLE_CONTENT_SANDBOX=1`, `MOZ_DISABLE_GMP_SANDBOX=1`, `MOZ_DISABLE_GPU_SANDBOX=1`, `MOZ_CRASHREPORTER_DISABLE=1`, `MOZ_HEADLESS=1`, `LIBGL_ALWAYS_SOFTWARE=1`. This resolves the earlier Firefox target-crash as a verifier-environment issue, **not an application defect**; no application source changed.
+- **Independent results:** Myra targeted **25/25**, server Myra **15/15**, server typecheck PASS; exact UI full **1312/1312** had previously independently passed on the exact commit; **Chromium/Firefox integrated probes PASS**. Dashboard Playwright: **all 28 cases reported passing but the runner stalled during teardown with non-zero aggregate exit — no dashboard aggregate PASS is claimed.** Full server/API execution remains incomplete.
+- **OD-27 remains UNSATISFIED:** the required full independent regression still lacks a **clean dashboard runner exit 0** and **full server/API execution**; **C1 remains LOW/unclosed**. Do not claim OD-27 closure or owner acceptance on the basis of the browser probes.
+- **E1-S3 remains paused** after checkpoint `1226e74`; approved contract `41b81f7` preserved; no E1-S3 code beyond the recovery utility/session-revocation primitive. **No provider activation/spend/live voice; no owner acceptance/merge; all R13/R18/R19/publication/accessibility/security/owner gates remain OPEN.** Preserved `e6a4316`/`4c60089`/`4843b34`. Evidence: UI docs commit `8529dd1` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`), prior actual results `b0ed793`.
+
+**Effect:** verification-status record only. Browser probes PASS; full independent regression and OD-27 remain unsatisfied; C1 remains LOW/unclosed; no gate, risk or acceptance condition is closed.
