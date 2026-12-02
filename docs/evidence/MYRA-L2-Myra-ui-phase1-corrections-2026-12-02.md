@@ -48,3 +48,14 @@ Codex verification of 2c3082a confirmed targeted Myra 12/12 and both integrated 
 - Removed trailing EOF blank lines; `git diff --check` clean.
 
 Correction validation: Myra page **11/11**, client **3/3**; full **1301/1301**, 80 files, Playwright **28/28**, typecheck/build/publication 12/12/secrets PASS; integrated Chromium and Firefox probes PASS including Myra consent/revoke. Remaining independently noted gaps: cross-tab revoke, initial-loading races, delayed session-validation races; not claimed as verified. Fresh independent verification of this correction commit requested; original TDD scaffold deviation remains owner disposition.
+
+## Dated amendment — third independent review V4-V5 (2026-12-02)
+
+Codex verification of `1e91d5f` confirmed V1-V3, targeted Myra 14/14, server Myra 15/15 and Chromium integrated probe PASS, but returned CHANGES_REQUIRED for two null/cleanup edge cases and independently could not run Firefox because its verifier-local `firefox-1572` executable was absent:
+
+- **V4** A null initial session reference disabled replacement-session detection permanently. Fixed fail-closed: a missing session reference forces document permission OFF, disables grant, and any revalidation while unverified clears messages/draft and keeps permission off; a later non-null reference becomes the new baseline, after which the user can grant again. RED test added with canary reply and null→recovered reference; transcript is cleared and permission remains off until explicit re-grant.
+- **V5** Session replacement cleared transcript but left an unsent private draft. Fixed by clearing the query input on every unverified/changed-session cleanup. RED test asserts empty textarea after replacement.
+- Added `sessionVerified` state; no account-bound document context is attached while session identity is unverified.
+- Firefox verification blocker was verifier-environment only (builder Firefox 159.0 probes had passed): final independent verification must point to the existing builder Playwright browser cache; no browser installation occurred.
+
+Correction validation: Myra page **13/13**, client **3/3**; full **1303/1303**, Playwright **28/28**, typecheck/build/publication 12/12/secrets PASS; integrated Chromium and Firefox 159.0 probes PASS including Myra consent/revoke. No provider activation/spend; all gates remain OPEN.

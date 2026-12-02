@@ -213,6 +213,58 @@ describe('MyraPage controlled document guidance', () => {
     expect(screen.queryByText(/confirmed detail used/i)).not.toBeInTheDocument();
   });
 
+  it('fails closed without a session reference and clears a null-baseline transcript on revalidation', async () => {
+    let reference: string | null = null;
+    const client = {
+      getConsent: async () => true,
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => ({ ...REPLY, text: 'PRIVATE CANARY WITH UNVERIFIED SESSION' }),
+      sessionReference: async () => reference,
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    expect((await screen.findAllByText(/permission is off/i)).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /allow myra to use confirmed details/i })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    await screen.findByText(/PRIVATE CANARY WITH UNVERIFIED SESSION/);
+    reference = 'sessref-recovered';
+    window.dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(screen.queryByText(/PRIVATE CANARY WITH UNVERIFIED SESSION/)).not.toBeInTheDocument());
+    expect(screen.getAllByText(/permission is off/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /allow myra to use confirmed details/i })).toBeEnabled();
+  });
+
+  it('clears an unsent draft when the same user gets a replacement session', async () => {
+    let reference = 'sessref-first';
+    const client = {
+      getConsent: async () => true,
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance: async () => REPLY,
+      sessionReference: async () => reference,
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    await userEvent.type(screen.getByLabelText(/your question/i), 'PRIVATE UNSENT DRAFT');
+    reference = 'sessref-replacement';
+    window.dispatchEvent(new Event('focus'));
+    await screen.findByText(/sign-in session changed/i);
+    expect(screen.getByLabelText(/your question/i)).toHaveValue('');
+  });
+
   it('describes the durable account-wide permission rather than a single-case grant', async () => {
     setup();
     await screen.findByText(/permission is off/i);

@@ -15,7 +15,7 @@ type LoadState =
   | { kind: 'loading' }
   | { kind: 'signed-out' }
   | { kind: 'error' }
-  | { kind: 'ready'; cases: PrivateCase[]; consent: boolean };
+  | { kind: 'ready'; cases: PrivateCase[]; consent: boolean; sessionVerified: boolean };
 
 interface ChatMessage {
   readonly role: 'you' | 'myra';
@@ -61,9 +61,16 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         const consent = (await myra.getConsent()) === true;
         if (!current) return;
         userRef.current = user.id;
-        sessionReferenceRef.current = await myra.sessionReference();
+        const reference = await myra.sessionReference();
         if (!current) return;
-        setState({ kind: 'ready', cases: owned, consent });
+        sessionReferenceRef.current = reference;
+        const sessionVerified = reference !== null;
+        setState({ kind: 'ready', cases: owned, consent: sessionVerified && consent, sessionVerified });
+        if (!sessionVerified) {
+          setNotice(
+            'Your sign-in session could not be verified, so document permission is off. Reload this page before granting access again.',
+          );
+        }
         setCaseId(owned[0]?.id ?? '');
       } catch {
         if (current) setState({ kind: 'error' });
@@ -97,16 +104,27 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         }
         const currentReference = await myra.sessionReference();
         if (!current) return;
-        if (sessionReferenceRef.current !== null && currentReference !== sessionReferenceRef.current) {
+        const previousReference = sessionReferenceRef.current;
+        if (
+          previousReference === null ||
+          currentReference === null ||
+          currentReference !== previousReference
+        ) {
           sessionReferenceRef.current = currentReference;
           sessionGeneration.current += 1;
           consentGeneration.current += 1;
           setBusy(false);
           setMessages([]);
+          setQuery('');
+          const sessionVerified = currentReference !== null;
           setNotice(
-            'Your sign-in session changed. This conversation was cleared. Grant document permission again if you want Myra to use confirmed details.',
+            sessionVerified
+              ? 'Your sign-in session changed. This conversation was cleared. Grant document permission again if you want Myra to use confirmed details.'
+              : 'Your sign-in session could not be verified. The conversation and draft were cleared, and document permission is off.',
           );
-          setState((ready) => (ready.kind === 'ready' ? { ...ready, consent: false } : ready));
+          setState((ready) =>
+            ready.kind === 'ready' ? { ...ready, consent: false, sessionVerified } : ready,
+          );
         }
       } catch {
         if (!current) return;
@@ -141,7 +159,9 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
       return;
     }
     consentGeneration.current += 1;
-    setState((current) => (current.kind === 'ready' ? { ...current, consent: true } : current));
+    setState((current) =>
+      current.kind === 'ready' ? { ...current, consent: true, sessionVerified: current.sessionVerified } : current,
+    );
   };
 
   const revoke = async () => {
@@ -266,7 +286,11 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
               Revoke permission and clear this conversation
             </button>
           ) : (
-            <button type="button" disabled={consentBusy || state.cases.length === 0} onClick={() => void grant()}>
+            <button
+              type="button"
+              disabled={consentBusy || !state.sessionVerified || state.cases.length === 0}
+              onClick={() => void grant()}
+            >
               Allow Myra to use confirmed details from my cases
             </button>
           )}
