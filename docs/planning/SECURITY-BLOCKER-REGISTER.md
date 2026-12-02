@@ -94,3 +94,16 @@ No security control, assertion or execution budget was weakened; no gate or risk
 | Publication history | **BLOCKED** (pre-existing `19c3e8a` / `.probe-a7/out.txt` session-cookie finding; target commits zero findings). | No history rewrite/push; owner decision required before publication. |
 
 No security control, assertion or execution budget was weakened; no gate or risk is closed; R13, R12/R14/R16/R18/R19, integration/publication/owner-acceptance and exact-commit Codex gates remain OPEN. Evidence: `../evidence/MYRA-L2-Task10-final-checkpoint-2026-12-01.md`.
+
+## Update — 2026-12-01 22:00 — CP-P10 final verification PASS
+
+| ID / area | Status | Disposition |
+|---|---|---|
+| CP-P10 final UI snapshot | **INDEPENDENT-VERIFICATION GATE CLOSED** by Codex exact-commit **PASS** at `97f05b2` (parent app/test snapshot `6b9993b`, full 1264/1264; whitespace-only diagnostic fix reviewed) with UI evidence `74492df`; UI-R4..R9 all closed; independent Chromium and Firefox probes PASS (warningSeen, deletionDate, reviewRan, manualEntry, confirmedManualAssertion, no page errors, ports free). Builder synthetic E2E Chromium/Firefox PASS recorded separately. | This is not owner acceptance, merge approval or security certification; remaining gates OPEN. |
+| Codex credits blocker | **RESOLVED** | Credits restored; harmless read-only `codex exec` re-confirmed exit 0 at this checkpoint; no credits blocker remains. |
+| WebKit | **OPEN coverage** | Not installed/exercised; Chromium and Firefox are the verified engines. |
+| Firefox verification conditions | **LIMITATION** | Independent Firefox run required verifier-sandbox `MOZ_DISABLE_CONTENT_SANDBOX`/GMP/crash-reporter flags; not application behavior and must not be generalized to a security claim. |
+| Owner acceptance / merge / security certification / publication / integration | **OPEN** | Final UI snapshot is not owner acceptance; no push/merge/deploy/publication. |
+| Publication history | **BLOCKED** (pre-existing `19c3e8a` / `.probe-a7/out.txt` finding; target commits zero findings) | No history rewrite/push; owner decision required before publication. |
+
+No security control, assertion or execution budget was weakened; no risk is closed; dashboard/CP-P9/OD-9/spawned-coverage dispositions remain as previously recorded. Evidence: `../evidence/MYRA-L2-Task10-completion-CP-P10-2026-12-01.md`.

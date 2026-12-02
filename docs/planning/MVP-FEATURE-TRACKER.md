@@ -94,6 +94,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Dashboard:** stability gate closed for `acd3740` by clean-host Codex PASS (1148/1148, T-PS-6c 20/20); frozen `e6a4316` own gate open. **CP-P9:** verified at `57e7427` (Claude APPROVED + Codex PASS). **OD-9:** SQLite lock file note; no owner amendment required unless plain-file format intended. **Spawned/race coverage:** builder-only `8242881`/`b1b4f5e` (full 1118/1118, API 884/884); no independent verification claimed.
 - **Open gates:** Codex exact-commit CP-P10 verification (credits), publication-history blocker (`19c3e8a`), owner acceptance/merge, security/publication/integration, full T-U/HTTP matrix/browser E2E. No product code changed by this record; no gates/risks closed. Dec 14 remains at risk pending CP-P10 verification/integration. Evidence: `../evidence/MYRA-L2-Task10-final-checkpoint-2026-12-01.md`.
 
+## Status update — 2026-12-01 22:00 (Task-10 completion: CP-P10 verified)
+
+- **CP-P10 UI/frontend:** independent-verification gate **CLOSED** — Codex exact-commit PASS at `97f05b2` (parent app/test snapshot `6b9993b`, full 1264/1264; whitespace-only diagnostic fix) with UI evidence `74492df`; UI-R4..R9 closed; independent Chromium + Firefox probes PASS. Builder synthetic E2E on Chromium/Firefox 159.0 PASS (account/case/PDF, staged old extraction, backend restart, persistent warning/deletion datetime, destructive ack, review runs FICT-0001, manual assertion create/edit/confirm provenance); security checks npm audit 0/omit-dev 0, secret self-tests 7/7, publication 12/12. This is not owner acceptance/merge/security certification.
+- **Codex credits:** restored and operational (harmless exec re-confirmed exit 0); prior credits blocker resolved.
+- **Other lanes:** dashboard stability CLOSED for `acd3740` (Codex 1148/1148); CP-P9 verified at `57e7427`; OD-9 documented; spawned/API builder coverage at `b1b4f5e` (server 1118/1118, API 884/884; no independent verification of test-only additions).
+- **Remaining OPEN:** owner acceptance/merge/security certification/publication; publication-history blocker (`19c3e8a`); WebKit not exercised; Firefox independent only with verifier-sandbox flags; integration/remaining gates. Dec 14 remains at risk pending owner gates; no push/merge/deploy/real data; frozen `e6a4316` untouched.
+- Evidence: `../evidence/MYRA-L2-Task10-completion-CP-P10-2026-12-01.md`; UI `docs/evidence/MYRA-L2-CP-P10-final-verification-2026-12-01.md` (commit `74492df`).
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
