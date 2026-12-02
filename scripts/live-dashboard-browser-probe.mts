@@ -310,6 +310,26 @@ try {
     const legalText = await page.locator('body').innerText();
     if (!/SYNTHETIC DEMONSTRATION SOURCE/.test(legalText)) throw new Error('legal demo lost its synthetic-source label');
 
+    await page.goto(`http://127.0.0.1:${WEB_PORT}/myra`);
+    await page.getByRole('heading', { name: /myra guidance/i }).waitFor();
+    await page.getByText(/permission is off/i).waitFor();
+    await page.getByRole('button', { name: /allow myra to use confirmed details/i }).click();
+    await page.getByText(/permission is on/i).waitFor();
+    await page.getByLabel(/your question/i).fill('notice copy');
+    await page.getByRole('button', { name: /^send$/i }).click();
+    const myraLog = page.getByRole('log', { name: /conversation with myra/i });
+    await myraLog.getByText(/supported synthetic legal information/i).waitFor({ timeout: 15_000 });
+    const myraText = await myraLog.innerText();
+    if (!/SYNTHETIC DEMONSTRATION SOURCE/.test(myraText)) throw new Error('Myra guidance lost synthetic citation labels');
+    await page.getByRole('button', { name: /revoke permission/i }).click();
+    await page.getByText(/permission is off/i).waitFor();
+    await page.getByText(/conversation was cleared from the page/i).waitFor();
+    await page.getByRole('link', { name: /open the separate bounded mira prototype/i }).waitFor();
+    const myraTextAfterRevoke = await page.locator('body').innerText();
+    if (/supported synthetic legal information/i.test(myraTextAfterRevoke)) {
+      throw new Error('Myra conversation was not cleared after revoke');
+    }
+
     const body = await page.locator('body').innerText();
     Object.assign(result, {
       ok: true,
@@ -323,6 +343,8 @@ try {
       courtFictionalSearchReady: true,
       livePrivacyAccurate: true,
       legalSyntheticRagReady: true,
+      myraConsentGuidanceReady: true,
+      myraRevokeReady: true,
       latestResponses,
       extractionResponses,
       consoleMessages,
