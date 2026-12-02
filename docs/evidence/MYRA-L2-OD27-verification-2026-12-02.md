@@ -1,4 +1,4 @@
-# Myra OD-27 verification record — Codex full regression, fixes, Claude review (2026-12-02)
+﻿# Myra OD-27 verification record — Codex full regression, fixes, Claude review (2026-12-02)
 
 Owner priority reset: Myra is the highest Dec-14 development priority. E1-S3 implementation/contract work is paused; E1-S3 remains required, not abandoned. No provider activation/spend/real data.
 
@@ -45,6 +45,7 @@ Builder verification after fixes: Myra page **22/22**, client **3/3** (25 total)
 
 ## Fresh full independent Codex regression
 
-A fresh full Codex regression on exact `c03f190` + server `133b41e` was started using the installed Playwright browser cache (`%USERPROFILE%\AppData\Local\ms-playwright`, no installation) to address the prior environment blocker. Its result will be appended as soon as it completes. Until that fresh exact-commit PASS, **OD-27 remains unsatisfied** and no independent full-suite/browser result is claimed. C1 is a non-blocking follow-up for the next Myra change unless the owner wants it closed first.
+A fresh full Codex regression on exact `c03f190` + server `133b41e` was started using the installed Playwright browser cache (the installed Playwright browser cache (`ms-playwright`; no installation), no installation) to address the prior environment blocker. Its result will be appended as soon as it completes. Until that fresh exact-commit PASS, **OD-27 remains unsatisfied** and no independent full-suite/browser result is claimed. C1 is a non-blocking follow-up for the next Myra change unless the owner wants it closed first.
 
 No push/merge/deploy/provider/spend/real records occurred. R13/R18/R19/publication/accessibility/security/owner gates remain OPEN. Frozen `e6a4316` and rehearsal backend `4c60089`/UI `4843b34` preserved.
+
