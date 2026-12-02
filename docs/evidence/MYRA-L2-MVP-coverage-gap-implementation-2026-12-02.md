@@ -37,3 +37,19 @@ Scope: confirmed approved-MVP gaps only (FR-14/15, FR-21–26, FR-04 live privac
 | Secret verification | PASS |
 
 No dependencies were added. All data is synthetic; no provider, court system, real record, push, merge, deployment or owner-runtime access occurred. Owner acceptance and all security/publication/integration gates remain open. Independent verification of this new UI checkpoint is requested separately.
+
+## Dated amendment — Codex findings F1–F3 corrected (2026-12-02)
+
+Codex independently verified UI `8c5f1f8` (parent `74492df`): full **1274/1274**, typecheck/build/publication (12/12)/secrets, dashboard Playwright **28/28**, no scope creep or server changes; verdict **CHANGES_REQUIRED** with three P2 findings:
+
+- **F1** Employment journey retained extraction/draft/approval when the live case/document selection changed.
+- **F2** Editing the draft did not invalidate its prior copy approval.
+- **F3** Live privacy mode still displayed the browser-tab-only claim alongside the encrypted-storage statement.
+
+Prospective RED for the corrections (new tests written before implementation): employment selection-reset and approval-invalidation tests failed; live-privacy contradictory-copy test failed; court validation-error accessibility test failed. GREEN:
+- `EmploymentJourney` resets step/extraction/read problem on client/case/document changes, invalidates in-flight extraction responses by generation, and invalidates draft approval on every edit.
+- `PrivacyControls` makes the AI paragraph mode-aware: live mode says documents stay in encrypted local storage on this device; synthetic mode retains the browser-tab-only statement.
+- `CourtSearch` links its validation alert to the query input with `aria-invalid`/`aria-describedby`.
+- Full maintained **1278/1278**, dashboard Playwright **28/28**, typecheck/build/publication (12/12)/secrets PASS.
+
+Limits unchanged: fictional UI-only court fallback, no live court integration, no account/case linking; draft copy-only; no backup/recovery; no screen-reader audit. Fresh independent Codex verification of this correction commit is requested. No gate is closed by this builder record.

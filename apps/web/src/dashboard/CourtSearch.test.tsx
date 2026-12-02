@@ -54,6 +54,16 @@ describe('CourtSearch (FR-21 to FR-25 fictional fallback)', () => {
     expect(within(selected).queryByRole('button', { name: /save|attach|send/i })).not.toBeInTheDocument();
   });
 
+  it('associates the validation error with the search field', async () => {
+    render(<CourtSearch />);
+    const input = screen.getByLabelText(/name or details/i);
+    await userEvent.type(input, 'R');
+    await userEvent.click(screen.getByRole('button', { name: /search fictional records/i }));
+    const alert = await screen.findByRole('alert');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('aria-describedby', alert.id);
+  });
+
   it('shows a closed unavailable state when the synthetic search cannot run', async () => {
     render(<CourtSearch search={async () => ({ kind: 'unavailable' })} />);
     await userEvent.type(screen.getByLabelText(/name or details/i), 'Rivera');

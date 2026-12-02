@@ -1,8 +1,9 @@
-import { StrictMode } from 'react';
+﻿import { StrictMode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import EmploymentJourney from './EmploymentJourney';
+import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID } from './extractionClient';
 import { createSyntheticExtractionClient, type ExtractionReviewClient } from './extractionClient';
 
 async function goToEvidence() {
@@ -145,6 +146,40 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
     expect(screen.queryByRole('button', { name: /send|submit|file/i })).not.toBeInTheDocument();
   });
 
+  it('resets the journey when the live document selection changes', async () => {
+    const base = createSyntheticExtractionClient();
+    const first: ExtractionReviewClient = {
+      ...base,
+      requestExtraction: async () => base.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID),
+    };
+    const second: ExtractionReviewClient = {
+      ...base,
+      requestExtraction: async () => base.requestExtraction(SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID),
+    };
+    const { rerender } = render(
+      <EmploymentJourney client={first} caseId="case_AAAAAAAAAAAAAAAAAAAAAA" documentId="doc_BBBBBBBBBBBBBBBBBBBBBB" />,
+    );
+    await goToEvidence();
+    expect(screen.getByRole('heading', { name: /step 3 of 5/i })).toBeInTheDocument();
+    rerender(
+      <EmploymentJourney client={second} caseId="case_CCCCCCCCCCCCCCCCCCCCCC" documentId="doc_DDDDDDDDDDDDDDDDDDDDDD" />,
+    );
+    expect(await screen.findByRole('heading', { name: /step 1 of 5/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /step 3 of 5/i })).not.toBeInTheDocument();
+  });
+
+  it('invalidates draft approval when the draft is edited', async () => {
+    render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
+    await goToReviewedSummary();
+    const approval = screen.getByRole('checkbox', { name: /i have reviewed this draft/i });
+    await userEvent.click(approval);
+    expect(approval).toBeChecked();
+    expect(screen.getByRole('button', { name: /copy draft/i })).toBeEnabled();
+    await userEvent.type(screen.getByLabelText(/draft response/i), ' edited');
+    expect(approval).not.toBeChecked();
+    expect(screen.getByRole('button', { name: /copy draft/i })).toBeDisabled();
+  });
+
   it('does not offer a copy control when no facts have been confirmed', async () => {
     render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
     await goToEvidence();
@@ -168,5 +203,6 @@ describe('EmploymentJourney focus on first load', () => {
     expect(document.body).toHaveFocus();
   });
 });
+
 
 

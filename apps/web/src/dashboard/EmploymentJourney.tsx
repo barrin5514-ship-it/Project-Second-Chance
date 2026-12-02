@@ -102,6 +102,7 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value);
+            setApproved(false);
             setCopied(false);
           }}
         />
@@ -148,6 +149,19 @@ export default function EmploymentJourney({
   const [readProblem, setReadProblem] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const focusedStep = useRef<Step>(1);
+  const selectionGeneration = useRef(0);
+
+  // A live case/document switch must not keep facts, drafts or approvals from
+  // the previous selection.
+  useEffect(() => {
+    selectionGeneration.current += 1;
+    setStep(1);
+    setExtraction(null);
+    setReadProblem(null);
+    return () => {
+      selectionGeneration.current += 1;
+    };
+  }, [client, caseId, documentId]);
 
   // Move focus to the new step's heading so keyboard and screen-reader users
   // land on the change. Never on the first render: that would steal focus
@@ -159,16 +173,19 @@ export default function EmploymentJourney({
   }, [step]);
 
   const read = async () => {
+    const generation = selectionGeneration.current;
     setStep(2);
     setReadProblem(null);
     try {
       const load = await client.requestExtraction(caseId, documentId);
+      if (generation !== selectionGeneration.current) return;
       if (load.kind === 'loaded') {
         setExtraction(load.extraction);
         setStep(3);
         return;
       }
     } catch {
+      if (generation !== selectionGeneration.current) return;
       // Fall through to the safe message below.
     }
     setReadProblem('The sample notice could not be read right now. Nothing was saved.');

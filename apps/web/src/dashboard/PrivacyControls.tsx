@@ -29,8 +29,9 @@ export default function PrivacyControls({ onClearPreview, live = false }: Privac
           <span className="privacy-state-label">Status:</span> <strong className="privacy-off">Off</strong>
         </p>
         <p>
-          Myra in this preview does not send anything to an AI service. Everything you see here stays in this browser
-          tab.
+          {live
+            ? 'Myra in this preview does not send anything to an AI service. Your cases and documents stay in encrypted local storage on this device.'
+            : 'Myra in this preview does not send anything to an AI service. Everything you see here stays in this browser tab.'}
         </p>
         <p>
           <span className="pending-badge">Pending owner decision</span>

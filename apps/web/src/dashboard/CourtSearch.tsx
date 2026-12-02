@@ -80,6 +80,7 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
   const searchId = useId();
   const queryId = useId();
   const resultsId = useId();
+  const errorId = useId();
   const [stateCode, setStateCode] = useState<'GA' | 'NE'>('GA');
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
@@ -133,6 +134,8 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
             value={query}
             maxLength={100}
             placeholder="For example: Rivera"
+            aria-invalid={inputError !== null}
+            aria-describedby={inputError !== null ? errorId : undefined}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
@@ -144,7 +147,7 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
       </form>
 
       {inputError !== null ? (
-        <p role="alert" className="review-alert">
+        <p id={errorId} role="alert" className="review-alert">
           {inputError}
         </p>
       ) : null}

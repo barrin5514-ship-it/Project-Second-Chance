@@ -1,4 +1,4 @@
-﻿import { render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import PrivacyControls from './PrivacyControls';
@@ -49,6 +49,13 @@ describe('PrivacyControls', () => {
     const clear = screen.getByRole('region', { name: 'Your cases and documents' });
     expect(clear).toHaveTextContent(/cases page/i);
     expect(within(clear).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('does not claim live data stays only in the browser tab', () => {
+    render(<PrivacyControls live />);
+    const ai = screen.getByRole('region', { name: 'Sharing with an AI service' });
+    expect(ai).not.toHaveTextContent(/everything you see here stays in this browser tab/i);
+    expect(ai).toHaveTextContent(/encrypted local storage|stored encrypted/i);
   });
 
   it('clears the fictional review from this page when asked and announces it', async () => {
