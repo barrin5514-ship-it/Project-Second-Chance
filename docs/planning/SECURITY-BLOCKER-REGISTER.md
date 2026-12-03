@@ -332,3 +332,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains a HIGH open finding. Evidence: `../evidence/MYRA-provider-independent-conversation-orchestrator-2026-12-03.md` at `d67ebc6`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — deletion ledger/key custody; EXP-05 status; full-suite stability
+
+| Area | Status | Disposition |
+|---|---|---|
+| Deletion ledger/key custody | **BUILDER CHECKPOINT — NOT INDEPENDENTLY VERIFIED** | `412d7a9`: append-only HMAC-SHA-256 pseudonymous ledger; separate 32-byte ledger key file in private key dir with fail-closed loading; main disables deletion/recovery/expiry if ledger unavailable; deletion records before revocation/after purge; recovery records active; expiry records deleting/deleted. Targeted account/Myra 77/77, typecheck/build/publication PASS. |
+| EXP-05 | **OPEN/HIGH** | Raw `account_lifecycle` tombstone still retains the owner id; restore-time ledger suppression/no-resurrection not implemented; ledger backup exclusion, key rotation/loss procedure and independent security review pending. Full E1-S3 not certified. |
+| Full-suite stability | **NOT PASS — ENVIRONMENTAL/STABILITY BLOCKER** | Full-suite attempt interrupted after an existing PDF upload-validation test hung ~6.8 h (24,588,485 ms) despite configured timeout; no assertion/timeout changed. Full/API suites not claimed; targeted suites only. |
+| Preserved / gates | **OPEN** | Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19 OPEN; no provider/spend/push/merge; R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification and owner acceptance/merge/publication remain OPEN. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/open. Evidence: `../evidence/E1-S3-stage2-deletion-ledger-key-custody-2026-12-03.md` at `412d7a9`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).

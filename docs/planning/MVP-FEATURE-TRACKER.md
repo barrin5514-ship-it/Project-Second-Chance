@@ -242,6 +242,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **C1/OD-27 accepted** based on prior reported independent verification (not repeated). Provider recommendation/mocked orchestrator checkpoints already registered; no provider activation/spend. Preserved `4c60089`/`4843b34`/`e6a4316`.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (deletion ledger/key custody; full-suite stability blocker)
+
+- **Checkpoint `412d7a9`:** append-only HMAC-SHA-256 pseudonymous deletion ledger; separate 32-byte ledger key file in the private key directory with fail-closed loading; main disables deletion/recovery/expiry if the ledger is unavailable; deletion records before revocation and `deleted` after purge; recovery records `active`; expiry records `deleting`/`deleted`; tests cover token privacy/append-only/key create/reload/fail-closed and service/recovery/expiry integration.
+- **Verification:** targeted account/Myra **77/77**, typecheck/build/publication PASS. **Full-suite attempt interrupted after an existing PDF upload-validation test hung ~6.8 h despite its configured timeout; no assertions/timeouts changed. Report as environmental/stability blocker; full/API NOT claimed.**
+- **EXP-05 remains OPEN/HIGH:** raw `account_lifecycle` tombstone still retains owner id; restore-time ledger suppression/no-resurrection not implemented; ledger backup exclusion/key rotation/independent review pending. **Full E1-S3 not certified.**
+- Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19 OPEN; no provider/spend/real data/push/merge; Dec 3 rehearsal/Dec 4 demo protected.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

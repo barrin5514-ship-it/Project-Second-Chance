@@ -278,3 +278,14 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **C1 and OD-27** remain accepted completed based on prior reported independent verification (not repeated). Provider recommendation and mocked orchestrator checkpoints (`90fd87d`/`4467ebf`) remain registered; no provider activation/spend. Preserved `4c60089`/`4843b34`/`e6a4316`.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; avatar decision open. **Effect:** progress/verification status only; conversation route remains mocked/not independently verified; EXP-05 and R18/R19 remain OPEN; no gate or risk is closed.
+
+## 2026-12-03 — Deletion ledger/key custody checkpoint; full-suite stability blocker
+
+**Append-only status update; prior decisions and records remain unchanged. Builder checkpoint only — not independent verification, full E1-S3 certification, owner acceptance, merge, security certification or publication approval.**
+
+- **Checkpoint `412d7a9`:** append-only HMAC-SHA-256 pseudonymous `deletion_ledger_events` (domain-separated token only; never email/name/plaintext owner id); separate 32-byte ledger key file in the private key directory with fail-closed loading (missing/malformed key disables deletion/recovery/expiry in main with sanitized logging); deletion service records the initial deletion event before revocation and `deleted` after purge; recovery records `active`; expiry records `deleting`/`deleted`. Tests cover ledger token privacy/append-only/key create/reload/fail-closed and service/recovery/expiry ledger events.
+- **Verification:** targeted account/Myra **77/77**, typecheck/build/publication PASS. **Full-suite attempt was interrupted after an existing PDF upload-validation test hung for ~6.8 hours** (24,588,485 ms) despite the configured test timeout; **no assertion or timeout was changed**. It is reported as an **environmental/stability blocker**, not a PASS; **full/API suites are not claimed**.
+- **EXP-05 remains OPEN/HIGH:** `account_lifecycle` still retains the raw owner id in its tombstone row; restore-time ledger suppression/no-resurrection is not implemented; ledger backup exclusion, key rotation/loss procedure and independent security review remain pending. **Full E1-S3 is not certified.**
+- Preserved `4c60089`/`4843b34`/`e6a4316`; **R18/R19 OPEN**; no provider/spend/real data/push/merge. Dec 3 rehearsal and Dec 4 demo must be protected.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; avatar decision open. **Effect:** progress/verification status only; ledger checkpoint is builder-verified only, EXP-05 remains HIGH/open, and no gate or risk is closed.
