@@ -171,3 +171,19 @@ Owner decisions on the four E1-S3 contract-review questions (O-1..O-4). **All fo
 - **E1-S3 remains paused** after checkpoint `1226e74`; approved contract `41b81f7` preserved; E1-S3 remains an outstanding MVP requirement, not abandoned. All R13/R18/R19/publication/accessibility/security/owner gates remain OPEN. Preserved `e6a4316`/`4c60089`/`4843b34`. Evidence: UI docs commit `a008952` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`).
 
 **Effect:** OD-27 verification conditions satisfied; C1 stays LOW/unclosed as a follow-up; no owner acceptance/merge/security/publication or E1-S3 implementation is claimed; all gates remain OPEN.
+
+## 2026-12-02 — Owner resumes development
+
+Owner authorization to resume development after the paused E1-S3 checkpoint and the OD-27 verification completion. **All items below are APPROVED owner direction; they do not themselves implement anything, close owner acceptance/merge/security/publication gates, or authorize provider purchases, paid requests, live activation or spending.** Prior decisions OD-1..OD-38 remain in force and prior evidence is preserved.
+
+| # | ID | Owner decision | Status |
+|---|---|---|---|
+| 39 | OD-39 MYRA-VERIFICATION-ACCEPT | Accept OD-27 as satisfied based on the reported independent verification; preserve prior evidence. Authorize the C1 LOW correction with the simplest safe implementation and prospective behavioral TDD; require focused independent verification/regression warranted by the change. | APPROVED |
+| 40 | OD-40 CONVERSATIONAL-MYRA-PROVIDER-PREP | Authorize provider investigation and provider-independent integration preparation. Complete the Nuance Labs and affordable conversational-AI provider investigation; the objective is genuine natural conversational intelligence, not a deterministic chatbot. Deliver a concise recommendation covering capabilities, avatar/voice compatibility, existing subscription coverage, actual pricing/usage estimates, privacy/data retention, spending controls, and integration complexity/development time. **No purchases, paid requests, live activation or unauthorized transmission.** | APPROVED |
+| 41 | OD-41 E1-S3-STAGED-IMPLEMENTATION | Authorize staged implementation under contract `41b81f7`, resuming from checkpoint `1226e74`. Sequence: account deletion/global session revocation; secure recovery; encrypted backups/no-resurrection; independent security verification. **No silent deferrals or scope reductions; preserve privacy requirements.** | APPROVED |
+| 42 | OD-42 PARALLEL-DEVELOPMENT | DeepSeek coordinates, investigates and resumes E1-S3 backend; Claude corrects C1/UI; Codex independently verifies corrections/checkpoints. Prioritize conversational Myra after separate provider activation; integrate Nuance avatar/voice only after conversational intelligence is established. Isolated worktrees, one writer/component, one heavyweight workload. | APPROVED |
+| 43 | OD-43 DEMO-READINESS | Preserve backend `4c60089`/UI `4843b34`/frozen `e6a4316`; the Dec 3 owner rehearsal, Dec 4 classroom and Dec 14 capstone must not be jeopardized. | APPROVED |
+
+**Implementation status (explicit):** the C1 correction and E1-S3 continuation are authorized but **NOT started or done** by this record; no code or contract changed. No provider purchase, paid request, live activation, unauthorized transmission or spend occurred or is authorized. No owner acceptance, merge, security certification or publication is implied. Prior verification evidence is preserved and not re-run here.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. No gate or risk is closed by this authorization. **Effect:** resumes development under the stated sequencing only; implementation and verification remain pending.

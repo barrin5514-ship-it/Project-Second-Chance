@@ -232,3 +232,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Other gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security and owner gates. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; no owner acceptance/merge/provider spend is claimed. Evidence: `../evidence/MYRA-L2-priority-reset-checkpoint-2026-12-02.md`; UI `a008952` (`docs/evidence/MYRA-L2-OD27-verification-2026-12-02.md`).
+
+## Update — 2026-12-02 — owner resumes development
+
+| Area | Status | Disposition |
+|---|---|---|
+| Myra verification / C1 | **OD-39: verification accepted; C1 authorized but NOT implemented** | OD-27 accepted as satisfied based on reported independent verification; prior evidence preserved. C1 LOW remains unclosed until corrected with the simplest safe implementation + prospective behavioral TDD, then focused independent verification/regression. No implementation claim. |
+| Provider investigation | **OD-40: investigation only** | Authorized provider investigation + provider-independent prep; recommendations on capabilities/avatar-voice/subscription coverage/pricing/usage/privacy/spending controls/integration complexity. **No purchases/paid requests/live activation/unauthorized transmission/spend.** |
+| E1-S3 | **OD-41: staged implementation authorized, NOT started** | Under contract `41b81f7` from checkpoint `1226e74`: account deletion/global session revocation → secure recovery → encrypted backups/no-resurrection → independent security verification. No silent deferrals/scope reductions; privacy preserved. R18/R19 remain OPEN until implemented and independently verified. |
+| Parallel lanes / demo readiness | **OD-42/OD-43 recorded** | DeepSeek E1-S3 backend; Claude C1/UI; Codex independent verification; conversational Myra after separate provider activation, Nuance avatar/voice after intelligence established; one writer/component and one heavyweight workload. Preserve `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4/Dec 14 not jeopardized. |
+| Existing blockers | **OPEN** | R12/R14/R16/R18/R19, R13, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; no implementation, provider spend or owner acceptance is claimed. Evidence: `../evidence/MYRA-L2-owner-resume-authorization-2026-12-02.md`.

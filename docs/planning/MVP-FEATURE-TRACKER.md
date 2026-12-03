@@ -175,6 +175,15 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **C1 remains LOW/unclosed** (UI consistency during consent revalidation; server re-checks consent and no disclosure). This is **not owner acceptance, merge, security certification or publication**; no provider activation/spend/live voice, real data, push or deployment.
 - **E1-S3 remains paused** after `1226e74`; contract `41b81f7` preserved; E1-S3 remains an outstanding MVP requirement, not abandoned. All R13/R18/R19/publication/accessibility/security/owner gates remain OPEN; preserved `e6a4316`/`4c60089`/`4843b34`. Evidence: UI `a008952`.
 
+## Status update — 2026-12-02 (owner resumes development)
+
+- **OD-39:** OD-27 accepted as satisfied based on reported independent verification; prior evidence preserved. **C1 LOW correction authorized but NOT implemented** — simplest safe implementation + prospective behavioral TDD; focused independent verification/regression required for the change. C1 remains LOW/unclosed until then.
+- **OD-40:** provider investigation and provider-independent integration preparation authorized. Objective is genuine natural conversational intelligence, not a deterministic chatbot; deliver concise recommendation covering capabilities, avatar/voice compatibility, existing subscription coverage, actual pricing/usage, privacy/data retention, spending controls, integration complexity/development time. **No purchases, paid requests, live activation or unauthorized transmission.**
+- **OD-41:** E1-S3 staged implementation authorized under contract `41b81f7`, resuming from checkpoint `1226e74`: (1) account deletion/global session revocation; (2) secure recovery; (3) encrypted backups/no-resurrection; (4) independent security verification. No silent deferrals/scope reductions; privacy requirements preserved. **Implementation NOT started by this record.**
+- **OD-42:** parallel lanes — DeepSeek coordinates/investigates/resumes E1-S3 backend; Claude corrects C1/UI; Codex independently verifies corrections/checkpoints. Conversational Myra prioritized after separate provider activation; Nuance avatar/voice integration only after conversational intelligence established. Isolated worktrees, one writer/component, one heavyweight workload.
+- **OD-43:** preserve backend `4c60089`/UI `4843b34`/frozen `e6a4316`; Dec 3 rehearsal, Dec 4 classroom and Dec 14 capstone must not be jeopardized.
+- **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN. No provider/spend; no C1/E1-S3 implementation or verification is claimed.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
