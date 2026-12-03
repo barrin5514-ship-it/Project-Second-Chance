@@ -511,3 +511,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; classroom verification remains BLOCKED. Evidence: `../planning/CLASSROOM-MVP-DEMO-AND-VIDEO-RUNBOOK-2026-12-03.md`; `../planning/CLASSROOM-MVP-TRACKER-2026-12-03.md`.
+
+## Update — 2026-12-03 — bounded visual polish; independent classroom browser still BLOCKED
+
+| Area | Status | Disposition |
+|---|---|---|
+| Visual polish `c755f3e` | **BUILDER-VERIFIED — NOT INDEPENDENT/CLASSROOM ACCEPTANCE** | CSS-only + spec: safe-fallback badge styled via approved `.manual-badge` rule on `.myra-page`; no redesign/global leak; browser builder 9/9 after fix; before-fix computed-style test failed as expected; Myra/dashboard 369/369 after one-off DashboardLivePage failure passed alone/re-run; typecheck/build/publication 12/12. Chromium only/mocked. |
+| Codex classroom browser verification | **STILL BLOCKED** | Two attempts; sandbox EPERM on Chromium executables despite preinstalled cache; no installs/retries; cleanup. Targeted Myra 52/52/source boundaries pass; no independent browser/visual acceptance; static/targeted verification of `c755f3e` assigned/running. |
+| Runbook/owner decisions | **PENDING** | Runbook `7396c4b` planning-only; primary requires independent verification; fallback accepted `4c60089`+`4843b34`/`e6a4316`; pending teacher confirmation, primary vs fallback UI, fallback policy; Dec 10 feature lock. |
+| PDF/production/gates | **OPEN** | PDF CHANGES_REQUIRED/full-suite RED + residual HIGH; production EXP-05 separate/OPEN; publication history BLOCKED; gates OPEN; preserved baselines; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; classroom verification remains BLOCKED. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).

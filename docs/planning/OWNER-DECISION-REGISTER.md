@@ -473,3 +473,15 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** planning/verification-status only; classroom verification remains BLOCKED and no gate/acceptance is closed.
+
+## 2026-12-03 — Bounded visual polish `c755f3e`; independent classroom browser verification still BLOCKED
+
+**Append-only status record; prior decisions/records remain unchanged. No classroom or production acceptance is claimed.**
+
+- **Claude bounded visual polish `c755f3e`** (parent `ae03f0a`; CSS + browser spec): safe-fallback badge is now styled on `/myra` by extending the approved `.manual-badge` rule to `.myra-page`; **no redesign/global leak**. Browser builder **9/9 after the fix**; the before-fix computed-style test failed as expected. Myra/dashboard **369/369** after an initial unexplained one-off `DashboardLivePage` failure that passed alone and on re-run; typecheck/build/publication 12/12 PASS. **Chromium only, mocked, not independently verified, not classroom acceptance.**
+- **Codex independent classroom browser verification remains BLOCKED:** two attempts; sandbox **`EPERM` on Chromium executables despite the preinstalled cache**; no installs/retries; ports/processes cleaned. Targeted Myra **52/52** and source-boundary checks passed, but **no independent browser/visual acceptance** was obtained. **Codex static/targeted verification of `c755f3e` is assigned/running.**
+- **Runbook `7396c4b` is planning-only:** primary candidate requires independent verification; fallback is accepted backend `4c60089` + UI `4843b34`/frozen `e6a4316`. **Owner decisions pending:** teacher confirmation, primary vs fallback UI, fallback policy; feature lock **Dec 10**.
+- **PDF correction remains CHANGES_REQUIRED:** full-suite RED with 11 extraction-related failures and a reproducible 8000 ms overrun; residual HIGH no child-process hard kill. **No full PASS is claimed.** Production EXP-05 track remains separate/OPEN.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** visual-polish/verification status only; no classroom acceptance or gate closure is claimed.

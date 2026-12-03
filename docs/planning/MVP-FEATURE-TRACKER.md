@@ -366,6 +366,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **PDF remaining RED:** 11 extraction-related failures, reproducible 8000 ms budget overrun, residual HIGH no hard kill; **no full PASS; CHANGES_REQUIRED.**
 - **Next:** Claude bounded visual polish; DeepSeek/agent-1 runbook/trackers; await teacher confirmation/demo UI/fallback owner decision; Dec 10 feature lock. Preserved `4c60089`/`4843b34`/`e6a4316`; EXP-05 separate/OPEN; gates OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (bounded visual polish; independent classroom browser still BLOCKED)
+
+- **Claude bounded visual polish `c755f3e`** (parent `ae03f0a`; CSS + spec): safe-fallback badge styled on `/myra` via the approved `.manual-badge` rule extended to `.myra-page`; no redesign/global leak; browser builder **9/9** after fix, before-fix computed-style test failed as expected; Myra/dashboard **369/369** after an initial one-off `DashboardLivePage` failure that passed alone/re-run; typecheck/build/publication 12/12. **Chromium only, mocked, not independently verified, not classroom acceptance.**
+- **Codex independent classroom browser verification remains BLOCKED:** two attempts, sandbox `EPERM` on Chromium executables despite preinstalled cache; no installs/retries; cleanup. Targeted Myra **52/52**/source boundaries passed; **no independent browser/visual acceptance.** Codex static/targeted verification of `c755f3e` assigned/running.
+- **Runbook `7396c4b` planning-only:** primary requires independent verification; fallback accepted `4c60089`+`4843b34`/`e6a4316`; pending owner decisions teacher confirmation/primary vs fallback UI/fallback policy; Dec 10 lock. **PDF CHANGES_REQUIRED/full-suite RED+residual HIGH; no full PASS.** Production EXP-05 separate/OPEN.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

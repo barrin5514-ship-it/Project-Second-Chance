@@ -159,3 +159,8 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - Classroom demo/video runbook `7396c4b` is planning-only: primary candidate needs independent verification; safe fallback is accepted backend `4c60089` + UI `4843b34`/frozen `e6a4316`.
 - Independent Codex classroom verification of `ae03f0a` is **BLOCKED** (sandbox EPERM on Chromium executables; targeted Myra 52/52/source checks pass); builder Chromium 9/9 remains builder-only; **no classroom acceptance**.
 - PDF remains RED/CHANGES_REQUIRED; no full PASS. Pending owner decisions: teacher confirmation, demo UI choice, fallback; Dec 10 feature lock; EXP-05/production separate/OPEN. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (bounded visual polish)
+
+- Visual polish `c755f3e` (CSS-only + spec) is builder-verified: safe-fallback badge styled via approved `.manual-badge` rule; browser 9/9 after fix; no redesign/global leak. It remains Chromium-only/mocked, not independently verified and not classroom acceptance.
+- Codex independent classroom browser verification remains BLOCKED (EPERM); static/targeted verification of `c755f3e` assigned/running. Pending owner decisions: teacher confirmation, primary vs fallback UI, fallback policy; Dec 10 feature lock. PDF RED; production EXP-05 separate/OPEN. No other backlog item is added, removed or reclassified by this note.
