@@ -225,4 +225,25 @@ describe('account lifecycle store', () => {
     lifecycles.recordPurgeAttempt('usr_a', NOW);
     expect(lifecycles.listPurgeWork(NOW, 10).map((item) => item.ownerId)).toEqual(['usr_b', 'usr_a']);
   });
+
+  it('cleans credential material from existing deleted tombstones', () => {
+    const db = new Database(':memory:');
+    databases.push(db);
+    const lifecycles = createAccountLifecycleStore(db, () => NOW);
+    lifecycles.beginDeletion({
+      ownerId: 'usr_old_deleted',
+      deletionRequestId: 'del_nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn',
+      mode: 'recovery',
+      secretVerifier: 'verifier',
+    });
+    expect(lifecycles.markDeleted('usr_old_deleted')).toBeNull();
+    db.prepare("UPDATE account_lifecycle SET state = 'deleted', secret_verifier = 'legacy', revocation_completed_at = ? WHERE owner_id = ?")
+      .run(NOW, 'usr_old_deleted');
+    const reopened = createAccountLifecycleStore(db, () => NOW);
+    expect(reopened.get('usr_old_deleted')).toMatchObject({
+      state: 'deleted',
+      secretVerifier: null,
+      revocationCompletedAt: null,
+    });
+  });
 });

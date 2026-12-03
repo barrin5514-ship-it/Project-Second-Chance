@@ -33,3 +33,13 @@ Codex review of `8e1b4ef` returned CHANGES_REQUIRED with EXP-02…EXP-05. Correc
 **EXP-05 HIGH remains open:** there is no independently reviewed HMAC control-record/retention ledger, and the tombstone still stores the raw owner id. This requires the approved key-custody/retention design and independent verification, so it is not claimed fixed.
 
 Builder after corrections: full server **1188/1188**, API **954/954**, typecheck/build/publication/audit/secrets PASS. Independent re-verification pending.
+
+## Independent re-review of c10115f and RV corrections
+
+Codex re-review of `c10115f` confirmed EXP-02 and EXP-04 RESOLVED, EXP-03 only partially resolved and credential cleanup partial, with two new MEDIUM findings:
+
+- **RV-01:** expiry-claim exceptions bypassed `recordPurgeAttempt`, so a persistently failing expired row could still starve later work. Fixed by recording the attempt before the claim; committed test covers a claim exception.
+- **RV-02 / credential cleanup:** existing deleted tombstones bypassed cleanup, and pre-correction tombstones retained verifier/marker. `markDeleted` now always scrubs deleted rows, and store initialization scrubs all existing deleted tombstones; committed test covers reopened legacy tombstone.
+- **EXP-05 remains OPEN (HIGH):** raw owner tombstones and no approved HMAC control-record/retention ledger. This needs the key-custody/retention design and independent verification; no claim of resolution.
+
+Builder after RV corrections: full server **1190/1190**, API **956/956**, targeted account **48/48**, typecheck/build/publication/audit/secrets PASS. Independent re-verification of the RV fixes is pending; stage 2 remains backend-only.

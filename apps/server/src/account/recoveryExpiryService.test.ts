@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 import { createRecoveryExpiryService } from './recoveryExpiryService';
 import type { AccountLifecycle } from './accountLifecycleStore';
 
@@ -38,6 +38,9 @@ function deps(items: AccountLifecycle[]) {
       calls.push(`deleted:${ownerId}`);
       return lifecycle(ownerId, 'deleted', null);
     }),
+    recordPurgeAttempt: vi.fn((ownerId: string) => {
+      calls.push(`attempt:${ownerId}`);
+    }),
   };
 }
 
@@ -46,7 +49,7 @@ describe('recovery deadline expiry service', () => {
     const d = deps([lifecycle('usr_expired', 'recovery_pending', AT - 1)]);
     const result = createRecoveryExpiryService(d).run(AT, 10);
     expect(result).toEqual({ visited: 1, purged: 1, failed: 0, discoveryFailed: false });
-    expect(d.calls).toEqual(['begin:usr_expired', 'revoke:usr_expired', 'purge:usr_expired', 'deleted:usr_expired']);
+    expect(d.calls).toEqual(['attempt:usr_expired', 'begin:usr_expired', 'revoke:usr_expired', 'purge:usr_expired', 'deleted:usr_expired']);
   });
 
   it('retries an in-progress deleting account without a second expiry claim', () => {
@@ -54,7 +57,7 @@ describe('recovery deadline expiry service', () => {
     const result = createRecoveryExpiryService(d).run(AT, 10);
     expect(result.purged).toBe(1);
     expect(d.beginExpiredPurge).not.toHaveBeenCalled();
-    expect(d.calls).toEqual(['revoke:usr_deleting', 'purge:usr_deleting', 'deleted:usr_deleting']);
+    expect(d.calls).toEqual(['attempt:usr_deleting', 'revoke:usr_deleting', 'purge:usr_deleting', 'deleted:usr_deleting']);
   });
 
   it('keeps failed purge work in deleting state for retry and continues with others', () => {
@@ -97,5 +100,17 @@ describe('recovery deadline expiry service', () => {
       failed: 0,
       discoveryFailed: true,
     });
+  });
+
+  it('records an attempt before a claim exception so the row still rotates', () => {
+    const d = deps([lifecycle('usr_claim_fail', 'recovery_pending', AT - 1)]);
+    d.beginExpiredPurge.mockImplementationOnce(() => { throw new Error('claim failed'); });
+    expect(createRecoveryExpiryService(d).run(AT, 1)).toEqual({
+      visited: 1,
+      purged: 0,
+      failed: 1,
+      discoveryFailed: false,
+    });
+    expect(d.recordPurgeAttempt).toHaveBeenCalledWith('usr_claim_fail', AT);
   });
 });

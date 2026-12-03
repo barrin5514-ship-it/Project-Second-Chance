@@ -124,6 +124,12 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     UPDATE account_lifecycle SET last_purge_attempt_at = ?
      WHERE owner_id = ? AND (state = 'deleting' OR state = 'recovery_pending')
   `);
+  const scrubDeletedCredentials = db.prepare(`
+    UPDATE account_lifecycle
+       SET secret_verifier = NULL, revocation_completed_at = NULL, last_purge_attempt_at = NULL
+     WHERE state = 'deleted'
+       AND (secret_verifier IS NOT NULL OR revocation_completed_at IS NOT NULL OR last_purge_attempt_at IS NOT NULL)
+  `);
   const markRecoveredStmt = db.prepare(`
     UPDATE account_lifecycle
        SET state = 'active', generation = generation + 1,
@@ -136,6 +142,9 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
        AND recover_until IS NOT NULL AND recover_until > ?
        AND revocation_completed_at IS NOT NULL
   `);
+
+  // Clean credential material from tombstones created before this correction.
+  scrubDeletedCredentials.run();
 
   const get = (ownerId: string): AccountLifecycle => {
     insertActive.run(ownerId);
@@ -193,8 +202,7 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
   const markDeleted = (ownerId: string): AccountLifecycle | null => {
     insertActive.run(ownerId);
     const current = get(ownerId);
-    if (current.state === 'deleted') return current;
-    if (current.state !== 'deleting') return null;
+    if (current.state !== 'deleting' && current.state !== 'deleted') return null;
     markDeletedStmt.run(ownerId);
     return get(ownerId);
   };

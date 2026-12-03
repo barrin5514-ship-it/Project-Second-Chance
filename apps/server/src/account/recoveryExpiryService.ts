@@ -33,6 +33,14 @@ export function createRecoveryExpiryService(deps: RecoveryExpiryDeps) {
       let purged = 0;
       let failed = 0;
       for (const item of items) {
+        // Record the attempt before claiming so a persistent claim exception
+        // still rotates this row behind other retry work.
+        try {
+          deps.recordPurgeAttempt?.(item.ownerId, at);
+        } catch {
+          failed += 1;
+          continue;
+        }
         if (item.state === 'recovery_pending') {
           let claimed: AccountLifecycle | null;
           try {
@@ -42,12 +50,6 @@ export function createRecoveryExpiryService(deps: RecoveryExpiryDeps) {
             continue;
           }
           if (claimed === null) continue;
-        }
-        try {
-          deps.recordPurgeAttempt?.(item.ownerId, at);
-        } catch {
-          failed += 1;
-          continue;
         }
         try {
           deps.revokeAccess(item.ownerId);
