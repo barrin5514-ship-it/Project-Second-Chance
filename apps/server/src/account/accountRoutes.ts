@@ -27,6 +27,20 @@ export interface AccountRouterOptions {
   readonly now?: () => number;
   readonly rateLimiter?: AccountRateLimiter;
   readonly reauthRateLimiter?: AccountRateLimiter;
+  readonly recovery?: {
+    findAccountByEmail(email: string): {
+      id: string;
+      email: string;
+      passwordHash: string;
+      disabledAt: number | null;
+    } | null;
+    getLifecycle(ownerId: string): AccountLifecycle;
+    enableAccount(ownerId: string): void;
+    disableAccount(ownerId: string): void;
+    markRecovered(ownerId: string): AccountLifecycle | null;
+  };
+  readonly verifyRecoverySecret?: (hash: string, secretHash: string) => Promise<boolean>;
+  readonly recoveryRateLimit?: { limit?: number; windowMs?: number };
 }
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -77,11 +91,13 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
   const router = Router();
   const now = options.now ?? Date.now;
   const verify = options.verifyAccountPassword ?? verifyPassword;
+  const verifyRecovery = options.verifyRecoverySecret ?? verifyPassword;
   const hashRecovery = options.hashRecoverySecret ?? hashPassword;
   const limiter = options.rateLimiter ?? new AccountRateLimiter({ limit: 10, windowMs: 60_000 });
   const reauthLimiter = options.reauthRateLimiter ?? new AccountRateLimiter({ limit: 5, windowMs: 60_000 });
   const reauthParser = express.json({ limit: '2kb', type: 'application/json', strict: true });
   const deletionParser = express.json({ limit: '4kb', type: 'application/json', strict: true });
+  const recoveryParser = express.json({ limit: '2kb', type: 'application/json', strict: true });
   const requireJson: RequestHandler = (req, res, next) => {
     if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
       generic(res, 415, 'unsupported-media-type');
@@ -125,8 +141,7 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     res.status(204).end();
   }));
 
-  router.post('/api/account/deletion', headers, ...authenticated, limiter.middleware, requireJson, deletionParser, asyncRoute(async (req, res) => {
-    const ownerId = ownerOf(req);
+  router.post('/api/account/deletion', headers, ...authenticated, limiter.middleware, requireJson, deletionParser, asyncRoute(async (req, res) => {    const ownerId = ownerOf(req);
     if (ownerId === null) return generic(res, 401, 'unauthenticated');
     const body = record(req.body);
     if (body === null) return generic(res, 400, 'invalid-request');
@@ -188,6 +203,96 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     }
     resultResponse(res, result);
   }));
+
+  if (options.recovery !== undefined) {
+    const recoveryLimits = {
+      limit: options.recoveryRateLimit?.limit ?? 5,
+      windowMs: options.recoveryRateLimit?.windowMs ?? 60_000,
+    };
+    const attempts = new Map<string, { count: number; resetAt: number }>();
+    const recoveryLimiter: RequestHandler = (req, res, next) => {
+      const body = record(req.body);
+      const email = typeof body?.['email'] === 'string' ? body['email'].toLowerCase() : '';
+      const key = `${req.ip ?? 'unknown'}|${email}`;
+      const at = now();
+      for (const [candidate, counter] of attempts) {
+        if (counter.resetAt <= at) attempts.delete(candidate);
+      }
+      if (attempts.size > 1000 && !attempts.has(key)) return generic(res, 429, 'rate-limited');
+      const counter = attempts.get(key) ?? { count: 0, resetAt: at + recoveryLimits.windowMs };
+      if (counter.count >= recoveryLimits.limit) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((counter.resetAt - at) / 1000))));
+        return generic(res, 429, 'rate-limited');
+      }
+      counter.count += 1;
+      attempts.set(key, counter);
+      next();
+    };
+
+    router.post(
+      '/api/account/recovery/verify',
+      headers,
+      auth.requireLoopbackHost,
+      auth.requireExactOrigin,
+      auth.csrfProtection,
+      requireJson,
+      recoveryParser,
+      recoveryLimiter,
+      asyncRoute(async (req, res) => {
+        const fail = (): void => generic(res, 400, 'recovery-failed');
+        const body = record(req.body);
+        if (body === null) return fail();
+        const allowed = new Set(['email', 'password', 'recoverySecretHash']);
+        if (Object.keys(body).some((key) => !allowed.has(key))) return fail();
+        const email = string(body['email'], 254);
+        const password = string(body['password'], MAX_PASSWORD);
+        const secretHash = body['recoverySecretHash'];
+        if (email === null || password === null || !validateTransmittedRecoverySecretHash(secretHash)) {
+          return fail();
+        }
+        let account;
+        let lifecycle;
+        try {
+          account = options.recovery!.findAccountByEmail(email);
+          lifecycle = account === null ? null : options.recovery!.getLifecycle(account.id);
+        } catch {
+          return generic(res, 503, 'unavailable');
+        }
+        if (account === null || account.disabledAt === null || lifecycle === null) return fail();
+        if (
+          lifecycle.state !== 'recovery_pending' ||
+          lifecycle.recoverUntil === null ||
+          lifecycle.secretVerifier === null ||
+          now() >= lifecycle.recoverUntil
+        ) {
+          return fail();
+        }
+        if (!(await verify(account.passwordHash, password))) return fail();
+        if (!(await verifyRecovery(lifecycle.secretVerifier, secretHash as string))) return fail();
+        try {
+          options.recovery!.enableAccount(account.id);
+          const recovered = options.recovery!.markRecovered(account.id);
+          if (recovered === null) {
+            options.recovery!.disableAccount(account.id);
+            return fail();
+          }
+        } catch {
+          return generic(res, 503, 'unavailable');
+        }
+        try {
+          const established = await auth.establishSession(req, { id: account.id, email: account.email });
+          res.status(200).json({
+            status: 'recovered',
+            sessionRestored: true,
+            user: { id: account.id, email: account.email },
+            csrfToken: established.csrfToken,
+          });
+        } catch {
+          generic(res, 503, 'unavailable');
+        }
+      }),
+    );
+  }
 
   router.use((error: unknown, _req: Request, res: Response, next: () => void) => {
     if (res.headersSent) {

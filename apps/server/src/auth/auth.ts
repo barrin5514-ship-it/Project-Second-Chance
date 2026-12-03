@@ -53,6 +53,7 @@ export interface AuthDependencies {
   rejectUnauthorized: (req: Request, res: Response) => void;
   sessionReference: (req: Request) => string | null;
   csrfProtection: RequestHandler;
+  establishSession: (req: Request, user: Express.User) => Promise<{ csrfToken: string }>;
   requireLoopbackHost: RequestHandler;
   requireExactOrigin: RequestHandler;
   close(): void;
@@ -487,6 +488,26 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     rejectUnauthorized,
     sessionReference,
     csrfProtection: csrfSynchronisedProtection,
+    async establishSession(req: Request, user: Express.User) {
+      return new Promise((resolve, reject) => {
+        req.login(user, (loginError) => {
+          if (loginError !== null && loginError !== undefined) {
+            reject(loginError);
+            return;
+          }
+          req.session.createdAt = now();
+          req.session.cookie.maxAge = idleTtlMs;
+          const csrfToken = generateToken(req, true);
+          req.session.save((saveError) => {
+            if (saveError !== null && saveError !== undefined) {
+              req.session.destroy(() => reject(saveError));
+              return;
+            }
+            resolve({ csrfToken });
+          });
+        });
+      });
+    },
     requireLoopbackHost,
     requireExactOrigin,
     close() {

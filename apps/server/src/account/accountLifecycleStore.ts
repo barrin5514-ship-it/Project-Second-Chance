@@ -80,6 +80,15 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
   const markDeletedStmt = db.prepare(
     "UPDATE account_lifecycle SET state = 'deleted' WHERE owner_id = ? AND state IN ('deleting','deleted')",
   );
+  const markRecoveredStmt = db.prepare(`
+    UPDATE account_lifecycle
+       SET state = 'active', generation = generation + 1,
+           deletion_request_id = NULL, mode = NULL, requested_at = NULL,
+           recover_until = NULL, permanent_deletion_at = NULL,
+           backup_expires_by = NULL, secret_verifier = NULL
+     WHERE owner_id = ? AND state = 'recovery_pending'
+       AND recover_until IS NOT NULL AND recover_until > ?
+  `);
 
   const get = (ownerId: string): AccountLifecycle => {
     insertActive.run(ownerId);
@@ -132,5 +141,14 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     return get(ownerId);
   };
 
-  return { get, beginDeletion, markDeleted };
+  const markRecovered = (ownerId: string): AccountLifecycle | null => {
+    insertActive.run(ownerId);
+    const current = get(ownerId);
+    if (current.state !== 'recovery_pending' || current.recoverUntil === null) return null;
+    const changed = markRecoveredStmt.run(ownerId, now());
+    if (changed.changes !== 1) return null;
+    return get(ownerId);
+  };
+
+  return { get, beginDeletion, markDeleted, markRecovered };
 }

@@ -247,4 +247,88 @@ describe('account lifecycle HTTP routes', () => {
       acknowledgeConsequences: true, deletionRequestId: REQUEST_ID,
     })).status).toBe(503);
   });
+
+  describe('recovery verification', () => {
+    function recoveryApp(overrides: { expired?: boolean; wrongSecret?: boolean; unknown?: boolean } = {}) {
+      const account = { id: OWNER, email: 'synthetic@example.test', passwordHash: 'account-hash', disabledAt: NOW };
+      const current = (): AccountLifecycle => ({
+        ownerId: OWNER,
+        state: 'recovery_pending',
+        generation: 1,
+        deletionRequestId: REQUEST_ID,
+        mode: 'recovery',
+        requestedAt: NOW - 1000,
+        recoverUntil: overrides.expired === true ? NOW : NOW + 1000,
+        permanentDeletionAt: NOW + 1000,
+        backupExpiresBy: NOW + 1000,
+        secretVerifier: 'secret-verifier',
+      });
+      const lifecycles = { get: vi.fn(current) };
+      const markRecovered = vi.fn((): AccountLifecycle => ({ ...current(), state: 'active', generation: 2 }));
+      const enableAccount = vi.fn();
+      const disableAccount = vi.fn();
+      const session = {} as { reauthenticatedAt?: number };
+      const app = express();
+      app.use((req, _res, next) => {
+        req.session = session as never;
+        next();
+      });
+      app.use(createAccountRouter({
+        auth: {
+          ...fakeAuth(),
+          establishSession: vi.fn(async () => ({ csrfToken: 'fresh-csrf' })),
+        } as never,
+        deletion: { requestDeletion: vi.fn() },
+        findAccount: () => ({ id: OWNER, passwordHash: 'account-hash', disabledAt: NOW }),
+        recovery: {
+          findAccountByEmail: () => (overrides.unknown === true ? null : account),
+          getLifecycle: lifecycles.get,
+          enableAccount,
+          disableAccount,
+          markRecovered,
+        },
+        verifyAccountPassword: async (_hash, password) => password === 'Synthetic-Passw0rd-2026!',
+        verifyRecoverySecret: async (_hash, secret) => secret === HASH && overrides.wrongSecret !== true,
+        now: () => NOW,
+      }));
+      return { app, markRecovered, enableAccount, disableAccount };
+    }
+
+    const body = { email: 'synthetic@example.test', password: 'Synthetic-Passw0rd-2026!', recoverySecretHash: HASH };
+
+    it('recovers a verified pending account and establishes a fresh session', async () => {
+      const { app, markRecovered, enableAccount } = recoveryApp();
+      const response = await auth(request(app).post('/api/account/recovery/verify')).send(body);
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        status: 'recovered',
+        sessionRestored: true,
+        user: { id: OWNER, email: 'synthetic@example.test' },
+        csrfToken: 'fresh-csrf',
+      });
+      expect(enableAccount).toHaveBeenCalledWith(OWNER);
+      expect(markRecovered).toHaveBeenCalledWith(OWNER);
+    });
+
+    it('returns one generic failure for wrong credentials/secret, expired recovery or unknown account', async () => {
+      for (const app of [
+        recoveryApp({ wrongSecret: true }).app,
+        recoveryApp({ expired: true }).app,
+        recoveryApp({ unknown: true }).app,
+      ]) {
+        const response = await auth(request(app).post('/api/account/recovery/verify')).send(body);
+        expect(response.status).toBe(400);
+        expect(response.body).toEqual({ error: 'recovery-failed' });
+      }
+    });
+
+    it('throttles repeated recovery verification attempts', async () => {
+      const { app } = recoveryApp();
+      for (let i = 0; i < 5; i += 1) {
+        await auth(request(app).post('/api/account/recovery/verify')).send({ ...body, password: 'wrong' });
+      }
+      const limited = await auth(request(app).post('/api/account/recovery/verify')).send({ ...body, password: 'wrong' });
+      expect(limited.status).toBe(429);
+    });
+  });
 });

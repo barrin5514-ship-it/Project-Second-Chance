@@ -92,4 +92,43 @@ describe('account lifecycle store', () => {
     expect(lifecycles.get('usr_synthetic').state).toBe('deleted');
     expect(lifecycles.markDeleted('usr_synthetic')).not.toBeNull();
   });
+
+  it('recovers a pending account before the deadline with a new generation and cleared deletion state', () => {
+    const lifecycles = store();
+    lifecycles.beginDeletion({
+      ownerId: 'usr_synthetic',
+      deletionRequestId: 'del_ffffffffffffffffffffffffffffffff',
+      mode: 'recovery',
+      secretVerifier: 'verifier',
+    });
+    const recovered = lifecycles.markRecovered('usr_synthetic');
+    expect(recovered).toMatchObject({
+      state: 'active',
+      generation: 2,
+      deletionRequestId: null,
+      mode: null,
+      requestedAt: null,
+      recoverUntil: null,
+      permanentDeletionAt: null,
+      backupExpiresBy: null,
+      secretVerifier: null,
+    });
+    expect(lifecycles.markRecovered('usr_synthetic')).toBeNull();
+  });
+
+  it('rejects recovery at/after the deadline', () => {
+    const db = new Database(':memory:');
+    databases.push(db);
+    let clock = NOW;
+    const lifecycles = createAccountLifecycleStore(db, () => clock);
+    lifecycles.beginDeletion({
+      ownerId: 'usr_synthetic',
+      deletionRequestId: 'del_gggggggggggggggggggggggggggggggg',
+      mode: 'recovery',
+      secretVerifier: 'verifier',
+    });
+    clock = NOW + 30 * DAY;
+    expect(lifecycles.markRecovered('usr_synthetic')).toBeNull();
+    expect(lifecycles.get('usr_synthetic').state).toBe('recovery_pending');
+  });
 });

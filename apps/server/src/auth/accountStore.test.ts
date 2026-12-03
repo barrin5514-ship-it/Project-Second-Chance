@@ -95,6 +95,15 @@ describe('SQLite account store', () => {
     expect(store.findById(created.id)?.disabledAt).toBe(1_800_000_000_000);
   });
 
+  it('re-enables a disabled account after verified recovery', () => {
+    const store = open();
+    const created = store.create({ email: 'recover@example.test', passwordHash: 'hash' });
+    expect(store.disable(created.id, 1_800_000_000_000)).toBe(true);
+    expect(store.enable(created.id)).toBe(true);
+    expect(store.enable('usr_missing')).toBe(false);
+    expect(store.findById(created.id)?.disabledAt).toBeNull();
+  });
+
   it('updates only the password hash when rehashing is needed', () => {
     const store = open();
     const created = store.create({ email: 'rehash@example.test', passwordHash: 'old' });

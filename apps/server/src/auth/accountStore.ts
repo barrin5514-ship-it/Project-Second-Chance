@@ -1,4 +1,4 @@
-﻿import { mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import Database from 'better-sqlite3';
@@ -25,6 +25,7 @@ export interface AccountStore {
   findById(id: string): Account | null;
   updatePasswordHash(id: string, passwordHash: string): boolean;
   deleteById(id: string): boolean;
+  enable(id: string): boolean;
   disable(id: string, now?: number): boolean;
   close(): void;
 }
@@ -68,6 +69,7 @@ export function createAccountStore(path: string): AccountStore {
   const updateHash = db.prepare('UPDATE users SET password_hash = ? WHERE id = ?');
   const deleteUser = db.prepare('DELETE FROM users WHERE id = ?');
   const disableStmt = db.prepare('UPDATE users SET disabled_at = ? WHERE id = ?');
+  const enableStmt = db.prepare('UPDATE users SET disabled_at = NULL WHERE id = ?');
 
   function toAccount(row: AccountRow | undefined): Account | null {
     if (row === undefined) return null;
@@ -121,9 +123,12 @@ export function createAccountStore(path: string): AccountStore {
       return disableStmt.run(now, id).changes > 0;
     },
 
+    enable(id) {
+      return enableStmt.run(id).changes > 0;
+    },
+
     close() {
       db.close();
     },
   };
 }
-
