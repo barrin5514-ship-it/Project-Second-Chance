@@ -57,3 +57,11 @@ No merge/deployment/publication; all work is local feature branches.
 5. Freeze feature scope at Dec 10; afterward only corrections, verification, accessibility and demonstration stabilization.
 
 **Do not claim classroom MVP readiness, full independent acceptance or production readiness until owner/teacher acceptance is recorded.**
+
+## Rehearsal evidence — controlled accepted baseline (builder-executed, 2026-12-03)
+
+- **Evidence:** `docs/evidence/CLASSROOM-BASELINE-CONTROLLED-REHEARSAL-2026-12-03.md` (`a267c38`; path-redaction follow-up `8c6c8c7`).
+- **Setup:** isolated accepted UI worktree at exact `4843b34`, junction dependencies/preinstalled browser cache; main E2E config starts its own isolated synthetic API/UI runtime; no owner runtime/provider/real data.
+- **Result:** `npm run test:e2e` → **88 passed, 2 skipped** (existing narrow-viewport bfcache cases), **0 failed**, **exit 0**, **2.2 minutes**; ports 3001/5173 clean; synthetic-only; no provider contact or lingering listeners.
+- **Boundary:** builder-executed rehearsal only — not independent verification/owner/teacher/full classroom/production acceptance. The accepted baseline retains its prior independent Codex PASS. Owner/teacher acceptance remains pending; Dec 10 lock; production EXP-05/PDF containment OPEN.
+- Friday primary remains accepted baseline `4c60089`/`4843b34`/`e6a4316`; optional preview `70f2865` only after controlled rehearsal/simulated disclosure/immediate fallback.

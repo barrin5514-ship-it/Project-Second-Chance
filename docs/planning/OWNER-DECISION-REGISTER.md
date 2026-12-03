@@ -557,3 +557,15 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** acceptance-preparation/status only; no owner/teacher/full classroom/production acceptance or gate closure is claimed.
+
+## 2026-12-03 — Controlled accepted-baseline rehearsal recorded (builder-executed)
+
+**Append-only status record; prior decisions/records remain unchanged. This is a builder-executed rehearsal only — not independent verification, owner acceptance, classroom MVP acceptance or production readiness.**
+
+- **Rehearsal evidence:** `docs/evidence/CLASSROOM-BASELINE-CONTROLLED-REHEARSAL-2026-12-03.md` (`a267c38`; path-redaction follow-up `8c6c8c7`). Isolated accepted UI worktree at exact **`4843b34`**, junction dependencies/preinstalled browser cache, main E2E config with its own isolated synthetic API/UI runtime.
+- **Result:** `npm run test:e2e` → **88 passed, 2 skipped** (existing narrow-viewport bfcache cases), **0 failed**, **exit 0**, **2.2 minutes**; ports 3001/5173 clean after completion; synthetic-only, no provider/owner runtime, no lingering listeners. This supports Friday Option C using the accepted baseline as primary with prepared fallback.
+- **Scope boundary:** builder-executed only; the accepted baseline retains its prior independent Codex PASS, but this specific run is not independently verified. **Owner/teacher acceptance remains pending.** No full accessibility audit, production readiness, EXP-05 or PDF containment closure is claimed.
+- **Friday Option C:** accepted baseline primary (`4c60089`/`4843b34`/`e6a4316`); optional mocked preview `70f2865` (independent PASS) only after controlled rehearsal with explicit simulated/no-provider disclosure and immediate fallback.
+- **Dec 10 feature lock** stands; **production EXP-05 and PDF containment remain OPEN**; publication history BLOCKED; gates OPEN; preserved baselines; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** rehearsal/status only; no independent/owner/teacher/full classroom/production acceptance or gate closure is claimed.
