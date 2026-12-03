@@ -84,3 +84,10 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - **Publication history remains BLOCKED** by existing HIGH/MEDIUM history findings; no rewrite authorized. Current-file checks do not clear history. **EXP-05 remains HIGH/OPEN** pending final owner authorization; Nuance avatar preserved with no permission assumed/no additional contact.
 - Preserved demo checkpoints; provider/mock only; no activation/spend. No full/API or history closure is claimed.
 - **No other backlog item is added, removed or reclassified by this note.**
+
+## Clarifying note — 2026-12-03 (OD-51 EXP-05 and PDF hang)
+
+- **OD-51 is a conditional approval only:** Option B architecture selected; **indefinite retention is NOT approved**; proposal `05460bf` recommends 90-day floor + verified backup-ineligibility continuation + explicitly approved fail-safe; Codex review assigned; final implementation/restore authorization pending owner after review; **EXP-05 remains HIGH/OPEN**.
+- **PDF upload-validation hang** is diagnosed (unbounded `worker.terminate()` await) with a proposed bounded-execution fix (4–8 h estimate); it is required stability work, not a new feature, and no assertions/tests were changed.
+- Myra UI `6b3afc0` scoped PASS/no browser-E2E-visual; backend `eea4769` bounded PASS; publication history BLOCKED; Nuance no permission assumed/no additional contact; demo checkpoints preserved.
+- **No other backlog item is added, removed or reclassified by this note.**

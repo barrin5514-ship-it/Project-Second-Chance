@@ -340,3 +340,19 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3 rehearsal/Dec 4 demo/Dec 14 capstone protected. R13/R18/R19, publication-history, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN; no provider activation/spend, push/merge/deploy.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** final verification/status record only; UI verification is scoped and not owner acceptance, history remains blocked, EXP-05 remains HIGH/OPEN, and no gate/risk is closed.
+
+## 2026-12-03 — Conditional owner decision OD-51: EXP-05 Option B and retention conditions
+
+**Append-only record of owner decision OD-51; prior records remain unchanged. This is a conditional architecture/retention decision, not implementation or restore authorization.**
+
+| # | ID | Owner decision | Status |
+|---|---|---|---|
+| 51 | OD-51 EXP-05 OPTION B | Owner selects **Option B**: HMAC deletion control records; separate local owner-controlled key custody; key separation/rotation; resurrection prevention; fail-closed restoration; controlled migration/cleanup of raw tombstones. **Retention conditions:** owner requires justification for the 90-day minimum, indefinite retention, finite retention tied to backup expiration/restoration eligibility, privacy implications and key-compromise risks. **Indefinite retention is NOT approved.** Revised proposal at `05460bf` adds the 90-day rationale (backup windows/audit margin), finite safety conditions, indefinite only as an unapproved fail-safe, recommendation of **90-day floor + verified backup-ineligibility continuation + explicitly approved fail-safe**, key-compromise/privacy analysis and alternatives. **Codex review is assigned; final implementation/restore authorization remains pending owner after review.** | CONDITIONAL APPROVAL |
+
+- **PDF hang diagnosis recorded** (`docs/evidence/E1-S2-pdf-timeout-hang-diagnosis-2026-12-03.md`): root cause is the timeout path awaiting unbounded `worker.terminate()`; proposed two-phase timeout, child-process hard stop, worker/process registry/cleanup, outer bounded test guard and acceptance criteria; estimated implementation **4–8 h** (+ independent verification 2–4 h, stability confirmation 2–4 h). **No assertions or tests changed; diagnosis is separate from the protected rehearsal.**
+- **Myra UI `6b3afc0`:** independently scoped Codex PASS (Myra 52/52, full 1339/1339, typecheck/build/current publication checks; no browser/E2E/visual). A new Claude browser-smoke task is assigned/in progress; **no result yet**. Backend `eea4769` remains Codex PASS bounded.
+- **Publication history remains BLOCKED:** existing HIGH at `19c3e8a` and MEDIUM at `bda8d1a`; **no history rewrite authorized**.
+- **Nuance:** owner contacted directly; response monitoring active; **no permission assumed; no additional vendor contact**; avatar preserved.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4/Dec 14 protected; R13/R18/R19/publication-history/accessibility/security/owner gates remain OPEN; **EXP-05 remains HIGH/OPEN**.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN pending Codex review and final owner authorization. **Effect:** conditional direction/retention requirements only; no implementation/restore authorization, no gate/risk or owner acceptance is claimed.

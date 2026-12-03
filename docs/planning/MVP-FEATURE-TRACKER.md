@@ -282,6 +282,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Nuance:** owner contacted directly; response monitoring active; no permission assumed; no additional vendor contact; avatar preserved; no case/legal data. **EXP-05:** proposal `a6c00a7`; final design/implementation authorization pending owner review; **EXP-05 HIGH OPEN**.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4/Dec 14 protected; R13/R18/R19/publication-history/accessibility/security/owner gates remain OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (conditional OD-51 EXP-05 Option B; PDF hang diagnosis)
+
+- **OD-51 (CONDITIONAL APPROVAL):** owner selects **Option B** — HMAC deletion control records, separate local owner-controlled key custody, key separation/rotation, resurrection prevention, fail-closed restoration, controlled migration/cleanup of raw tombstones. Retention conditions: justify 90-day minimum, indefinite retention, finite retention tied to backup expiration/restoration eligibility, privacy/key-compromise risks; **indefinite retention NOT approved**. Revised proposal `05460bf` adds 90-day rationale, finite safety conditions, indefinite only as unapproved fail-safe, recommendation 90-day floor + verified backup-ineligibility continuation + explicitly approved fail-safe, privacy/key-compromise analysis and alternatives. **Codex review assigned; final implementation/restore authorization pending owner after review. EXP-05 remains HIGH/OPEN.**
+- **PDF hang diagnosis** (`docs/evidence/E1-S2-pdf-timeout-hang-diagnosis-2026-12-03.md`): timeout path awaits unbounded `worker.terminate()`; proposed two-phase timeout, child-process hard stop, process registry/cleanup, outer bounded guard; estimate 4–8 h implementation (+ verification/stability). **No assertions/tests changed; diagnosis separate from rehearsal.**
+- **Myra UI `6b3afc0`:** scoped independent Codex PASS (Myra 52/52, full 1339/1339, typecheck/build/current publication; no browser/E2E/visual). New Claude browser-smoke task in progress, no result yet. Backend `eea4769` bounded Codex PASS.
+- **Publication history BLOCKED** (HIGH `19c3e8a`, MEDIUM `bda8d1a`; no rewrite). **Nuance:** owner contact/response monitoring; no permission assumed/no additional contact; avatar preserved. Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3/4/14 protected; gates OPEN.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

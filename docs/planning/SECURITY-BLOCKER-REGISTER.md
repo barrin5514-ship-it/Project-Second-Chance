@@ -390,3 +390,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4/Dec 14 protected; R13/R18/R19, publication-history, accessibility/WebKit, security certification and owner acceptance/merge/publication remain OPEN. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; publication history remains BLOCKED and EXP-05 HIGH/OPEN. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — conditional OD-51 EXP-05 Option B; PDF hang diagnosis
+
+| Area | Status | Disposition |
+|---|---|---|
+| EXP-05 (OD-51) | **CONDITIONAL APPROVAL — CODEX REVIEW/FINAL AUTHORIZATION PENDING; EXP-05 HIGH OPEN** | Owner selects Option B: HMAC deletion control records, separate local owner-controlled key custody, key separation/rotation, resurrection prevention, fail-closed restoration, controlled migration/cleanup of raw tombstones. Retention conditions require justification; **indefinite retention NOT approved**. Revised proposal `05460bf` recommends 90-day floor + verified backup-ineligibility continuation + explicitly approved fail-safe, with privacy/key-compromise analysis and alternatives. **Codex review assigned; no implementation/restore authorization.** |
+| PDF upload-validation hang | **DIAGNOSED — FIX PROPOSED, NOT IMPLEMENTED** | Root cause: timeout path awaits unbounded `worker.terminate()`; proposal uses two-phase timeout, child-process hard stop, worker/process registry/cleanup, outer bounded test guard and acceptance criteria; estimate 4–8 h implementation (+ verification/stability). No assertions/tests changed; diagnosis separate from rehearsal. |
+| Myra UI/backend | **SCOPED PASS / BOUNDED PASS** | UI `6b3afc0` scoped Codex PASS (Myra 52/52, full 1339/1339, typecheck/build/current publication; no browser/E2E/visual); new Claude browser-smoke task in progress, no result. Backend `eea4769` Codex PASS bounded. |
+| Publication history | **BLOCKED** | HIGH `19c3e8a`, MEDIUM `bda8d1a`; no rewrite authorized. |
+| Nuance/preserved/gates | **OPEN** | Owner contact/response monitoring; no permission assumed; no additional vendor contact; avatar preserved. Preserve `4c60089`/`4843b34`/`e6a4316`; gates OPEN. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; publication history remains BLOCKED and EXP-05 HIGH/OPEN pending Codex review/final owner authorization. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum); `../evidence/E1-S2-pdf-timeout-hang-diagnosis-2026-12-03.md`.
