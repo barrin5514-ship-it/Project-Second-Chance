@@ -489,3 +489,13 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Restrictions / baselines | **PRESERVED** | `4c60089`/`4843b34`/`e6a4316`; synthetic-only; no real records/live provider/spend/production keys/vendor contact/push/merge/deploy/publication/history rewrite/assertion weakening/silent deferral/misleading production claims; Nuance avatar preserved/no permission assumed/no additional contact. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or production-readiness condition is closed by classroom MVP scope. Evidence: `../planning/CLASSROOM-MVP-TRACKER-2026-12-03.md`; `../planning/PRODUCTION-READINESS-TRACKER-2026-12-03.md`; `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.
+
+## Update — 2026-12-03 — PDF re-review RED; bounded Chromium verification
+
+| Area | Status | Disposition |
+|---|---|---|
+| PDF correction `468602a` | **CHANGES_REQUIRED — FULL SUITE RED** | Targeted/typecheck PASS 15/15; lifecycle/admission-cap/settlement verified; no assertion weakening. Full maintained suite RED: 11 failures (extractionEngine 5, extractionIntegration 1, extractionRoutes 5), including a reproducible Helvetica 8000 ms budget overrun (8505/8043 ms) under one worker; 10 others passed single-worker subset. Residual HIGH: no child-process hard kill; up to 4 stuck workers can consume capacity. No full/merge PASS. |
+| Claude bounded browser verification `ae03f0a` | **BOUNDED CHROMIUM PASS — LIMITATIONS; NOT INDEPENDENT/CLASSROOM/PRODUCTION ACCEPTANCE** | Spec-only commit (parent `6b3afc0`); Chromium 9/9 in 43.8 s under 300 s cap; mocked preview/network blocked; consent/context, loading/reply/citation, safe fallback, keyboard/focus, 320/375 no horizontal scroll, reduced motion, accessible names; ports free/no residuals. Limits: Chromium only, error state untested in browser, safe-fallback badge styling gap, no full UI Playwright/full Vitest rerun, independent verification pending. |
+| Classroom/production status | **UNCHANGED** | Classroom trackers/OD-54 recorded; production separate/undated; EXP-05 HIGH/OPEN/no auth; teacher confirmation/demo UI choice/fallback owner decisions pending. Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/E1-S2-pdf-timeout-hang-fix-2026-12-03.md`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).

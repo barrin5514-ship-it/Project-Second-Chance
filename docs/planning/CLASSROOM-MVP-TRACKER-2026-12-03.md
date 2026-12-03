@@ -68,3 +68,9 @@ Production-only mandatory work is tracked separately in `PRODUCTION-READINESS-TR
 - Nuance/avatar: owner contacted directly; no permission assumed; no additional vendor contact; avatar preserved.
 - Critical-path/risk linkage: `FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`; classroom-specific critical path: `CLASSROOM-MVP-CRITICAL-PATH-2026-12-03.md`.
 - All gates (EXP-05 HIGH/OPEN, publication history BLOCKED, browser/visual unverified, R13/R18/R19, accessibility/security/owner) remain OPEN.
+
+## Update — 2026-12-03 (PDF re-review RED; bounded Chromium verification)
+
+- **PDF correction `468602a` remains CHANGES_REQUIRED:** targeted/typecheck PASS 15/15 and lifecycle/cap/settlement verified, but the full maintained suite is RED (11 failures across extractionEngine/extractionIntegration/extractionRoutes; one reproducible Helvetica 8000 ms budget overrun under one worker). Residual HIGH: no child-process hard kill; up to 4 stuck workers can consume capacity. **Classroom verification still needs a non-hanging/full-suite confidence path; no full PASS.**
+- **Bounded browser verification of UI `ae03f0a`** (spec-only, parent `6b3afc0`): single Chromium **9/9 in 43.8 s** under 300 s cap; mocked `/myra` preview/network blocked; consent/context, loading/reply/citation, safe fallback, keyboard/focus, 320/375 no horizontal scroll, reduced motion, accessible names; ports free/no residuals. **Limitations:** Chromium only; error state not browser-tested; safe-fallback badge styling gap; no full UI Playwright/full Vitest rerun; **independent verification pending; not classroom acceptance.**
+- **Owner decisions still pending:** teacher confirmation of classroom scope; demo UI choice (accepted baseline vs unverified mocked preview); reliable fallback/demo selection. Production readiness remains separate/undated; EXP-05 HIGH/OPEN; all gates OPEN.

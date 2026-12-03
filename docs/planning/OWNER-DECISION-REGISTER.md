@@ -450,3 +450,14 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **Trackers:** `CLASSROOM-MVP-TRACKER-2026-12-03.md` and `PRODUCTION-READINESS-TRACKER-2026-12-03.md`; critical-path linkage `FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.
 
 **Effect:** classroom MVP readiness is a synthetic/local acceptance track only; production readiness remains mandatory, separate and undated. EXP-05 HIGH/OPEN, publication history BLOCKED, browser/visual unverified and all R13/R18/R19/security/accessibility/owner gates remain OPEN. No production/security claim may be made from classroom evidence.
+
+## 2026-12-03 — PDF correction re-review RED; bounded Chromium verification
+
+**Append-only status record; prior decisions/records remain unchanged.**
+
+- **PDF correction `468602a` independent Codex verification:** targeted/typecheck **PASS (15/15)**; lifecycle, admission-cap and settlement behavior verified; **no assertion weakening**. However the **full maintained suite is RED**: **11 failures** (extractionEngine 5, extractionIntegration 1, extractionRoutes 5), including one reproducible Helvetica **8000 ms budget overrun (8505/8043 ms)** under one worker; the other 10 passed in a single-worker subset. **Residual HIGH:** no child-process hard kill; up to **4 stuck workers** can consume capacity. **No merge/full PASS; PDF work remains CHANGES_REQUIRED.**
+- **Claude bounded browser verification of UI exact `ae03f0a`** (parent `6b3afc0`; **spec only, no app code**): single Chromium run **9/9 in 43.8 s under a 300 s cap**; mocked `/myra` conversation preview with network blocked/mock API; consent/context copy, loading/reply/citation, safe fallback, keyboard/focus, **320/375 responsive no horizontal scroll**, reduced motion, accessible names; ports 3001/5173/5183 free with no residual processes. **Limitations:** Chromium only; error state not browser-tested; safe-fallback badge styling gap; no full UI Playwright rerun/full Vitest; **independent verification pending; not classroom or production acceptance.**
+- **Classroom MVP / production trackers and OD-54** are recorded; classroom critical path `f2b7ed7`; production remains **separate/undated** with **EXP-05 HIGH/OPEN and no authorization**. **Owner decisions remain:** teacher confirmation, demo UI choice (accepted baseline vs unverified mocked preview), and fallback/demo selection.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** verification/status only; PDF remains CHANGES_REQUIRED and no classroom/production acceptance is claimed.

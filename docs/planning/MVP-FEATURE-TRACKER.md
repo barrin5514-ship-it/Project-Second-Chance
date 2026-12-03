@@ -352,6 +352,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Assignments:** DeepSeek PDF bounded correction/classroom backend/critical-path recalc; Claude bounded browser/visual Myra + a11y/responsive/demo stability; Codex verify PDF/Myra/classroom security boundaries and separate findings; agent-1 trackers/future register/presentation-video requirements.
 - Trackers: `CLASSROOM-MVP-TRACKER-2026-12-03.md`, `PRODUCTION-READINESS-TRACKER-2026-12-03.md`; critical-path link. Preserved `4c60089`/`4843b34`/`e6a4316`; restrictions unchanged; all gates OPEN.
 
+## Status update — 2026-12-03 (PDF re-review RED; bounded Chromium verification)
+
+- **PDF correction `468602a` independent Codex verification:** targeted/typecheck PASS **15/15**; lifecycle/admission-cap/settlement verified; no assertion weakening. **Full maintained suite RED — 11 failures** (extractionEngine 5, extractionIntegration 1, extractionRoutes 5), one reproducible Helvetica **8000 ms budget overrun (8505/8043 ms)** under one worker; 10 others passed single-worker subset. **Residual HIGH:** no child-process hard kill; up to 4 stuck workers can consume capacity. **No full/merge PASS; PDF remains CHANGES_REQUIRED.**
+- **Claude bounded browser verification UI `ae03f0a`** (parent `6b3afc0`; spec only): single Chromium **9/9 in 43.8 s** under 300 s cap; mocked `/myra` preview, network blocked/mock API; consent/context copy, loading/reply/citation, safe fallback, keyboard/focus, **320/375 no horizontal scroll**, reduced motion, accessible names; ports free/no residual processes. **Limits:** Chromium only; error state not browser-tested; safe-fallback badge styling gap; no full UI Playwright/full Vitest rerun; **independent verification pending; not classroom/production acceptance.**
+- Classroom/production trackers and OD-54 recorded; production separate/undated; EXP-05 HIGH/OPEN/no auth. **Owner decisions pending:** teacher confirmation, demo UI choice (baseline vs unverified preview), fallback/demo selection.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

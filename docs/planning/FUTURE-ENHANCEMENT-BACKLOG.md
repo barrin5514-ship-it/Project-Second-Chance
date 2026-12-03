@@ -147,3 +147,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - Classroom MVP readiness (synthetic/local) is separated from production readiness; presentation is 5–6 minutes with an optional separate 2-minute video (AI-generated/screen recording/hybrid); teacher confirmation pending. Trackers: `CLASSROOM-MVP-TRACKER-2026-12-03.md`, `PRODUCTION-READINESS-TRACKER-2026-12-03.md`.
 - **Production-readiness mandatory items are NOT future backlog and are not waived by classroom MVP:** EXP-05/key custody, encrypted recovery identity/control store, encrypted backups/no-resurrection, deletion/recovery safeguards, epoch/CAS/anti-enumeration, publication-history remediation, provider privacy/licensing/authorization, full independent security verification remain required and OPEN.
 - No provider activation/spend; preserved baselines `4c60089`/`4843b34`/`e6a4316`; no real records/live provider/production keys/vendor contact/push/merge/deploy/publication/history rewrite/assertion weakening/silent deferral/misleading production claims. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (PDF re-review RED; bounded browser verification)
+
+- PDF correction `468602a` remains **CHANGES_REQUIRED**: targeted 15/15 PASS but full maintained suite RED (11 failures; reproducible Helvetica 8000 ms overrun under one worker); residual HIGH no child-process hard kill/up-to-4 stuck workers. No full/merge PASS.
+- Bounded Chromium verification of UI `ae03f0a` (spec-only) passed 9/9 in 43.8 s but is Chromium-only, error-state/styling gaps, no full Playwright/Vitest rerun and **independent verification pending; not classroom/production acceptance**.
+- Owner decisions pending: teacher confirmation, demo UI choice, fallback. Production readiness remains separate/undated; EXP-05 HIGH/OPEN. No other backlog item is added, removed or reclassified by this note.
