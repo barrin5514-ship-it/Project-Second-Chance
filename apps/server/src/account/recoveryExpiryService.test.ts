@@ -45,7 +45,7 @@ describe('recovery deadline expiry service', () => {
   it('claims expired recovery entries, revokes access, purges and marks them deleted', () => {
     const d = deps([lifecycle('usr_expired', 'recovery_pending', AT - 1)]);
     const result = createRecoveryExpiryService(d).run(AT, 10);
-    expect(result).toEqual({ visited: 1, purged: 1, failed: 0 });
+    expect(result).toEqual({ visited: 1, purged: 1, failed: 0, discoveryFailed: false });
     expect(d.calls).toEqual(['begin:usr_expired', 'revoke:usr_expired', 'purge:usr_expired', 'deleted:usr_expired']);
   });
 
@@ -66,7 +66,7 @@ describe('recovery deadline expiry service', () => {
       if (ownerId === 'usr_bad') throw new Error('blob purge failed');
     });
     const result = createRecoveryExpiryService(d).run(AT, 10);
-    expect(result).toEqual({ visited: 2, purged: 1, failed: 1 });
+    expect(result).toEqual({ visited: 2, purged: 1, failed: 1, discoveryFailed: false });
     expect(d.markDeleted).toHaveBeenCalledTimes(1);
     expect(d.markDeleted).toHaveBeenCalledWith('usr_good');
   });
@@ -77,14 +77,25 @@ describe('recovery deadline expiry service', () => {
       throw new Error('session revocation failed');
     });
     const result = createRecoveryExpiryService(d).run(AT, 10);
-    expect(result).toEqual({ visited: 1, purged: 0, failed: 1 });
+    expect(result).toEqual({ visited: 1, purged: 0, failed: 1, discoveryFailed: false });
     expect(d.purgeAccountData).not.toHaveBeenCalled();
     expect(d.markDeleted).not.toHaveBeenCalled();
   });
 
   it('honors the limit and reports no work for an empty batch', () => {
     const d = deps([]);
-    expect(createRecoveryExpiryService(d).run(AT, 10)).toEqual({ visited: 0, purged: 0, failed: 0 });
+    expect(createRecoveryExpiryService(d).run(AT, 10)).toEqual({ visited: 0, purged: 0, failed: 0, discoveryFailed: false });
     expect(d.listPurgeWork).toHaveBeenCalledWith(AT, 10);
+  });
+
+  it('reports discovery failure instead of silently claiming zero work', () => {
+    const d = deps([]);
+    d.listPurgeWork.mockImplementationOnce(() => { throw new Error('lifecycle database unavailable'); });
+    expect(createRecoveryExpiryService(d).run(AT, 10)).toEqual({
+      visited: 0,
+      purged: 0,
+      failed: 0,
+      discoveryFailed: true,
+    });
   });
 });

@@ -5,7 +5,7 @@ import type { AccountStore } from '../auth/accountStore';
 export interface AccountPurgeDeps {
   readonly privateStore: Pick<PrivateStore, 'listCases' | 'deleteCase'>;
   readonly manualAssertions?: Pick<ManualAssertionStore, 'purgeOwner'>;
-  readonly accounts: Pick<AccountStore, 'deleteById'>;
+  readonly accounts: Pick<AccountStore, 'deleteById' | 'findById'>;
   /** Removes account-keyed operational rows without a private-store cascade. */
   readonly cleanupOperationalRows?: (ownerId: string) => void;
 }
@@ -20,10 +20,13 @@ export function createAccountPurge(deps: AccountPurgeDeps) {
         deps.manualAssertions?.purgeOwner(ownerId);
         const cases = deps.privateStore.listCases(ownerId);
         for (const item of cases) {
-          if (!deps.privateStore.deleteCase(ownerId, item.id)) throw new Error('case-delete-failed');
+          // A missing case is already purged work; partial purges are resumable.
+          deps.privateStore.deleteCase(ownerId, item.id);
         }
         deps.cleanupOperationalRows?.(ownerId);
-        if (!deps.accounts.deleteById(ownerId)) throw new Error('account-delete-failed');
+        if (!deps.accounts.deleteById(ownerId) && deps.accounts.findById(ownerId) !== null) {
+          throw new Error('account-delete-failed');
+        }
       } catch {
         throw new Error('account-purge-failed');
       }

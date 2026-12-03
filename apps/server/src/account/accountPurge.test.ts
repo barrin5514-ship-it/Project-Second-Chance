@@ -10,7 +10,7 @@ function deps() {
       deleteCase: vi.fn(() => true),
     },
     manualAssertions: { purgeOwner: vi.fn() },
-    accounts: { deleteById: vi.fn(() => true) },
+    accounts: { deleteById: vi.fn(() => true), findById: vi.fn(() => null) },
     cleanupOperationalRows: vi.fn(),
   };
 }
@@ -34,11 +34,25 @@ describe('account data purge', () => {
     expect(d.accounts.deleteById).not.toHaveBeenCalled();
   });
 
-  it('fails without deleting the account row when a case cannot be deleted', () => {
+  it('treats an already-missing case as idempotent and continues the purge', () => {
     const d = deps();
     d.privateStore.deleteCase.mockReturnValueOnce(false);
+    createAccountPurge(d as never).purgeOwnerData(OWNER);
+    expect(d.accounts.deleteById).toHaveBeenCalledWith(OWNER);
+  });
+
+  it('completes when only the account row was already removed', () => {
+    const d = deps();
+    d.accounts.deleteById.mockReturnValueOnce(false);
+    createAccountPurge(d as never).purgeOwnerData(OWNER);
+    expect(d.accounts.findById).toHaveBeenCalledWith(OWNER);
+  });
+
+  it('fails when the account row still exists after a reported delete failure', () => {
+    const d = deps();
+    d.accounts.deleteById.mockReturnValueOnce(false);
+    d.accounts.findById.mockReturnValueOnce({ id: OWNER } as never);
     expect(() => createAccountPurge(d as never).purgeOwnerData(OWNER)).toThrow('account-purge-failed');
-    expect(d.accounts.deleteById).not.toHaveBeenCalled();
   });
 
   it('fails without deleting the account row when manual assertion purge fails', () => {

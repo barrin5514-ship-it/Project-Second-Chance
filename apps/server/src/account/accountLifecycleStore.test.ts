@@ -88,6 +88,7 @@ describe('account lifecycle store', () => {
     expect(lifecycles.markDeleted('usr_synthetic')).toMatchObject({
       state: 'deleted',
       generation: 1,
+      secretVerifier: null,
     });
     expect(lifecycles.get('usr_synthetic').state).toBe('deleted');
     expect(lifecycles.markDeleted('usr_synthetic')).not.toBeNull();
@@ -208,5 +209,20 @@ describe('account lifecycle store', () => {
     const claimed = lifecycles.beginExpiredPurge('usr_pending', clock);
     expect(claimed).toMatchObject({ state: 'deleting', ownerId: 'usr_pending' });
     expect(lifecycles.beginExpiredPurge('usr_pending', clock)).toBeNull();
+  });
+
+  it('rotates retry order after a purge attempt so failing work cannot starve others', () => {
+    const lifecycles = store();
+    for (const [ownerId, suffix] of [['usr_a', 'l'], ['usr_b', 'm']] as const) {
+      lifecycles.beginDeletion({
+        ownerId,
+        deletionRequestId: `del_${suffix.repeat(32)}`,
+        mode: 'immediate',
+      });
+    }
+    const first = lifecycles.listPurgeWork(NOW, 10).map((item) => item.ownerId);
+    expect(first).toEqual(['usr_a', 'usr_b']);
+    lifecycles.recordPurgeAttempt('usr_a', NOW);
+    expect(lifecycles.listPurgeWork(NOW, 10).map((item) => item.ownerId)).toEqual(['usr_b', 'usr_a']);
   });
 });

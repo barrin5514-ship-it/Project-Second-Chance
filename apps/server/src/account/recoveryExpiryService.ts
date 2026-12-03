@@ -6,12 +6,14 @@ export interface RecoveryExpiryDeps {
   readonly revokeAccess: (ownerId: string) => void;
   readonly purgeAccountData: (ownerId: string) => void;
   readonly markDeleted: (ownerId: string) => AccountLifecycle | null;
+  readonly recordPurgeAttempt?: (ownerId: string, at: number) => void;
 }
 
 export interface RecoveryExpiryResult {
   readonly visited: number;
   readonly purged: number;
   readonly failed: number;
+  readonly discoveryFailed: boolean;
 }
 
 export function createRecoveryExpiryService(deps: RecoveryExpiryDeps) {
@@ -26,7 +28,7 @@ export function createRecoveryExpiryService(deps: RecoveryExpiryDeps) {
       try {
         items = deps.listPurgeWork(at, limit);
       } catch {
-        return { visited: 0, purged: 0, failed: 0 };
+        return { visited: 0, purged: 0, failed: 0, discoveryFailed: true };
       }
       let purged = 0;
       let failed = 0;
@@ -40,6 +42,12 @@ export function createRecoveryExpiryService(deps: RecoveryExpiryDeps) {
             continue;
           }
           if (claimed === null) continue;
+        }
+        try {
+          deps.recordPurgeAttempt?.(item.ownerId, at);
+        } catch {
+          failed += 1;
+          continue;
         }
         try {
           deps.revokeAccess(item.ownerId);
@@ -63,7 +71,7 @@ export function createRecoveryExpiryService(deps: RecoveryExpiryDeps) {
           failed += 1;
         }
       }
-      return { visited: items.length, purged, failed };
+      return { visited: items.length, purged, failed, discoveryFailed: false };
     },
   };
 }

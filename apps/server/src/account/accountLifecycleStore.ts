@@ -54,7 +54,8 @@ const SCHEMA = `
     permanent_deletion_at INTEGER,
     backup_expires_by INTEGER,
     secret_verifier TEXT,
-    revocation_completed_at INTEGER
+    revocation_completed_at INTEGER,
+    last_purge_attempt_at INTEGER
   );
 `;
 
@@ -80,6 +81,9 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
   if (!columns.some((column) => column.name === 'revocation_completed_at')) {
     db.exec('ALTER TABLE account_lifecycle ADD COLUMN revocation_completed_at INTEGER');
   }
+  if (!columns.some((column) => column.name === 'last_purge_attempt_at')) {
+    db.exec('ALTER TABLE account_lifecycle ADD COLUMN last_purge_attempt_at INTEGER');
+  }
   const select = db.prepare('SELECT * FROM account_lifecycle WHERE owner_id = ?');
   const insertActive = db.prepare(
     "INSERT OR IGNORE INTO account_lifecycle (owner_id, state, generation) VALUES (?, 'active', 0)",
@@ -98,7 +102,10 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
        AND revocation_completed_at IS NULL
   `);
   const markDeletedStmt = db.prepare(
-    "UPDATE account_lifecycle SET state = 'deleted' WHERE owner_id = ? AND state IN ('deleting','deleted')",
+    `UPDATE account_lifecycle
+        SET state = 'deleted', secret_verifier = NULL, revocation_completed_at = NULL,
+            last_purge_attempt_at = NULL
+      WHERE owner_id = ? AND state IN ('deleting','deleted')`,
   );
   const beginExpiredPurgeStmt = db.prepare(`
     UPDATE account_lifecycle
@@ -110,8 +117,12 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     SELECT * FROM account_lifecycle
      WHERE state = 'deleting'
         OR (state = 'recovery_pending' AND recover_until IS NOT NULL AND recover_until <= ?)
-     ORDER BY requested_at ASC, owner_id ASC
+     ORDER BY COALESCE(last_purge_attempt_at, 0) ASC, requested_at ASC, owner_id ASC
      LIMIT ?
+  `);
+  const recordPurgeAttemptStmt = db.prepare(`
+    UPDATE account_lifecycle SET last_purge_attempt_at = ?
+     WHERE owner_id = ? AND (state = 'deleting' OR state = 'recovery_pending')
   `);
   const markRecoveredStmt = db.prepare(`
     UPDATE account_lifecycle
@@ -200,6 +211,11 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     return changed.changes === 1 ? get(ownerId) : null;
   };
 
+  /** Rotates retry work so persistently failing rows cannot starve others. */
+  const recordPurgeAttempt = (ownerId: string, at: number = now()): void => {
+    recordPurgeAttemptStmt.run(at, ownerId);
+  };
+
   /**
    * Completion is bound to the exact verified lifecycle generation, deletion
    * request and secret verifier, and is impossible until revocation completed.
@@ -224,5 +240,6 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     markRecovered,
     listPurgeWork,
     beginExpiredPurge,
+    recordPurgeAttempt,
   };
 }

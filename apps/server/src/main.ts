@@ -359,6 +359,7 @@ const recoveryExpiry =
         },
         purgeAccountData: (ownerId) => accountPurge.purgeOwnerData(ownerId),
         markDeleted: (ownerId) => accountLifecycle.markDeleted(ownerId),
+        recordPurgeAttempt: (ownerId, at) => accountLifecycle.recordPurgeAttempt(ownerId, at),
       })
     : null;
 
@@ -390,7 +391,7 @@ if (recoveryExpiry !== null) {
   const sweep = (): void => {
     try {
       const result = recoveryExpiry.run(Date.now(), 50);
-      if (result.failed > 0) {
+      if (result.discoveryFailed || result.failed > 0) {
         console.error(`[api] Account lifecycle cleanup degraded: ${result.failed} account(s) pending retry.`);
       }
     } catch {

@@ -20,3 +20,16 @@ Owner OD-41/E1-S3 staged implementation. This adds the automatic expiry/retry wo
 - Full server maintained **1184/1184**, 84 files; API **950/950**, 64 files; typecheck/build/publication 12/12/secrets/audit PASS.
 - Independent verification pending. No recovery UI, encrypted recovery identity/control store, encrypted backups/no-resurrection/ledger/key custody, epoch/CAS late-write enforcement or anti-enumeration timing. R18/R19 OPEN; full E1-S3 not certified.
 - No provider/spend/real data/push/merge/publication.
+
+## Independent Codex EXP findings and corrections (same date)
+
+Codex review of `8e1b4ef` returned CHANGES_REQUIRED with EXP-02…EXP-05. Corrections in the following scoped commit:
+
+- **EXP-02 MEDIUM:** expired-recovery listing errors were swallowed as successful empty results. `run()` now reports `discoveryFailed`; main logs degraded cleanup.
+- **EXP-03 MEDIUM:** retry ordering could starve later rows because it was always oldest first. Added persisted `last_purge_attempt_at`, rotated retry order, and a committed fairness test.
+- **EXP-04 MEDIUM:** partial purge was not resumable. Missing case rows are treated as already purged; a missing account row completes successfully, while a reported delete failure that leaves the account present still fails. Tests cover all three.
+- **Credential cleanup:** account completion now clears the recovery secret verifier and revocation marker; tombstone still retains owner id/timestamps.
+
+**EXP-05 HIGH remains open:** there is no independently reviewed HMAC control-record/retention ledger, and the tombstone still stores the raw owner id. This requires the approved key-custody/retention design and independent verification, so it is not claimed fixed.
+
+Builder after corrections: full server **1188/1188**, API **954/954**, typecheck/build/publication/audit/secrets PASS. Independent re-verification pending.
