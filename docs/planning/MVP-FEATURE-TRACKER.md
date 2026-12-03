@@ -200,6 +200,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Remaining estimates (planning approximations):** recovery ~20–32 h; backups/no-resurrection ~30–50 h; UI/privacy ~8–16 h; epoch/CAS ~8–16 h; independent verification ~12–20 h; Myra provider-backed text ~24–46 h + separate activation. Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4 must not be jeopardized.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; no provider/spend/real data/push.
 
+## Status update — 2026-12-03 (E1-S3 stage 2 recovery backend PASS with limitations)
+
+- **Exact server `8ddc258`** (parent `e8c28e0`; evidence `3e5c9a8`) independently verified **PASS with limitations**: targeted **44/44**, typecheck PASS; full server **1173/1173**, API **939/939** (sequential reduced-concurrency reruns; initial overlapping-run failures preserved); **S2-01..S2-09 RESOLVED**; no new HIGH/MEDIUM in verified scope.
+- **Recovery backend:** revocation marker + exact generation/deletion-request/verifier CAS; account enable; fresh Passport session/CSRF on recovery login; `POST /api/account/recovery/verify` with client-hash-only secret, deadline, generic failures, throttle, concurrent-winner preservation, rollback and post-login provenance.
+- **Limitations:** duplicate-marker direct committed regression absent (independently probed); immediate-deletion probe reaches purge hook, not encrypted-file erasure through production startup; no recovery UI/deadline sweep/encrypted identity/control store, backups/no-resurrection/ledger, epoch/CAS or anti-enumeration. **R18/R19 OPEN; full E1-S3 not certified.**
+- **Remaining sequence:** encrypted backups/no-resurrection/retention ledger/key custody → deadline sweep/encrypted recovery identity/control store/UI/privacy → epoch/CAS → independent verification. Provider/Nuance/C1 already recorded; no provider activation/spend; avatar owner/architecture decision open. Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4 protected.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

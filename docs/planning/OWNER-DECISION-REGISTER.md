@@ -211,3 +211,15 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **Remaining estimates (planning approximations, not commitments):** recovery **~20–32 h**; backups/no-resurrection **~30–50 h**; UI/privacy **~8–16 h**; epoch/CAS late-write enforcement **~8–16 h**; independent verification **~12–20 h**; Myra provider-backed text **~24–46 h** plus separate provider activation. Full E1-S3/Myra-provider readiness remains at risk.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; avatar owner/architecture decision open. **Effect:** verification/progress status only; no gate, risk or acceptance condition is closed.
+
+## 2026-12-03 — E1-S3 stage 2 recovery backend verified (PASS with limitations)
+
+**Append-only status update; prior decisions and records remain unchanged. This is not full E1-S3 certification, owner acceptance, merge, security certification or publication approval.**
+
+- **Independently verified exact server `8ddc258b8813645a3d01818f0eda5388e4c92c49`** (parent `e8c28e0`; evidence docs commit `3e5c9a8`): **PASS with limitations**. Targeted account/auth tests **44/44**, typecheck PASS; full maintained suite **1173/1173**, API **939/939** (sequential reduced-concurrency reruns after initial overlapping-run failures were preserved); **S2-01..S2-09 all RESOLVED**; **no new HIGH/MEDIUM in the verified scope**.
+- **Implemented recovery backend:** lifecycle recovery with revocation marker and exact generation/deletion-request/verifier CAS; `AccountStore.enable`; `auth.establishSession` fresh Passport session/CSRF; `POST /api/account/recovery/verify` with client-hash-only secret, deadline enforcement, generic failures, throttling, concurrent-winner preservation, rollback and post-login provenance.
+- **Limitations:** duplicate-marker regression is independently probed but not yet a committed direct test; the immediate-deletion probe reaches the purge hook but not full encrypted-file erasure through production startup wiring; no recovery UI/deadline sweep/encrypted recovery identity/control store, backups/no-resurrection/ledger, epoch/CAS enforcement or anti-enumeration timing. **R18/R19 remain OPEN; full E1-S3 is not certified.**
+- **Remaining sequence:** (1) encrypted backups/no-resurrection/retention ledger/key custody; (2) 30-day deadline sweep, encrypted recovery identity/control store, UI/privacy disclosures; (3) epoch/CAS late-write enforcement; (4) independent verification. Estimates remain planning approximations.
+- **Provider/Nuance/C1:** already recorded; no provider activation/spend; avatar owner/architecture decision remains open. Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4 must not be jeopardized.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; avatar decision open. **Effect:** verification/progress status only; no gate, risk or acceptance condition is closed.

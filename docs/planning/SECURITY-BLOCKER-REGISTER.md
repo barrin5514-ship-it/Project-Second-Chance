@@ -268,3 +268,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum) and `../evidence/E1-S3-stage1-deletion-global-revocation-2026-12-02.md` at `a0b94ae`.
+
+## Update — 2026-12-03 — E1-S3 stage 2 recovery backend independently verified (PASS with limitations)
+
+| Area | Status | Disposition |
+|---|---|---|
+| Stage 2 recovery backend | **INDEPENDENTLY VERIFIED — PASS WITH LIMITATIONS** | Exact server `8ddc258` (parent `e8c28e0`; evidence `3e5c9a8`): targeted 44/44, typecheck; full server 1173/1173, API 939/939 (sequential reduced-concurrency reruns; initial overlapping failures preserved); **S2-01..S2-09 RESOLVED**; no new HIGH/MEDIUM in verified scope. Revocation marker + generation/deletion-request/verifier CAS; account enable; fresh session/CSRF; recovery verify API with hash-only secret, deadline, generic failures, throttle, concurrent-winner preservation, rollback, post-login provenance. |
+| Limitations | **OPEN** | Duplicate-marker direct committed regression absent (independently probed); immediate-deletion probe reaches purge hook, not full encrypted-file erasure through production startup; no UI/deadline sweep/encrypted recovery identity/control store, backups/no-resurrection/ledger, epoch/CAS or anti-enumeration timing. **Full E1-S3 not certified; R18/R19 OPEN.** |
+| Remaining sequence | **PENDING** | Encrypted backups/no-resurrection/retention ledger/key custody → 30-day deadline sweep/encrypted recovery identity/control store/UI-privacy → epoch/CAS late-write enforcement → independent verification. Provider/Nuance/C1 already recorded; no provider activation/spend; avatar owner/architecture decision open. |
+| Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/E1-S3-stage2-recovery-backend-2026-12-02.md` at `3e5c9a8`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
