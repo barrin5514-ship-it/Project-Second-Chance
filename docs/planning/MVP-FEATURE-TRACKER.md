@@ -335,6 +335,15 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (PDF timeout fix; review corrections pending re-verification)
+
+- **Initial fix `1eab8d6`:** bounded worker termination + unref, no assertion weakening; builder full **1205/1205**, API **971/971**, targeted 15/15.
+- **Codex review exact `1eab8d6` — CHANGES_REQUIRED:** HIGH capacity released while stuck worker may live; MEDIUM rejected-terminate not unref’d; MEDIUM cleanup assertion measured bookkeeping not actual exit; full run had 2 load flakes (extractionEngine/route) while API 971 passed; never-resolving terminate bounded ~276 ms.
+- **Corrections `468602a`:** retain active workers until actual exit; unref rejected terminate; `PDF_MAX_ACTIVE_WORKERS=4` fail-closed `unavailable` before spawn; test cleanup; targeted 15/15, typecheck. **Residual:** no child-process hard kill; full/independent re-verification of corrections pending; no full/API PASS claimed for `468602a`.
+- **EXP-05 unchanged:** third review CHANGES_REQUIRED; two revisions failed; spin stopped pending owner/contract decision; no implementation/restore/migration/pruning; EXP-05 HIGH/OPEN. **OD-53 A/B/C owner decision required.**
+- Browser smoke interrupted/no result; Myra UI scoped PASS without browser/visual. Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

@@ -135,3 +135,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - Codex third review of `fb0e2e8` returned **CHANGES_REQUIRED** (R01-M, R02-H, R03-H, R02-M); R06/R07 resolved at design level, R04/R05/R08/R09/R10 resolved. Two corrective attempts have not cleared review; **proposal spin is stopped pending owner/contract/security decision**; Codex recommends separate owner/contract clarification.
 - **No implementation/restore/migration/pruning/key-generation authorization; EXP-05 remains HIGH/OPEN.** Redirect recommendation: PDF timeout bounded-execution fix (4–8 h + 2–4 h verification) and/or bounded Myra UI DOM verification; owner feature-lock A/B/C decision still required; no new features after Dec 10.
 - No provider activation/spend; preserved baselines `4c60089`/`4843b34`/`e6a4316`; all gates OPEN. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (PDF timeout fix)
+
+- PDF timeout fix: builder `1eab8d6` (full 1205/1205, API 971/971) received **CHANGES_REQUIRED**; corrections `468602a` (active-worker retention, rejected-terminate unref, `PDF_MAX_ACTIVE_WORKERS=4` fail-closed cap, test cleanup) are targeted-verified (15/15) but **full/independent re-verification is pending**; no full/API PASS claim.
+- Residual: no child-process hard kill; stuck native worker may remain unref’d/count against cap; stronger `SIGKILL` design remains a follow-up, not a feature.
+- EXP-05 third review CHANGES_REQUIRED/spin stopped; no implementation/restore/migration/pruning; feature-lock A/B/C owner decision required. No other backlog item is added, removed or reclassified by this note.

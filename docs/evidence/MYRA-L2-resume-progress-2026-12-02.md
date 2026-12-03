@@ -145,3 +145,18 @@ Status: append-only progress/evidence summary after the owner resume authorizati
 - **No implementation, restore, migration, pruning or key-generation authorization; EXP-05 remains HIGH/OPEN.**
 - **Redirect recommendation:** PDF timeout bounded-execution fix (authorized nonblocked stability work, 4–8 h + 2–4 h verification) and/or bounded Myra UI DOM verification; owner feature-lock Option A/B/C still required; no new features after Dec 10.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; all gates remain OPEN; no provider activation/spend, no heavyweight suites.
+
+## Addendum 14 — 2026-12-03: PDF timeout fix checkpoint and review corrections
+
+- **Initial builder fix `1eab8d6`:**
+  - bounded worker termination (`boundedTerminate`, 250 ms grace), `unref()` on bounded/rejected termination, active-worker diagnostics; no assertions weakened.
+  - Builder full maintained **1205/1205**, API **971/971**; targeted PDF/upload **15/15**.
+- **Independent Codex review of exact `1eab8d6` — CHANGES_REQUIRED:**
+  - **HIGH:** upload capacity released while an unconfirmed-terminated stuck worker could still consume resources.
+  - **MEDIUM:** rejected terminate was not unref’d.
+  - **MEDIUM:** cleanup assertion measured bookkeeping rather than actual exit.
+  - Full run had **2 load flakes** (extractionEngine/route) while API **971** passed; the never-resolving terminate was confirmed bounded in **~276 ms**.
+- **Corrections `468602a`:** active workers retained until actual `exit`; rejected terminate unref’d; `PDF_MAX_ACTIVE_WORKERS = 4` with fail-closed `unavailable` before spawn (no spawn-then-reject leak); test cleanup adjusted. Targeted **15/15**, typecheck PASS.
+- **Residual limitations:** no child-process hard kill (`SIGKILL`); a worker stuck in synchronous native code may remain unref’d and count against the cap until exit; **full-suite/independent re-verification of the corrections is pending**, so **no full/API PASS is claimed for `468602a`**.
+- **EXP-05 unchanged:** third review CHANGES_REQUIRED; two corrective revisions failed; proposal spin stopped pending owner/contract/security decision; no implementation/restore/migration/pruning; **EXP-05 HIGH/OPEN**; OD-53 A/B/C owner decision required.
+- Browser smoke interrupted/no result; Myra UI scoped PASS without browser/visual verification. Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates remain OPEN; no provider activation/spend, no heavyweight suites.

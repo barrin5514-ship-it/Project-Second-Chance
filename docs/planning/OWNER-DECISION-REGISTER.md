@@ -423,3 +423,16 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; all R13/R18/R19/accessibility/security/owner gates OPEN; no provider activation/spend.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** review/blocker status only; no approval, implementation, restore/pruning/key-generation authorization or gate closure is claimed.
+
+## 2026-12-03 — PDF timeout fix checkpoint and review status
+
+**Append-only status record; prior decisions/records remain unchanged. Not a security, acceptance or closure claim.**
+
+- **Initial builder fix `1eab8d6`:** added bounded worker termination (`boundedTerminate`, 250 ms grace), `unref()` on bounded/rejected termination, active-worker diagnostics; **no assertion weakening**. Builder full maintained **1205/1205**, API **971/971**; targeted **15/15**.
+- **Independent Codex review of exact `1eab8d6` — CHANGES_REQUIRED:** **HIGH** upload capacity was released while an unconfirmed-terminated stuck worker could still consume resources; **MEDIUM** rejected terminate was not unref’d; **MEDIUM** cleanup assertion measured bookkeeping rather than actual exit; the full run had **2 load flakes** (extractionEngine/route) while API **971** passed. The never-resolving terminate was confirmed bounded in **~276 ms**.
+- **Corrections `468602a`:** active workers are retained until an actual `exit`; rejected terminate is unref’d; `PDF_MAX_ACTIVE_WORKERS = 4` with fail-closed `unavailable` before spawn (no spawn-then-reject leak); test cleanup adjusted. Targeted PDF/upload **15/15**, typecheck PASS.
+- **Residual limitations:** no child-process hard kill (`SIGKILL`); a worker stuck in synchronous native code may remain unref’d and count against the cap until exit; **full-suite/independent re-verification of the corrections is pending**, so no full/API PASS is claimed for `468602a`.
+- **EXP-05 status unchanged:** third review **CHANGES_REQUIRED**; two corrective revisions failed; proposal spin stopped pending owner/contract/security decision; no implementation/restore/migration/pruning/key-generation authorization; **EXP-05 HIGH/OPEN**. **OD-53 feature-lock A/B/C decision required.**
+- **Myra:** Claude browser smoke interrupted/no result; UI remains scoped PASS **without browser/visual verification**. Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** PDF-fix builder/review status only; no full-suite/independent PASS, no security acceptance, no gate/risk closure.

@@ -466,3 +466,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/OPEN and proposal spin is stopped. Evidence: `../architecture/EXP-05-deletion-control-record-design-revision-3-2026-12-03.md`; `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.
+
+## Update — 2026-12-03 — PDF timeout fix and review corrections
+
+| Area | Status | Disposition |
+|---|---|---|
+| Builder fix `1eab8d6` | **BUILDER-VERIFIED; REVIEW CHANGES_REQUIRED** | Bounded worker termination + unref, no assertion weakening; builder full 1205/1205, API 971/971, targeted 15/15. |
+| Codex review `1eab8d6` | **CHANGES_REQUIRED** | HIGH capacity released while stuck worker may live; MEDIUM rejected-terminate not unref’d; MEDIUM cleanup assertion measured bookkeeping not actual exit; full run had 2 load flakes (extractionEngine/route) while API 971 passed; never-resolving terminate bounded ~276 ms. |
+| Corrections `468602a` | **BUILDER-VERIFIED TARGETED; RE-VERIFICATION PENDING** | Retain active workers until actual exit; unref rejected terminate; `PDF_MAX_ACTIVE_WORKERS=4` fail-closed `unavailable` before spawn; test cleanup; targeted 15/15, typecheck. **Residual:** no child-process hard kill; stuck native worker may remain unref’d/count against cap; full/independent re-verification pending; no full/API PASS claimed. |
+| EXP-05/feature-lock | **CHANGES_REQUIRED / SPIN STOPPED / DECISION REQUIRED** | Third review CHANGES_REQUIRED; two revisions failed; proposal spin stopped pending owner/contract/security decision; no implementation/restore/migration/pruning; EXP-05 HIGH/OPEN; OD-53 A/B/C owner decision required. |
+| Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; no full-suite/independent PASS is claimed for `468602a`. Evidence: `../evidence/E1-S2-pdf-timeout-hang-fix-2026-12-03.md`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
