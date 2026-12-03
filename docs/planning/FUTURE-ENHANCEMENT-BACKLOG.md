@@ -175,3 +175,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - UI test-only fix `70f2865` adds `PSC_E2E_EXTERNAL_SERVER=1` (independent verifier owns Vite) to avoid the Playwright webServer teardown hang; default unchanged; builder external-server 9/9 exit 0.
 - Independent Codex behavior is **9/9 PASS** with targeted UI 369/369 and clean owned-process cleanup, but PowerShell returned **no runner exit-code value**; classroom acceptance remains BLOCKED pending confirmed Chromium runner exit 0. Stop further browser spin unless simple exit-code wrapper is available.
 - Classroom/pending owner decisions, PDF RED/residual HIGH and production EXP-05 separation unchanged. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (OD-55/OD-56 and extraction diagnosis)
+
+- **OD-55:** mocked Myra conversation conditionally accepted for the synthetic classroom preview (independent browser bodies 9/9, targeted UI 369/369, typecheck, builder normal exit) with independent runner teardown limitation OPEN; not full independent/classroom/production acceptance.
+- **OD-56 Friday Option C:** accepted baseline primary; mocked preview optional only after controlled rehearsal, clearly simulated, immediate fallback; Friday not dependent on unverified functionality.
+- **Extraction diagnosis:** targeted 114/114 PASS, Helvetica 2270 ms/8000 ms; full parallel failures attributed to cross-file CPU contention, not functional regression; sequential config/full sequential verification pending; no full PASS claim. Production EXP-05 unchanged/OPEN. No other backlog item is added, removed or reclassified by this note.

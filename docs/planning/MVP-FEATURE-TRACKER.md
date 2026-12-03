@@ -388,6 +388,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - Classroom status: accepted baseline fallback ready; mocked preview behavior independently PASS; normal-exit evidence missing; pending teacher/demo-UI/fallback decisions; Dec 10 lock. **PDF RED/residual HIGH; production EXP-05 separate/OPEN.**
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (OD-55 conditional mock acceptance; OD-56 Friday Option C)
+
+- **OD-55:** mocked Myra conversation conditionally accepted for the **synthetic classroom preview** based on independent browser bodies 9/9, targeted UI 369/369, typecheck PASS, builder normal exit 0. **Independent runner teardown limitation remains OPEN; not full independent/classroom/production acceptance.** Evidence limitation recorded; continue suitable independent environment without repeating unsuccessful attempts.
+- **OD-56 Friday Option C:** accepted baseline primary (`4c60089`/`4843b34`/`e6a4316`); mocked interface optional only after controlled rehearsal and clearly simulated; fall back immediately if preview fails; **Friday not dependent on unverified functionality.**
+- **Extraction diagnosis:** targeted extraction (engine/integration/routes) **114/114 PASS**; Helvetica **2270 ms vs 8000 ms** budget; full parallel failures attributed to **cross-file CPU contention, not functional regression**. Sequential vitest config (`maxWorkers=1`, `fileParallelism=false`, assertions/timeouts preserved) is **pending/full sequential verification running**; no full PASS claimed.
+- **Assignments:** Claude `DashboardLivePage` intermittent/stabilize preview/a11y/responsive/optional rehearsal; Codex alternative browser env + extraction/PDF containment; agent-1 checklist/critical path/runbook/registers. **Production EXP-05 unchanged (OPEN/HIGH).**
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

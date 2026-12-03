@@ -90,3 +90,10 @@ Production readiness remains a later, separately gated milestone; no completion 
 4. Separate production acceptance criteria/date; EXP-05 contract clarification and owner approval remain outstanding.
 
 No live provider, real records, production keys, push/merge/deployment/publication, history rewrite, assertion weakening or production-readiness claim is authorized.
+
+## Update — 2026-12-03: OD-55/OD-56 decisions and extraction diagnosis
+
+- **OD-55:** mocked Myra conversation conditionally accepted for the synthetic classroom preview (independent browser bodies 9/9, targeted UI 369/369, typecheck PASS, builder normal exit 0) with the independent runner teardown limitation still OPEN — not full independent/classroom/production acceptance.
+- **OD-56 Friday Option C:** accepted baseline `4c60089`/`4843b34`/`e6a4316` is primary; mocked preview optional only after controlled rehearsal and clearly simulated; fall back immediately on preview failure; Friday not dependent on unverified functionality.
+- **Extraction diagnosis:** targeted extraction engine/integration/routes **114/114 PASS**; Helvetica **2270 ms vs 8000 ms** budget; full parallel-run failures attributed to cross-file CPU contention, not functional regression. Sequential vitest config (`maxWorkers=1`, `fileParallelism=false`, assertions/timeouts preserved) pending/full sequential verification running; no full PASS claimed.
+- **Assignments:** DeepSeek sequential verification; Claude DashboardLivePage intermittent/stabilize preview/a11y/responsive/optional rehearsal; Codex alternative browser env + extraction/PDF containment; agent-1 checklist/critical path/runbook/separate registers. Production EXP-05 unchanged (OPEN/HIGH); PDF remains RED/residual; gates OPEN.

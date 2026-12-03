@@ -88,3 +88,10 @@ Do not cite unverified production security, backups/recovery, EXP-05, real-law a
 - Rehearse 6-minute timing and 2-minute video; have offline recording/screenshots as backup.
 - Verify ports released, no provider/network calls, no real data, synthetic runtime removed after.
 - No push, merge, deployment or publication.
+
+## OD-56 Friday Option C decision (2026-12-03)
+
+- **Primary Friday demo:** accepted baseline backend `4c60089` + UI `4843b34`, with frozen `e6a4316` fallback. Friday is **not dependent on unverified functionality**.
+- **Mocked preview is optional:** only after a controlled rehearsal and must be clearly labelled simulated. If the preview fails for any reason, **fall back immediately** to the accepted baseline.
+- **OD-55 evidence limitation remains OPEN:** independent browser bodies passed 9/9 and targeted UI 369/369, but independent runner teardown/normal-exit evidence is still limited. This conditional acceptance is **not** full independent/classroom/production acceptance.
+- Production EXP-05 remains separate/OPEN; no provider/real-data/deployment claims.

@@ -508,3 +508,16 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** verification-administration status only; behavior PASS but no independent normal-exit/classroom acceptance or gate closure is claimed.
+
+## 2026-12-03 — OD-55 Myra mock conditional acceptance; OD-56 Friday Option C
+
+| # | ID | Owner decision | Status |
+|---|---|---|---|
+| 55 | OD-55 MYRA MOCK | **Conditionally accepts** the mocked Myra conversation for the **synthetic classroom preview** based on independent browser **bodies 9/9**, targeted UI **369/369**, typecheck PASS and builder normal exit 0. **The independent runner teardown limitation remains OPEN.** This is **not** full independent, classroom or production acceptance. Record the evidence limitation; continue in a suitable independent environment **without repeating unsuccessful attempts**. | CONDITIONAL ACCEPTANCE |
+| 56 | OD-56 FRIDAY OPTION C | **Friday presentation Option C:** accepted baseline primary (`4c60089`/`4843b34`/`e6a4316`); mocked interface is **optional only after a controlled rehearsal and clearly labelled simulated**; fall back immediately if the preview fails. **Friday is not dependent on unverified functionality.** | APPROVED |
+
+- **Assignments/status:** **DeepSeek extraction diagnosis:** targeted extraction files (engine/integration/routes) **114/114 PASS**; Helvetica case **2270 ms vs 8000 ms budget**; full parallel-run failures attributed to **cross-file CPU contention, not functional regression**. Correction is **pending**: vitest config sequential `maxWorkers=1`/`fileParallelism=false` preserving assertions/timeouts; **full sequential verification is running** and no full PASS is claimed. **Claude:** investigate intermittent `DashboardLivePage`, stabilize preview, accessibility/responsive and optional rehearsal. **Codex:** alternative browser environment plus extraction/PDF containment verification. **agent-1:** update classroom checklist, critical path, runbook and separate registers.
+- **Production EXP-05 unchanged:** OPEN/HIGH, no implementation/restore/migration/pruning authorization.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** conditional classroom-preview acceptance and Friday baseline decision only; no full independent/classroom/production acceptance or gate closure is claimed.

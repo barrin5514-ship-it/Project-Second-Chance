@@ -544,3 +544,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Classroom/production | **PENDING/OPEN** | Accepted baseline fallback ready; mocked preview behavior independently PASS; normal-exit evidence missing; teacher/demo-UI/fallback owner decisions; Dec 10 lock. PDF RED/residual HIGH; production EXP-05 separate/OPEN. Preserved baselines; publication history BLOCKED; gates OPEN; no provider/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; independent normal-exit browser acceptance remains BLOCKED pending confirmed runner exit 0. Evidence: `../planning/CLASSROOM-MVP-TRACKER-2026-12-03.md`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — OD-55/OD-56 classroom decisions and extraction diagnosis
+
+| Area | Status | Disposition |
+|---|---|---|
+| OD-55 mocked Myra | **CONDITIONAL ACCEPTANCE — EVIDENCE LIMITATION OPEN** | Synthetic classroom preview only; based on independent browser bodies 9/9, targeted UI 369/369, typecheck PASS, builder normal exit 0. **Independent runner teardown limitation remains OPEN; not full independent/classroom/production acceptance.** No security closure. |
+| OD-56 Friday Option C | **APPROVED — BASELINE PRIMARY** | Accepted baseline `4c60089`/`4843b34`/`e6a4316` is primary; mocked interface optional after controlled rehearsal and clearly simulated; fall back immediately on preview failure; Friday not dependent on unverified functionality. No security gate effect. |
+| Extraction diagnosis | **TARGETED PASS; FULL-SEQUENTIAL PENDING** | Targeted extraction engine/integration/routes 114/114 PASS; Helvetica 2270 ms vs 8000 ms budget; full parallel failures attributed to cross-file CPU contention, not functional regression. Sequential vitest config pending/full verification running; assertions/timeouts preserved; no full PASS claim, PDF/E1-S3 security remains open. |
+| Production/EXP-05 | **UNCHANGED / OPEN** | EXP-05 HIGH/OPEN; no implementation/restore/migration/pruning authorization; publication history BLOCKED; gates OPEN; preserved baselines; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum); classroom trackers/runbook.
