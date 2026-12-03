@@ -372,4 +372,3 @@ function readString(body: unknown, key: string): string | null {
   const value = (body as Record<string, unknown>)[key];
   return typeof value === 'string' && value.length > 0 && value.length < 200 ? value : null;
 }
-

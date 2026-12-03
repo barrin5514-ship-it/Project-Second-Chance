@@ -127,6 +127,3 @@ describe('account deletion service', () => {
     expect(deps.purgeAccountData).not.toHaveBeenCalled();
   });
 });
-
-
-
