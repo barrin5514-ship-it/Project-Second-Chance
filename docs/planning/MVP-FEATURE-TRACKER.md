@@ -327,6 +327,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (EXP-05 third review CHANGES_REQUIRED; spin stopped; redirect)
+
+- **Codex third review exact `fb0e2e8` — CHANGES_REQUIRED:** R01-M canonical serialization profile/closed schemas underspecified; R02-H incomplete reducer/generation/restore historical-vs-contradictory authority; R03-H claimed atomic transaction wrongly includes external anchor advancement (contract requires SQLite commit then anchor); R02-M restore historical-generation distinction. R06/R07 resolved at design level; R04/R05/R08/R09/R10 resolved.
+- **Two corrective attempts (Revision 2 `9de74c5`, Revision 3 `fb0e2e8`) not cleared; per owner corrective-attempt rule, proposal spin is stopped pending owner/contract/security decision.** Codex recommends separate owner/contract clarification for remaining protocol conflicts. **No implementation/restore/migration/pruning/key-generation authorization; EXP-05 HIGH/OPEN.**
+- **Redirect recommendation:** proceed with PDF timeout bounded-execution fix (authorized nonblocked stability work, 4–8 h + 2–4 h verification) and/or bounded Myra UI DOM verification. **Owner feature-lock Option A/B/C still required; no new features after Dec 10.**
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

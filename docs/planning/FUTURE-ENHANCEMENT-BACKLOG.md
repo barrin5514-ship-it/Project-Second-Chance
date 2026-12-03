@@ -129,3 +129,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - EXP-05 Revision 3 (`fb0e2e8`) responds to the Codex second review and is under third review; **no implementation/restore/migration/pruning/key-generation is authorized** and EXP-05 remains HIGH/OPEN. Pruning remains unauthorized; 90-day floor is discretionary; feature-lock A/B/C owner decision remains mandatory.
 - Lead will stop further proposal spin after this third review if findings persist and report blocker/redirection.
 - Browser smoke interrupted/no result; UI scoped PASS without browser/visual verification. No provider activation/spend; preserved baselines; all gates OPEN. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (EXP-05 third review outcome)
+
+- Codex third review of `fb0e2e8` returned **CHANGES_REQUIRED** (R01-M, R02-H, R03-H, R02-M); R06/R07 resolved at design level, R04/R05/R08/R09/R10 resolved. Two corrective attempts have not cleared review; **proposal spin is stopped pending owner/contract/security decision**; Codex recommends separate owner/contract clarification.
+- **No implementation/restore/migration/pruning/key-generation authorization; EXP-05 remains HIGH/OPEN.** Redirect recommendation: PDF timeout bounded-execution fix (4–8 h + 2–4 h verification) and/or bounded Myra UI DOM verification; owner feature-lock A/B/C decision still required; no new features after Dec 10.
+- No provider activation/spend; preserved baselines `4c60089`/`4843b34`/`e6a4316`; all gates OPEN. No other backlog item is added, removed or reclassified by this note.

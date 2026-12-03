@@ -455,3 +455,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; EXP-05 HIGH/OPEN; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/OPEN. Evidence: `../architecture/EXP-05-deletion-control-record-design-revision-3-2026-12-03.md`; `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.
+
+## Update — 2026-12-03 — EXP-05 third review CHANGES_REQUIRED; spin stopped
+
+| Area | Status | Disposition |
+|---|---|---|
+| EXP-05 third review (`fb0e2e8`) | **CHANGES_REQUIRED — SPIN STOPPED; HIGH/OPEN** | R01-M canonical serialization/closed schemas underspecified; R02-H incomplete reducer/generation/restore historical-vs-contradictory authority; R03-H claimed atomic transaction wrongly includes external anchor advancement (contract requires SQLite commit then anchor); R02-M restore historical-generation distinction. R06/R07 resolved at design level; R04/R05/R08/R09/R10 resolved. **Two corrective attempts (Revision 2/Revision 3) not cleared; per owner corrective-attempt rule, stop proposal spin pending owner/contract/security decision.** Codex recommends separate owner/contract clarification for remaining protocol conflicts. |
+| Authorization | **NONE** | No implementation, restore, migration, pruning or key-generation authorization; EXP-05 remains HIGH/OPEN. |
+| Redirect recommendation | **RECOMMENDED** | PDF timeout bounded-execution fix (authorized nonblocked stability work; 4–8 h + 2–4 h verification) and/or bounded Myra UI DOM verification; owner feature-lock Option A/B/C still required; no new features after Dec 10. |
+| Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/OPEN and proposal spin is stopped. Evidence: `../architecture/EXP-05-deletion-control-record-design-revision-3-2026-12-03.md`; `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.

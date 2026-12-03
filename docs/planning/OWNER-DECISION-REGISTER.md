@@ -411,3 +411,15 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; all gates OPEN; no provider activation/spend, push, merge or deployment.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** proposal/review status only; no approval or authorization is claimed.
+
+## 2026-12-03 — Codex third EXP-05 review CHANGES_REQUIRED; proposal spin stopped; redirect
+
+**Append-only review/blocker record; prior decisions/records remain unchanged.**
+
+- **Codex third review of exact `fb0e2e8` — verdict CHANGES_REQUIRED.** **R01-M:** canonical serialization profile/closed schemas still underspecified. **R02-H:** incomplete event-to-state reducer/generation/restore distinction between historical and contradictory authority. **R03-H:** the claimed “atomic transaction” wrongly includes external anchor advancement; the contract requires the SQLite commit followed by anchor advancement (not one transaction). **R02-M:** restore historical-generation distinction. **Resolved at design level:** R06/R07. **Resolved:** R04/R05/R08/R09/R10.
+- **Corrective-attempt rule:** two corrective attempts (**Revision 2 `9de74c5`**, **Revision 3 `fb0e2e8`**) have not cleared review. Per the owner corrective-attempt rule, **further proposal spin is stopped pending an owner/contract/security decision**; Codex recommends a separate owner/contract clarification for the remaining protocol conflicts.
+- **Authorization status:** **no implementation, restore, migration, pruning or key-generation is authorized; EXP-05 remains HIGH/OPEN.**
+- **Redirect recommendation:** proceed with the **PDF timeout bounded-execution fix** (authorized nonblocked stability work, estimated **4–8 h + 2–4 h** verification) and/or **bounded Myra UI DOM verification**; the owner **feature-lock Option A/B/C** decision is still required; **no new features after Dec 10**.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; all R13/R18/R19/accessibility/security/owner gates OPEN; no provider activation/spend.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** review/blocker status only; no approval, implementation, restore/pruning/key-generation authorization or gate closure is claimed.

@@ -137,3 +137,11 @@ Status: append-only progress/evidence summary after the owner resume authorizati
 - **Proposal-spin stop condition:** the lead will stop further proposal spin after this third review if findings persist and report the blocker/redirection.
 - **Feature-lock critical path/OD-53 remains:** owner must choose A/B/C before implementation; mandatory security not deferred. Myra browser smoke interrupted (>25 min, no result); untracked E2E spec excluded; UI remains scoped PASS without browser/visual verification.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; all gates remain OPEN; no provider activation/spend, no heavyweight suites, no implementation/restore/pruning authorization.
+
+## Addendum 13 — 2026-12-03: EXP-05 third review CHANGES_REQUIRED; proposal spin stopped
+
+- **Codex third review of exact `fb0e2e8` — verdict CHANGES_REQUIRED.** **R01-M:** canonical serialization profile/closed schemas still underspecified. **R02-H:** incomplete event-to-state reducer/generation/restore distinction between historical and contradictory authority. **R03-H:** claimed “atomic transaction” wrongly includes external anchor advancement; contract requires SQLite commit followed by anchor advancement. **R02-M:** restore historical-generation distinction. **R06/R07 resolved at design level; R04/R05/R08/R09/R10 resolved.**
+- **Two corrective attempts (Revision 2 `9de74c5`, Revision 3 `fb0e2e8`) have not cleared review.** Per the owner corrective-attempt rule, **further proposal spin is stopped pending an owner/contract/security decision**; Codex recommends a separate owner/contract clarification for remaining protocol conflicts.
+- **No implementation, restore, migration, pruning or key-generation authorization; EXP-05 remains HIGH/OPEN.**
+- **Redirect recommendation:** PDF timeout bounded-execution fix (authorized nonblocked stability work, 4–8 h + 2–4 h verification) and/or bounded Myra UI DOM verification; owner feature-lock Option A/B/C still required; no new features after Dec 10.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; all gates remain OPEN; no provider activation/spend, no heavyweight suites.
