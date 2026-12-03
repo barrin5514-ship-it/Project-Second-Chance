@@ -355,3 +355,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Demo / open gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4/Dec 14 protected; synthetic/mock with disclosure. R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/open. Evidence: `../evidence/E1-S3-stage2-deletion-ledger-key-custody-2026-12-03.md` at `412d7a9`; proposal at `a6c00a7`.
+
+## Update — 2026-12-03 — Codex verification of Myra route and expiry corrections
+
+| Area | Status | Disposition |
+|---|---|---|
+| Myra route `d67ebc6` | **VERIFIED WITH FINDINGS; CORRECTIONS PENDING RE-VERIFICATION** | Targeted 72/72 (Myra 24, account 48), typecheck PASS; consent/context gating, bounds, citation filtering, safe fallback, no network verified. **MYRA-01 MEDIUM blocking** (malformed/null provider result read outside try); **MYRA-02 LOW** (usedConfirmedEntries full context vs 20-fact cap); citation prose not semantically validated; no full/auth integration. Corrections `eea4769`: result-object validation, null/undefined/string/array regression tests, 20-fact cap with 25-entry route test; Myra 26/26, typecheck PASS; **independent re-verification pending.** |
+| Expiry corrections `c10115f`/`6c517fe` | **ACCEPTED_CORRECTIONS_ONLY; EXP-05 HIGH OPEN** | discoveryFailed, rotation, RV-01, resumable purge, RV-02/credential scrub verified as corrections only; raw tombstones/no ledger at that snapshot; full expiry sweep not accepted. EXP-05 remains OPEN/HIGH. |
+| Claude UI workstream | **RUNNING SEPARATELY — NOT INCLUDED** | New untracked files in UI worktree, no commit; not modified/included by this docs record. |
+| Preserved / gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; R18/R19, EXP-05, publication-history, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN; no provider activation/spend; no full/API PASS. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/open. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum); `../evidence/MYRA-provider-independent-conversation-orchestrator-2026-12-03.md` at `d67ebc6`.

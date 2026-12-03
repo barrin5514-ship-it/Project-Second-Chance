@@ -63,3 +63,10 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - **Owner contacted Nuance directly** about avatar/voice; preserve avatar, **no permission assumed**, **no additional vendor contact** authorized, response monitoring active; no case/legal data to Nuance under current terms.
 - Demo checkpoints `4c60089`/`4843b34`/`e6a4316` preserved for Dec 3/Dec 4/Dec 14; synthetic/mock only with disclosure. Full-suite stability blocker (PDF uploadValidation hang ~6.8 h) remains; no full/API PASS claimed.
 - **Personalized action plans/guided onboarding remain future backlog; E1-S3 remains required work.** No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (Myra route verification findings)
+
+- The provider-independent Myra conversation route has **independent verification findings** (MYRA-01 MEDIUM, MYRA-02 LOW); corrections `eea4769` are **pending independent re-verification**. It remains mocked/provider-independent only, not UI-integrated, with no provider activation/spend.
+- Expiry corrections are **ACCEPTED_CORRECTIONS_ONLY**; **EXP-05 remains HIGH/OPEN** (raw tombstones/no approved HMAC control-record retention ledger/key custody at that snapshot); full expiry not accepted.
+- Claude UI workstream is running separately with untracked files/no commit; no result is included here. Demo checkpoints `4c60089`/`4843b34`/`e6a4316` preserved; synthetic/mock only with disclosure.
+- **No other backlog item is added, removed or reclassified by this note.**

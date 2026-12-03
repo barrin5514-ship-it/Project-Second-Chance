@@ -304,3 +304,15 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **Full-suite stability blocker:** the existing PDF upload-validation test hung ~6.8 h despite its configured timeout; no assertion/timeout changes. **Do not claim full/API PASS.** Targeted account/Myra **77/77**, typecheck/build/publication passed only.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; avatar Nuance response pending. **Effect:** direction/assignment only; EXP-05 remains OPEN/HIGH, no implementation/verification/closure is claimed.
+
+## 2026-12-03 — Codex verification of Myra route `d67ebc6` and corrections `eea4769`
+
+**Append-only verification/status record; prior decisions and records remain unchanged. Not owner acceptance, merge, security certification or publication approval.**
+
+- **Scope A — Myra conversation route:** Codex independently verified exact `d67ebc6`; targeted **72/72** (Myra 24, account 48), typecheck PASS; consent/context gating, bounds, citation filtering, safe fallback and no-network behavior verified. **Findings:** **MYRA-01 MEDIUM blocking** — a malformed/null provider result was read outside the try boundary and could throw instead of safe fallback; **MYRA-02 LOW** — `usedConfirmedEntries` reported full context rather than the 20-fact provider cap; citation prose not semantically validated; no full/auth integration.
+- **Scope B — expiry corrections: ACCEPTED_CORRECTIONS_ONLY.** Codex verified `c10115f`/`6c517fe` corrections (discoveryFailed, rotation, RV-01, resumable purge, RV-02/credential scrub) as corrections only; **EXP-05 HIGH remains OPEN** (raw tombstones, no ledger at that snapshot); full expiry sweep not accepted.
+- **Corrections in `eea4769`:** orchestrator validates the provider result object before access; regression tests cover null/undefined/string/array; `usedConfirmedEntries`/facts capped at **20** with a 25-entry route test. **Myra 26/26, typecheck PASS. Independent re-verification remains pending.**
+- **Claude UI workstream:** still running in the UI worktree with new untracked files and **no commit**; its files were not included or modified by this record.
+- Preserve `4c60089`/`4843b34`/`e6a4316`; R18/R19/publication/accessibility/security/owner gates remain OPEN; no provider activation/spend or heavyweight suites.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** verification/status only; MYRA-01/MYRA-02 corrections are not yet independently re-verified, no gate/risk is closed, and no owner acceptance/merge/security/publication is claimed.

@@ -83,3 +83,11 @@ Status: append-only progress/evidence summary after the owner resume authorizati
 - **EXP-05 remains OPEN/HIGH:** `account_lifecycle` still retains the raw owner id in its tombstone row; restore-time ledger suppression/no-resurrection is not implemented; ledger backup exclusion, key rotation/loss procedure and independent security review remain pending. **Full E1-S3 not certified; R18/R19 OPEN.**
 - Preserved `4c60089`/`4843b34`/`e6a4316`; no provider/spend/real data/push/merge; Dec 3 rehearsal and Dec 4 demo protected.
 - **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. No independent verification, full-suite PASS or security certification is claimed.
+
+## Addendum 6 — 2026-12-03: Codex verification of Myra route and expiry corrections
+
+- **Scope A — Myra conversation route `d67ebc6` independently verified:** targeted **72/72** (Myra 24, account 48), typecheck PASS; consent/context gating, bounds, citation filtering, safe fallback and no-network behavior verified. Findings: **MYRA-01 MEDIUM blocking** — malformed/null provider result read outside the try boundary could throw instead of safe fallback; **MYRA-02 LOW** — `usedConfirmedEntries` reported full context rather than the 20-fact provider cap; citation prose not semantically validated; no full/auth integration.
+- **Scope B — expiry corrections ACCEPTED_CORRECTIONS_ONLY:** `c10115f`/`6c517fe` discoveryFailed, rotation, RV-01, resumable purge, RV-02/credential scrub verified as corrections only; **EXP-05 HIGH remains OPEN** (raw tombstones, no ledger at that snapshot); full expiry sweep not accepted.
+- **Corrections `eea4769`:** orchestrator validates the provider result object before access; regression tests cover null/undefined/string/array; `usedConfirmedEntries`/facts capped at **20** with a 25-entry route test. **Myra 26/26, typecheck PASS. Independent re-verification pending.**
+- **Claude UI workstream:** still running in the UI worktree with new untracked files and no commit; not included or modified by this record.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19/EXP-05/publication/accessibility/security/owner gates remain OPEN; no provider activation/spend or heavyweight suites. No independent re-verification of `eea4769` is claimed.

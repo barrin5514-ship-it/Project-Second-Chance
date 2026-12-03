@@ -259,6 +259,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Full-suite stability blocker:** existing PDF uploadValidation test hung ~6.8 h despite configured timeout; no assertion/timeout changes. **Do not claim full/API PASS**; targeted account/Myra 77/77 + typecheck/build/publication only.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (Codex verification of Myra route; corrections pending re-verification)
+
+- **Scope A Myra route `d67ebc6` independently verified:** targeted **72/72** (Myra 24, account 48), typecheck PASS; consent/context gating, bounds, citation filtering, safe fallback and no-network behavior verified. Findings: **MYRA-01 MEDIUM blocking** (malformed/null provider result read outside try could throw instead of safe fallback); **MYRA-02 LOW** (`usedConfirmedEntries` reported full context rather than 20-fact provider cap); citation prose not semantically validated; no full/auth integration.
+- **Scope B expiry corrections ACCEPTED_CORRECTIONS_ONLY:** `c10115f`/`6c517fe` discoveryFailed/rotation/RV-01/resumable purge/RV-02/credential scrub verified; **EXP-05 HIGH OPEN** (raw tombstones, no ledger at snapshot); full expiry not accepted.
+- **Corrections `eea4769`:** provider result object validated before access; regression tests null/undefined/string/array; `usedConfirmedEntries`/facts capped at **20** with 25-entry route test; **Myra 26/26, typecheck PASS. Independent re-verification pending.**
+- **Claude UI workstream** still running with untracked files/no commit; not included. Preserve `4c60089`/`4843b34`/`e6a4316`; R18/R19/EXP-05/publication/accessibility/security/owner gates OPEN; no provider activation/spend or full/API PASS.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
