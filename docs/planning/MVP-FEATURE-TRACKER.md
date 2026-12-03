@@ -250,6 +250,15 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19 OPEN; no provider/spend/real data/push/merge; Dec 3 rehearsal/Dec 4 demo protected.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (owner directive: EXP-05 design direction, Myra frontend, Nuance contact)
+
+- **OD-49 EXP-05 design direction approved:** recommended token-keyed lifecycle + append-only HMAC ledger, separate key ring/custody, 90-day minimum/default-indefinite non-identifying tombstones, backup exclusion + fail-closed restore suppression, transactional migration/cleanup, failure/rotation handling and acceptance criteria. Proposal at `docs/architecture/EXP-05-deletion-control-record-design-proposal-2026-12-03.md` (`a6c00a7`; estimate ~42–72 h). **Final design/implementation/restoration authorization pending owner review; EXP-05 remains OPEN/HIGH until approved/implemented/independently verified.** Existing ledger checkpoint `412d7a9`.
+- **OD-50 Myra frontend:** Claude assigned to integrate the provider-independent Myra conversation UI **with mocked provider only** (loading/error/safe fallback, consent/context display, responsive/a11y, classroom stability), preserving design; started in UI worktree; **no result yet**. No provider activation/spend, real data or expansion beyond mocked UI.
+- **Nuance/avatar:** owner contacted Nuance directly; preserve avatar; **no permission assumed**, **no additional vendor contact**, response monitoring active; no case/legal data to Nuance under current terms.
+- **Demo protection:** Dec 3 rehearsal/Dec 4 classroom/Dec 14 capstone; preserve `4c60089`/`4843b34`/`e6a4316`; synthetic/mock only with disclosure.
+- **Full-suite stability blocker:** existing PDF uploadValidation test hung ~6.8 h despite configured timeout; no assertion/timeout changes. **Do not claim full/API PASS**; targeted account/Myra 77/77 + typecheck/build/publication only.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

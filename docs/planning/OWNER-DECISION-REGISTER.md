@@ -289,3 +289,18 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; **R18/R19 OPEN**; no provider/spend/real data/push/merge. Dec 3 rehearsal and Dec 4 demo must be protected.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; avatar decision open. **Effect:** progress/verification status only; ledger checkpoint is builder-verified only, EXP-05 remains HIGH/open, and no gate or risk is closed.
+
+## 2026-12-03 — Owner directive: EXP-05 design direction, Myra frontend assignment, Nuance contact
+
+**All items below are APPROVED owner direction. They are not implementation authorization, independent verification, owner acceptance, merge, security certification or publication approval.** Prior records remain preserved.
+
+| # | ID | Owner decision | Status |
+|---|---|---|---|
+| 49 | OD-49 EXP-05 DESIGN | **Architecture direction approved** for the recommended token-keyed lifecycle + append-only HMAC ledger design: separate key ring/custody; 90-day minimum / default-indefinite non-identifying tombstones; backup exclusion and fail-closed restore suppression; transactional migration/cleanup of raw tombstones; failure/rotation handling and acceptance criteria. Proposal: `docs/architecture/EXP-05-deletion-control-record-design-proposal-2026-12-03.md` at `a6c00a7` (alternatives/risks/estimate **~42–72 h**). **Final design, implementation and restoration authorization remain pending owner review.** Current ledger checkpoint `412d7a9` exists; **EXP-05 remains OPEN/HIGH until approved, implemented and independently verified.** | APPROVED (direction only) |
+| 50 | OD-50 MYRA FRONTEND | **Claude assigned** to integrate the provider-independent Myra conversation UI **with mocked provider only**: loading/error/safe fallback, consent/context display, responsive/accessibility, classroom stability; preserve the existing design. Work started in the UI worktree; **no result yet**. No provider activation/spend, no real data, no expansion beyond mocked UI. | APPROVED (assignment) |
+
+- **Nuance/avatar:** the owner has contacted Nuance directly. Preserve the Myra avatar; **no permission is assumed**, **no additional vendor contact is authorized**, and response monitoring is active. Case/legal data must not be sent under current terms; avatar remains generic/non-case unless written terms are obtained and separately approved.
+- **Demo protection:** Dec 3 owner rehearsal, Dec 4 classroom and Dec 14 capstone; preserve demo baseline `4c60089`/`4843b34`/`e6a4316`; synthetic/mock only with explicit disclosure.
+- **Full-suite stability blocker:** the existing PDF upload-validation test hung ~6.8 h despite its configured timeout; no assertion/timeout changes. **Do not claim full/API PASS.** Targeted account/Myra **77/77**, typecheck/build/publication passed only.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; avatar Nuance response pending. **Effect:** direction/assignment only; EXP-05 remains OPEN/HIGH, no implementation/verification/closure is claimed.

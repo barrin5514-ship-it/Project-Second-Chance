@@ -55,3 +55,11 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - **$5 text-only trial** safeguards are planned (1,000-conversation cap; $4.50 soft/$5 hard; bounded turns/tokens; no auto-retry/duplicates; auto-reload off) but not activated; provider usage limits are not hard spending caps. Nuance is verified incompatible with case-aware legal guidance under current terms; current avatar can only be generic/non-case.
 - Provider-independent mocked orchestrator is a module/test checkpoint only, not wired to UI/API and not independently verified.
 - **No other backlog item is added, removed or reclassified by this note.**
+
+## Clarifying note — 2026-12-03 (owner Dec 3 directive)
+
+- **EXP-05 design direction is approved but final design/implementation/restoration authorization remains pending owner review**; EXP-05 remains OPEN/HIGH until approved, implemented and independently verified. Current ledger checkpoint `412d7a9` exists; proposal `docs/architecture/EXP-05-deletion-control-record-design-proposal-2026-12-03.md` at `a6c00a7`.
+- **Myra provider-independent conversation UI** is assigned to Claude with a **mocked provider only**; no UI result yet; no provider activation/spend/real data.
+- **Owner contacted Nuance directly** about avatar/voice; preserve avatar, **no permission assumed**, **no additional vendor contact** authorized, response monitoring active; no case/legal data to Nuance under current terms.
+- Demo checkpoints `4c60089`/`4843b34`/`e6a4316` preserved for Dec 3/Dec 4/Dec 14; synthetic/mock only with disclosure. Full-suite stability blocker (PDF uploadValidation hang ~6.8 h) remains; no full/API PASS claimed.
+- **Personalized action plans/guided onboarding remain future backlog; E1-S3 remains required work.** No other backlog item is added, removed or reclassified by this note.

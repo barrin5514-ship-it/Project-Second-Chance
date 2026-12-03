@@ -343,3 +343,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19 OPEN; no provider/spend/push/merge; R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification and owner acceptance/merge/publication remain OPEN. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/open. Evidence: `../evidence/E1-S3-stage2-deletion-ledger-key-custody-2026-12-03.md` at `412d7a9`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — EXP-05 design direction, Myra frontend assignment, Nuance contact
+
+| Area | Status | Disposition |
+|---|---|---|
+| EXP-05 design (OD-49) | **DIRECTION APPROVED — FINAL AUTHORIZATION/IMPLEMENTATION PENDING; EXP-05 OPEN/HIGH** | Proposal at `docs/architecture/EXP-05-deletion-control-record-design-proposal-2026-12-03.md` (`a6c00a7`): token-keyed lifecycle + append-only HMAC ledger; separate key ring/custody; 90-day minimum/default-indefinite non-identifying tombstones; backup exclusion + fail-closed restore suppression; transactional migration/cleanup of raw tombstones; failure/rotation handling; acceptance criteria; alternatives/risks/estimate ~42–72 h. **Final design, implementation and restoration authorization remain pending owner review; no implementation/verification claim. Current ledger checkpoint `412d7a9`.** |
+| Myra frontend (OD-50) | **ASSIGNED — MOCKED PROVIDER ONLY; NO RESULT YET** | Claude integrating provider-independent conversation UI with mocked provider only (loading/error/safe fallback, consent/context, responsive/a11y, classroom stability), preserving design; started in UI worktree. No provider activation/spend, real data or expansion beyond mocked UI. |
+| Nuance/avatar | **NO PERMISSION ASSUMED; NO ADDITIONAL CONTACT** | Owner contacted Nuance directly; preserve avatar; response monitoring active; no additional vendor contact; case/legal data must not be sent under current terms; generic/non-case only until written terms and separate approval. |
+| Full-suite stability | **NOT PASS — ENVIRONMENTAL/STABILITY BLOCKER** | Existing PDF uploadValidation test hung ~6.8 h despite configured timeout; no assertion/timeout changed; full/API not claimed. Targeted account/Myra 77/77 + typecheck/build/publication only. |
+| Demo / open gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4/Dec 14 protected; synthetic/mock with disclosure. R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/open. Evidence: `../evidence/E1-S3-stage2-deletion-ledger-key-custody-2026-12-03.md` at `412d7a9`; proposal at `a6c00a7`.
