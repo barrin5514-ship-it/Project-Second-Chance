@@ -546,3 +546,14 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** independent technical checkpoint only; no owner/teacher/full classroom/production acceptance or gate closure is claimed.
+
+## 2026-12-03 — Classroom acceptance packet and presentation/video script recorded
+
+**Append-only status record; prior decisions/records remain unchanged. Classroom MVP is not yet accepted.**
+
+- **Acceptance packet** `docs/planning/CLASSROOM-MVP-ACCEPTANCE-PACKET-2026-12-03.md` (`ed2a6cc`): candidate accepted baseline `4c60089`/`4843b34`/`e6a4316`; optional mocked preview `70f2865`/application `c755f3e`; recorded independent evidence (preview **9/9 normal exit**, targeted **369/369**; extraction **1205/1205**, API **971/971**; accepted UI **1287/1287**, dashboard **28/28**); capability checklist; remaining limitations (**PDF containment HIGH**, **EXP-05 production OPEN**, no full accessibility audit, integrated rehearsal pending, teacher confirmation pending, publication history blocked, no provider); recommended owner/teacher acceptance path. **No classroom/production acceptance claim.**
+- **Presentation/video script** `docs/presentation/CLASSROOM-MVP-5MIN-PRESENTATION-AND-VIDEO-SCRIPT-2026-12-03.md`: slide-by-slide **5–6 minute** presentation with verified figures and a **2-minute video** script; synthetic-only, simulated-preview disclosure, accepted-baseline fallback and explicit production separation.
+- **Status:** independent technical evidence is green; **owner/teacher acceptance remains pending**. Friday Option C: accepted baseline primary; optional mocked preview only after controlled rehearsal/simulated disclosure/immediate fallback. Dec 10 feature lock. Production EXP-05 remains **separate/OPEN**.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** acceptance-preparation/status only; no owner/teacher/full classroom/production acceptance or gate closure is claimed.
