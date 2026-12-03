@@ -26,3 +26,9 @@ Owner OD-41 authorizes staged implementation under the independently approved co
 - No provider/spend/real data/push/merge/publication.
 
 This foundation must be wired and independently verified before it can be called account deletion. E1-S3 remains an outstanding MVP requirement.
+
+## Added purge primitive checkpoint (same date)
+
+- `accountPurge.ts` + tests: remove manual assertions **before** cases/documents (their non-cascading FK would otherwise block document deletion), delete every owned case/blob through the private-store deletion lifecycle, then delete the account row last. Any failed case, manual purge or account-row deletion throws `account-purge-failed`; the account row is never deleted on a partial failure. Manual purge is added to `ManualAssertionStore`; `AccountStore.deleteById` added.
+- Tests: account/session/purge focused **17/17**, typecheck PASS.
+- Still **not wired to HTTP/UI**, no real runtime purge test, no recovery identity encryption, no lifecycle auth gate, no independent verification. R18/R19 OPEN. This is internal foundation only.

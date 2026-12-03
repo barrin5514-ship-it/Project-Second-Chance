@@ -43,6 +43,7 @@ export interface ManualAssertionStore {
   create(input: ManualAssertionInput): ManualAssertionResult;
   listConfirmed(input: { ownerId: string; caseId: string; documentId: string }): ManualAssertionView[];
   listConfirmedForCase(input: { ownerId: string; caseId: string }): ManualAssertionView[];
+  purgeOwner(ownerId: string): void;
   update(input: {
     ownerId: string;
     caseId: string;
@@ -408,6 +409,10 @@ export function createManualAssertionStore(options: {
     create,
     listConfirmed: (input) => listRows('owner_id = ? AND case_id = ? AND document_id = ?', [input.ownerId, input.caseId, input.documentId]),
     listConfirmedForCase: (input) => listRows('owner_id = ? AND case_id = ?', [input.ownerId, input.caseId]),
+    purgeOwner: (ownerId) => {
+      db.prepare('DELETE FROM private_manual_assertions WHERE owner_id = ?').run(ownerId);
+    },
     update,
   };
 }
+
