@@ -17,6 +17,12 @@ export default defineConfig({
     globals: true,
     restoreMocks: true,
     clearMocks: true,
+    // Extraction e2e tests enforce real 8s wall budgets and spawn contained
+    // child processes. Cross-file CPU contention made those budgets and route
+    // timeouts nondeterministic under parallel workers. Run files sequentially
+    // without weakening any assertion or timeout.
+    maxWorkers: 1,
+    fileParallelism: false,
     projects: [
       {
         extends: true,
