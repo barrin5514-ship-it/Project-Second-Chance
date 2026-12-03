@@ -126,7 +126,8 @@
   background: #7a1515;
 }
 
-.dash .manual-badge {
+.dash .manual-badge,
+.myra-page .manual-badge {
   display: inline-block;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;

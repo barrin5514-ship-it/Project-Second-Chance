@@ -139,6 +139,13 @@ test.describe('Myra simulated conversation preview (mocked, browser)', () => {
     const answer = log(page).locator('article').filter({ hasText: 'I cannot decide eligibility' });
     await expect(answer).toBeVisible();
     await expect(answer).toContainText('Safe fallback — not an answer about your situation.');
+    // The label uses the approved dashboard badge style, so it reads as a label, not answer text.
+    const badge = answer.getByText('Safe fallback — not an answer about your situation.');
+    const style = await badge.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { background: s.backgroundColor, color: s.color, radius: s.borderTopLeftRadius };
+    });
+    expect(style).toEqual({ background: 'rgb(255, 244, 214)', color: 'rgb(92, 67, 0)', radius: '999px' });
     await expect(answer.getByRole('list', { name: 'Synthetic legal citations' })).toHaveCount(0);
     await answer.screenshot({ path: test.info().outputPath('myra-safe-fallback.png') });
     expectNoConversationTraffic(traffic);
