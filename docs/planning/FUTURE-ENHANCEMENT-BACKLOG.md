@@ -103,3 +103,17 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - Revised schedule: **Dec 4 rough classroom presentation** (protect existing accepted demonstration baseline for Friday); **Dec 15 official MVP readiness deadline**; **Dec 17 Final Demo Day**; **~6-minute presentation**; **Dec 14** internal completion target/buffer.
 - **The dates do not authorize scope expansion, backlog promotion, provider activation/spend or requirement relaxation.** All prior owner decisions/restrictions and security/privacy/acceptance gates remain in force; EXP-05 HIGH/OPEN, publication history BLOCKED, browser/visual unverified, R13/R18/R19 and other gates remain OPEN.
 - Preserve baseline/freeze commits backend `4c60089`, UI `4843b34`, frozen `e6a4316`. No other backlog item is added, removed or reclassified by this note.
+
+## Feature-lock scope moves — 2026-12-03 (OD-53)
+
+With the **Dec 10 mandatory feature lock**, the following **nonessential** work moves to this future-enhancement register. These are explicit moves, not silent removals; no approval or activation is implied.
+
+| Moved item | Rationale / status |
+|---|---|
+| Provider-backed Myra text / any provider activation or procurement | Not authorized; no live activation/spend; provider recommendation documented only. |
+| Nuance avatar/voice integration and additional vendor work | No permission assumed; owner contacted Nuance; no additional vendor contact; avatar preserved. |
+| Advanced conversational UI polish beyond the verified mocked preview | Feature-lock scope; mocked UI only, no browser/E2E/visual verification. |
+| Automatic/scheduled backups | Not required where the approved MVP contract permits only owner-authorized manual backups; requires owner/contract change. |
+| Any other feature not required for the accepted MVP or mandatory security contract | Must remain recorded with rationale/gate status; no silent scope expansion. |
+
+**Mandatory security is not moved to this register:** EXP-05, backups/no-resurrection, recovery identity/UI, epoch/CAS and independent verification remain required and **OPEN/HIGH**; the critical-path decision (Option A/B/C) remains an owner decision. No other backlog item is added, removed or reclassified by this note.

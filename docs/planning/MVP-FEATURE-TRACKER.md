@@ -304,6 +304,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - Current statuses unchanged: **EXP-05 HIGH/OPEN**; **publication history BLOCKED** (HIGH/MEDIUM); browser/visual verification unverified; R13/R18/R19/publication/accessibility/security/owner-acceptance gates OPEN; no provider activation/spend/real data/push/merge.
 - Schedule note: `docs/planning/PRESENTATION-DEMO-SCHEDULE-2026-12-03.md`.
 
+## Status update — 2026-12-03 (OD-53 feature lock; critical-path owner decision required)
+
+- **OD-53 schedule:** Dec 4 rough classroom presentation; **Dec 10 mandatory feature lock**; Dec 11–13 security verification/bug fixes/regression; Dec 14 internal MVP acceptance; Dec 15 official MVP readiness; Dec 16 final rehearsal; Dec 17 Final Demo Day; ~6-minute presentation. After Dec 10: **no new features/scope expansion**; only necessary bug fixes, security corrections, accessibility, verification and demo stabilization. Unfinished nonessential features move to future-enhancement register; mandatory security must not be silently deferred.
+- **Critical path (`docs/planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`, `2dc5493`):** remaining mandatory scope ~**120–220 h single-writer** vs ~5 working days. Critical risk: EXP-05 authenticated ledger/anchor + tokenized migration; encrypted backups/no-resurrection; encrypted recovery identity/control store; recovery/deletion/privacy UI; epoch/CAS; independent verification. PDF hang fix 4–8 h + 2–4 h verification.
+- **Owner decision required (not made here):** **Option A** security-first scope reduction with explicit post-MVP plan and no MVP-readiness claim; **Option B** explicitly incomplete-security demo (not recommended); **Option C** extend feature lock/internal acceptance to preserve all mandatory security (recommended if non-negotiable). Decision target before Dec 5 per the critical-path document; no deferral authorized.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; EXP-05 HIGH/OPEN, publication history BLOCKED, browser/visual unverified; gates OPEN; no provider activation/spend.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

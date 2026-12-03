@@ -88,3 +88,11 @@ The project-local coordinator is `bglad/orchestrator.mjs`; usage and current lim
 The owner revised the demonstration schedule: **December 4** rough classroom presentation (protect the existing accepted demonstration baseline for Friday); **December 15** official MVP readiness deadline; **December 17** Final Demo Day; presentation duration **~6 minutes**. **December 14** remains an internal completion target/buffer before the official MVP deadline.
 
 These dates do **not** relax any security, privacy, verification, acceptance, publication or owner-decision gate; all previous owner decisions and restrictions remain in force. Preserve baseline/freeze commits backend `4c60089`, UI `4843b34`, frozen classroom fallback `e6a4316`. See `docs/planning/PRESENTATION-DEMO-SCHEDULE-2026-12-03.md`. Current blockers/statuses (including EXP-05 HIGH/OPEN, publication history BLOCKED, browser/visual unverified) remain in force.
+
+## Feature-lock schedule update — December 3, 2026
+
+The owner approved **OD-53**: **December 4** rough classroom presentation; **December 10 mandatory feature lock**; **December 11–13** security verification/bug fixes/regression; **December 14** internal MVP acceptance; **December 15** official MVP readiness; **December 16** final rehearsal; **December 17** Final Demo Day; presentation **~6 minutes**.
+
+**After December 10:** no new features or scope expansion. Only necessary bug fixes, security corrections, accessibility, verification and demonstration stabilization are allowed. Unfinished nonessential features must move to the future-enhancement register; **mandatory security must not be silently deferred**.
+
+Critical-path/risk assessment: `docs/planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md` (remaining mandatory security scope ~120–220 h single-writer vs ~5 working days; EXP-05/backups/no-resurrection/recovery identity/UI/epoch-CAS/independent verification at critical risk; options A/B/C require an owner decision, target before December 5; no deferral authorized). Preserve baseline/freeze commits `4c60089`/`4843b34`/`e6a4316`; every security, privacy, verification, acceptance and publication gate remains in force.

@@ -423,3 +423,13 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Baseline | **PRESERVED** | Backend `4c60089`, UI `4843b34`, frozen `e6a4316`; Dec 3/Dec 4 rehearsal/demo protected; no provider activation/spend, push, merge or deployment. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Schedule note: `../planning/PRESENTATION-DEMO-SCHEDULE-2026-12-03.md`.
+
+## Update — 2026-12-03 — feature-lock schedule and critical-path risk
+
+| Area | Status | Disposition |
+|---|---|---|
+| Feature-lock schedule (OD-53) | **APPROVED** | Dec 4 rough classroom presentation; Dec 10 mandatory feature lock; Dec 11–13 security verification/bug fixes/regression; Dec 14 internal MVP acceptance; Dec 15 official MVP readiness; Dec 16 final rehearsal; Dec 17 Final Demo Day; ~6 min presentation. After Dec 10 only necessary bug fixes/security corrections/accessibility/verification/demo stabilization; **no new features/scope expansion**. Nonessential work moves to future register; **mandatory security must not be silently deferred**. |
+| Critical path (`2dc5493`) | **CRITICAL — OWNER DECISION REQUIRED** | Remaining mandatory scope ~120–220 h single-writer vs ~5 working days. Critical risk: EXP-05 authenticated ledger/anchor + tokenized migration; encrypted backups/no-resurrection; encrypted recovery identity/control store; recovery/deletion/privacy UI; epoch/CAS; independent verification. Options A/B/C recorded; Option B explicitly not recommended; **no deferral authorized; owner decision before Dec 5 per the critical-path document**. |
+| Preserved statuses | **UNCHANGED / OPEN** | **EXP-05 HIGH/OPEN**; **publication history BLOCKED** (HIGH/MEDIUM; no rewrite); browser/visual unverified; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; baseline `4c60089`/`4843b34`/`e6a4316` preserved; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed or deferred by this record. Evidence: `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`; `../planning/PRESENTATION-DEMO-SCHEDULE-2026-12-03.md`.

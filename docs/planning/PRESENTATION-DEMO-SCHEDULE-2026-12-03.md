@@ -36,3 +36,17 @@ These are preserved; changes require the normal owner/verification gates.
 ## Authority
 
 Owner-directed schedule update (OD-52 DEADLINES), dated 2026-12-03. Dates do not relax requirements; the existing owner decisions, restrictions and acceptance/security gates control readiness.
+
+## Feature-lock schedule update (OD-53, 2026-12-03)
+
+| Date | Milestone |
+|---|---|
+| 2026-12-04 | Rough classroom presentation (accepted baseline protected) |
+| 2026-12-10 | **Mandatory feature lock** — no new features/scope expansion after this date |
+| 2026-12-11–13 | Security verification, required bug fixes, regression |
+| 2026-12-14 | Internal MVP acceptance |
+| 2026-12-15 | Official MVP readiness deadline |
+| 2026-12-16 | Final rehearsal |
+| 2026-12-17 | Final Demo Day (~6-minute presentation) |
+
+After feature lock, only necessary bug fixes, security corrections, accessibility, verification and demonstration stabilization are allowed. Unfinished nonessential features must move to the future-enhancement register; **mandatory security must not be silently deferred**. Critical-path/risk assessment and owner options A/B/C: `FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md` (remaining mandatory scope ~120–220 h single-writer vs ~5 working days; owner decision required before Dec 5 per that document; no deferral authorized). Preserved statuses remain: EXP-05 HIGH/OPEN, publication history BLOCKED, browser/visual unverified, all gates OPEN.
