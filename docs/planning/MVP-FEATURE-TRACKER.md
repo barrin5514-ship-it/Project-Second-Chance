@@ -191,6 +191,15 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **E1-S3 stage 1 backend checkpoint** `b81b0db` (parent `242650e`): lifecycle store, deletion service, purge, reauthentication/deletion HTTP routes, lifecycle auth guard, global session/Myra revoke; builder full server **1155/1155**, API **921/921**, typecheck/build/publication/audit/secrets PASS. **Backend only; no UI, recovery endpoint, encrypted backup/no-resurrection or independent verification**; HTTP route scaffold TDD deviation disclosed. **R18/R19 OPEN; E1-S3 not complete.**
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. No provider/spend/real data/push/merge; preserved `4c60089`/`4843b34`/`e6a4316`.
 
+## Status update — 2026-12-02 (E1-S3 stage 1 independently verified; remaining work and avatar decision)
+
+- **E1-S3 stage 1 backend checkpoint `a0b94ae` independently Codex-verified PASS:** targeted **37/37**, typecheck PASS; full server **1162/1162**, API **928/928**; one initial overlapping-run failure preserved (sequential reduced-concurrency reruns passed with no assertion/timeout change); **S1-01..S1-06 VERIFIED FIXED**; **no new HIGH/MEDIUM**. Backend only — recovery endpoints/encrypted recovery identity, encrypted backups/no-resurrection/retention ledger, privacy UI, epoch/CAS late writes and runtime browser purge rehearsal remain incomplete. **Full E1-S3 not certified; R18/R19 OPEN.**
+- **TDD:** HTTP route scaffold implemented before route tests — disclosed; lifecycle/purge/service tests prospective; **do not claim all E1-S3 work TDD-compliant.**
+- **C1** independently PASS exact `dddbadc` and closed for authorized implementation (already recorded; not owner acceptance).
+- **Provider/Nuance:** Nuance terms/AUP prohibit professional legal advice and sensitive/other-person data; avatar/voice must not receive case/legal information; no public pricing. Text-only provider-independent adapter recommended first (Claude Haiku 5.5 public list $0.10/M input/$0.50/M output primary; OpenAI GPT-5 mini $0.25/$2.00 fallback, listed deprecated; GPT-6.1 Terra $1.00/$5.00); no API subscription/credit coverage determined; **no live activation/purchase/spend**. **Open owner/architecture decision:** generic non-case avatar only, or replace/seek written Nuance terms.
+- **Remaining estimates (planning approximations):** recovery ~20–32 h; backups/no-resurrection ~30–50 h; UI/privacy ~8–16 h; epoch/CAS ~8–16 h; independent verification ~12–20 h; Myra provider-backed text ~24–46 h + separate activation. Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4 must not be jeopardized.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; no provider/spend/real data/push.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

@@ -255,3 +255,16 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md`.
+
+## Update — 2026-12-02 — E1-S3 stage 1 independent verification; remaining stages and avatar decision
+
+| Area | Status | Disposition |
+|---|---|---|
+| E1-S3 stage 1 checkpoint | **INDEPENDENTLY VERIFIED — BACKEND ONLY** | Exact `a0b94ae`: Codex PASS, targeted 37/37, typecheck; full server 1162/1162, API 928/928; one initial overlapping-run failure preserved (sequential reduced-concurrency reruns passed, no assertion/timeout change); **S1-01..S1-06 VERIFIED FIXED**; no new HIGH/MEDIUM. **Not full E1-S3:** recovery endpoints/encrypted recovery identity, encrypted backups/no-resurrection/retention ledger, privacy UI, epoch/CAS late writes and runtime browser purge rehearsal remain incomplete. R18/R19 OPEN. |
+| TDD | **PARTIAL/DISCLOSED** | HTTP route scaffold implemented before route tests — not claimed as prospective RED; lifecycle/purge/service tests prospective. Do not claim all E1-S3 work TDD-compliant. |
+| C1 | **CLOSED for authorized implementation** | Independently PASS at exact `dddbadc` (already recorded); not owner acceptance/merge/security/publication. |
+| Provider/Nuance avatar | **NO ACTIVATION/SPEND; OWNER/ARCHITECTURE DECISION OPEN** | Nuance terms/AUP prohibit professional legal advice and sensitive/other-person data; avatar/voice must not receive case/legal information; no public pricing. Text-only provider-independent adapter recommended first (Haiku 5.5 public list $0.10/$0.50 per MTok primary; GPT-5 mini $0.25/$2 fallback deprecated; GPT-6.1 Terra $1/$5); no subscription coverage determined; no live activation/purchase/spend. Owner must choose generic non-case avatar only or replace/seek written Nuance terms. |
+| Remaining estimates | **PLANNING APPROXIMATIONS** | Recovery ~20–32 h; backups/no-resurrection ~30–50 h; UI/privacy ~8–16 h; epoch/CAS ~8–16 h; independent verification ~12–20 h; Myra provider-backed text ~24–46 h + separate activation. |
+| Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum) and `../evidence/E1-S3-stage1-deletion-global-revocation-2026-12-02.md` at `a0b94ae`.
