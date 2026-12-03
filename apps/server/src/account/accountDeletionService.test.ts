@@ -52,6 +52,7 @@ function makeDeps() {
     purgeAccountData: vi.fn(() => {
       calls.push('purge');
     }),
+    recordLedger: vi.fn(),
   };
   return { deps, calls };
 }
@@ -71,6 +72,8 @@ describe('account deletion service', () => {
     expect(deps.destroyAllSessions).toHaveBeenCalledWith(OWNER);
     expect(deps.revokeMyraPermission).toHaveBeenCalledWith(OWNER);
     expect(deps.purgeAccountData).toHaveBeenCalledWith(OWNER);
+    expect(deps.recordLedger).toHaveBeenNthCalledWith(1, OWNER, expect.objectContaining({ state: 'deleting' }));
+    expect(deps.recordLedger).toHaveBeenNthCalledWith(2, OWNER, expect.objectContaining({ state: 'deleted' }));
   });
 
   it('keeps recovery mode encrypted/inaccessible without purging and revokes access first', () => {
@@ -86,6 +89,7 @@ describe('account deletion service', () => {
     expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending', 'revoked']);
     expect(deps.purgeAccountData).not.toHaveBeenCalled();
     expect(deps.markDeleted).not.toHaveBeenCalled();
+    expect(deps.recordLedger).toHaveBeenCalledWith(OWNER, expect.objectContaining({ state: 'recovery_pending' }));
   });
 
   it('does not purge or claim deletion when global revocation fails', () => {
@@ -128,6 +132,20 @@ describe('account deletion service', () => {
       secretVerifier: 'verifier',
     });
     expect(result.status).toBe('conflict');
+    expect(deps.destroyAllSessions).not.toHaveBeenCalled();
+    expect(deps.purgeAccountData).not.toHaveBeenCalled();
+  });
+
+  it('fails closed before revocation if the no-resurrection ledger cannot record the request', () => {
+    const { deps } = makeDeps();
+    deps.recordLedger.mockImplementationOnce(() => { throw new Error('ledger unavailable'); });
+    const service = createAccountDeletionService(deps);
+    const result = service.requestDeletion({
+      ownerId: OWNER,
+      deletionRequestId: REQUEST,
+      mode: 'immediate',
+    });
+    expect(result.status).toBe('unavailable');
     expect(deps.destroyAllSessions).not.toHaveBeenCalled();
     expect(deps.purgeAccountData).not.toHaveBeenCalled();
   });

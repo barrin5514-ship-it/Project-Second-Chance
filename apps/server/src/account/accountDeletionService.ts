@@ -1,4 +1,5 @@
 import type { AccountLifecycle } from './accountLifecycleStore';
+import type { DeletionLedgerRecord } from './deletionLedger';
 
 export interface AccountDeletionDeps {
   readonly beginDeletion: (input: {
@@ -14,6 +15,7 @@ export interface AccountDeletionDeps {
   readonly revokeMyraPermission: (ownerId: string) => void;
   readonly cancelPendingOperations: (ownerId: string) => void;
   readonly purgeAccountData: (ownerId: string) => void;
+  readonly recordLedger?: (ownerId: string, event: DeletionLedgerRecord) => void;
 }
 
 export interface DeletionRequest {
@@ -44,6 +46,19 @@ export function createAccountDeletionService(deps: AccountDeletionDeps) {
       }
       if (lifecycle === null) return { status: 'conflict' };
       try {
+        deps.recordLedger?.(request.ownerId, {
+          state: lifecycle.state === 'recovery_pending' ? 'recovery_pending' : 'deleting',
+          generation: lifecycle.generation,
+          requestedAt: lifecycle.requestedAt,
+          recoverUntil: lifecycle.recoverUntil,
+          permanentDeletionAt: lifecycle.permanentDeletionAt,
+          backupExpiresBy: lifecycle.backupExpiresBy,
+          updatedAt: Date.now(),
+        });
+      } catch {
+        return { status: 'unavailable' };
+      }
+      try {
         deps.disableAccount(request.ownerId);
         deps.destroyAllSessions(request.ownerId);
         deps.revokeMyraPermission(request.ownerId);
@@ -61,6 +76,19 @@ export function createAccountDeletionService(deps: AccountDeletionDeps) {
       try {
         const deleted = deps.markDeleted(request.ownerId);
         if (deleted === null) return { status: 'unavailable' };
+        try {
+          deps.recordLedger?.(request.ownerId, {
+            state: 'deleted',
+            generation: deleted.generation,
+            requestedAt: deleted.requestedAt,
+            recoverUntil: null,
+            permanentDeletionAt: null,
+            backupExpiresBy: null,
+            updatedAt: Date.now(),
+          });
+        } catch {
+          return { status: 'unavailable' };
+        }
         return { status: 'deleted', lifecycle: deleted };
       } catch {
         return { status: 'unavailable' };

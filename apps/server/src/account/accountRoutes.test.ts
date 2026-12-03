@@ -285,6 +285,7 @@ describe('account lifecycle HTTP routes', () => {
       });
       const enableAccount = vi.fn();
       const disableAccount = vi.fn();
+      const recordLedger = vi.fn();
       const session = {} as { reauthenticatedAt?: number };
       const app = express();
       app.use((req, _res, next) => {
@@ -304,18 +305,19 @@ describe('account lifecycle HTTP routes', () => {
           enableAccount,
           disableAccount,
           markRecovered,
+          recordLedger,
         },
         verifyAccountPassword: async (_hash, password) => password === 'Synthetic-Passw0rd-2026!',
         verifyRecoverySecret: async (_hash, secret) => secret === HASH && overrides.wrongSecret !== true,
         now: () => NOW,
       }));
-      return { app, markRecovered, enableAccount, disableAccount };
+      return { app, markRecovered, enableAccount, disableAccount, recordLedger };
     }
 
     const body = { email: 'synthetic@example.test', password: 'Synthetic-Passw0rd-2026!', recoverySecretHash: HASH };
 
     it('recovers a verified pending account and establishes a fresh session', async () => {
-      const { app, markRecovered, enableAccount } = recoveryApp();
+      const { app, markRecovered, enableAccount, recordLedger } = recoveryApp();
       const response = await auth(request(app).post('/api/account/recovery/verify')).send(body);
       expect(response.status).toBe(200);
       expect(response.body).toEqual({
@@ -330,6 +332,7 @@ describe('account lifecycle HTTP routes', () => {
         deletionRequestId: REQUEST_ID,
         secretVerifier: 'secret-verifier',
       });
+      expect(recordLedger).toHaveBeenCalledWith(OWNER, expect.objectContaining({ state: 'active', generation: 2 }));
     });
 
     it('returns one generic failure for wrong credentials/secret, expired recovery or unknown account', async () => {

@@ -39,6 +39,7 @@ import { createAccountDeletionService } from './account/accountDeletionService';
 import { createAccountPurge } from './account/accountPurge';
 import { createAccountRouter } from './account/accountRoutes';
 import { createRecoveryExpiryService } from './account/recoveryExpiryService';
+import { createDeletionLedger, loadOrCreateLedgerKey } from './account/deletionLedger';
 import { createLegalRouter } from './legal/legalRoutes';
 import { LegalRetrievalService } from './legal/retrievalService';
 import { createLegalSourceRepository } from './legal/sourceRepository';
@@ -81,6 +82,7 @@ let extractionRouter: ReturnType<typeof createExtractionRouter> | null = null;
 let extractionScheduler: ExtractionDeadlineScheduler | null = null;
 let extractionLock: ExtractionLockHandle | null = null;
 let startupReconcileRetry: ReturnType<typeof setTimeout> | null = null;
+let deletionLedger: ReturnType<typeof createDeletionLedger> | null = null;
 let extractionPurgeBridge: Pick<ExtractionStore, 'purgeDocument' | 'purgeCase'> | null = null;
 let extractionAbortRegistry: ExtractionAbortRegistry | null = null;
 let extractionStoreRef: ExtractionStore | null = null;
@@ -112,6 +114,12 @@ try {
   // (OD-9). SQLite's transactional row is the stale-recovery-safe lock mechanism.
   const extractionSettings = loadExtractionSettings();
   const privatePaths = loadPrivatePaths();
+  try {
+    const ledgerKey = loadOrCreateLedgerKey(privatePaths.keyDir, { allowCreate: true });
+    deletionLedger = createDeletionLedger(auth.accountStore.db, ledgerKey);
+  } catch {
+    console.error('[api] Deletion ledger unavailable; deletion and recovery are disabled.');
+  }
   extractionLock = acquireExtractionProcessLock(loadExtractionLockPath(privatePaths.dataDir));
   privateStore = initializePrivateStore({
     db: auth.accountStore.db,
@@ -290,7 +298,7 @@ const accountPurge =
       })
     : null;
 const accountDeletion =
-  privateStore !== null && accountPurge !== null
+  privateStore !== null && accountPurge !== null && deletionLedger !== null
     ? createAccountDeletionService({
         beginDeletion: (input) => accountLifecycle.beginDeletion(input),
         markDeleted: (ownerId) => accountLifecycle.markDeleted(ownerId),
@@ -311,6 +319,7 @@ const accountDeletion =
           if (accountPurge === null) throw new Error('account-purge-unavailable');
           accountPurge.purgeOwnerData(ownerId);
         },
+        recordLedger: (ownerId, event) => deletionLedger!.record(ownerId, event),
       })
     : null;
 const accountRouter = accountDeletion === null
@@ -344,11 +353,12 @@ const accountRouter = accountDeletion === null
           if (!auth.accountStore.disable(ownerId)) throw new Error('account-disable-failed');
         },
         markRecovered: (ownerId, expected) => accountLifecycle.markRecovered(ownerId, expected),
+        recordLedger: (ownerId, event) => deletionLedger!.record(ownerId, event),
       },
     });
 
 const recoveryExpiry =
-  privateStore !== null && accountPurge !== null
+  privateStore !== null && accountPurge !== null && deletionLedger !== null
     ? createRecoveryExpiryService({
         listPurgeWork: (at, limit) => accountLifecycle.listPurgeWork(at, limit),
         beginExpiredPurge: (ownerId, at) => accountLifecycle.beginExpiredPurge(ownerId, at),
@@ -362,6 +372,7 @@ const recoveryExpiry =
         purgeAccountData: (ownerId) => accountPurge.purgeOwnerData(ownerId),
         markDeleted: (ownerId) => accountLifecycle.markDeleted(ownerId),
         recordPurgeAttempt: (ownerId, at) => accountLifecycle.recordPurgeAttempt(ownerId, at),
+        recordLedger: (ownerId, event) => deletionLedger!.record(ownerId, event),
       })
     : null;
 

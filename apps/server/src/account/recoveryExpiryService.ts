@@ -1,4 +1,5 @@
 import type { AccountLifecycle } from './accountLifecycleStore';
+import type { DeletionLedgerRecord } from './deletionLedger';
 
 export interface RecoveryExpiryDeps {
   readonly listPurgeWork: (at: number, limit: number) => AccountLifecycle[];
@@ -7,6 +8,7 @@ export interface RecoveryExpiryDeps {
   readonly purgeAccountData: (ownerId: string) => void;
   readonly markDeleted: (ownerId: string) => AccountLifecycle | null;
   readonly recordPurgeAttempt?: (ownerId: string, at: number) => void;
+  readonly recordLedger?: (ownerId: string, event: DeletionLedgerRecord) => void;
 }
 
 export interface RecoveryExpiryResult {
@@ -50,6 +52,20 @@ export function createRecoveryExpiryService(deps: RecoveryExpiryDeps) {
             continue;
           }
           if (claimed === null) continue;
+          try {
+            deps.recordLedger?.(item.ownerId, {
+              state: 'deleting',
+              generation: claimed.generation,
+              requestedAt: claimed.requestedAt,
+              recoverUntil: claimed.recoverUntil,
+              permanentDeletionAt: claimed.permanentDeletionAt,
+              backupExpiresBy: claimed.backupExpiresBy,
+              updatedAt: at,
+            });
+          } catch {
+            failed += 1;
+            continue;
+          }
         }
         try {
           deps.revokeAccess(item.ownerId);
@@ -64,10 +80,20 @@ export function createRecoveryExpiryService(deps: RecoveryExpiryDeps) {
           continue;
         }
         try {
-          if (deps.markDeleted(item.ownerId) === null) {
+          const deleted = deps.markDeleted(item.ownerId);
+          if (deleted === null) {
             failed += 1;
             continue;
           }
+          deps.recordLedger?.(item.ownerId, {
+            state: 'deleted',
+            generation: deleted.generation,
+            requestedAt: deleted.requestedAt,
+            recoverUntil: null,
+            permanentDeletionAt: null,
+            backupExpiresBy: null,
+            updatedAt: at,
+          });
           purged += 1;
         } catch {
           failed += 1;

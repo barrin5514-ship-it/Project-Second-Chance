@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRecoveryExpiryService } from './recoveryExpiryService';
 import type { AccountLifecycle } from './accountLifecycleStore';
 
@@ -41,6 +41,7 @@ function deps(items: AccountLifecycle[]) {
     recordPurgeAttempt: vi.fn((ownerId: string) => {
       calls.push(`attempt:${ownerId}`);
     }),
+    recordLedger: vi.fn(),
   };
 }
 
@@ -50,6 +51,8 @@ describe('recovery deadline expiry service', () => {
     const result = createRecoveryExpiryService(d).run(AT, 10);
     expect(result).toEqual({ visited: 1, purged: 1, failed: 0, discoveryFailed: false });
     expect(d.calls).toEqual(['attempt:usr_expired', 'begin:usr_expired', 'revoke:usr_expired', 'purge:usr_expired', 'deleted:usr_expired']);
+    expect(d.recordLedger).toHaveBeenNthCalledWith(1, 'usr_expired', expect.objectContaining({ state: 'deleting' }));
+    expect(d.recordLedger).toHaveBeenNthCalledWith(2, 'usr_expired', expect.objectContaining({ state: 'deleted' }));
   });
 
   it('retries an in-progress deleting account without a second expiry claim', () => {

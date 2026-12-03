@@ -1,4 +1,4 @@
-﻿import express, { Router, type Request, type RequestHandler, type Response } from 'express';
+import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { AuthDependencies } from '../auth/auth';
 import { hashPassword, verifyPassword } from '../auth/password';
 import { AccountRateLimiter } from '../legal/rateLimiter';
@@ -38,6 +38,15 @@ export interface AccountRouterOptions {
     enableAccount(ownerId: string): void;
     disableAccount(ownerId: string): void;
     markRecovered(ownerId: string, expected: { generation: number; deletionRequestId: string; secretVerifier: string }): AccountLifecycle | null;
+    recordLedger?(ownerId: string, event: {
+      state: 'active';
+      generation: number;
+      requestedAt: number | null;
+      recoverUntil: number | null;
+      permanentDeletionAt: number | null;
+      backupExpiresBy: number | null;
+      updatedAt: number;
+    }): void;
   };
   readonly verifyRecoverySecret?: (hash: string, secretHash: string) => Promise<boolean>;
   readonly recoveryRateLimit?: { limit?: number; windowMs?: number };
@@ -302,6 +311,19 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
             // Fail closed; lifecycle remains authoritative.
           }
           return fail();
+        }
+        try {
+          options.recovery!.recordLedger?.(account.id, {
+            state: 'active',
+            generation: recovered.generation,
+            requestedAt: recovered.requestedAt,
+            recoverUntil: recovered.recoverUntil,
+            permanentDeletionAt: recovered.permanentDeletionAt,
+            backupExpiresBy: recovered.backupExpiresBy,
+            updatedAt: now(),
+          });
+        } catch {
+          return generic(res, 503, 'unavailable');
         }
         try {
           const established = await auth.establishSession(req, { id: account.id, email: account.email });
