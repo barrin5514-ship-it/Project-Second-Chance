@@ -402,3 +402,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Nuance/preserved/gates | **OPEN** | Owner contact/response monitoring; no permission assumed; no additional vendor contact; avatar preserved. Preserve `4c60089`/`4843b34`/`e6a4316`; gates OPEN. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; publication history remains BLOCKED and EXP-05 HIGH/OPEN pending Codex review/final owner authorization. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum); `../evidence/E1-S2-pdf-timeout-hang-diagnosis-2026-12-03.md`.
+
+## Update — 2026-12-03 — EXP-05 proposal review CHANGES_REQUIRED
+
+| Area | Status | Disposition |
+|---|---|---|
+| EXP-05 proposal `05460bf` independent review | **CHANGES_REQUIRED — REVISION/RE-REVIEW BEFORE FINAL OWNER APPROVAL; EXP-05 HIGH/OPEN** | **HIGH:** R01 no authenticated event chain/external freshness anchor (HMAC only account id; max-id latest; tampering/truncation undetected); R02 restore omits deleting/token absence/resource tombstones/generation/recovery-completion authority; R03 no intent-first protocol and completion-publication retry/crash gaps; R04 runtime rotation conflicts with contract single-version MVP/cross-version ordering/re-tokenization; R05 key custody/initialization gaps; R06 migration not crash-safe. **MEDIUM:** R07 90-day not contract-derived; R08 pruning vs authenticated chain/compaction/audit linkability; R09 pseudonymous-not-PII terminology/key compromise/event-auth integrity; R10 acceptance negative paths/provisional estimate/dependent checkpoints. |
+| Recommended policy | **NOT APPROVED — REVISE** | Retire only after verified last-archive destruction/cryptographic ineligibility + authenticated completion + approved finite period; enforce 30-day archive eligibility; retain minimum suppression while unresolved with explicit owner decision/review; no pruning before authenticated compaction/late-archive rejection/independent restore tests. **Indefinite retention not approved.** |
+| Implementation/restore authorization | **NONE** | Proposal must be revised and re-reviewed; no implementation or restore authorization; EXP-05 remains HIGH/OPEN. |
+| Preserved / gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/OPEN. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum); proposal `05460bf`.

@@ -290,6 +290,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Publication history BLOCKED** (HIGH `19c3e8a`, MEDIUM `bda8d1a`; no rewrite). **Nuance:** owner contact/response monitoring; no permission assumed/no additional contact; avatar preserved. Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3/4/14 protected; gates OPEN.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (EXP-05 proposal review CHANGES_REQUIRED)
+
+- **Codex independent review of EXP-05 proposal `05460bf` — CHANGES_REQUIRED.** **HIGH:** R01 ledger lacks authenticated event chain/external freshness anchor (HMAC only account id; latest by max id; tampering/truncation undetected); R02 restore omits `deleting`/token absence/resource tombstones/generation/recovery-completion authority; R03 no intent-first protocol and completion-publication retry/crash gaps (lifecycle before ledger; deleted before final append; recovery 503 after activation); R04 runtime rotation conflicts with contract single-version MVP/cross-version ordering/re-tokenization; R05 key custody/initialization (auto-create with existing ledger, exclusive publication/temp cleanup/ACL verification, custody separation); R06 migration not crash-safe (v1 authority after cutover, active raw mappings, historical-copy cleanup). **MEDIUM:** R07 90-day not contract-derived (needs request-time/permanent-deletion examples, discretionary-floor framing); R08 pruning vs authenticated chain/compaction/audit linkability; R09 pseudonymous-not-PII terminology/key compromise/event-auth integrity; R10 acceptance negative paths/provisional estimate/dependent checkpoints.
+- **Recommended policy direction:** retire only after verified last-archive destruction/cryptographic ineligibility + authenticated completion + approved finite period; enforce 30-day archive eligibility; retain minimum suppression while unresolved with explicit owner decision/review; no pruning before authenticated compaction/late-archive rejection/independent restore tests. **Indefinite not approved.**
+- **Status:** proposal must be revised and re-reviewed before final owner approval; **no EXP-05 implementation/restore authorization; EXP-05 HIGH/OPEN.** Preserved `4c60089`/`4843b34`/`e6a4316`; gates OPEN; no provider activation/spend.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

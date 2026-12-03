@@ -91,3 +91,9 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - **PDF upload-validation hang** is diagnosed (unbounded `worker.terminate()` await) with a proposed bounded-execution fix (4–8 h estimate); it is required stability work, not a new feature, and no assertions/tests were changed.
 - Myra UI `6b3afc0` scoped PASS/no browser-E2E-visual; backend `eea4769` bounded PASS; publication history BLOCKED; Nuance no permission assumed/no additional contact; demo checkpoints preserved.
 - **No other backlog item is added, removed or reclassified by this note.**
+
+## Clarifying note — 2026-12-03 (EXP-05 proposal review)
+
+- The EXP-05 proposal `05460bf` received **CHANGES_REQUIRED** from independent Codex review: HIGH R01–R06 (authenticated ledger chain/freshness, restore authority/tombstones, intent-first/completion publication, rotation contract conflicts, key custody/initialization, crash-safe migration) and MEDIUM R07–R10 (retention derivation/pruning/terminology/acceptance). **Indefinite retention is not approved.**
+- The proposal must be revised and re-reviewed before final owner approval; **no implementation or restore authorization**; EXP-05 remains HIGH/OPEN.
+- Preserved demo checkpoints; no provider activation/spend; no heavyweight suites. No other backlog item is added, removed or reclassified by this note.
