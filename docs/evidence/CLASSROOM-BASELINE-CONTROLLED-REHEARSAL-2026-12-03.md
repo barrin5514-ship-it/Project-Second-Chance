@@ -8,7 +8,7 @@ Rehearse the accepted classroom UI baseline in an isolated local worktree to sup
 
 ## Setup
 
-- UI worktree: `%PUBLIC%\PSC-Classroom-Baseline-UI` at exact accepted UI **`4843b34701848d1ab5fa9edd3e961d418d23b9b5`**, clean.
+- UI worktree: an isolated accepted-baseline worktree at exact accepted UI **`4843b34701848d1ab5fa9edd3e961d418d23b9b5`**, clean.
 - Preinstalled dependencies via directory junction; preinstalled Playwright browser cache used; no installs/downloads.
 - Main browser E2E config starts its own isolated synthetic API/UI webServers; disposable runtime under `test-results/e2e-runtime-*`; no owner runtime, provider key or real data.
 - Ports 3001/5173 free before start and free after completion.
