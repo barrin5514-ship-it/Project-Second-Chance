@@ -44,3 +44,10 @@ Status: **evaluation-environment record only.** Synthetic-only, local, nonpublic
 - **OD-57 conditional technical acceptance retained**; **final classroom MVP acceptance has not been granted**; teacher confirmation pending.
 - Production readiness remains separate/undated: **PDF containment HIGH**, **EXP-05 OPEN/HIGH**, encrypted recovery/backups/no-resurrection, epoch/CAS, publication history, provider authorization and full security verification remain OPEN. No EXP-05/key/restore/pruning authorization; PDF child-process evaluation remains evaluation-only.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; all gates remain OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+## Draft silent storyboard video (external, 2026-12-03)
+
+- **Location:** owner-evaluation folder, external to the repository; **not committed**.
+- **Specs:** 1280×720 VP9 WebM, exactly **2:00**, **1 fps**, **763,635 bytes**, generated from the approved storyboard frames; **no audio/narration**.
+- **Status/limitations:** draft silent storyboard only — **not the final video and not presentation acceptance**. Final narrated/screen-recorded 2-minute video remains pending owner/demo capture. The bundled media tool lacks mp4/concat muxers; **no external installs** were performed.
+- Other evaluation artifacts (feedback form, `OWNER-EVALUATION-SCENARIO.txt`, `Synthetic-Employment-Notice.pdf`) remain external/non-committed. Committed presentation deck `f503c7c` (7 slides, 16:9); owner environment PIDs 31692/42844 on 3001/5173 healthy, awaiting Step 1 feedback; no runtime/design changes; OD-57 conditional technical acceptance retained; final owner/teacher acceptance pending; production EXP-05/PDF containment OPEN.

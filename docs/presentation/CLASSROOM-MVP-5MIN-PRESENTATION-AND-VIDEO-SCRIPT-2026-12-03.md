@@ -68,3 +68,10 @@ Screen: classroom MVP status and boundaries. Voiceover: “Stable classroom prot
 - **Deck:** `docs/presentation/Project-Second-Chance-Classroom-MVP-5MIN-2026-12-03.pptx` — **7 slides, 16:9**, rendered/visually checked.
 - **Alignment:** problem, design decisions, demo flow, simulated Myra preview evidence, verified facts, and classroom/production boundary — matching this approved 5–6 minute script; synthetic-only with no production-readiness claim.
 - **Status boundary:** OD-57 conditional technical acceptance retained; owner evaluation environment recorded (accepted backend PID 31692 / UI PID 42844); **final owner/teacher acceptance pending**; production EXP-05 and PDF containment remain OPEN.
+
+## Draft silent storyboard video (external, not committed)
+
+- **Location:** owner-evaluation folder (external to the repository; **not committed**).
+- **Draft specs:** 1280×720 VP9 WebM, exactly **2:00**, **1 fps**, **763,635 bytes**, generated from the approved storyboard frames; **no audio/narration**.
+- **Status:** **draft silent storyboard only** — not the final video and not presentation acceptance. The final narrated/screen-recorded 2-minute video remains **pending owner/demo capture**. The bundled media tool lacks mp4/concat muxers; **no external installs** were performed.
+- Other external materials: feedback form, evaluation scenario and synthetic PDF remain outside the repository. Committed presentation deck is `f503c7c` (7 slides, 16:9). Owner environment PIDs 31692/42844 on 3001/5173 are healthy and awaiting Step 1 feedback; no runtime/design changes; OD-57 conditional acceptance retained; final owner/teacher acceptance pending; production EXP-05/PDF containment OPEN.

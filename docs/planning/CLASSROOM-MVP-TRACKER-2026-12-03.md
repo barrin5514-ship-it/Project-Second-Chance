@@ -156,3 +156,9 @@ Production-only mandatory work is tracked separately in `PRODUCTION-READINESS-TR
 - **Deck:** `docs/presentation/Project-Second-Chance-Classroom-MVP-5MIN-2026-12-03.pptx` — **7 slides, 16:9**, rendered/visually checked.
 - **Content/alignment:** problem, design decisions, demo flow, simulated Myra preview evidence, verified facts, classroom/production boundary; matches the approved 5–6 minute presentation script and video script; synthetic-only, no production-readiness claim.
 - **Status preserved:** OD-57 conditional technical acceptance retained; owner evaluation environment PIDs/URL recorded (backend 31692, accepted UI 42844 on 3001/5173); **final owner/teacher acceptance pending**; production EXP-05/PDF containment OPEN; preserved baselines/gates; no provider/spend.
+
+## Update — 2026-12-03 (draft silent storyboard video)
+
+- **Draft video (external, not committed):** owner-evaluation folder; 1280×720 VP9 WebM; exactly **2:00**, **1 fps**, **763,635 bytes**; generated from approved storyboard frames; **no audio/narration**.
+- **Limitations:** draft silent storyboard only — **not final video/presentation acceptance**. Final narrated/screen-recorded video pending owner/demo capture; bundled media tool lacks mp4/concat muxers; no external installs. Feedback form/scenario/PDF remain external.
+- Committed deck `f503c7c` (7 slides, 16:9); owner environment 31692/42844 on 3001/5173 healthy, awaiting Step 1 feedback; no runtime/design changes; OD-57 retained; final owner/teacher acceptance pending; production EXP-05/PDF containment OPEN; preserved gates.
