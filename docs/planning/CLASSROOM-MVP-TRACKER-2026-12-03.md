@@ -150,3 +150,9 @@ Production-only mandatory work is tracked separately in `PRODUCTION-READINESS-TR
 - **Evidence:** `docs/evidence/CLASSROOM-MVP-OWNER-EVALUATION-ENVIRONMENT-2026-12-03.md` records PIDs/URLs/stop instructions. Owner walkthrough `647b22d`/`cf0699`; presentation/video script committed.
 - **Cleanup after evaluation:** stop only owned PIDs 31692/42844 and any separately started preview UI; verify identity, ports 3001/5173 free, remove disposable runtime; do not kill unrelated processes.
 - **Boundary:** OD-57 conditional technical acceptance retained; **final classroom MVP acceptance not granted; teacher confirmation pending**. Production PDF containment HIGH/EXP-05 OPEN remains separate; no provider/spend.
+
+## Update — 2026-12-03 (presentation slide deck)
+
+- **Deck:** `docs/presentation/Project-Second-Chance-Classroom-MVP-5MIN-2026-12-03.pptx` — **7 slides, 16:9**, rendered/visually checked.
+- **Content/alignment:** problem, design decisions, demo flow, simulated Myra preview evidence, verified facts, classroom/production boundary; matches the approved 5–6 minute presentation script and video script; synthetic-only, no production-readiness claim.
+- **Status preserved:** OD-57 conditional technical acceptance retained; owner evaluation environment PIDs/URL recorded (backend 31692, accepted UI 42844 on 3001/5173); **final owner/teacher acceptance pending**; production EXP-05/PDF containment OPEN; preserved baselines/gates; no provider/spend.

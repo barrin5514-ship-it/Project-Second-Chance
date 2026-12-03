@@ -133,3 +133,9 @@ Do not cite unverified production security, backups/recovery, EXP-05, real-law a
 - **Scenario:** external non-committed `OWNER-EVALUATION-SCENARIO.txt` and `Synthetic-Employment-Notice.pdf`; flow covers dashboard/Myra/document/review/employment/next steps/privacy/consent/accessibility. Optional preview `70f2865` on same 5173 only after baseline, clearly simulated, immediate fallback; no simultaneous preview due accepted API origin constraint.
 - **Evidence/cleanup:** `docs/evidence/CLASSROOM-MVP-OWNER-EVALUATION-ENVIRONMENT-2026-12-03.md` records PIDs/URLs. After evaluation, stop only owned PIDs 31692/42844 and any separately started preview UI; verify identity, ports 3001/5173 released, remove disposable runtime; do not kill unrelated processes.
 - **Boundary:** OD-57 conditional technical acceptance retained; final classroom/owner/teacher acceptance not granted; production EXP-05/PDF containment separate/OPEN; no provider/spend/real data/push/merge/deploy.
+
+## Update — 2026-12-03: presentation slide deck
+
+- **Deck:** `docs/presentation/Project-Second-Chance-Classroom-MVP-5MIN-2026-12-03.pptx` — **7 slides, 16:9**, rendered/visually checked.
+- **Alignment:** problem, design decisions, demo flow, simulated Myra preview evidence, verified facts and classroom/production boundary; matches the approved 5–6 minute script; synthetic-only, no production-readiness claim.
+- **Status preserved:** OD-57 conditional technical acceptance retained; owner evaluation environment PIDs/URL recorded (`31692` backend / `42844` accepted UI on 3001/5173); **final owner/teacher acceptance pending**; production EXP-05/PDF containment OPEN; all gates remain OPEN.

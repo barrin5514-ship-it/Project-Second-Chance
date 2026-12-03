@@ -62,3 +62,9 @@ Screen: classroom MVP status and boundaries. Voiceover: “Stable classroom prot
 - Captions recommended; keep visuals legible at classroom projection; avoid rapid transitions.
 - If the optional preview fails during rehearsal, use only the accepted baseline and edit it out of the final video.
 - No claim of production readiness, legal advice, live court data or live AI.
+
+## Slide deck (2026-12-03)
+
+- **Deck:** `docs/presentation/Project-Second-Chance-Classroom-MVP-5MIN-2026-12-03.pptx` — **7 slides, 16:9**, rendered/visually checked.
+- **Alignment:** problem, design decisions, demo flow, simulated Myra preview evidence, verified facts, and classroom/production boundary — matching this approved 5–6 minute script; synthetic-only with no production-readiness claim.
+- **Status boundary:** OD-57 conditional technical acceptance retained; owner evaluation environment recorded (accepted backend PID 31692 / UI PID 42844); **final owner/teacher acceptance pending**; production EXP-05 and PDF containment remain OPEN.
