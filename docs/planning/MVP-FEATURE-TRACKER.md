@@ -412,6 +412,15 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Friday Option C:** accepted baseline primary; optional mocked preview only after controlled rehearsal/simulated disclosure/immediate fallback; teacher/owner acceptance pending; Dec 10 lock. Production EXP-05 separate/OPEN.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (OD-57 conditional technical acceptance; owner walkthrough)
+
+- **OD-57 CONDITIONAL TECHNICAL ACCEPTANCE:** owner approves Option B conditional technical acceptance for the **synthetic-only classroom MVP** based on independent Myra browser **9/9 normal exit/cleanup**, targeted UI **369/369**, maintained **1205/1205**, API **971/971**, extraction **114/114**, PDF/upload **15/15**, Helvetica **2459 ms vs unchanged 8000 ms**. **Browser teardown and extraction regression blockers recorded resolved.** Not final classroom MVP acceptance or production security acceptance.
+- **Controlled rehearsal authorized:** primary `4c60089`+`4843b34`/`e6a4316`; optional Myra UI `70f2865`; preserve baseline, explicit simulated disclosure, immediate fallback. **Required before final acceptance:** demo-environment integrated rehearsal, synthetic upload/extraction/review, employment guidance/actionable steps, Myra/fallback, privacy/consent/accessibility checks, owner hands-on evaluation, teacher confirmation.
+- **Owner walkthrough** `docs/planning/CLASSROOM-MVP-OWNER-WALKTHROUGH-2026-12-03.md`: startup/fallback commands, synthetic hands-on steps, accessibility, sign-off; accepted backend smoke health 200; accepted UI E2E 88 passed/2 skipped/0 failed.
+- **Assignments:** DeepSeek rehearsal/owner walkthrough/environment verification + PDF containment evaluation-no-implementation; Claude visual/interaction/a11y/preview; Codex independent integrated rehearsal/exact commits/findings; agent-1 registers/checklists.
+- **Production separate/undated:** PDF containment HIGH, EXP-05 OPEN/HIGH, encrypted recovery/backups/no-resurrection, epoch/CAS, publication history, provider authorization, full security verification remain OPEN; no EXP-05/key/restore/pruning authorization; PDF child-process evaluation-only pending owner authorization.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; gates OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

@@ -569,3 +569,18 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **Dec 10 feature lock** stands; **production EXP-05 and PDF containment remain OPEN**; publication history BLOCKED; gates OPEN; preserved baselines; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** rehearsal/status only; no independent/owner/teacher/full classroom/production acceptance or gate closure is claimed.
+
+## 2026-12-03 — OD-57 CONDITIONAL TECHNICAL ACCEPTANCE (owner)
+
+| # | ID | Owner decision | Status |
+|---|---|---|---|
+| 57 | OD-57 CONDITIONAL TECHNICAL ACCEPTANCE | **Approves Option B conditional technical acceptance** for the **synthetic-only classroom MVP**, based on independent Myra browser **9/9 normal exit/cleanup**, targeted UI **369/369**, maintained **1205/1205**, API **971/971**, extraction **114/114**, PDF/upload **15/15**, Helvetica **2459 ms vs unchanged 8000 ms**. **Records resolution of the browser teardown and extraction regression blockers.** This is **not final classroom MVP acceptance or production security acceptance**. | CONDITIONAL ACCEPTANCE |
+
+- **Controlled rehearsal authorized:** primary backend `4c60089` + UI `4843b34` + frozen `e6a4316`; optional Myra UI `70f2865`. Preserve the accepted baseline; explicit simulated disclosure; immediate fallback on any preview failure.
+- **Required before final acceptance:** actual demo-environment integrated rehearsal; synthetic upload/extraction/review; employment guidance/actionable steps; Myra/fallback; privacy/consent/accessibility checks; **owner hands-on evaluation**; **teacher confirmation**.
+- **Assignments:** DeepSeek coordinates the rehearsal, owner walkthrough/startup and environment verification; PDF containment evaluation remains **no implementation**. Claude: visual/interaction/accessibility/preview. Codex: independent integrated rehearsal on exact commits and findings. agent-1: record decisions/checklists/registers.
+- **Owner walkthrough** committed at `docs/planning/CLASSROOM-MVP-OWNER-WALKTHROUGH-2026-12-03.md`: exact startup commands/fallback, synthetic hands-on steps, accessibility checks and owner sign-off. Accepted backend smoke verified **health 200**; accepted UI E2E **88 passed/2 skipped/0 failed**.
+- **Production remains separate/undated:** preserve **PDF containment HIGH**, **EXP-05 OPEN/HIGH**, encrypted recovery/backups/no-resurrection, epoch/CAS, publication history, provider authorization and full security verification. **No EXP-05/key/restore/pruning authorization; PDF child-process evaluation is evaluation-only pending owner authorization.**
+- Presentation 5–6 minutes + 2-minute video script already committed. Preserved `4c60089`/`4843b34`/`e6a4316`; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** conditional technical acceptance only; final classroom/owner/teacher and production/security acceptance remain pending; no gate/risk is closed.

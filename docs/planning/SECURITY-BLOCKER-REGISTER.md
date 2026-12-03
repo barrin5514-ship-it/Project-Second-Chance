@@ -576,3 +576,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Acceptance/status | **NOT OWNER/TEACHER/FULL CLASSROOM/PRODUCTION ACCEPTANCE** | Independent technical evidence only. Friday Option C primary accepted baseline; optional preview after controlled rehearsal/simulated disclosure/immediate fallback; teacher/owner acceptance pending; Dec 10 lock; production EXP-05 separate/OPEN. Preserved baselines; publication history BLOCKED; gates OPEN; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; PDF containment HIGH remains OPEN. Evidence: `../evidence/CLASSROOM-MVP-independent-technical-checkpoint-2026-12-03.md` at `261a910`.
+
+## Update — 2026-12-03 — OD-57 conditional technical acceptance
+
+| Area | Status | Disposition |
+|---|---|---|
+| Classroom technical acceptance | **CONDITIONAL — NOT PRODUCTION/SECURITY ACCEPTANCE** | OD-57 approves Option B conditional technical acceptance for the synthetic-only classroom MVP based on independent Myra browser 9/9 normal exit/cleanup, targeted UI 369/369, maintained 1205/1205, API 971/971, extraction 114/114, PDF/upload 15/15, Helvetica 2459 ms vs unchanged 8000 ms. Browser teardown/extraction regression blockers resolved. **Final classroom/owner/teacher acceptance and production security acceptance remain pending.** |
+| Controlled rehearsal | **AUTHORIZED — PENDING ACTUAL DEMO-ENVIRONMENT RUN** | Primary `4c60089`+`4843b34`/`e6a4316`; optional Myra UI `70f2865`; preserve baseline, simulated disclosure, immediate fallback. Required: demo-environment integrated rehearsal, synthetic upload/extraction/review, employment guidance/actions, Myra/fallback, privacy/consent/accessibility checks, owner hands-on evaluation, teacher confirmation. |
+| Owner walkthrough | **COMMITTED** | `docs/planning/CLASSROOM-MVP-OWNER-WALKTHROUGH-2026-12-03.md`: startup/fallback commands, synthetic hands-on steps, a11y, sign-off; accepted backend smoke health 200; accepted UI E2E 88 passed/2 skipped/0 failed. |
+| Production gaps | **OPEN** | PDF containment HIGH; EXP-05 OPEN/HIGH; encrypted recovery/backups/no-resurrection; epoch/CAS; publication history BLOCKED; provider authorization; full security verification. No EXP-05/key/restore/pruning authorization; PDF child-process evaluation-only pending owner authorization. |
+| Gates | **OPEN** | R13/R18/R19, publication history, accessibility/WebKit, security certification, owner acceptance/merge/publication. Preserved `4c60089`/`4843b34`/`e6a4316`; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or production/security acceptance condition is closed. Evidence: `../planning/CLASSROOM-MVP-ACCEPTANCE-PACKET-2026-12-03.md`; `../planning/CLASSROOM-MVP-OWNER-WALKTHROUGH-2026-12-03.md`.
