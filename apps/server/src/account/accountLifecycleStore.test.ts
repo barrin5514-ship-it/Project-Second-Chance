@@ -101,7 +101,12 @@ describe('account lifecycle store', () => {
       mode: 'recovery',
       secretVerifier: 'verifier',
     });
-    const recovered = lifecycles.markRecovered('usr_synthetic');
+    lifecycles.markRevocationComplete('usr_synthetic');
+    const recovered = lifecycles.markRecovered('usr_synthetic', {
+      generation: 1,
+      deletionRequestId: 'del_ffffffffffffffffffffffffffffffff',
+      secretVerifier: 'verifier',
+    });
     expect(recovered).toMatchObject({
       state: 'active',
       generation: 2,
@@ -112,8 +117,13 @@ describe('account lifecycle store', () => {
       permanentDeletionAt: null,
       backupExpiresBy: null,
       secretVerifier: null,
+      revocationCompletedAt: null,
     });
-    expect(lifecycles.markRecovered('usr_synthetic')).toBeNull();
+    expect(lifecycles.markRecovered('usr_synthetic', {
+      generation: 1,
+      deletionRequestId: 'del_ffffffffffffffffffffffffffffffff',
+      secretVerifier: 'verifier',
+    })).toBeNull();
   });
 
   it('rejects recovery at/after the deadline', () => {
@@ -127,8 +137,49 @@ describe('account lifecycle store', () => {
       mode: 'recovery',
       secretVerifier: 'verifier',
     });
+    lifecycles.markRevocationComplete('usr_synthetic');
     clock = NOW + 30 * DAY;
-    expect(lifecycles.markRecovered('usr_synthetic')).toBeNull();
+    expect(lifecycles.markRecovered('usr_synthetic', {
+      generation: 1,
+      deletionRequestId: 'del_gggggggggggggggggggggggggggggggg',
+      secretVerifier: 'verifier',
+    })).toBeNull();
     expect(lifecycles.get('usr_synthetic').state).toBe('recovery_pending');
+  });
+
+  it('cannot recover without a completed revocation marker', () => {
+    const lifecycles = store();
+    lifecycles.beginDeletion({
+      ownerId: 'usr_synthetic',
+      deletionRequestId: 'del_hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh',
+      mode: 'recovery',
+      secretVerifier: 'verifier',
+    });
+    expect(lifecycles.markRecovered('usr_synthetic', {
+      generation: 1,
+      deletionRequestId: 'del_hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh',
+      secretVerifier: 'verifier',
+    })).toBeNull();
+  });
+
+  it('binds recovery completion to the exact generation, request and verifier', () => {
+    const lifecycles = store();
+    lifecycles.beginDeletion({
+      ownerId: 'usr_synthetic',
+      deletionRequestId: 'del_iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii',
+      mode: 'recovery',
+      secretVerifier: 'verifier',
+    });
+    lifecycles.markRevocationComplete('usr_synthetic');
+    expect(lifecycles.markRecovered('usr_synthetic', {
+      generation: 0,
+      deletionRequestId: 'del_iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii',
+      secretVerifier: 'verifier',
+    })).toBeNull();
+    expect(lifecycles.markRecovered('usr_synthetic', {
+      generation: 1,
+      deletionRequestId: 'del_iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii',
+      secretVerifier: 'other-verifier',
+    })).toBeNull();
   });
 });

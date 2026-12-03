@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createAccountDeletionService } from './accountDeletionService';
 import type { AccountLifecycle } from './accountLifecycleStore';
 
@@ -17,6 +17,7 @@ function lifecycle(overrides: Partial<AccountLifecycle> = {}): AccountLifecycle 
     permanentDeletionAt: 2,
     backupExpiresBy: 2,
     secretVerifier: 'verifier',
+    revocationCompletedAt: null,
     ...overrides,
   };
 }
@@ -27,6 +28,9 @@ function makeDeps() {
     beginDeletion: vi.fn((input) => {
       calls.push('begin');
       return lifecycle({ mode: input.mode, state: input.mode === 'immediate' ? 'deleting' : 'recovery_pending' });
+    }),
+    markRevocationComplete: vi.fn(() => {
+      calls.push('revoked');
     }),
     disableAccount: vi.fn(() => {
       calls.push('disable');
@@ -62,7 +66,7 @@ describe('account deletion service', () => {
       mode: 'immediate',
     });
     expect(result.status).toBe('deleted');
-    expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending', 'purge', 'deleted']);
+    expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending', 'revoked', 'purge', 'deleted']);
     expect(deps.destroyAllSessions).toHaveBeenCalledWith(OWNER);
     expect(deps.revokeMyraPermission).toHaveBeenCalledWith(OWNER);
     expect(deps.purgeAccountData).toHaveBeenCalledWith(OWNER);
@@ -78,7 +82,7 @@ describe('account deletion service', () => {
       secretVerifier: 'verifier',
     });
     expect(result.status).toBe('recovery_pending');
-    expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending']);
+    expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending', 'revoked']);
     expect(deps.purgeAccountData).not.toHaveBeenCalled();
     expect(deps.markDeleted).not.toHaveBeenCalled();
   });

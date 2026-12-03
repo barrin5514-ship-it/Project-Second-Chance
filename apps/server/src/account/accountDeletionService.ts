@@ -9,6 +9,7 @@ export interface AccountDeletionDeps {
   }) => AccountLifecycle | null;
   readonly markDeleted: (ownerId: string) => AccountLifecycle | null;
   readonly disableAccount: (ownerId: string) => void;
+  readonly markRevocationComplete: (ownerId: string) => void;
   readonly destroyAllSessions: (ownerId: string) => number;
   readonly revokeMyraPermission: (ownerId: string) => void;
   readonly cancelPendingOperations: (ownerId: string) => void;
@@ -47,6 +48,7 @@ export function createAccountDeletionService(deps: AccountDeletionDeps) {
         deps.destroyAllSessions(request.ownerId);
         deps.revokeMyraPermission(request.ownerId);
         deps.cancelPendingOperations(request.ownerId);
+        deps.markRevocationComplete(request.ownerId);
       } catch {
         return { status: 'revocation-failed' };
       }

@@ -294,6 +294,9 @@ const accountDeletion =
         disableAccount: (ownerId) => {
           if (!auth.accountStore.disable(ownerId)) throw new Error('account-disable-failed');
         },
+        markRevocationComplete: (ownerId) => {
+          if (accountLifecycle.markRevocationComplete(ownerId) === null) throw new Error('revocation-marker-failed');
+        },
         destroyAllSessions: (ownerId) => auth.sessionStore.destroyAllForUser(ownerId),
         revokeMyraPermission: (ownerId) => myraConsent.revoke(ownerId),
         cancelPendingOperations: (ownerId) => {
@@ -337,7 +340,7 @@ const accountRouter = accountDeletion === null
         disableAccount: (ownerId) => {
           if (!auth.accountStore.disable(ownerId)) throw new Error('account-disable-failed');
         },
-        markRecovered: (ownerId) => accountLifecycle.markRecovered(ownerId),
+        markRecovered: (ownerId, expected) => accountLifecycle.markRecovered(ownerId, expected),
       },
     });
 

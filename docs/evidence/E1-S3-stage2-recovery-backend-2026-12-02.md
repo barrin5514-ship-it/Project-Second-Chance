@@ -20,3 +20,17 @@ Owner OD-41 authorizes staged implementation under contract `41b81f7`. This chec
 - Full server maintained **1168/1168**, 82 files; API **934/934**, 62 files; typecheck/build/publication 12/12/secrets/audit PASS.
 - No independent Codex verification yet. No recovery UI, no 30-day deadline sweeper/auto-purge, no encrypted recovery identity table, no durable attempt/control store, no recovery code display/save flow, no backup/no-resurrection/ledger, no epoch/CAS late-write enforcement. Recovery endpoint anti-enumeration uses generic errors but has no dummy-verification equalization yet.
 - R18/R19 OPEN; all owner/security/publication/accessibility gates OPEN. No provider/spend/real data/push/merge/publication.
+
+## Independent Codex findings S2-01…S2-07 and fixes (same date)
+
+Codex returned CHANGES_REQUIRED for `3db74a1`. Corrections:
+
+- **S2-01 HIGH:** recovery could run despite failed global revocation. Added lifecycle `revocation_completed_at`; deletion service records it only after sessions/Myra/pending revocation succeeds; recovery requires it. Migration handles existing tables.
+- **S2-02 HIGH:** recovery completion was not bound to the verified lifecycle cycle. `markRecovered` now CAS-checks exact generation, deletion request id and secret verifier, deadline and completed revocation marker.
+- **S2-03 MEDIUM:** concurrent losing recovery could disable the winner. If completion returns null, the route re-reads lifecycle; it disables only if still `recovery_pending` and never when another recovery already made it active.
+- **S2-04 MEDIUM:** thrown lifecycle completion could leave the account enabled. Route catches and re-disables only if still pending; otherwise lifecycle guard remains authoritative.
+- **S2-05 MEDIUM:** CSRF/Origin authorization failures were flattened to 400. Router error boundary now preserves 401/403/429 statuses with generic codes.
+- **S2-06 MEDIUM:** throttle key used raw email. It now trims/lowercases; test covers whitespace/case variants.
+- **S2-07 MEDIUM:** session-provenance header was computed before login. It is now set after `establishSession` using the new session.
+
+Additional tests: revocation-marker required; generation/request/verifier binding; concurrent winner not disabled; thrown completion rollback; whitespace throttle normalization. Builder: full server **1173/1173**, API **939/939**, typecheck/build/publication/audit/secrets PASS. **Independent re-verification pending.** No recovery UI/deadline sweep/encrypted identity/control store/backups/epoch; R18/R19 OPEN; no provider/spend.

@@ -1,4 +1,4 @@
-import express, { Router, type Request, type RequestHandler, type Response } from 'express';
+﻿import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { AuthDependencies } from '../auth/auth';
 import { hashPassword, verifyPassword } from '../auth/password';
 import { AccountRateLimiter } from '../legal/rateLimiter';
@@ -37,7 +37,7 @@ export interface AccountRouterOptions {
     getLifecycle(ownerId: string): AccountLifecycle;
     enableAccount(ownerId: string): void;
     disableAccount(ownerId: string): void;
-    markRecovered(ownerId: string): AccountLifecycle | null;
+    markRecovered(ownerId: string, expected: { generation: number; deletionRequestId: string; secretVerifier: string }): AccountLifecycle | null;
   };
   readonly verifyRecoverySecret?: (hash: string, secretHash: string) => Promise<boolean>;
   readonly recoveryRateLimit?: { limit?: number; windowMs?: number };
@@ -212,7 +212,7 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     const attempts = new Map<string, { count: number; resetAt: number }>();
     const recoveryLimiter: RequestHandler = (req, res, next) => {
       const body = record(req.body);
-      const email = typeof body?.['email'] === 'string' ? body['email'].toLowerCase() : '';
+      const email = typeof body?.['email'] === 'string' ? body['email'].trim().toLowerCase() : '';
       const key = `${req.ip ?? 'unknown'}|${email}`;
       const at = now();
       for (const [candidate, counter] of attempts) {
@@ -263,24 +263,50 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
           lifecycle.state !== 'recovery_pending' ||
           lifecycle.recoverUntil === null ||
           lifecycle.secretVerifier === null ||
+          lifecycle.revocationCompletedAt === null ||
+          lifecycle.deletionRequestId === null ||
           now() >= lifecycle.recoverUntil
         ) {
           return fail();
         }
         if (!(await verify(account.passwordHash, password))) return fail();
         if (!(await verifyRecovery(lifecycle.secretVerifier, secretHash as string))) return fail();
+        const expected = {
+          generation: lifecycle.generation,
+          deletionRequestId: lifecycle.deletionRequestId,
+          secretVerifier: lifecycle.secretVerifier,
+        };
         try {
           options.recovery!.enableAccount(account.id);
-          const recovered = options.recovery!.markRecovered(account.id);
-          if (recovered === null) {
-            options.recovery!.disableAccount(account.id);
-            return fail();
-          }
         } catch {
           return generic(res, 503, 'unavailable');
         }
+        let recovered;
+        try {
+          recovered = options.recovery!.markRecovered(account.id, expected);
+        } catch {
+          try {
+            const latest = options.recovery!.getLifecycle(account.id);
+            if (latest.state === 'recovery_pending') options.recovery!.disableAccount(account.id);
+          } catch {
+            // The lifecycle guard still blocks a non-active account; report generic.
+          }
+          return generic(res, 503, 'unavailable');
+        }
+        if (recovered === null) {
+          try {
+            const latest = options.recovery!.getLifecycle(account.id);
+            // A concurrent successful recovery is not rolled back by the loser.
+            if (latest.state === 'recovery_pending') options.recovery!.disableAccount(account.id);
+          } catch {
+            // Fail closed; lifecycle remains authoritative.
+          }
+          return fail();
+        }
         try {
           const established = await auth.establishSession(req, { id: account.id, email: account.email });
+          const reference = auth.sessionReference(req);
+          if (reference !== null) res.setHeader('X-PSC-Session-Ref', reference);
           res.status(200).json({
             status: 'recovered',
             sessionRestored: true,
@@ -305,7 +331,12 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
       return;
     }
     if (typeof value?.status === 'number' && value.status >= 400 && value.status < 500) {
-      generic(res, 400, 'invalid-request');
+      const status = value.status;
+      const code = status === 401 ? 'unauthenticated'
+        : status === 403 ? 'forbidden'
+          : status === 429 ? 'rate-limited'
+            : 'invalid-request';
+      generic(res, status, code);
       return;
     }
     generic(res, 503, 'unavailable');

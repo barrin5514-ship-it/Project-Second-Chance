@@ -27,6 +27,7 @@ function lifecycle(overrides: Partial<AccountLifecycle> = {}): AccountLifecycle 
     permanentDeletionAt: NOW,
     backupExpiresBy: NOW + 1000,
     secretVerifier: null,
+    revocationCompletedAt: NOW,
     ...overrides,
   };
 }
@@ -249,7 +250,13 @@ describe('account lifecycle HTTP routes', () => {
   });
 
   describe('recovery verification', () => {
-    function recoveryApp(overrides: { expired?: boolean; wrongSecret?: boolean; unknown?: boolean } = {}) {
+    function recoveryApp(overrides: {
+      expired?: boolean;
+      wrongSecret?: boolean;
+      unknown?: boolean;
+      concurrentLoser?: boolean;
+      markThrows?: boolean;
+    } = {}) {
       const account = { id: OWNER, email: 'synthetic@example.test', passwordHash: 'account-hash', disabledAt: NOW };
       const current = (): AccountLifecycle => ({
         ownerId: OWNER,
@@ -262,9 +269,20 @@ describe('account lifecycle HTTP routes', () => {
         permanentDeletionAt: NOW + 1000,
         backupExpiresBy: NOW + 1000,
         secretVerifier: 'secret-verifier',
+        revocationCompletedAt: NOW,
       });
-      const lifecycles = { get: vi.fn(current) };
-      const markRecovered = vi.fn((): AccountLifecycle => ({ ...current(), state: 'active', generation: 2 }));
+      let attempted = false;
+      const getLifecycle = vi.fn(() =>
+        attempted && overrides.concurrentLoser === true
+          ? { ...current(), state: 'active' as const, generation: 2 }
+          : current(),
+      );
+      const markRecovered = vi.fn((_ownerId: string, _expected: { generation: number; deletionRequestId: string; secretVerifier: string }): AccountLifecycle | null => {
+        attempted = true;
+        if (overrides.markThrows === true) throw new Error('lifecycle store failed');
+        if (overrides.concurrentLoser === true) return null;
+        return { ...current(), state: 'active', generation: 2 };
+      });
       const enableAccount = vi.fn();
       const disableAccount = vi.fn();
       const session = {} as { reauthenticatedAt?: number };
@@ -282,7 +300,7 @@ describe('account lifecycle HTTP routes', () => {
         findAccount: () => ({ id: OWNER, passwordHash: 'account-hash', disabledAt: NOW }),
         recovery: {
           findAccountByEmail: () => (overrides.unknown === true ? null : account),
-          getLifecycle: lifecycles.get,
+          getLifecycle,
           enableAccount,
           disableAccount,
           markRecovered,
@@ -307,7 +325,11 @@ describe('account lifecycle HTTP routes', () => {
         csrfToken: 'fresh-csrf',
       });
       expect(enableAccount).toHaveBeenCalledWith(OWNER);
-      expect(markRecovered).toHaveBeenCalledWith(OWNER);
+      expect(markRecovered).toHaveBeenCalledWith(OWNER, {
+        generation: 1,
+        deletionRequestId: REQUEST_ID,
+        secretVerifier: 'secret-verifier',
+      });
     });
 
     it('returns one generic failure for wrong credentials/secret, expired recovery or unknown account', async () => {
@@ -329,6 +351,35 @@ describe('account lifecycle HTTP routes', () => {
       }
       const limited = await auth(request(app).post('/api/account/recovery/verify')).send({ ...body, password: 'wrong' });
       expect(limited.status).toBe(429);
+    });
+
+    it('normalizes email whitespace for the recovery throttle key', async () => {
+      const { app } = recoveryApp();
+      for (let i = 0; i < 5; i += 1) {
+        await auth(request(app).post('/api/account/recovery/verify')).send({
+          ...body,
+          email: `  ${body.email.toUpperCase()}  `,
+          password: 'wrong',
+        });
+      }
+      expect((await auth(request(app).post('/api/account/recovery/verify')).send({ ...body, password: 'wrong' })).status).toBe(429);
+    });
+
+    it('does not disable the account when a concurrent recovery already won', async () => {
+      const { app, markRecovered, enableAccount, disableAccount } = recoveryApp({ concurrentLoser: true });
+      const response = await auth(request(app).post('/api/account/recovery/verify')).send(body);
+      expect(response.status).toBe(400);
+      expect(markRecovered).toHaveBeenCalled();
+      expect(enableAccount).toHaveBeenCalledWith(OWNER);
+      expect(disableAccount).not.toHaveBeenCalled();
+    });
+
+    it('rolls back enablement if lifecycle recovery throws before completion', async () => {
+      const { app, enableAccount, disableAccount } = recoveryApp({ markThrows: true });
+      const response = await auth(request(app).post('/api/account/recovery/verify')).send(body);
+      expect(response.status).toBe(503);
+      expect(enableAccount).toHaveBeenCalledWith(OWNER);
+      expect(disableAccount).toHaveBeenCalledWith(OWNER);
     });
   });
 });

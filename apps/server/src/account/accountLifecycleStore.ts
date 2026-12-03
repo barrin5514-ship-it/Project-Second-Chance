@@ -11,6 +11,7 @@ export interface AccountLifecycle {
   readonly permanentDeletionAt: number | null;
   readonly backupExpiresBy: number | null;
   readonly secretVerifier: string | null;
+  readonly revocationCompletedAt: number | null;
 }
 
 export interface BeginDeletionInput {
@@ -18,6 +19,12 @@ export interface BeginDeletionInput {
   readonly deletionRequestId: string;
   readonly mode: 'recovery' | 'immediate';
   readonly secretVerifier?: string | null;
+}
+
+export interface RecoveryExpectation {
+  readonly generation: number;
+  readonly deletionRequestId: string;
+  readonly secretVerifier: string;
 }
 
 interface LifecycleRow {
@@ -31,6 +38,7 @@ interface LifecycleRow {
   permanent_deletion_at: number | null;
   backup_expires_by: number | null;
   secret_verifier: string | null;
+  revocation_completed_at: number | null;
 }
 
 const RECOVERY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
@@ -45,7 +53,8 @@ const SCHEMA = `
     recover_until INTEGER,
     permanent_deletion_at INTEGER,
     backup_expires_by INTEGER,
-    secret_verifier TEXT
+    secret_verifier TEXT,
+    revocation_completed_at INTEGER
   );
 `;
 
@@ -61,21 +70,32 @@ function toLifecycle(row: LifecycleRow): AccountLifecycle {
     permanentDeletionAt: row.permanent_deletion_at,
     backupExpiresBy: row.backup_expires_by,
     secretVerifier: row.secret_verifier,
+    revocationCompletedAt: row.revocation_completed_at,
   };
 }
 
 export function createAccountLifecycleStore(db: Database.Database, now: () => number = Date.now) {
   db.exec(SCHEMA);
+  const columns = db.prepare("PRAGMA table_info('account_lifecycle')").all() as Array<{ name: string }>;
+  if (!columns.some((column) => column.name === 'revocation_completed_at')) {
+    db.exec('ALTER TABLE account_lifecycle ADD COLUMN revocation_completed_at INTEGER');
+  }
   const select = db.prepare('SELECT * FROM account_lifecycle WHERE owner_id = ?');
   const insertActive = db.prepare(
-    'INSERT OR IGNORE INTO account_lifecycle (owner_id, state, generation) VALUES (?, \'active\', 0)',
+    "INSERT OR IGNORE INTO account_lifecycle (owner_id, state, generation) VALUES (?, 'active', 0)",
   );
   const update = db.prepare(`
     UPDATE account_lifecycle
        SET state = ?, generation = generation + 1, deletion_request_id = ?, mode = ?,
            requested_at = ?, recover_until = ?, permanent_deletion_at = ?,
-           backup_expires_by = ?, secret_verifier = ?
+           backup_expires_by = ?, secret_verifier = ?, revocation_completed_at = NULL
      WHERE owner_id = ? AND state = 'active'
+  `);
+  const revocationComplete = db.prepare(`
+    UPDATE account_lifecycle
+       SET revocation_completed_at = ?
+     WHERE owner_id = ? AND state = 'recovery_pending'
+       AND revocation_completed_at IS NULL
   `);
   const markDeletedStmt = db.prepare(
     "UPDATE account_lifecycle SET state = 'deleted' WHERE owner_id = ? AND state IN ('deleting','deleted')",
@@ -85,9 +105,12 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
        SET state = 'active', generation = generation + 1,
            deletion_request_id = NULL, mode = NULL, requested_at = NULL,
            recover_until = NULL, permanent_deletion_at = NULL,
-           backup_expires_by = NULL, secret_verifier = NULL
+           backup_expires_by = NULL, secret_verifier = NULL,
+           revocation_completed_at = NULL
      WHERE owner_id = ? AND state = 'recovery_pending'
+       AND generation = ? AND deletion_request_id = ? AND secret_verifier = ?
        AND recover_until IS NOT NULL AND recover_until > ?
+       AND revocation_completed_at IS NOT NULL
   `);
 
   const get = (ownerId: string): AccountLifecycle => {
@@ -132,6 +155,13 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     return get(input.ownerId);
   };
 
+  /** Records that all sessions/permissions were successfully revoked. */
+  const markRevocationComplete = (ownerId: string): AccountLifecycle | null => {
+    insertActive.run(ownerId);
+    const changed = revocationComplete.run(now(), ownerId);
+    return changed.changes === 1 ? get(ownerId) : null;
+  };
+
   const markDeleted = (ownerId: string): AccountLifecycle | null => {
     insertActive.run(ownerId);
     const current = get(ownerId);
@@ -141,14 +171,21 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     return get(ownerId);
   };
 
-  const markRecovered = (ownerId: string): AccountLifecycle | null => {
+  /**
+   * Completion is bound to the exact verified lifecycle generation, deletion
+   * request and secret verifier, and is impossible until revocation completed.
+   */
+  const markRecovered = (ownerId: string, expected: RecoveryExpectation): AccountLifecycle | null => {
     insertActive.run(ownerId);
-    const current = get(ownerId);
-    if (current.state !== 'recovery_pending' || current.recoverUntil === null) return null;
-    const changed = markRecoveredStmt.run(ownerId, now());
-    if (changed.changes !== 1) return null;
-    return get(ownerId);
+    const changed = markRecoveredStmt.run(
+      ownerId,
+      expected.generation,
+      expected.deletionRequestId,
+      expected.secretVerifier,
+      now(),
+    );
+    return changed.changes === 1 ? get(ownerId) : null;
   };
 
-  return { get, beginDeletion, markDeleted, markRecovered };
+  return { get, beginDeletion, markRevocationComplete, markDeleted, markRecovered };
 }
