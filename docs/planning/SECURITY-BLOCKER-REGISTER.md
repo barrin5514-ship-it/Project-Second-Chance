@@ -534,3 +534,13 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Gates | **OPEN** | Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; independent normal-exit browser acceptance remains BLOCKED. Evidence: `../planning/CLASSROOM-MVP-TRACKER-2026-12-03.md`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — external-server test mode; behavior PASS, normal-exit evidence missing
+
+| Area | Status | Disposition |
+|---|---|---|
+| External-server fix `70f2865` | **TEST-ONLY — BUILDER NORMAL EXIT** | `playwright.ui.config.ts` only: `PSC_E2E_EXTERNAL_SERVER=1` lets independent verifier own Vite, avoiding Playwright webServer teardown hang; default unchanged. Builder external-server 9/9 exit 0 in 25.4 s, port released, typecheck. |
+| Independent Codex exact `70f2865` | **BEHAVIOR PASS — RUNNER EXIT-CODE VALUE MISSING; CLASSROOM BLOCKED** | Browser behavior 9/9 passed (22.5 s, no external timeout), targeted UI 369/369, typecheck PASS; disclosure/consent/context/fallback/keyboard/focus/320/375/reduced motion/accessible names verified; cleanup via Stop-Process owned PIDs, port 5183 free, no owned processes. PowerShell returned no runner exit-code value → no confirmed normal exit 0; no classroom acceptance. Stop further browser spin unless simple exit-code wrapper available. |
+| Classroom/production | **PENDING/OPEN** | Accepted baseline fallback ready; mocked preview behavior independently PASS; normal-exit evidence missing; teacher/demo-UI/fallback owner decisions; Dec 10 lock. PDF RED/residual HIGH; production EXP-05 separate/OPEN. Preserved baselines; publication history BLOCKED; gates OPEN; no provider/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; independent normal-exit browser acceptance remains BLOCKED pending confirmed runner exit 0. Evidence: `../planning/CLASSROOM-MVP-TRACKER-2026-12-03.md`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).

@@ -381,6 +381,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - Classroom checklist: accepted baseline ready/fallback; mocked Myra builder/independent body pass; independent browser normal-exit blocked; synthetic upload/review accepted baseline; **PDF RED/residual HIGH**; pending teacher/demo-UI/fallback decisions; Dec 10 lock; EXP-05 production separate/OPEN.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (external-server mode; behavior PASS, normal-exit evidence missing)
+
+- **UI test-only fix `70f2865`** (parent `46c6990`; `playwright.ui.config.ts` only): `PSC_E2E_EXTERNAL_SERVER=1` lets the independent verifier own Vite, avoiding Playwright `webServer` teardown hang; default unchanged. Builder external-server **9/9 exit 0 in 25.4 s**, port released, typecheck PASS.
+- **Independent Codex exact `70f2865` with preinstalled public browser cache + external Vite:** browser behavior **9/9 passed (22.5 s, no external timeout)**, targeted UI **369/369**, typecheck PASS; mocked/no-provider disclosure, consent/context, fallback, keyboard/focus, 320/375, reduced motion, accessible names verified; cleanup via `Stop-Process` owned PIDs, port 5183 free, no owned processes. **But PowerShell returned no runner exit-code value; classroom acceptance remains BLOCKED pending confirmed Chromium runner exit 0** — behavior PASS within tested scope, no classroom behavior failures. Remaining verification-administration blocker; stop further browser spin unless simple exit-code wrapper available.
+- Classroom status: accepted baseline fallback ready; mocked preview behavior independently PASS; normal-exit evidence missing; pending teacher/demo-UI/fallback decisions; Dec 10 lock. **PDF RED/residual HIGH; production EXP-05 separate/OPEN.**
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

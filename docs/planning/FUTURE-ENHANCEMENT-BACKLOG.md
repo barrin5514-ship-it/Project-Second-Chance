@@ -169,3 +169,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 
 - Teardown fix UI `46c6990` is a test-only config change (direct Vite spawn, no app/assertion changes): builder browser 9/9 exit 0; independent Codex browser test bodies 9/9 and targeted UI 369/369 pass, but the **runner normal exit remains BLOCKED** by a persistent sandbox/teardown environment issue. Stop retries; no independent normal-exit browser acceptance claim.
 - CSS visual fix `c755f3e` scope PASS/targeted 369/369, no independent normal-exit acceptance. Classroom checklist otherwise unchanged; pending teacher/demo UI/fallback decisions; PDF RED; production EXP-05 separate/OPEN. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (external-server test mode)
+
+- UI test-only fix `70f2865` adds `PSC_E2E_EXTERNAL_SERVER=1` (independent verifier owns Vite) to avoid the Playwright webServer teardown hang; default unchanged; builder external-server 9/9 exit 0.
+- Independent Codex behavior is **9/9 PASS** with targeted UI 369/369 and clean owned-process cleanup, but PowerShell returned **no runner exit-code value**; classroom acceptance remains BLOCKED pending confirmed Chromium runner exit 0. Stop further browser spin unless simple exit-code wrapper is available.
+- Classroom/pending owner decisions, PDF RED/residual HIGH and production EXP-05 separation unchanged. No other backlog item is added, removed or reclassified by this note.

@@ -497,3 +497,14 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** teardown/verification-status only; no independent normal-exit browser acceptance, classroom acceptance or gate closure is claimed.
+
+## 2026-12-03 — External-server test mode `70f2865`; behavior PASS but normal-exit evidence still missing
+
+**Append-only status record; prior decisions/records remain unchanged. No classroom or production acceptance is claimed.**
+
+- **UI test-only fix `70f2865`** (parent `46c6990`; `playwright.ui.config.ts` only): adds `PSC_E2E_EXTERNAL_SERVER=1` mode so the independent verifier owns Vite, avoiding the Playwright `webServer` teardown hang; **default behavior unchanged**. Builder external-server run **9/9 exit 0 in 25.4 s**, port released; typecheck PASS.
+- **Independent Codex exact `70f2865`** with preinstalled public browser cache + external Vite: **browser behavior 9/9 passed (22.5 s, no external timeout)**, targeted UI **369/369**, typecheck PASS; mocked/no-provider disclosure, consent/context, fallback, keyboard/focus, 320/375, reduced motion and accessible names verified; cleanup via `Stop-Process` on owned PIDs, port 5183 free, no owned processes. **However PowerShell returned no runner exit-code value; Codex classroom acceptance remains BLOCKED pending a confirmed Chromium runner exit 0**, even though behavior is PASS within tested scope and no classroom behavior failures were found. This is the remaining **verification-administration blocker**; **stop further browser spin unless a simple exit-code wrapper is available.**
+- **Classroom status:** accepted baseline fallback ready; mocked preview behavior independently PASS; **normal-exit evidence still missing**; teacher confirmation/demo UI/fallback owner decisions; **Dec 10 feature lock**. **PDF full-suite RED/residual HIGH no hard kill; no full PASS.** Production EXP-05 separate/OPEN.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** verification-administration status only; behavior PASS but no independent normal-exit/classroom acceptance or gate closure is claimed.
