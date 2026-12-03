@@ -95,3 +95,9 @@ Do not cite unverified production security, backups/recovery, EXP-05, real-law a
 - **Mocked preview is optional:** only after a controlled rehearsal and must be clearly labelled simulated. If the preview fails for any reason, **fall back immediately** to the accepted baseline.
 - **OD-55 evidence limitation remains OPEN:** independent browser bodies passed 9/9 and targeted UI 369/369, but independent runner teardown/normal-exit evidence is still limited. This conditional acceptance is **not** full independent/classroom/production acceptance.
 - Production EXP-05 remains separate/OPEN; no provider/real-data/deployment claims.
+
+## Update — 2026-12-03: extraction correction PASS; PDF containment residual
+
+- **Extraction test determinism correction `39d6091` independently PASS:** sequential maintained suite config (`maxWorkers=1`, `fileParallelism=false`, no assertions/timeouts weakened); targeted **114/114**, PDF/upload **15/15**, Helvetica **2459 ms**, full **1205/1205**, API **971/971**, typecheck PASS, zero new Node processes/ports. Root cause was cross-file CPU contention, not functional regression.
+- **PDF containment HIGH remains OPEN:** no child-process hard kill; four-worker admission cap only. Child-process `SIGKILL` evaluation (`0d99541`, 9–18 h) is proposed but **not authorized/implemented**; existing worker design remains fallback.
+- Presentation facts may cite the independent sequential-suite PASS; do **not** claim PDF containment is resolved or production-ready. Friday primary remains the accepted baseline; mocked preview remains optional/conditional per OD-55/OD-56.

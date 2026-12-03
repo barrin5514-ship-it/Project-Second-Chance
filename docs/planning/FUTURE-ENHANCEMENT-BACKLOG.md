@@ -181,3 +181,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - **OD-55:** mocked Myra conversation conditionally accepted for the synthetic classroom preview (independent browser bodies 9/9, targeted UI 369/369, typecheck, builder normal exit) with independent runner teardown limitation OPEN; not full independent/classroom/production acceptance.
 - **OD-56 Friday Option C:** accepted baseline primary; mocked preview optional only after controlled rehearsal, clearly simulated, immediate fallback; Friday not dependent on unverified functionality.
 - **Extraction diagnosis:** targeted 114/114 PASS, Helvetica 2270 ms/8000 ms; full parallel failures attributed to cross-file CPU contention, not functional regression; sequential config/full sequential verification pending; no full PASS claim. Production EXP-05 unchanged/OPEN. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (sequential extraction correction and PDF containment)
+
+- Sequential extraction correction `39d6091` independently PASS: full 1205/1205, API 971/971, targeted 114/114, PDF/upload 15/15, typecheck, clean processes/ports; root cause cross-file CPU contention, not functional regression.
+- PDF containment HIGH remains OPEN (no child-process hard kill; four-worker admission cap only). Child-process `SIGKILL` evaluation (`0d99541`, 9–18 h) is proposed but **not authorized/implemented**; existing worker remains fallback. This is production robustness, not a classroom feature.
+- OD-55/OD-56 unchanged; production EXP-05 separate/OPEN; no other backlog item is added, removed or reclassified by this note.

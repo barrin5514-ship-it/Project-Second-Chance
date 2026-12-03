@@ -555,3 +555,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Production/EXP-05 | **UNCHANGED / OPEN** | EXP-05 HIGH/OPEN; no implementation/restore/migration/pruning authorization; publication history BLOCKED; gates OPEN; preserved baselines; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum); classroom trackers/runbook.
+
+## Update — 2026-12-03 — sequential extraction correction PASS; PDF containment HIGH open
+
+| Area | Status | Disposition |
+|---|---|---|
+| Extraction test determinism `39d6091` | **INDEPENDENT CODEX PASS — REGRESSION CORRECTION** | `maxWorkers=1`/`fileParallelism=false`, assertions/timeouts unchanged; targeted 114/114, PDF/upload 15/15, Helvetica 2459 ms, full 1205/1205 (86 files), API 971/971 (66 files), typecheck PASS, zero new Node processes/ports. Root cause: cross-file CPU contention, not functional regression. |
+| PDF containment residual | **HIGH OPEN** | No child-process hard kill; four-worker admission cap is only a capacity bound; a stuck native worker may consume capacity until exit. Evaluation `0d99541` recommends bounded child process/`SIGKILL` (9–18 h), no implementation authorization; worker remains fallback. |
+| OD-55/OD-56 | **RECORDED — LIMITATIONS/PENDING DECISIONS** | Mock preview conditional (independent 9/9 bodies, 369/369, typecheck; runner exit-code/teardown OPEN); Friday accepted baseline primary; optional preview after rehearsal/simulated/fallback. |
+| Production/gates | **OPEN** | EXP-05 HIGH/OPEN unchanged; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; preserved baselines; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; PDF containment HIGH remains OPEN. Evidence: `../evidence/E1-S2-extraction-test-determinism-fix-2026-12-03.md`; `../architecture/PDF-worker-containment-child-process-evaluation-2026-12-03.md`.

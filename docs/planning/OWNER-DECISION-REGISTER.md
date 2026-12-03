@@ -521,3 +521,16 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** conditional classroom-preview acceptance and Friday baseline decision only; no full independent/classroom/production acceptance or gate closure is claimed.
+
+## 2026-12-03 — Sequential extraction correction PASS; PDF containment evaluation
+
+**Append-only status record; prior decisions/records remain unchanged.**
+
+- **Extraction diagnosis/root cause:** targeted extraction **114/114 PASS**; Helvetica **2270 ms builder vs 8000 ms budget**; full parallel failures attributed to **cross-file CPU contention, not functional regression**. Correction **`39d6091`**: vitest config **`maxWorkers=1`/`fileParallelism=false`**; **no assertions/timeouts weakened**.
+- **Independent Codex exact `39d6091` PASS for the regression correction:** targeted **114/114**, PDF/upload **15/15**, Helvetica **2459 ms**, full maintained **1205/1205** (86 files), API **971/971** (66 files), typecheck PASS, **zero new Node processes/ports**. **Residual PDF containment HIGH remains OPEN:** no child-process hard kill; the four-worker admission cap is only a capacity bound.
+- **Child-process hard-stop evaluation** (`docs/architecture/PDF-worker-containment-child-process-evaluation-2026-12-03.md`, `0d99541`): recommends a **bounded child process with `SIGKILL`/TerminateProcess**, full acceptance tests, estimate **9–18 h**; **no implementation authorization or change**; existing worker design remains as fallback until independently verified.
+- **OD-55/OD-56 recorded:** mocked preview conditional evidence (independent 9/9 bodies, targeted 369/369, typecheck; runner exit-code/teardown limitation OPEN); **Friday accepted baseline primary**; optional preview only after controlled rehearsal, simulated label and immediate fallback.
+- **Claude/Codex next:** dashboard intermittent diagnosis/preview stabilization; alternative independent browser exit-code evidence; extraction/PDF containment verification. **Production EXP-05 unchanged (OPEN/HIGH).**
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** regression-correction/evaluation status only; PDF containment HIGH remains OPEN and no classroom/production acceptance or gate closure is claimed.

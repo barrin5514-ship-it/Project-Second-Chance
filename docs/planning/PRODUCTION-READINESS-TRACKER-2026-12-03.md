@@ -46,3 +46,9 @@ Status: **production readiness is a separate track with no date assigned** (OD-5
 Critical-path linkage: `FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`. Classroom track: `CLASSROOM-MVP-TRACKER-2026-12-03.md`; classroom-specific critical path: `CLASSROOM-MVP-CRITICAL-PATH-2026-12-03.md`.
 
 Preserved baselines: `4c60089`/`4843b34`/`e6a4316`. No production-readiness gate is closed by this tracker.
+
+## Update — 2026-12-03: PDF containment evaluation (production robustness)
+
+- **Extraction test determinism correction `39d6091` independently PASS** (targeted 114/114, full 1205/1205, API 971/971, typecheck, no new Node processes/ports) — regression-support correction only; not a production security closure.
+- **PDF containment HIGH remains OPEN:** no child-process hard kill; the four-worker admission cap is only a capacity bound. Evaluation `docs/architecture/PDF-worker-containment-child-process-evaluation-2026-12-03.md` (`0d99541`) recommends a bounded child process with `SIGKILL`/TerminateProcess, full acceptance tests and independent verification, estimated **9–18 h**; **no implementation authorization or code change**; existing worker design remains the fallback.
+- This is production/robustness work, not a classroom feature; it does not displace Friday’s accepted-baseline demonstration and does not close EXP-05, backups/recovery, publication or any production-readiness gate.

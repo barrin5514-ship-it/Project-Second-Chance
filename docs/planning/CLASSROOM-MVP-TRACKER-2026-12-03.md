@@ -107,3 +107,10 @@ Production-only mandatory work is tracked separately in `PRODUCTION-READINESS-TR
 - **Extraction diagnosis:** targeted extraction engine/integration/routes **114/114 PASS**; Helvetica **2270 ms vs 8000 ms** budget; full parallel failures attributed to cross-file CPU contention, not functional regression. Sequential vitest config (maxWorkers=1, fileParallelism=false, assertions/timeouts preserved) is pending/full sequential verification running; no full PASS claimed.
 - **Assignments:** Claude `DashboardLivePage` intermittent/stabilize preview/a11y/responsive/optional rehearsal; Codex alternative browser env + extraction/PDF containment; DeepSeek sequential verification pending; agent-1 checklist/critical path/runbook/registers. **Production EXP-05 unchanged (OPEN/HIGH).**
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+
+## Update — 2026-12-03 (sequential extraction correction PASS; PDF containment HIGH open)
+
+- **Extraction correction `39d6091` independently PASS:** `maxWorkers=1`/`fileParallelism=false`, no assertion/timeout weakening; targeted **114/114**, PDF/upload **15/15**, Helvetica **2459 ms**, full **1205/1205**, API **971/971**, typecheck PASS, zero new Node processes/ports. Root cause: cross-file CPU contention, not functional regression.
+- **PDF containment HIGH remains OPEN:** no child-process hard kill; four-worker admission cap only. Evaluation `0d99541` recommends bounded child process/`SIGKILL` (9–18 h); no implementation authorization; worker remains fallback.
+- **OD-55/OD-56:** mock preview conditional (runner exit-code/teardown limitations OPEN); Friday accepted baseline primary; optional preview only after controlled rehearsal/simulated label/immediate fallback. Pending Claude dashboard intermittent/preview stabilization; Codex alternative browser exit-code evidence/containment verification.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; production EXP-05 separate/OPEN; no provider activation/spend.

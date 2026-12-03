@@ -396,6 +396,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Assignments:** Claude `DashboardLivePage` intermittent/stabilize preview/a11y/responsive/optional rehearsal; Codex alternative browser env + extraction/PDF containment; agent-1 checklist/critical path/runbook/registers. **Production EXP-05 unchanged (OPEN/HIGH).**
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (sequential extraction correction PASS; PDF containment HIGH open)
+
+- **Extraction diagnosis/root cause:** targeted extraction **114/114 PASS**; Helvetica **2270 ms vs 8000 ms budget**; full parallel failures attributed to **cross-file CPU contention, not functional regression**. Correction `39d6091`: vitest `maxWorkers=1`/`fileParallelism=false`; no assertions/timeouts weakened.
+- **Independent Codex exact `39d6091` PASS for regression correction:** targeted **114/114**, PDF/upload **15/15**, Helvetica **2459 ms**, full **1205/1205** (86 files), API **971/971** (66 files), typecheck PASS, zero new Node processes/ports. **Residual PDF containment HIGH remains OPEN** (no child-process hard kill; four-worker admission cap only).
+- **Child-process hard-stop evaluation** (`docs/architecture/PDF-worker-containment-child-process-evaluation-2026-12-03.md`, `0d99541`): recommend bounded child process/`SIGKILL`, acceptance tests, **9–18 h**; no implementation authorization/change; worker remains fallback.
+- **OD-55/OD-56 recorded** (mock conditional, Friday baseline primary/optional preview after rehearsal/fallback). Next: Claude dashboard intermittent/preview stabilization; Codex alternative browser exit-code evidence/extraction+PDF containment verification. Production EXP-05 unchanged/OPEN.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
