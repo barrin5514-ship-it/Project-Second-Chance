@@ -1,0 +1,64 @@
+# Classroom MVP 5–6 minute presentation and 2-minute video script (2026-12-03)
+
+Status: draft for owner/teacher review. Synthetic-only. Every fact must remain within verified scope; do not imply production readiness or legal advice.
+
+## Five-to-six minute presentation
+
+### Slide 1 — Title and disclosure (0:00–0:20)
+**On screen:** Project Second Chance — a classroom MVP for understanding employment notices with Myra. Synthetic demonstration only; local, nonpublic; not legal advice.
+**Narration:** “This is a synthetic classroom prototype. It does not use real records, live AI providers or production data. It helps people organize a confusing employment document and find grounded, labelled information.”
+
+### Slide 2 — The problem and the design goal (0:20–0:55)
+**On screen:** People receive notices they do not understand; generic chatbots can invent law or deadlines.
+**Narration:** “Our goal was not to guess legal outcomes. It was to help someone review their own document, confirm the facts that matter, and get plain-language information with clear boundaries. The design decisions follow from that: evidence before advice, consent before context, and no false hope.”
+
+### Slide 3 — Design decisions (0:55–1:35)
+**On screen:** Four decisions: (1) confirmed context only; (2) consent gate; (3) synthetic, cited legal-information corpus with safe abstention; (4) local/mock provider-independent conversation with fallback.
+**Narration:** “First, Myra uses only details the person has confirmed or corrected, with provenance. Second, document guidance requires explicit consent, remembered server-side and revocable. Third, legal statements come from a labelled synthetic corpus with citations, and unsupported questions fall back to uncertainty rather than invented advice. Fourth, the classroom conversation is deliberately mocked: deterministic, local, no network, and clearly disclosed, so the demonstration is stable and bounded.”
+
+### Slide 4 — Demonstration: document to guidance (1:35–3:00)
+**On screen:** Screens/steps: synthetic account → case → small synthetic PDF → extraction/review → confirm/correct a field → employment notice guidance → copy-only draft gate.
+**Narration:** “Here is the path. I sign in as a fictional user, create a synthetic case, upload a small fictional notice, and run local extraction. I can see where each detail came from, then confirm or correct it. Only confirmed context is used in the employment-notice path. The response draft is editable but copy-only; there is no send, file or submit control. The court-search fallback is clearly fictional and offers guided official lookup instead of pretending to be a live court result.”
+**Spoken caveat:** “No real record is processed in this demonstration.”
+
+### Slide 5 — Myra conversation preview (3:00–4:00)
+**On screen:** `/myra` conversation preview with simulation banner; consent/context state; scripted reply and labelled safe fallback.
+**Narration:** “This optional preview shows the interaction style. It is simulated: replies are scripted locally, no AI provider is called and no message is sent. Consent controls whether document context can be used. An eligibility question receives a labelled safe fallback and no invented citation. The interface is responsive, keyboard-operable and reduced-motion aware. The accepted baseline remains the primary demonstration; this preview is optional and clearly labelled.”
+
+### Slide 6 — Evidence: what was verified (4:00–5:05)
+**On screen:** Verified figures table:
+- Accepted UI baseline: 1,287/1,287 maintained UI tests; 28/28 dashboard Playwright; Codex PASS at `4843b34`.
+- Mocked preview: independent Codex normal run 9/9 browser tests in 26.9 s; 369/369 targeted UI; typecheck PASS.
+- Extraction/PDF correction: independent Codex full maintained 1,205/1,205 and API 971/971; Helvetica budget 2,459 ms vs unchanged 8,000 ms.
+- Synthetic/local/mock boundaries and clean process teardown verified.
+**Narration:** “These are verified figures from the exact commits. The preview was run independently in Chromium with a normal exit and clean teardown. The extraction recovery was also independently verified after we traced test failures to parallel CPU contention, not a product regression. We did not weaken assertions or hide failures.”
+
+### Slide 7 — Boundaries, status and next step (5:05–6:00)
+**On screen:** Classroom MVP vs production readiness. Open items: teacher scope confirmation; owner acceptance; full integrated rehearsal; accessibility hardening; production EXP-05 and backups/recovery.
+**Narration:** “For the classroom, the remaining gates are teacher confirmation, a controlled end-to-end rehearsal and owner acceptance. Production is intentionally separate: deletion control records, encrypted recovery and backups, no-resurrection and full security verification remain open. We are not claiming production readiness. The classroom goal is a stable, transparent demonstration of what works and what is simulated.”
+
+## Two-minute video script
+
+### 0:00–0:10 — Title/disclosure
+Screen title; voiceover: “Project Second Chance, synthetic classroom demonstration. No real records, no live AI provider, not legal advice.”
+
+### 0:10–0:35 — Document review
+Screen recording of accepted baseline: synthetic account → case → small fictional PDF → review extraction → confirm one detail. Voiceover emphasizes provenance and user confirmation.
+
+### 0:35–1:00 — Employment guidance
+Show employment-notice guidance and editable copy-only draft gate. Voiceover: “Confirmed details only; no send or file; no deadline calculation.”
+
+### 1:00–1:30 — Myra preview
+Show `/myra` with visible simulation banner, consent off/on, scripted reply, labelled safe fallback. Voiceover: “Deterministic local simulation; no network or provider; consent controls context; eligibility questions get safe uncertainty.”
+
+### 1:30–1:50 — Privacy and evidence
+Show privacy/local-storage copy and verified facts: independent 9/9 browser preview, 369/369 UI, 1,205/1,205 maintained, 971/971 API. Voiceover distinguishes classroom evidence from production.
+
+### 1:50–2:00 — Close
+Screen: classroom MVP status and boundaries. Voiceover: “Stable classroom prototype; production security remains a separate, open workstream.”
+
+## Recording rules
+- Synthetic/fictional data only; no real names, records, owner paths, keys, runtime directories or provider credentials.
+- Captions recommended; keep visuals legible at classroom projection; avoid rapid transitions.
+- If the optional preview fails during rehearsal, use only the accepted baseline and edit it out of the final video.
+- No claim of production readiness, legal advice, live court data or live AI.

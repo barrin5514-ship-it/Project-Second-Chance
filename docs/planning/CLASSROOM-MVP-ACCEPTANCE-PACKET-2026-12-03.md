@@ -1,0 +1,59 @@
+# Classroom MVP acceptance packet — technical evidence and remaining gates (2026-12-03)
+
+Status: **acceptance packet for owner/teacher review. Classroom MVP is not yet accepted.** Synthetic-only, local/nonpublic. Production readiness is a separate, undated workstream and is not claimed.
+
+## 1. Candidate and baseline
+
+| Lane | Commit | Role |
+|---|---|---|
+| Accepted classroom/rehearsal backend | `4c60089` | Primary demonstration baseline |
+| Accepted classroom/rehearsal UI | `4843b34` | Primary demonstration baseline |
+| Frozen fallback | `e6a4316` | UI-only fallback |
+| Mocked Myra conversation preview | `70f2865` (application `c755f3e`) | Optional preview only; simulated/mock-only |
+| Extraction test-determinism correction | `39d6091` | Verification stability; no app behavior change |
+| PDF bounded-timeout correction | `468602a` | Stability; residual containment HIGH remains |
+
+No merge/deployment/publication; all work is local feature branches.
+
+## 2. Classroom MVP checklist
+
+| Priority capability | Evidence | Acceptance status |
+|---|---|---|
+| Approved dashboard + Myra experience | Accepted UI `4843b34`; prior Codex PASS and integrated rehearsal evidence | Ready for owner/teacher demonstration review |
+| Provider-independent mocked conversational text | UI `70f2865`: independent Codex normal run **9/9** in 26.9 s, targeted UI **369/369**, typecheck; mocked/no provider/network, disclosure, consent/context, fallback, keyboard/focus, responsive, reduced motion, accessible names | **Independent technical PASS**; optional preview only |
+| Backend conversation route | `eea4769` Codex PASS within bounded scope | Route exists; classroom preview uses local mock, not live route |
+| Synthetic document upload/extraction/review | Accepted baseline + independently verified extraction/PDF correction suite | Ready for controlled classroom walkthrough |
+| Confirmed document context + consent | Existing consent/context tests; independent browser consent checks | Ready for walkthrough |
+| Employment-notice guidance + actionable next steps | Accepted baseline deterministic local guidance; prior integrated probe | Ready for walkthrough |
+| Privacy safeguards + responsible legal-info boundaries | Local synthetic-only, no provider, disclaimers; preview simulation disclosure | Ready; final classroom copy review pending |
+| Responsive design + accessibility | Independent Chromium 320/375, keyboard/focus, reduced motion, accessible names; **no full screen-reader/cross-browser audit** | Partial — classroom limitation disclosed |
+| Transparent simulated/incomplete disclosure | Verified in preview | Ready |
+| Reliable fallback demonstration | Accepted baseline + frozen fallback; runbook | Ready to rehearse |
+
+## 3. Independent technical evidence
+
+- **Mocked preview UI `70f2865`:** Codex independent external-Vite/spawnSync normal run: wrapper **status 0**, signal null, no error; **9/9** browser tests in **26.9 s**; targeted **369/369**; typecheck PASS; clean Vite/port 5183/process cleanup; worktree clean. Limitations: mocked API only; no live backend/provider/real records; bounded accessibility audit.
+- **Extraction/PDF correction `39d6091`:** Codex independent PASS: targeted extraction **114/114**, PDF/upload **15/15**, Helvetica **2459 ms** vs unchanged 8000 ms, full maintained **1205/1205**, API **971/971**, typecheck PASS; no new processes/listeners. Root cause was parallel CPU contention; sequential test config, no assertion/timeout changes.
+- **Accepted baseline:** prior UI **1287/1287**, dashboard Playwright **28/28**, Codex PASS at `4843b34`; integrated Chromium/Firefox synthetic probe evidence in owner rehearsal runbook.
+- **C1/OD-27** already accepted completed; not reopened.
+
+## 4. Remaining open findings / limitations
+
+- **PDF worker containment HIGH:** no child-process hard kill; four-worker admission cap only. Evaluation at `docs/architecture/PDF-worker-containment-child-process-evaluation-2026-12-03.md`; no implementation authorization. This is production robustness, not a classroom preview failure.
+- **EXP-05 production:** OPEN/HIGH; no implementation/migration/restore/pruning/key generation; separate production review required.
+- **Accessibility:** no full screen-reader/WCAG/cross-browser audit; classroom disclosure needed.
+- **Integrated classroom rehearsal:** accepted baseline flow must be rehearsed end-to-end in the actual presentation environment; optional preview only after controlled rehearsal.
+- **Teacher confirmation** of restricted synthetic-only scope pending.
+- **Publication history** blocked; no rewrite authorized.
+- **Nuance/provider/avatar:** no permission assumed; no live activation/spend; not part of classroom MVP.
+- **No production-readiness claim.**
+
+## 5. Recommended acceptance path
+
+1. Teacher confirms restricted synthetic-only classroom scope.
+2. Run one controlled end-to-end rehearsal of accepted baseline (`4c60089`/`4843b34`/`e6a4316`) in the demonstration environment.
+3. Optionally rehearse the mocked preview separately with explicit simulated/no-provider disclosure; immediate fallback to accepted baseline on any failure.
+4. Owner reviews this packet plus the independent evidence and accepts or returns the classroom MVP scope.
+5. Freeze feature scope at Dec 10; afterward only corrections, verification, accessibility and demonstration stabilization.
+
+**Do not claim classroom MVP readiness, full independent acceptance or production readiness until owner/teacher acceptance is recorded.**
