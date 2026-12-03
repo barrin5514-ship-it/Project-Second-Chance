@@ -129,3 +129,11 @@ Status: append-only progress/evidence summary after the owner resume authorizati
 - **Claude browser smoke** was interrupted by the owner-side lead after **>25 minutes with no result/commit**; the untracked E2E spec remains uncommitted/excluded. Myra UI remains a **scoped PASS without browser/visual verification**.
 - **OD-53 critical path** already recorded; owner must choose **A/B/C** before implementation; no deferral authorized.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; all gates remain OPEN; no provider activation/spend, no heavyweight suites, no implementation or restore/pruning authorization.
+
+## Addendum 12 — 2026-12-03: EXP-05 Revision 3; third review running
+
+- **EXP-05 Revision 3** at `docs/architecture/EXP-05-deletion-control-record-design-revision-3-2026-12-03.md` (`fb0e2e8`, parent `22d7b7c`) responds to the Codex second review: exact canonical event hash/MAC framing, genesis/linkage and known-answer/negative test requirements; contract-aligned event vocabulary including recovery events, `ledger_baseline`/`account_baseline`/`resource_baseline` and generation reconciliation; atomic recovery completion under the deadline with deletion-mode branching and live external-authority checks; authenticated migration marker with staged-event non-operative authority and abort semantics; retention start at permanent deletion completion, 90-day discretionary floor and review cadence; **pruning remains unauthorized**. Where conflict exists, this addendum controls; contract `41b81f7` remains authoritative.
+- **Codex third review is running.** No implementation, restore, migration, pruning or key-generation authorization is granted; **EXP-05 remains HIGH/OPEN.**
+- **Proposal-spin stop condition:** the lead will stop further proposal spin after this third review if findings persist and report the blocker/redirection.
+- **Feature-lock critical path/OD-53 remains:** owner must choose A/B/C before implementation; mandatory security not deferred. Myra browser smoke interrupted (>25 min, no result); untracked E2E spec excluded; UI remains scoped PASS without browser/visual verification.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; all gates remain OPEN; no provider activation/spend, no heavyweight suites, no implementation/restore/pruning authorization.

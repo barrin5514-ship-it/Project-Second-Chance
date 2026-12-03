@@ -444,3 +444,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; EXP-05 HIGH/OPEN; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/OPEN. Evidence: `../architecture/EXP-05-deletion-control-record-design-revision-2-2026-12-03.md`; `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.
+
+## Update — 2026-12-03 — EXP-05 Revision 3; third review running
+
+| Area | Status | Disposition |
+|---|---|---|
+| EXP-05 Revision 3 (`fb0e2e8`) | **PROPOSAL ADDENDUM — CODEX THIRD REVIEW RUNNING; NO AUTH; HIGH/OPEN** | Responds to Codex second review: canonical event hash/MAC framing/genesis/known-answer + negative tests; contract-aligned vocabulary incl. recovery events and baseline events/generation reconciliation; atomic recovery completion under deadline + mode branching/live external authority; authenticated migration marker/staged non-operative authority/abort; retention start at permanent deletion completion, 90-day discretionary floor/review cadence; pruning unauthorized. Contract `41b81f7` authoritative where silent. **No implementation/restore/migration/pruning/key-generation authorization.** |
+| Review-spin stop | **CONDITIONAL** | Lead will stop further proposal spin after this third review if findings persist and report the blocker/redirection; no endless revision cycle. |
+| Feature-lock/Myra | **OWNER DECISION REQUIRED / UI UNVERIFIED** | OD-53 A/B/C owner choice before implementation; mandatory security not deferred. Browser smoke interrupted (>25 min, no result); UI scoped PASS without browser/visual verification. |
+| Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; EXP-05 HIGH/OPEN; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/OPEN. Evidence: `../architecture/EXP-05-deletion-control-record-design-revision-3-2026-12-03.md`; `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.

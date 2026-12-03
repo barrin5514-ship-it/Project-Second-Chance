@@ -319,6 +319,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **OD-53 critical path:** owner must choose A/B/C before implementation; no deferral authorized. Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (EXP-05 Revision 3; third review running)
+
+- **EXP-05 Revision 3** (`fb0e2e8`; `docs/architecture/EXP-05-deletion-control-record-design-revision-3-2026-12-03.md`) responds to Codex second review: exact canonical event hash/MAC framing/genesis/known-answer and negative tests; contract-aligned event vocabulary incl. recovery events, `ledger_baseline`/`account_baseline`/`resource_baseline` and generation reconciliation; atomic recovery completion under deadline + mode branching/live external authority; authenticated migration marker/staged-event non-operative authority/abort; retention start at permanent deletion completion, 90-day discretionary floor, review cadence; **pruning remains unauthorized**. Proposal-only; contract `41b81f7` authoritative where silent.
+- **Codex third review running; no implementation/restore/migration/pruning/key-generation authorization; EXP-05 HIGH/OPEN.** Lead will stop further proposal spin after this third review if findings persist and report blocker/redirection.
+- **OD-53 critical path:** owner must choose A/B/C before implementation; mandatory security not deferred. Myra browser smoke interrupted (>25 min, no result); UI scoped PASS without browser/visual verification.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

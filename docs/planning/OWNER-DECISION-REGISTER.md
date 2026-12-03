@@ -398,3 +398,16 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **OD-53 critical path already recorded:** owner must choose **A/B/C** before implementation; no deferral authorized. Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED, gates OPEN; no provider activation/spend.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** revision/review status only; no approval, implementation, restore/pruning authorization or gate closure is claimed.
+
+## 2026-12-03 — EXP-05 Revision 3; third review running; proposal-spin stop condition
+
+**Append-only status record; prior decisions/records remain unchanged. Proposal addendum only — no implementation, restore, migration, pruning or key-generation authorization.**
+
+- **Revision 3** at `docs/architecture/EXP-05-deletion-control-record-design-revision-3-2026-12-03.md` (`fb0e2e8`, parent `22d7b7c`) responds to the Codex second review: exact canonical event hash/MAC framing, genesis/linkage and known-answer/negative test requirements; contract-aligned event vocabulary including recovery events, `ledger_baseline`/`account_baseline`/`resource_baseline` and generation reconciliation; atomic recovery completion under the deadline with deletion-mode branching and live external-authority checks; authenticated migration marker with staged-event non-operative authority and abort semantics; retention start at permanent deletion completion, 90-day discretionary floor and review cadence; **pruning remains unauthorized**. Where conflict exists, this addendum controls; contract `41b81f7` remains authoritative.
+- **Codex third review is running.** **No implementation, restore, migration, pruning or key-generation authorization; EXP-05 remains HIGH/OPEN.**
+- **Proposal-spin stop condition:** the lead will **stop further proposal spin after this third review if findings persist**, and will report the blocker/redirection instead of continuing revision cycles.
+- **Feature-lock critical path/OD-53 remains:** owner must choose **A/B/C** before implementation; mandatory security is not deferred.
+- **Myra browser smoke:** interrupted after >25 minutes with no result; untracked E2E spec remains excluded; Myra UI remains a scoped PASS **without browser/visual verification**.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; all gates OPEN; no provider activation/spend, push, merge or deployment.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** proposal/review status only; no approval or authorization is claimed.
