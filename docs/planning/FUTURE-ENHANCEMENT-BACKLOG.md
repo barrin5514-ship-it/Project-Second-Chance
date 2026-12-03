@@ -70,3 +70,10 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - Expiry corrections are **ACCEPTED_CORRECTIONS_ONLY**; **EXP-05 remains HIGH/OPEN** (raw tombstones/no approved HMAC control-record retention ledger/key custody at that snapshot); full expiry not accepted.
 - Claude UI workstream is running separately with untracked files/no commit; no result is included here. Demo checkpoints `4c60089`/`4843b34`/`e6a4316` preserved; synthetic/mock only with disclosure.
 - **No other backlog item is added, removed or reclassified by this note.**
+
+## Clarifying note — 2026-12-03 (re-verification PASS; Myra UI findings)
+
+- `eea4769` corrections independently re-verified PASS (MYRA-01/MYRA-02), but the Myra UI initial integration `feb6a5d` has **two open MEDIUM findings** (Shift+Enter/newline-rejection hint conflict; permission-ON vs conversation-preview copy conflict); Claude resumed to fix with no result yet.
+- **EXP-05 remains HIGH/OPEN** pending final owner authorization and implementation/independent verification. The route/UI remains mocked/provider-independent only, no provider activation/spend.
+- Preserved demo checkpoints `4c60089`/`4843b34`/`e6a4316`; no heavy suites run.
+- **No other backlog item is added, removed or reclassified by this note.**

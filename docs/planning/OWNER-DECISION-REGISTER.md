@@ -316,3 +316,14 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserve `4c60089`/`4843b34`/`e6a4316`; R18/R19/publication/accessibility/security/owner gates remain OPEN; no provider activation/spend or heavyweight suites.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** verification/status only; MYRA-01/MYRA-02 corrections are not yet independently re-verified, no gate/risk is closed, and no owner acceptance/merge/security/publication is claimed.
+
+## 2026-12-03 — Re-verification of `eea4769` PASS; Myra UI initial commit findings
+
+**Append-only verification/status update; prior records remain unchanged. Not owner acceptance, merge, security certification or publication approval.**
+
+- **Codex independent re-verification of exact `eea4769` — MYRA-01 PASS and MYRA-02 PASS:** malformed `null`/`undefined`/string/array provider results safely fall back; timeout/rejection/empty fallback verified; 25 confirmed entries correctly produce **20 facts** and `usedConfirmedEntries = 20`. Targeted **79/79**, typecheck PASS; **no new findings**; bounded correction scope only. **Full suite/UploadValidation was not run** in this re-verification.
+- **Claude UI initial integration commit `feb6a5d`** has **two independent MEDIUM findings:** (1) the **Shift+Enter hint conflicts with the newline rejection** behavior; (2) the **permission-ON copy conflicts with the conversation-preview “no details” copy**. Claude resumed to fix; **no result/fix commit yet**.
+- **EXP-05 remains HIGH/OPEN**, pending final owner authorization/design decision and implementation/independent verification.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19/publication/accessibility/security/owner gates remain OPEN; no provider activation/spend; no heavyweight suites.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** verification/status only; UI findings remain open pending fix, EXP-05 remains HIGH/OPEN, and no gate/risk or owner acceptance is closed.

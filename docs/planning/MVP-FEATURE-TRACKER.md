@@ -267,6 +267,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Claude UI workstream** still running with untracked files/no commit; not included. Preserve `4c60089`/`4843b34`/`e6a4316`; R18/R19/EXP-05/publication/accessibility/security/owner gates OPEN; no provider activation/spend or full/API PASS.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (re-verification PASS; Myra UI findings)
+
+- **Codex independent re-verification of `eea4769` — MYRA-01 PASS and MYRA-02 PASS:** malformed `null`/`undefined`/string/array provider results safely fallback; timeout/rejection/empty fallback verified; 25 confirmed entries → **20 facts** and `usedConfirmedEntries = 20`. Targeted **79/79**, typecheck PASS; no new findings; bounded correction scope only; **full/UploadValidation not run**.
+- **Claude UI initial integration `feb6a5d` — two independent MEDIUM findings:** Shift+Enter hint conflicts with newline rejection; permission-ON copy conflicts with conversation-preview “no details” copy. Claude resumed to fix; **no fix/result commit yet**.
+- **EXP-05 remains HIGH/OPEN** pending final owner authorization/design decision and implementation/independent verification. Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19/publication/accessibility/security/owner gates OPEN; no provider activation/spend or full/API PASS.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

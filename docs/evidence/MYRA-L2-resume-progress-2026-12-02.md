@@ -91,3 +91,10 @@ Status: append-only progress/evidence summary after the owner resume authorizati
 - **Corrections `eea4769`:** orchestrator validates the provider result object before access; regression tests cover null/undefined/string/array; `usedConfirmedEntries`/facts capped at **20** with a 25-entry route test. **Myra 26/26, typecheck PASS. Independent re-verification pending.**
 - **Claude UI workstream:** still running in the UI worktree with new untracked files and no commit; not included or modified by this record.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19/EXP-05/publication/accessibility/security/owner gates remain OPEN; no provider activation/spend or heavyweight suites. No independent re-verification of `eea4769` is claimed.
+
+## Addendum 7 — 2026-12-03: `eea4769` re-verification PASS; UI initial-integration findings
+
+- **Codex independent re-verification of exact `eea4769` — MYRA-01 PASS and MYRA-02 PASS:** malformed `null`/`undefined`/string/array provider results safely fall back; timeout/rejection/empty fallback verified; 25 confirmed entries correctly produce **20 facts** and `usedConfirmedEntries = 20`. Targeted **79/79**, typecheck PASS; **no new findings**; bounded correction scope only. **Full suite/UploadValidation was not run** in this re-verification.
+- **Claude UI initial integration `feb6a5d` has two independent MEDIUM findings:** (1) Shift+Enter hint conflicts with newline rejection; (2) permission-ON copy conflicts with conversation-preview “no details” copy. Claude resumed to fix; **no result/fix commit yet**.
+- **EXP-05 remains HIGH/OPEN**, pending final owner authorization/design decision and implementation/independent verification.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19/publication/accessibility/security/owner gates remain OPEN; no provider activation/spend, no heavyweight suites. No UI acceptance or full/API PASS is claimed.

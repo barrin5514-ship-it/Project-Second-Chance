@@ -366,3 +366,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; R18/R19, EXP-05, publication-history, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN; no provider activation/spend; no full/API PASS. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/open. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum); `../evidence/MYRA-provider-independent-conversation-orchestrator-2026-12-03.md` at `d67ebc6`.
+
+## Update — 2026-12-03 — `eea4769` re-verification PASS; Myra UI findings
+
+| Area | Status | Disposition |
+|---|---|---|
+| Myra route corrections `eea4769` | **INDEPENDENT RE-VERIFICATION PASS** | MYRA-01 PASS (null/undefined/string/array malformed results safe fallback; timeout/rejection/empty fallback verified); MYRA-02 PASS (25 confirmed entries → 20 facts and usedConfirmedEntries=20). Targeted 79/79, typecheck PASS; no new findings; bounded correction scope only; full/UploadValidation not run. |
+| Myra UI initial integration `feb6a5d` | **OPEN — TWO MEDIUM FINDINGS; FIX IN PROGRESS** | (1) Shift+Enter hint conflicts with newline rejection; (2) permission-ON copy conflicts with conversation-preview “no details” copy. Claude resumed to fix; **no result/commit yet**. No claim of UI acceptance or independent verification. |
+| EXP-05 | **OPEN/HIGH** | Pending final owner authorization/design decision and implementation/independent verification; raw tombstones etc. remain unresolved. |
+| Preserved / gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN; no provider activation/spend; no full/API PASS. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; UI findings and EXP-05 remain OPEN. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
