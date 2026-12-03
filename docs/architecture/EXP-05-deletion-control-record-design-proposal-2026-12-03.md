@@ -40,10 +40,42 @@ The ledger is deliberately tiny: key id, token, state, generation, timestamps, f
 ### 2.2 Deletion ledger retention and expiration
 
 - **What is retained:** append-only events with `key_id`, pseudonymous token, state (`active`, `recovery_pending`, `deleting`, `deleted`), lifecycle generation, timestamps and a bounded failure class. No PII or content.
-- **Recommended retention:** retain `deleted` tombstones for at least **90 days after permanent deletion** (covering the 30-day recovery window, the 30-day maximum backup expiration and a 30-day audit margin), and by default **do not automatically delete them** until the backup subsystem can prove that no archive containing the account remains. Because the tombstone is non-identifying and tiny, indefinite retention is an acceptable safer default for the MVP.
-- **Expiration conditions:** a tombstone may be pruned only after all backups that could contain the account are verifiably destroyed, the ledger has a durable high-water mark that prevents silent truncation, and the restore path still fails closed for any missing token. No bulk cleanup should be automatic without those checks.
-- **Audit events:** operational transitions can be compacted to minimal timestamps/failure counts after independent review; the tombstone itself is never compacted away while restore suppression depends on it.
-- **Retention disclosure:** privacy text must say that a minimal non-identifying security record is retained to prevent resurrection, with the retention rationale and the fact that physical erasure of every historical copy cannot be guaranteed.
+
+**90-day minimum — justification**
+The maximum recovery window is 30 days. An encrypted backup can be created at any time and must expire within 30 days of creation under the contract. A backup made immediately before a deletion request can therefore remain eligible for restore until about 30 days after deletion, and a recovery-pending account can remain until day 30. A 30-day audit/clock-skew margin makes **90 days after permanent deletion** the minimum period in which the ledger must still be able to suppress every backup the approved contract permits. The minimum is a floor, not a claim that 90 days is always sufficient when backup cleanup fails.
+
+**Indefinite retention — justification and limits**
+The tombstone contains no email, name, content or plaintext account id; it is a small HMAC token plus bounded state. Retaining it indefinitely is the safest no-resurrection default because a backup-cleanup failure, an old archive, a clock error or a missing deletion proof must not create a resurrection window. Indefinite retention is **not approved by this proposal**. It is a fail-safe fallback only when restore/backup eligibility cannot be proven, and it has privacy and key-compromise costs described below.
+
+**Finite retention tied to backup expiration and restoration eligibility**
+A finite policy is safe only if the system can prove that:
+1. every backup that could contain the account has a durable manifest and an absolute `expiresAt` no later than 30 days after creation;
+2. the backup is actually destroyed or cryptographically made unusable by the retention worker, with verified evidence;
+3. the restore path has a durable ledger high-water mark and fails closed for missing or truncated tokens;
+4. no older copy, unmanaged snapshot or provider-managed export can still be restored;
+5. deletion of the ledger token itself is recorded by an auditable retention event.
+
+Without all five, a finite expiry date is a guess and can permit resurrection. **Recommended policy:** retain deleted tokens for at least **90 days**, then retain them until the backup subsystem provides verified restoration-ineligibility evidence; prune only through an audited, reversible-by-policy retention job. If that evidence is unavailable, **retain indefinitely as a documented fail-safe**, subject to explicit owner approval and periodic review.
+
+**Privacy implications**
+- The retained record is pseudonymous, but it is still linkability metadata: someone with the HMAC key and a candidate email/account id could confirm that the account was deleted.
+- Longer retention increases the period in which a compromised key enables such confirmation, and increases metadata volume. Mitigate with key separation, owner-only custody, rotation, minimal fields, no free-text failure detail and no access for normal application users.
+- Privacy disclosures must state that a minimal non-identifying security record is retained to prevent resurrection, why it is needed, whether a retention end date is known, and that physical erasure of historical copies cannot be guaranteed.
+
+**Key-compromise risks**
+- HMAC is not encryption: a compromised ledger key does not reveal deleted content, but it can let an attacker test candidate account identifiers against tokens and link ledger events.
+- Key compromise must trigger ledger key rotation, a freeze on pruning, an incident review, and a decision on whether re-keying old tokens is safe. Old tokens must remain verifiable during a dual-read window or restore/deletion fails closed.
+- Losing a key is also a fail-closed event: deletion/restoration cannot be proven; it must not be silently reconstructed from account data.
+- Keys must never enter backups, logs, browser code or ordinary snapshots. A separate custody decision is required for production (KMS/HSM or split custody).
+
+**Recommended decision for owner review**
+Adopt **90 days minimum**, with **verified-backup-ineligibility-based continuation** and **indefinite retention only as an explicitly approved fail-safe**. Reject automatic 90-day deletion until the backup/restore evidence in points 1–5 is implemented and independently verified. The owner's separate request for justification is satisfied above; indefinite retention is not presented as approved.
+
+**Alternatives**
+- **Fixed 30 days after deletion:** matches recovery plus maximum backup life only in the ideal case, but cannot survive cleanup failures or clock issues; too risky.
+- **Fixed 90 days then delete:** simple and privacy-friendly, but unsafe without verified backup destruction/high-water evidence.
+- **Indefinite always:** safest no-resurrection, but more linkability metadata and key-retention burden; not recommended as an unconditional policy.
+- **Recommendation:** 90-day floor + verified eligibility + documented indefinite fail-safe, with independent restore tests before any pruning.
 
 ### 2.3 Migration and cleanup of existing raw tombstones
 
@@ -133,4 +165,10 @@ Acceptance requires: exact committed snapshot, independent Codex PASS/CHANGES_RE
 
 ## 6. Decision requested
 
-Owner/security approval is requested for the recommended **Option B** design, the **90-day minimum / default-indefinite tombstone retention**, and the **local owner-custody key file** for the synthetic MVP. No implementation authorization is assumed from this proposal. Production KMS/HSM custody remains a separate future decision.
+The owner has selected **Option B** on 2026-12-03 and requested this refined retention analysis plus independent Codex review before final approval. Owner/security approval is requested for:
+- the **Option B** token-keyed lifecycle + HMAC ledger architecture;
+- the recommended **90-day minimum**, verified-backup-ineligibility continuation, and **indefinite only as an explicitly approved fail-safe**;
+- the **local owner-custody key file/key ring** for the synthetic MVP;
+- implementation and restore-suppression authorization only after this exact proposal receives independent Codex review and any findings are resolved.
+
+Indefinite retention is **not approved** and must not be treated as authorized. Production KMS/HSM custody remains a separate future decision.
