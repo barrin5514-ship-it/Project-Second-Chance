@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { boundedTerminate } from './pdfValidation';
 
 describe('bounded PDF worker termination', () => {
@@ -15,8 +15,9 @@ describe('bounded PDF worker termination', () => {
     await expect(boundedTerminate(worker, 100)).resolves.toBe('terminated');
   });
 
-  it('returns failed when termination rejects and does not hang', async () => {
+  it('returns failed when termination rejects and unrefs the worker', async () => {
     const worker = { terminate: vi.fn(async () => { throw new Error('terminate failed'); }), unref: vi.fn() };
     await expect(boundedTerminate(worker, 100)).resolves.toBe('failed');
+    expect(worker.unref).toHaveBeenCalled();
   });
 });

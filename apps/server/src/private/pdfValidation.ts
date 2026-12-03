@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 export const PDF_VALIDATION_TIMEOUT_MS = 3_000;
 export const PDF_WORKER_TERMINATION_GRACE_MS = 250;
 export const PDF_WORKER_MEMORY_MB = 64;
+/** Bound on simultaneously tracked parser workers so a stuck worker cannot cause unbounded replacements. */
+export const PDF_MAX_ACTIVE_WORKERS = 4;
 
 const activeWorkers = new Set<Worker>();
 
@@ -34,6 +36,10 @@ export async function validatePdfInWorker(
   return new Promise<PdfValidationResult>((resolve, reject) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    if (activeWorkers.size >= PDF_MAX_ACTIVE_WORKERS) {
+      reject(new PdfValidationError('unavailable'));
+      return;
+    }
     const worker = new Worker(fileURLToPath(workerPath), {
       workerData: { bytes: new Uint8Array(buffer) },
       resourceLimits: {
@@ -52,7 +58,6 @@ export async function validatePdfInWorker(
       // Termination is bounded. A worker stuck in synchronous native parsing
       // must not keep this Promise (and the test/upload slot) unsettled forever.
       void boundedTerminate(worker, PDF_WORKER_TERMINATION_GRACE_MS).then(() => {
-        activeWorkers.delete(worker);
         if (error !== null) reject(error);
         else if (result !== undefined) resolve(result);
         else reject(new PdfValidationError('unavailable'));
@@ -94,7 +99,10 @@ export async function boundedTerminate(
   });
   try {
     return await Promise.race([
-      worker.terminate().then(() => 'terminated' as const).catch(() => 'failed' as const),
+      worker.terminate().then(() => 'terminated' as const).catch(() => {
+        worker.unref();
+        return 'failed' as const;
+      }),
       bounded,
     ]);
   } finally {

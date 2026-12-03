@@ -32,3 +32,19 @@ Status: builder fix implemented and tested. Independent verification pending. Di
 ## Estimate
 
 Implementation/verification: within the proposed 4–8 h + 2–4 h range; this checkpoint is builder-verified.
+
+## Independent verification of 1eab8d6 and corrections
+
+Codex independent review of exact `1eab8d6` verified the bounded Promise fix (never-resolving terminate settled in ~276ms; 15/15 targeted; no hang) but returned CHANGES_REQUIRED:
+- HIGH: bounded settlement released upload capacity while an unconfirmed terminated worker could continue consuming resources; unref does not kill work.
+- MEDIUM: rejected terminate did not unref.
+- MEDIUM: active-worker cleanup assertion measured bookkeeping, not actual exit.
+
+Corrections:
+- Active workers are now retained in the diagnostic registry until an actual `exit`; the finish path no longer clears the counter before exit.
+- `boundedTerminate` unrefs on rejected termination.
+- Added `PDF_MAX_ACTIVE_WORKERS = 4`; new validations fail closed with the existing `unavailable` error when the registry is at the cap, preventing unbounded replacements.
+- Worker is created only after the cap check (no spawn-then-reject leak).
+- Targeted PDF/upload tests **15/15**; typecheck PASS.
+
+Residual limitation: this is not a child-process hard kill. A worker stuck in synchronous native code may remain unref'd and count against the cap until exit; no replacement can push past the cap. The stronger child-process `SIGKILL` design remains a proposed follow-up; no full-suite/independent re-verification of these corrections is claimed yet.
