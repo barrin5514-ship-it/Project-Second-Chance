@@ -254,3 +254,17 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **E1-S3 stage 2** recovery backend remains independently PASS with limitations at `8ddc258` (already recorded); C1/OD-27 accepted; R18/R19 OPEN; full E1-S3 not certified. Preserved `4c60089`/`4843b34`/`e6a4316`.
 
 **Explicit boundaries:** no provider/vendor contact, activation, purchase, deposit, paid request, spend or case-information transmission is authorized. Provider activation/procurement and avatar strategy remain separate owner decisions. **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. No gate, risk or acceptance condition is closed.
+
+## 2026-12-03 — E1-S3 stage 2 recovery deadline sweep; EXP findings and open EXP-05
+
+**Append-only status update; prior decisions and records remain unchanged. Not full E1-S3, owner acceptance, merge, security certification or publication approval.**
+
+- **Deadline-sweep implementation checkpoint `8e1b4ef`** (prospective TDD): lifecycle `listPurgeWork`/`beginExpiredPurge` with expiry CAS; recovery-expiry service claims expired recoveries, revokes sessions/Myra/pending extraction, purges, then marks deleted; retries in-progress `deleting` accounts; failures remain `deleting` for the next sweep; startup sweep plus 60-second unref'd interval; reuses stage-1 purge/revocation primitives.
+- **Independent Codex review of `8e1b4ef` found:** EXP-02 swallowed discovery errors; EXP-03 retry starvation; EXP-04 non-resumable partial purge; EXP-05 **HIGH** raw owner tombstone / no independently reviewed HMAC control-record/retention ledger; plus credential-cleanup gaps.
+- **Corrections `c10115f` + `6c517fe`:** `discoveryFailed`, persisted `last_purge_attempt_at` rotation, resumable partial purge, clear verifier/marker on completion, scrub legacy deleted tombstones, and record attempts before expiry claim (RV-01).
+- **Codex re-review of `c10115f`:** EXP-02 and EXP-04 **RESOLVED**; EXP-03 only **partially resolved**; RV-01/RV-02 corrected afterward; **EXP-05 remains OPEN (HIGH)**; independent re-verification of the RV fixes is pending.
+- **Builder after RV corrections:** full server **1190/1190**, API **956/956**, targeted account **48/48**, typecheck/build/publication/audit/secrets PASS. Builder-only; no independent PASS claimed for the pending re-verification.
+- **Not done:** recovery UI, encrypted recovery identity/control store, encrypted backups/no-resurrection/retention ledger/key custody, epoch/CAS late-write enforcement, anti-enumeration timing. **R18/R19 remain OPEN; full E1-S3 is not certified.**
+- **Also recorded:** provider-independent orchestrator checkpoint `90fd87d` (5/5 tests, mocked provider, not wired) and provider verification/recommendation at `90fd87d`/`4467ebf` were already registered; no provider activation/spend. Preserved `4c60089`/`4843b34`/`e6a4316`.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; avatar decision open. **Effect:** progress/verification status only; EXP-05 remains open, R18/R19 remain open, and no gate or risk is closed.

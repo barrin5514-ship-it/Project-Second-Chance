@@ -57,3 +57,14 @@ Status: append-only progress/evidence summary after the owner resume authorizati
 - **Remaining sequence:** (1) encrypted backups/no-resurrection/retention ledger/key custody; (2) 30-day deadline sweep, encrypted recovery identity/control store, UI/privacy disclosures; (3) epoch/CAS late-write enforcement; (4) independent verification. Estimates remain planning approximations.
 - **Provider/Nuance/C1:** already recorded; no provider activation/spend; avatar owner/architecture decision remains open. Preserved backend `4c60089`, UI `4843b34`, frozen `e6a4316`; Dec 3/Dec 4 must not be jeopardized.
 - **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. No full E1-S3 or security certification is claimed.
+
+## Addendum 3 — 2026-12-03: E1-S3 stage 2 recovery deadline sweep; EXP-05 open
+
+- **Deadline-sweep checkpoint `8e1b4ef`** (prospective TDD): lifecycle `listPurgeWork`/`beginExpiredPurge` expiry CAS; recovery-expiry service claims expired recoveries, revokes sessions/Myra/pending extraction, purges, marks deleted, retries in-progress `deleting` accounts, leaves failures for the next sweep; startup sweep plus 60-second unref'd interval; reuses stage-1 purge/revocation primitives.
+- **Independent Codex findings on `8e1b4ef`:** EXP-02 swallowed discovery errors, EXP-03 retry starvation, EXP-04 non-resumable partial purge, **EXP-05 HIGH** raw owner tombstones/no independently reviewed HMAC control-record/retention ledger, plus credential-cleanup gaps.
+- **Corrections `c10115f` + `6c517fe`:** `discoveryFailed`, persisted `last_purge_attempt_at` rotation, resumable partial purge, verifier/marker clearing on completion, legacy deleted-tombstone scrub, record attempts before expiry claim (RV-01).
+- **Codex re-review of `c10115f`:** EXP-02 and EXP-04 **RESOLVED**; EXP-03 only **partially resolved**; RV-01/RV-02 corrected afterward; **EXP-05 remains OPEN (HIGH)**; independent re-verification of RV fixes pending.
+- **Builder after RV:** full server **1190/1190**, API **956/956**, targeted account **48/48**, typecheck/build/publication/audit/secrets PASS. Builder-only; no independent PASS claimed for pending re-verification.
+- **Still incomplete:** recovery UI, encrypted recovery identity/control store, encrypted backups/no-resurrection/retention ledger/key custody, epoch/CAS late-write enforcement, anti-enumeration timing. **R18/R19 OPEN; full E1-S3 not certified.**
+- **Provider records unchanged:** provider-independent orchestrator `90fd87d` (5/5 tests, mocked, not wired) and provider recommendation `90fd87d`/`4467ebf` are already registered; no provider activation/spend. Preserved `4c60089`/`4843b34`/`e6a4316`.
+- **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. No completion or certification is claimed.

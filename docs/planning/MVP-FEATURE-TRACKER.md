@@ -226,6 +226,15 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Provider-independent implementation:** `conversationOrchestrator`/`conversationProvider` mock, **5/5 tests**, consent-gated facts, bounded history, supported-citation filtering, timeout/error/empty safe fallback, no network; **not wired/UI, not independently verified**. E1-S3 stage 2 remains backend PASS-with-limitations at `8ddc258`; C1/OD-27 accepted; R18/R19 OPEN. Preserved `4c60089`/`4843b34`/`e6a4316`.
 - **Explicit:** no provider/vendor contact, activation, purchase, deposit, paid request, spend or case-information transmission; provider activation/procurement and avatar strategy remain separate owner decisions. Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (E1-S3 stage 2 recovery deadline sweep; EXP findings)
+
+- **Deadline-sweep checkpoint `8e1b4ef`** (prospective TDD): lifecycle expiry CAS/list-purge work; recovery-expiry service claims expired recoveries, revokes sessions/Myra/pending work, purges, marks deleted, retries in-progress deletions; startup sweep + 60 s interval; reuses stage-1 primitives.
+- **Independent Codex findings:** EXP-02 swallowed discovery, EXP-03 starvation, EXP-04 non-resumable purge, **EXP-05 HIGH** raw owner tombstone/no HMAC control-record ledger; credential cleanup. Corrections `c10115f`+`6c517fe`: discoveryFailed, persisted last_purge_attempt_at rotation, resumable partial purge, verifier/marker clearing, legacy-deleted-tombstone scrub, record attempts before expiry claim (RV-01). Re-review: EXP-02/EXP-04 RESOLVED; EXP-03 partial; RV-01/RV-02 corrected; **EXP-05 remains OPEN**; RV independent re-verification pending.
+- **Builder after RV:** full server **1190/1190**, API **956/956**, targeted account **48/48**, typecheck/build/publication/audit/secrets PASS. Builder-only; no independent PASS claimed.
+- **Not done:** recovery UI, encrypted identity/control store, backups/no-resurrection/ledger/key custody, epoch/CAS, anti-enumeration; **R18/R19 OPEN; full E1-S3 not certified.**
+- **Also recorded:** provider-independent orchestrator `90fd87d` (5/5 tests, mocked, not wired); provider recommendation `90fd87d`/`4467ebf` already registered. Preserved `4c60089`/`4843b34`/`e6a4316`; no provider activation/spend.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

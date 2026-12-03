@@ -307,3 +307,16 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. **No provider/vendor contact, activation, purchase, deposit, paid request, spend or case-information transmission occurred or is authorized.** Evidence: `../evidence/MYRA-provider-strategy-owner-authorization-2026-12-03.md` (new section).
+
+## Update — 2026-12-03 — E1-S3 stage 2 recovery deadline sweep; EXP-05 open
+
+| Area | Status | Disposition |
+|---|---|---|
+| Deadline-sweep backend | **BUILDER CHECKPOINT — PARTIALLY INDEPENDENTLY REVIEWED** | `8e1b4ef` implementation (prospective TDD): expiry CAS/list-purge work; expiry service claims, revokes sessions/Myra/pending work, purges, marks deleted; retries in-progress deletions; startup sweep + 60 s interval. Corrections `c10115f`+`6c517fe`: discoveryFailed, persisted last_purge_attempt_at rotation, resumable partial purge, verifier/marker clearing, legacy deleted-tombstone scrub, record attempts before expiry claim (RV-01). |
+| EXP findings | **EXP-05 HIGH REMAINS OPEN** | Codex: EXP-02/EXP-04 RESOLVED; EXP-03 partially resolved; RV-01/RV-02 corrected; **EXP-05 HIGH remains open — raw owner tombstones and no independently reviewed HMAC control-record/retention ledger**. Independent re-verification of RV fixes pending. |
+| Builder verification | **BUILDER ONLY** | Full server 1190/1190, API 956/956, targeted account 48/48, typecheck/build/publication/audit/secrets PASS. No independent PASS claimed for pending re-verification. |
+| Outstanding E1-S3 | **OPEN** | Recovery UI, encrypted recovery identity/control store, encrypted backups/no-resurrection/retention ledger/key custody, epoch/CAS late-write enforcement, anti-enumeration timing remain incomplete. R18/R19 OPEN; full E1-S3 not certified. |
+| Provider/orchestrator | **UNCHANGED** | Mocked orchestrator `90fd87d` (5/5 tests, not wired); provider recommendation `90fd87d`/`4467ebf` registered; no activation/spend. Preserved `4c60089`/`4843b34`/`e6a4316`. |
+| Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains a HIGH open finding. Evidence: `../evidence/E1-S3-stage2-recovery-expiry-sweep-2026-12-03.md` at `6c517fe`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
