@@ -38,6 +38,8 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const [consentError, setConsentError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
+  const [consentPending, setConsentPending] = useState(false);
+  const consentPendingRef = useRef(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const logId = useId();
@@ -187,22 +189,30 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   useEffect(() => {
     if (state.kind !== 'ready') return;
     let current = true;
+    const setPending = (pending: boolean) => {
+      consentPendingRef.current = pending;
+      setConsentPending(pending);
+    };
     const revalidateConsent = async () => {
       const sequence = (consentValidationSeq.current += 1);
       const sessionAtStart = sessionGeneration.current;
       const referenceAtStart = sessionReferenceRef.current;
       // An external consent signal invalidates all replies in flight before the
-      // server read completes; fail closed until the current state is known.
+      // server read completes; fail closed and block new sends until the
+      // current state is known.
       consentGeneration.current += 1;
+      setPending(true);
       setBusy(false);
       try {
         const granted = await myra.getConsent();
         if (!current || sequence !== consentValidationSeq.current) return;
+        setPending(false);
         if (
           granted === null ||
           sessionAtStart !== sessionGeneration.current ||
           referenceAtStart !== sessionReferenceRef.current
         ) {
+          consentGeneration.current += 1;
           setMessages([]);
           setQuery('');
           setState((ready) => (ready.kind === 'ready' ? { ...ready, consent: false } : ready));
@@ -211,6 +221,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         }
         setBusy(false);
         if (!granted) {
+          consentGeneration.current += 1;
           setMessages([]);
           setQuery('');
           setNotice('Myra document permission was revoked in another tab. This conversation was cleared.');
@@ -220,13 +231,20 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         );
       } catch {
         if (!current || sequence !== consentValidationSeq.current) return;
+        setPending(false);
+        consentGeneration.current += 1;
         setMessages([]);
         setQuery('');
         setBusy(false);
         setState((ready) => (ready.kind === 'ready' ? { ...ready, consent: false } : ready));
       }
     };
-    return subscribeMyraConsentChange(() => void revalidateConsent());
+    const unsubscribe = subscribeMyraConsentChange(() => void revalidateConsent());
+    return () => {
+      current = false;
+      setPending(false);
+      unsubscribe();
+    };
   }, [myra, state.kind]);
 
   const grant = async () => {
@@ -273,7 +291,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = query.trim();
-    if (trimmed.length < 2) return;
+    if (trimmed.length < 2 || consentPendingRef.current) return;
     const generation = sessionGeneration.current;
     const consentAtSend = consentGeneration.current;
     const userIdAtSend = userRef.current;
@@ -444,7 +462,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
             placeholder="Ask about synthetic legal information or your confirmed details"
           />
           <div className="field-actions">
-            <button type="submit" disabled={busy || query.trim().length < 2}>
+            <button type="submit" disabled={busy || consentPending || query.trim().length < 2}>
               Send
             </button>
           </div>

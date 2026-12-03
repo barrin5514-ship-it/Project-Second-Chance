@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import MyraPage from './MyraPage';
@@ -430,6 +430,52 @@ describe('MyraPage controlled document guidance', () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(screen.queryByText(/PENDING EVENT CANARY/)).not.toBeInTheDocument();
     releaseConsent!(false);
+  });
+
+  it.each([
+    ['revoked', false],
+    ['failed', null],
+  ] as const)('blocks sends while consent revalidation is pending and stays cleared when %s', async (_label, outcome) => {
+    let blockConsent = false;
+    let releaseConsent: ((value: boolean | null) => void) | undefined;
+    const guidance = vi.fn(async () => ({ ...REPLY, text: 'PENDING SEND CANARY' }));
+    const client: MyraClient = {
+      getConsent: async () => {
+        if (!blockConsent) return true;
+        return new Promise<boolean | null>((resolve) => {
+          releaseConsent = resolve;
+        });
+      },
+      grantConsent: async () => true,
+      revokeConsent: async () => true,
+      guidance,
+      sessionReference: async () => 'sessref-test',
+    };
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [CASE] }}
+        client={client}
+      />,
+    );
+    await screen.findByText(/permission is on/i);
+    blockConsent = true;
+    window.dispatchEvent(new Event(MYRA_CONSENT_EVENT));
+    await waitFor(() => expect(releaseConsent).toBeDefined());
+    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    fireEvent.submit(screen.getByRole('form', { name: /ask myra a question/i }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(guidance).not.toHaveBeenCalled();
+    expect(screen.queryByText(/PENDING SEND CANARY/)).not.toBeInTheDocument();
+
+    releaseConsent!(outcome);
+    await waitFor(() => expect(screen.getAllByText(/permission is off/i).length).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(guidance).not.toHaveBeenCalled();
+    expect(screen.queryByText(/PENDING SEND CANARY/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/what does my notice say/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/permission is on/i)).not.toBeInTheDocument();
   });
 
   it('clears private state and invalidates pending replies when consent revalidation fails', async () => {
