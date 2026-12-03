@@ -478,3 +478,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; no full-suite/independent PASS is claimed for `468602a`. Evidence: `../evidence/E1-S2-pdf-timeout-hang-fix-2026-12-03.md`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — OD-54 classroom MVP vs production readiness
+
+| Area | Status | Disposition |
+|---|---|---|
+| Classroom MVP track | **SYNTHETIC/LOCAL ONLY — NOT PRODUCTION READINESS** | Scope: approved dashboard/Myra, provider-independent mocked conversational text, synthetic upload/extraction/review, confirmed context/consent, employment guidance/next steps, privacy/legal-info boundaries, responsive/a11y, transparent simulated/incomplete disclosure. Dec 10 feature lock; Dec 11–13 verification/corrections; Dec 14 internal acceptance; Dec 15 official classroom readiness; Dec 16 rehearsal/video; Dec 17 Demo Day. Presentation 5–6 min + optional separate 2-min video; teacher confirmation pending. |
+| Production readiness | **SEPARATE, UNDATED, NOT WAIVED** | Mandatory: EXP-05/key custody, encrypted recovery identity/control store, encrypted backups/no-resurrection, deletion/recovery safeguards, epoch/CAS/anti-enumeration, publication-history remediation, provider privacy/licensing/authorization, full independent security verification. Classroom MVP does not accept/waive any of it; no production/security claim from classroom evidence. |
+| Critical blockers | **OPEN** | **EXP-05 HIGH/OPEN** (third review CHANGES_REQUIRED; spin stopped; contract clarification/design acceptance/owner approval needed; no implementation/migration/restore/pruning); **publication history BLOCKED**; browser/visual unverified; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN. |
+| Restrictions / baselines | **PRESERVED** | `4c60089`/`4843b34`/`e6a4316`; synthetic-only; no real records/live provider/spend/production keys/vendor contact/push/merge/deploy/publication/history rewrite/assertion weakening/silent deferral/misleading production claims; Nuance avatar preserved/no permission assumed/no additional contact. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or production-readiness condition is closed by classroom MVP scope. Evidence: `../planning/CLASSROOM-MVP-TRACKER-2026-12-03.md`; `../planning/PRODUCTION-READINESS-TRACKER-2026-12-03.md`; `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.

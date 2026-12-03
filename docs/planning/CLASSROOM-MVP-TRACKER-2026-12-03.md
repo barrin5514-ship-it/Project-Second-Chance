@@ -1,0 +1,70 @@
+# Classroom MVP tracker — OD-54 Option D (2026-12-03)
+
+Status: **classroom MVP readiness separated from production readiness** (OD-54). This tracker covers the **synthetic-only, local, non-public classroom MVP** only. It is **not production readiness**, security certification, owner acceptance or publication approval. All prior restrictions/gates remain in force.
+
+## Deadlines
+
+| Date | Milestone |
+|---|---|
+| 2026-12-04 | Rough classroom presentation |
+| 2026-12-10 | **Mandatory classroom MVP feature lock** |
+| 2026-12-11–13 | Verification, security corrections, bug fixes, stabilization |
+| 2026-12-14 | Internal classroom MVP acceptance |
+| 2026-12-15 | Official classroom MVP readiness |
+| 2026-12-16 | Final rehearsal / video completion |
+| 2026-12-17 | **Final Demo Day** |
+
+Presentation: **5–6 minutes** covering implemented features, why the technical/design decisions were made, and verified facts/figures. A **separate 2-minute video** may be AI-generated, a screen recording, or hybrid. **Teacher confirmation of classroom scope is pending.**
+
+## Classroom MVP scope (synthetic-only, local, non-public)
+
+- Approved dashboard/Myra surfaces.
+- Provider-independent **mocked** conversational text (no live provider/network).
+- Synthetic upload/extraction/review workflow.
+- Confirmed-context/consent behavior.
+- Employment-notice guidance and actionable next steps.
+- Privacy/responsible legal-information boundaries.
+- Responsive/accessibility behavior.
+- Transparent disclosure that functionality is simulated/incomplete where applicable.
+
+## Excluded from classroom acceptance (production-readiness only)
+
+Production-only mandatory work is tracked separately in `PRODUCTION-READINESS-TRACKER-2026-12-03.md` and is **not waived, canceled or accepted** by classroom MVP readiness:
+
+- EXP-05 authenticated deletion control store/migration (HIGH/OPEN; third review CHANGES_REQUIRED; spin stopped).
+- Encrypted recovery identity/control store; encrypted backups/no-resurrection; deletion/recovery safeguards.
+- Epoch/CAS late-write enforcement and anti-enumeration.
+- Publication-history remediation (BLOCKED HIGH/MEDIUM history findings).
+- Provider privacy/licensing/authorization and live provider work.
+- Full independent security verification and production acceptance.
+
+## Verification targets before feature lock (realistic independent acceptance)
+
+- [ ] PDF upload-validation bounded fix: corrections `468602a` targeted 15/15 + typecheck; **full/independent re-verification pending**; full-suite/API PASS not claimed.
+- [ ] Myra mocked conversation route: backend targeted/independent PASS recorded; keep route scoped evidence current.
+- [ ] Myra mocked UI `6b3afc0`: **scoped** independent PASS (Myra 52/52, full 1339/1339, typecheck/build/current publication) but **no browser/E2E/visual verification**; bounded visual/DOM + accessibility/responsive verification required before classroom acceptance.
+- [ ] Synthetic-only/classroom security boundary verification (no network/provider/real data; disclosure present).
+- [ ] Presentation/demo stability on the accepted baseline; reliable fallback prepared.
+- [ ] Transparency: simulated/incomplete disclosure and no misleading production/security claim.
+
+## Presentation/video requirements
+
+- 5–6 minute live/system presentation: implemented features, technical/design rationale, verified facts/figures.
+- Separate 2-minute video: AI-generated, screen recording, or hybrid permitted.
+- No real records, live provider, production keys or vendor contact.
+- Teacher/classroom scope confirmation pending.
+
+## Assignments
+
+- **DeepSeek:** finish PDF bounded correction; classroom backend priorities; recalculate classroom critical path/dependencies/estimates.
+- **Claude:** bounded browser/visual Myra verification plus accessibility/responsive/interaction/demo stability.
+- **Codex:** verify PDF correction, Myra route/UI, synthetic-only/classroom security boundaries, and report classroom vs production findings separately.
+- **agent-1:** maintain this classroom tracker and the production-readiness tracker; preserve findings; update future register; record presentation/video requirements.
+
+## Baselines and restrictions
+
+- Preserve `4c60089`/`4843b34`/`e6a4316`; prepare reliable fallback.
+- Synthetic-only; no real records, live provider, spend, production keys, vendor contact, push, merge, deploy, publication, history rewrite, assertion weakening, silent deferral or misleading production/security claims.
+- Nuance/avatar: owner contacted directly; no permission assumed; no additional vendor contact; avatar preserved.
+- Critical-path/risk linkage: `FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.
+- All gates (EXP-05 HIGH/OPEN, publication history BLOCKED, browser/visual unverified, R13/R18/R19, accessibility/security/owner) remain OPEN.

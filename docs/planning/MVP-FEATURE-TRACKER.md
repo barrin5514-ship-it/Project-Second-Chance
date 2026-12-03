@@ -344,6 +344,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - Browser smoke interrupted/no result; Myra UI scoped PASS without browser/visual. Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (OD-54 Option D: classroom MVP vs production readiness)
+
+- **OD-54 separates classroom MVP readiness from production readiness.** Deadlines: Dec 4 rough classroom presentation; **Dec 10 mandatory classroom MVP feature lock**; Dec 11–13 verification/security corrections/bug fixes/stabilization; Dec 14 internal classroom MVP acceptance; Dec 15 official classroom MVP readiness; Dec 16 final rehearsal/video; Dec 17 Final Demo Day. Presentation 5–6 minutes; separate 2-minute video may be AI-generated/screen recording/hybrid; teacher confirmation pending.
+- **Classroom MVP scope (synthetic-only/local/non-public):** approved dashboard/Myra; provider-independent **mocked** conversational text; synthetic upload/extraction/review; confirmed context/consent; employment-notice guidance/next steps; privacy/responsible legal-info boundaries; responsive/accessibility; transparent simulated/incomplete disclosure. Identify what can realistically be independently accepted before feature lock.
+- **Production readiness remains separate, no date and not waived:** EXP-05/key custody, encrypted recovery identity/control store, encrypted backups/no-resurrection, deletion/recovery safeguards, epoch/CAS/anti-enumeration, publication-history remediation, provider privacy/licensing/authorization, full independent security verification. EXP-05 HIGH/OPEN; no implementation/migration/restore/pruning pending contract clarification/design acceptance/owner approval.
+- **Assignments:** DeepSeek PDF bounded correction/classroom backend/critical-path recalc; Claude bounded browser/visual Myra + a11y/responsive/demo stability; Codex verify PDF/Myra/classroom security boundaries and separate findings; agent-1 trackers/future register/presentation-video requirements.
+- Trackers: `CLASSROOM-MVP-TRACKER-2026-12-03.md`, `PRODUCTION-READINESS-TRACKER-2026-12-03.md`; critical-path link. Preserved `4c60089`/`4843b34`/`e6a4316`; restrictions unchanged; all gates OPEN.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
