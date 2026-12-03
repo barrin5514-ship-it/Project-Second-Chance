@@ -27,7 +27,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
+    // Spawn Vite directly rather than through npx/shell on Windows; the shell
+    // wrapper can outlive Playwright and keep the browser test process open.
+    command: `node node_modules/vite/bin/vite.js --port ${PORT} --strictPort`,
     url: `http://127.0.0.1:${PORT}/dashboard`,
     reuseExistingServer: false,
     timeout: 60_000,
