@@ -1,4 +1,4 @@
-﻿import Database from 'better-sqlite3';
+import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAccountLifecycleStore } from './accountLifecycleStore';
 
@@ -181,5 +181,32 @@ describe('account lifecycle store', () => {
       deletionRequestId: 'del_iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii',
       secretVerifier: 'other-verifier',
     })).toBeNull();
+  });
+
+  it('lists only expired recovery and in-progress deleting accounts for purge retry', () => {
+    const db = new Database(':memory:');
+    databases.push(db);
+    let clock = NOW;
+    const lifecycles = createAccountLifecycleStore(db, () => clock);
+    lifecycles.beginDeletion({
+      ownerId: 'usr_pending',
+      deletionRequestId: 'del_jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj',
+      mode: 'recovery',
+      secretVerifier: 'verifier',
+    });
+    lifecycles.beginDeletion({
+      ownerId: 'usr_immediate',
+      deletionRequestId: 'del_kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
+      mode: 'immediate',
+    });
+    expect(lifecycles.listPurgeWork(NOW, 10).map((item) => item.ownerId)).toEqual(['usr_immediate']);
+    clock = NOW + 30 * DAY;
+    expect(lifecycles.listPurgeWork(clock, 10).map((item) => item.ownerId).sort()).toEqual([
+      'usr_immediate',
+      'usr_pending',
+    ]);
+    const claimed = lifecycles.beginExpiredPurge('usr_pending', clock);
+    expect(claimed).toMatchObject({ state: 'deleting', ownerId: 'usr_pending' });
+    expect(lifecycles.beginExpiredPurge('usr_pending', clock)).toBeNull();
   });
 });

@@ -100,6 +100,19 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
   const markDeletedStmt = db.prepare(
     "UPDATE account_lifecycle SET state = 'deleted' WHERE owner_id = ? AND state IN ('deleting','deleted')",
   );
+  const beginExpiredPurgeStmt = db.prepare(`
+    UPDATE account_lifecycle
+       SET state = 'deleting', permanent_deletion_at = ?
+     WHERE owner_id = ? AND state = 'recovery_pending'
+       AND recover_until IS NOT NULL AND recover_until <= ?
+  `);
+  const purgeWorkStmt = db.prepare(`
+    SELECT * FROM account_lifecycle
+     WHERE state = 'deleting'
+        OR (state = 'recovery_pending' AND recover_until IS NOT NULL AND recover_until <= ?)
+     ORDER BY requested_at ASC, owner_id ASC
+     LIMIT ?
+  `);
   const markRecoveredStmt = db.prepare(`
     UPDATE account_lifecycle
        SET state = 'active', generation = generation + 1,
@@ -175,6 +188,18 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     return get(ownerId);
   };
 
+  const listPurgeWork = (at: number = now(), limit = 100): AccountLifecycle[] => {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw new Error('account-lifecycle-invalid-limit');
+    const rows = purgeWorkStmt.all(at, limit) as LifecycleRow[];
+    return rows.map(toLifecycle);
+  };
+
+  const beginExpiredPurge = (ownerId: string, at: number = now()): AccountLifecycle | null => {
+    insertActive.run(ownerId);
+    const changed = beginExpiredPurgeStmt.run(at, ownerId, at);
+    return changed.changes === 1 ? get(ownerId) : null;
+  };
+
   /**
    * Completion is bound to the exact verified lifecycle generation, deletion
    * request and secret verifier, and is impossible until revocation completed.
@@ -191,5 +216,13 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     return changed.changes === 1 ? get(ownerId) : null;
   };
 
-  return { get, beginDeletion, markRevocationComplete, markDeleted, markRecovered };
+  return {
+    get,
+    beginDeletion,
+    markRevocationComplete,
+    markDeleted,
+    markRecovered,
+    listPurgeWork,
+    beginExpiredPurge,
+  };
 }

@@ -1,0 +1,69 @@
+import type { AccountLifecycle } from './accountLifecycleStore';
+
+export interface RecoveryExpiryDeps {
+  readonly listPurgeWork: (at: number, limit: number) => AccountLifecycle[];
+  readonly beginExpiredPurge: (ownerId: string, at: number) => AccountLifecycle | null;
+  readonly revokeAccess: (ownerId: string) => void;
+  readonly purgeAccountData: (ownerId: string) => void;
+  readonly markDeleted: (ownerId: string) => AccountLifecycle | null;
+}
+
+export interface RecoveryExpiryResult {
+  readonly visited: number;
+  readonly purged: number;
+  readonly failed: number;
+}
+
+export function createRecoveryExpiryService(deps: RecoveryExpiryDeps) {
+  return {
+    /**
+     * Claims expired recovery deadlines and retries in-progress deletions.
+     * A failed account remains in `deleting` for the next sweep; no failed
+     * account is reported as purged.
+     */
+    run(at: number = Date.now(), limit = 100): RecoveryExpiryResult {
+      let items: AccountLifecycle[];
+      try {
+        items = deps.listPurgeWork(at, limit);
+      } catch {
+        return { visited: 0, purged: 0, failed: 0 };
+      }
+      let purged = 0;
+      let failed = 0;
+      for (const item of items) {
+        if (item.state === 'recovery_pending') {
+          let claimed: AccountLifecycle | null;
+          try {
+            claimed = deps.beginExpiredPurge(item.ownerId, at);
+          } catch {
+            failed += 1;
+            continue;
+          }
+          if (claimed === null) continue;
+        }
+        try {
+          deps.revokeAccess(item.ownerId);
+        } catch {
+          failed += 1;
+          continue;
+        }
+        try {
+          deps.purgeAccountData(item.ownerId);
+        } catch {
+          failed += 1;
+          continue;
+        }
+        try {
+          if (deps.markDeleted(item.ownerId) === null) {
+            failed += 1;
+            continue;
+          }
+          purged += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      return { visited: items.length, purged, failed };
+    },
+  };
+}

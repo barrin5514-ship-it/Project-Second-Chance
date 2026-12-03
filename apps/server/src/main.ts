@@ -37,6 +37,7 @@ import { createAccountLifecycleStore } from './account/accountLifecycleStore';
 import { createAccountDeletionService } from './account/accountDeletionService';
 import { createAccountPurge } from './account/accountPurge';
 import { createAccountRouter } from './account/accountRoutes';
+import { createRecoveryExpiryService } from './account/recoveryExpiryService';
 import { createLegalRouter } from './legal/legalRoutes';
 import { LegalRetrievalService } from './legal/retrievalService';
 import { createLegalSourceRepository } from './legal/sourceRepository';
@@ -344,6 +345,23 @@ const accountRouter = accountDeletion === null
       },
     });
 
+const recoveryExpiry =
+  privateStore !== null && accountPurge !== null
+    ? createRecoveryExpiryService({
+        listPurgeWork: (at, limit) => accountLifecycle.listPurgeWork(at, limit),
+        beginExpiredPurge: (ownerId, at) => accountLifecycle.beginExpiredPurge(ownerId, at),
+        revokeAccess: (ownerId) => {
+          auth.sessionStore.destroyAllForUser(ownerId);
+          myraConsent.revoke(ownerId);
+          for (const item of privateStore.store.listCases(ownerId)) {
+            extractionAbortRegistry?.abortCase(ownerId, item.id);
+          }
+        },
+        purgeAccountData: (ownerId) => accountPurge.purgeOwnerData(ownerId),
+        markDeleted: (ownerId) => accountLifecycle.markDeleted(ownerId),
+      })
+    : null;
+
 const app = createApp({
   hasApiKey,
   readApiKey: () => (e2eNoKey ? null : readApiKey()),
@@ -367,8 +385,28 @@ const server = createServer(app).listen(PORT, LOOPBACK_HOST, () => {
   console.log(`[api] listening on http://${LOOPBACK_HOST}:${PORT}`);
   console.log(`[api] allowed origins: ${LOCAL_ORIGINS.join(', ')}`);
 });
+let recoveryExpiryTimer: NodeJS.Timeout | null = null;
+if (recoveryExpiry !== null) {
+  const sweep = (): void => {
+    try {
+      const result = recoveryExpiry.run(Date.now(), 50);
+      if (result.failed > 0) {
+        console.error(`[api] Account lifecycle cleanup degraded: ${result.failed} account(s) pending retry.`);
+      }
+    } catch {
+      console.error('[api] Account lifecycle cleanup unavailable; retry scheduled.');
+    }
+  };
+  sweep();
+  recoveryExpiryTimer = setInterval(sweep, 60_000);
+  recoveryExpiryTimer.unref();
+}
 
 function shutdown(): void {
+  if (recoveryExpiryTimer !== null) {
+    clearInterval(recoveryExpiryTimer);
+    recoveryExpiryTimer = null;
+  }
   if (startupReconcileRetry !== null) {
     clearTimeout(startupReconcileRetry);
     startupReconcileRetry = null;
