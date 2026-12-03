@@ -43,6 +43,6 @@ Status: **production readiness is a separate track with no date assigned** (OD-5
 5. Publication-history disposition and any rewrite authorization (separate owner decision).
 6. Full independent security verification and production acceptance criteria.
 
-Critical-path linkage: `FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`. Classroom track: `CLASSROOM-MVP-TRACKER-2026-12-03.md`.
+Critical-path linkage: `FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`. Classroom track: `CLASSROOM-MVP-TRACKER-2026-12-03.md`; classroom-specific critical path: `CLASSROOM-MVP-CRITICAL-PATH-2026-12-03.md`.
 
 Preserved baselines: `4c60089`/`4843b34`/`e6a4316`. No production-readiness gate is closed by this tracker.

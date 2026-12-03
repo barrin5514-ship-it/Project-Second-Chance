@@ -66,5 +66,5 @@ Production-only mandatory work is tracked separately in `PRODUCTION-READINESS-TR
 - Preserve `4c60089`/`4843b34`/`e6a4316`; prepare reliable fallback.
 - Synthetic-only; no real records, live provider, spend, production keys, vendor contact, push, merge, deploy, publication, history rewrite, assertion weakening, silent deferral or misleading production/security claims.
 - Nuance/avatar: owner contacted directly; no permission assumed; no additional vendor contact; avatar preserved.
-- Critical-path/risk linkage: `FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.
+- Critical-path/risk linkage: `FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`; classroom-specific critical path: `CLASSROOM-MVP-CRITICAL-PATH-2026-12-03.md`.
 - All gates (EXP-05 HIGH/OPEN, publication history BLOCKED, browser/visual unverified, R13/R18/R19, accessibility/security/owner) remain OPEN.
