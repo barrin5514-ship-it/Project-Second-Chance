@@ -40,3 +40,11 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - **Personalized action plans and guided onboarding remain future backlog**; no scope expansion is authorized.
 - **E1-S3 account deletion, 30-day recovery and encrypted backup retention are REQUIRED work, not backlog** (policy approved under OD-29..OD-34), subject to a precise security contract and independent review before implementation.
 - No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (provider strategy approvals)
+
+- **Provider-backed conversational model and live avatar/voice remain unactivated and require separate owner approval.** OD-44..OD-47 authorize investigation, independent verification and provider-independent prepared implementation only — **no provider/vendor contact, activation, purchase, deposit, paid request, spend or case-information transmission**.
+- The **$5 total text-only trial ceiling** (OD-46) is a spending safeguard to be verified, not an activation authorization; enforceable safeguards must be confirmed before any live trial.
+- **Nuance restrictions remain to be independently verified** (reported legal/privacy restrictions), and the text-provider recommendation is pending verification. A generic non-case avatar, replacing the avatar, or seeking written Nuance terms remains an owner/architecture decision.
+- **Personalized action plans and guided onboarding remain explicit future backlog.** E1-S3 account deletion/recovery/backup remain REQUIRED work, not backlog.
+- No other backlog item is added, removed or reclassified by this note.

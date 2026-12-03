@@ -279,3 +279,17 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/E1-S3-stage2-recovery-backend-2026-12-02.md` at `3e5c9a8`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — Myra provider strategy approvals and boundaries
+
+| Area | Status | Disposition |
+|---|---|---|
+| Avatar/voice strategy (OD-44) | **INVESTIGATION ONLY — NO VENDOR CONTACT/ACTIVATION** | Preserve visual identity/voice/personality where possible; investigate Nuance written commercial terms for legal-information use; independently verify reported legal/privacy restrictions; evaluate alternative avatar providers as contingency; continue conversational intelligence independently. No avatar replacement, vendor contact, activation or case-information transmission without separate authorization. |
+| Text-provider verification (OD-45) | **VERIFICATION/PREP ONLY — RECOMMENDATION PENDING** | Independently verify Anthropic/OpenAI and compare current non-deprecated models on conversation quality, RAG/structured responses, pricing/availability, API privacy/retention/training, legal-information AUP, latency/reliability, enforceable spending controls, subscription/API credits and integration complexity; recommend one provider+model; continue provider-independent mocked implementation; preserve the twelve previously approved conversational design decisions. |
+| Testing budget (OD-46) | **$5 CEILING APPROVED — NOT AN ACTIVATION AUTHORIZATION** | Initial text-only trial ceiling $5 total; no auto-replenishment, uncontrolled retries, duplicate paid requests or unauthorized charges; enforceable safeguards must be verified before activation, distinguishing provider usage limits from hard spend caps. No purchases/deposits/live requests/activation; avatar/voice expenses separate. |
+| Provider privacy (OD-47) | **SYNTHETIC ONLY — PRIVACY REVIEW REQUIRED** | Verify API privacy/retention/training/AUP; never transmit real personal information/legal records/credentials/raw documents; separate privacy/security review before real users; preserve consent/session isolation, confirmed-context boundaries, citation validation, uncertainty and safe fallback. |
+| E1-S3 continuation (OD-48) | **STAGE 2 CONTINUES; STAGE 1 PRESERVED** | Continue stage 2 recovery under approved contract; preserve stage 1 `a0b94ae` and evidence; no silent deferrals; R18/R19 OPEN; no full E1-S3 certification. |
+| C1/OD-27 | **ACCEPTED COMPLETED per reported verification — do not repeat** | Prior independent evidence preserved. |
+| Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. **No provider/vendor contact, activation, purchase, deposit, paid request, spend or case-information transmission is authorized or claimed.** Evidence: `../evidence/MYRA-provider-strategy-owner-authorization-2026-12-03.md`.
