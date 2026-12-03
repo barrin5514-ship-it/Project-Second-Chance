@@ -40,6 +40,11 @@ const MAX_QUESTION = 200;
 const MAX_HISTORY = 8;
 const MAX_TURN = 1000;
 
+/** Collapses line breaks and other control characters, which the route rejects, into single spaces. */
+export function toSingleLineQuestion(value: string): string {
+  return value.replace(/[\u0000-\u001f\u007f]+/g, ' ');
+}
+
 export const SIMULATED_PROVIDER_ID = 'local-simulated-mock';
 const DISCLAIMER =
   'Simulated conversation preview: pre-scripted replies on this device. Legal information, not legal advice.';

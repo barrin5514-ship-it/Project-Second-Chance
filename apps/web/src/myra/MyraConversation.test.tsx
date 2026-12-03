@@ -180,18 +180,71 @@ describe('MyraPage simulated conversation mode', () => {
     expect(screen.queryByText('First private reply.')).not.toBeInTheDocument();
   });
 
-  it('sends with Enter, keeps Shift+Enter for a new line, and returns focus to the question box', async () => {
+  it('sends with Enter and returns focus to the question box', async () => {
     const converse = vi.fn(async () => reply('Keyboard reply.'));
     setup({ simulated: true, converse });
     await openConversation();
     const box = screen.getByLabelText(/your question/i);
-    await userEvent.type(box, 'Line one{Shift>}{Enter}{/Shift}line two');
-    expect(converse).not.toHaveBeenCalled();
-    expect(box).toHaveValue('Line one\nline two');
-    await userEvent.type(box, '{Enter}');
+    await userEvent.type(box, 'Where can I find help?{Enter}');
     await screen.findByText('Keyboard reply.');
     expect(converse).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(box).toHaveFocus());
+  });
+
+  it('keeps conversation questions single-line, matching the route contract and the hint', async () => {
+    const converse = vi.fn(async () => reply('Single-line reply.'));
+    setup({ simulated: true, converse });
+    await openConversation();
+    const box = screen.getByLabelText(/your question/i);
+    const hint = document.getElementById(box.getAttribute('aria-describedby')!)!;
+    expect(hint).toHaveTextContent(/press enter to send/i);
+    expect(hint).not.toHaveTextContent(/shift\+enter|new line/i);
+    await userEvent.type(box, 'Line one{Shift>}{Enter}{/Shift}line two');
+    expect(converse).not.toHaveBeenCalled();
+    expect((box as HTMLTextAreaElement).value).not.toMatch(/\n/);
+    await userEvent.clear(box);
+    await userEvent.click(box);
+    await userEvent.paste('Where can I\r\nfind help?');
+    expect(box).toHaveValue('Where can I find help?');
+  });
+
+  it('sends pasted multi-line text successfully with the deterministic simulation', async () => {
+    setup(createSimulatedConversationClient({ delayMs: 0 }));
+    await openConversation();
+    await userEvent.click(screen.getByLabelText(/your question/i));
+    await userEvent.paste('Where can I\nfind help?');
+    await userEvent.click(screen.getByRole('button', { name: /^send$/i }));
+    expect(await screen.findByText(/legal aid organization or a qualified lawyer/i)).toBeInTheDocument();
+    expect(screen.queryByText(/could not get a reply/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps the original permission copy in single-question guidance', async () => {
+    setup(createSimulatedConversationClient({ delayMs: 0 }));
+    await screen.findByText(/permission is off/i);
+    await userEvent.click(screen.getByRole('button', { name: /allow myra to use confirmed details/i }));
+    expect(
+      await screen.findByText(
+        'Permission is ON for this account. It is remembered for your account until you revoke it. Each answer uses only the currently selected case’s confirmed details.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('does not claim conversation-preview answers use confirmed details when permission is on', async () => {
+    setup(createSimulatedConversationClient({ delayMs: 0 }));
+    await openConversation();
+    await userEvent.click(screen.getByRole('button', { name: /allow myra to use confirmed details/i }));
+    const status = await screen.findByText(/permission is on/i);
+    expect(status).not.toHaveTextContent(/each answer uses only the currently selected case/i);
+    expect(status).toHaveTextContent(/single-question guidance/i);
+    expect(status).toHaveTextContent(/simulated conversation preview does not read/i);
+  });
+
+  it('describes permission-off accurately in conversation preview', async () => {
+    setup(createSimulatedConversationClient({ delayMs: 0 }));
+    await openConversation();
+    const status = screen.getByText(/permission is off/i);
+    expect(status).not.toHaveTextContent(/when you grant it, each answer uses/i);
+    expect(status).toHaveTextContent(/simulated conversation preview does not read/i);
   });
 
   it('starts a new conversation on request and when switching modes', async () => {

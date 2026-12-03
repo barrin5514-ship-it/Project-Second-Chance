@@ -4,7 +4,12 @@ import { casesClient, type CasesClient, type PrivateCase } from '../cases/casesC
 import { subscribeSessionChange } from '../session/sessionSignal';
 import { announceMyraConsentChange, subscribeMyraConsentChange } from './myraConsentSignal';
 import { createMyraClient, type MyraClient, type MyraReply } from './myraClient';
-import type { MyraConversationClient, MyraConversationReply, MyraConversationTurn } from './myraConversationClient';
+import {
+  toSingleLineQuestion,
+  type MyraConversationClient,
+  type MyraConversationReply,
+  type MyraConversationTurn,
+} from './myraConversationClient';
 import '../dashboard/dashboard.css';
 
 export interface MyraPageProps {
@@ -318,7 +323,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   };
 
   const submit = async () => {
-    const trimmed = query.trim();
+    const trimmed = (mode === 'conversation' ? toSingleLineQuestion(query) : query).trim();
     if (trimmed.length < 2 || busy || consentPendingRef.current) return;
     const generation = sessionGeneration.current;
     const consentAtSend = consentGeneration.current;
@@ -394,11 +399,17 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     void submit();
   };
 
+  // The conversation route rejects control characters, so conversation
+  // questions are single-line: Enter sends, Shift+Enter adds nothing, and
+  // pasted line breaks become spaces.
   const onQueryKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (mode !== 'conversation' || event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (mode !== 'conversation' || event.key !== 'Enter' || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    void submit();
+    if (!event.shiftKey) void submit();
   };
+
+  const onQueryChange = (value: string) =>
+    setQuery(mode === 'conversation' ? toSingleLineQuestion(value) : value);
 
   if (state.kind === 'loading') return <p role="status">Loading Myra…</p>;
   if (state.kind === 'signed-out') {
@@ -438,9 +449,13 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
       <section className="dash-card" aria-labelledby={`${logId}-consent`}>
         <h2 id={`${logId}-consent`}>Document guidance permission</h2>
         <p>
-          {state.consent
-            ? 'Permission is ON for this account. It is remembered for your account until you revoke it. Each answer uses only the currently selected case’s confirmed details.'
-             : 'Permission is OFF. It is remembered for your account until you revoke it. Myra will not use details from your documents. When you grant it, each answer uses only the currently selected case.'}
+          {mode === 'conversation'
+            ? state.consent
+              ? 'Permission is ON for this account. It is remembered for your account until you revoke it. Single-question guidance answers use only the currently selected case’s confirmed details. The simulated conversation preview does not read your confirmed details.'
+              : 'Permission is OFF. It is remembered for your account until you revoke it. Myra will not use details from your documents. The simulated conversation preview does not read your confirmed details either way.'
+            : state.consent
+              ? 'Permission is ON for this account. It is remembered for your account until you revoke it. Each answer uses only the currently selected case’s confirmed details.'
+               : 'Permission is OFF. It is remembered for your account until you revoke it. Myra will not use details from your documents. When you grant it, each answer uses only the currently selected case.'}
         </p>
         <label>
           Case for document guidance
@@ -610,12 +625,16 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
             aria-describedby={mode === 'conversation' ? `${queryId}-keys` : undefined}
             rows={3}
             maxLength={200}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Ask about synthetic legal information or your confirmed details"
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder={
+              mode === 'conversation'
+                ? 'Ask about synthetic legal information'
+                : 'Ask about synthetic legal information or your confirmed details'
+            }
           />
           {mode === 'conversation' ? (
             <p id={`${queryId}-keys`} className="dash-sidebar-note">
-              Press Enter to send. Press Shift+Enter for a new line.
+              Press Enter to send. Questions are sent as one line; line breaks become spaces.
             </p>
           ) : null}
           <div className="field-actions">

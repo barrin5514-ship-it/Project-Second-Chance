@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSimulatedConversationClient, type MyraConversationTurn } from './myraConversationClient';
+import { createSimulatedConversationClient, toSingleLineQuestion, type MyraConversationTurn } from './myraConversationClient';
 
 const client = () => createSimulatedConversationClient({ delayMs: 0 });
 
@@ -65,6 +65,14 @@ describe('simulated Myra conversation client', () => {
     expect(await client().converse({ question: ' ', history: [], jurisdiction: 'GA' })).toBeNull();
     expect(await client().converse({ question: tooLong, history: [], jurisdiction: 'GA' })).toBeNull();
     expect(await client().converse({ question: 'Hello there', history: turns, jurisdiction: 'GA' })).toBeNull();
+  });
+
+  it('still rejects line breaks like the route, and the single-line helper makes such text sendable', async () => {
+    const multiLine = 'Where can I\r\nfind help?';
+    expect(await client().converse({ question: multiLine, history: [], jurisdiction: 'GA' })).toBeNull();
+    expect(toSingleLineQuestion(multiLine)).toBe('Where can I find help?');
+    const reply = await client().converse({ question: toSingleLineQuestion(multiLine), history: [], jurisdiction: 'GA' });
+    expect(reply?.fallback).toBe(false);
   });
 
   it('can simulate a service failure for demonstration of the error state', async () => {
