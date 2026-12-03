@@ -235,6 +235,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Also recorded:** provider-independent orchestrator `90fd87d` (5/5 tests, mocked, not wired); provider recommendation `90fd87d`/`4467ebf` already registered. Preserved `4c60089`/`4843b34`/`e6a4316`; no provider activation/spend.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (Myra conversation route checkpoint; E1-S3 sweep unchanged)
+
+- **Myra provider-independent conversation route `d67ebc6`:** `POST /api/myra/conversation` behind existing auth/loopback/Origin/CSRF/rate-limit/no-store; consent-gated confirmed context; approved synthetic legal citations; history max 8/1,000 chars; deterministic mock provider only (no network/live provider); safe fallback on provider failure; malformed/unknown/no-provider paths covered. **Myra tests 24/24; full server 1194/1194, API 960/960; typecheck/build/publication/audit/secrets PASS. Not independently verified; no UI/streaming/session persistence; no provider activation/spend.**
+- **E1-S3 expiry sweep unchanged:** EXP-02/EXP-04 RESOLVED; EXP-03 partial; RV-01/RV-02 corrected but not independently re-verified; **EXP-05 HIGH OPEN** (raw owner tombstone/no approved HMAC control-record retention ledger/key custody). Builder after RV: full 1190/1190, API 956/956, targeted 48/48. **R18/R19 OPEN; full E1-S3 not certified.**
+- **C1/OD-27 accepted** based on prior reported independent verification (not repeated). Provider recommendation/mocked orchestrator checkpoints already registered; no provider activation/spend. Preserved `4c60089`/`4843b34`/`e6a4316`.
+- Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

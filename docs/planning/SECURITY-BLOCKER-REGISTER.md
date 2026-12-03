@@ -320,3 +320,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains a HIGH open finding. Evidence: `../evidence/E1-S3-stage2-recovery-expiry-sweep-2026-12-03.md` at `6c517fe`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — Myra conversation route checkpoint; E1-S3 sweep status
+
+| Area | Status | Disposition |
+|---|---|---|
+| Myra conversation route | **MOCKED MODULE/ROUTE CHECKPOINT — NOT INDEPENDENTLY VERIFIED** | `d67ebc6`: `POST /api/myra/conversation` reuses existing auth/loopback/Origin/CSRF/rate-limit/no-store; consent-gated confirmed context; approved synthetic legal citations; bounded history 8 turns/1,000 chars; deterministic mock provider only (no network/live provider); safe provider-failure fallback; malformed/unknown/no-provider paths covered. Myra 24/24, full server 1194/1194, API 960/960, typecheck/build/publication/audit/secrets PASS. No UI/streaming/session persistence; no provider activation/spend. |
+| E1-S3 expiry sweep | **PARTIALLY INDEPENDENTLY REVIEWED — EXP-05 HIGH OPEN** | EXP-02/EXP-04 RESOLVED; EXP-03 partial; RV-01/RV-02 corrected but not independently re-verified; **EXP-05 HIGH remains OPEN** (raw owner tombstones/no approved HMAC control-record retention ledger/key custody). Builder after RV: full 1190/1190, API 956/956, targeted 48/48. R18/R19 OPEN; full E1-S3 not certified. |
+| C1/OD-27 | **ACCEPTED COMPLETED per prior reported verification** | Not re-run here; evidence preserved. |
+| Provider recommendation/orchestrator | **PREVIOUSLY REGISTERED — NO ACTIVATION/SPEND** | `90fd87d`/`4467ebf` already recorded; mocked only. Preserved `4c60089`/`4843b34`/`e6a4316`. |
+| Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains a HIGH open finding. Evidence: `../evidence/MYRA-provider-independent-conversation-orchestrator-2026-12-03.md` at `d67ebc6`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
