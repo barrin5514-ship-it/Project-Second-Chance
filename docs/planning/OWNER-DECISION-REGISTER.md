@@ -387,3 +387,14 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **Preserved:** `4c60089`/`4843b34`/`e6a4316`; **EXP-05 HIGH/OPEN**; **publication history BLOCKED**; browser/visual unverified; R13/R18/R19/publication/accessibility/security/owner-acceptance gates OPEN; no provider activation/spend, push, merge or deployment.
 
 **Effect:** feature-lock schedule/rules only. It does not authorize scope reduction, incomplete-security acceptance, deferral, implementation, provider activation or gate closure; the critical-path option remains an open owner decision.
+
+## 2026-12-03 — EXP-05 Revision 2 submitted for Codex re-review
+
+**Append-only status record; prior decisions/records remain unchanged. This is a proposal revision only — no implementation, restore, migration or pruning is authorized.**
+
+- **Revision 2** at `docs/architecture/EXP-05-deletion-control-record-design-revision-2-2026-12-03.md` (`9de74c5`, parent `f7f13a8`) responds to Codex **R01–R10**: canonical authenticated event chain + external freshness anchor; complete restore decision table including `deleting`, resource tombstones, quarantine and pre-deadline recovery authority; intent-first ordering and crash reconciliation; **single-version MVP/no runtime rotation**; key custody/initialization with **no auto-create**; crash-safe migration/cutover/raw-mapping retirement; **90-day discretionary floor** with pruning preconditions and **no pruning without authenticated compaction**; pseudonymous-linkable terminology; expanded negative-path acceptance and dependent checkpoints; **provisional estimate 107–180 h**. It supersedes conflicting portions of the `05460bf` proposal; contract `41b81f7` controls where silent. The existing `deletion_ledger_events` table is a transitional prototype, not the final authenticated ledger.
+- **Codex re-review is assigned.** **No implementation, restore, migration or pruning authorization is granted; EXP-05 remains HIGH/OPEN** pending review, owner final approval and the feature-lock schedule/scope decision.
+- **Myra browser smoke:** Claude’s task was interrupted by the owner-side lead after **>25 minutes with no result/commit**; the untracked E2E spec remains uncommitted and excluded from docs. Myra UI remains a **scoped PASS without browser/visual verification**.
+- **OD-53 critical path already recorded:** owner must choose **A/B/C** before implementation; no deferral authorized. Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED, gates OPEN; no provider activation/spend.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** revision/review status only; no approval, implementation, restore/pruning authorization or gate closure is claimed.

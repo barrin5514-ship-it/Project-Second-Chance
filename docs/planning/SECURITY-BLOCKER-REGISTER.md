@@ -433,3 +433,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved statuses | **UNCHANGED / OPEN** | **EXP-05 HIGH/OPEN**; **publication history BLOCKED** (HIGH/MEDIUM; no rewrite); browser/visual unverified; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; baseline `4c60089`/`4843b34`/`e6a4316` preserved; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed or deferred by this record. Evidence: `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`; `../planning/PRESENTATION-DEMO-SCHEDULE-2026-12-03.md`.
+
+## Update — 2026-12-03 — EXP-05 Revision 2; browser smoke interrupted
+
+| Area | Status | Disposition |
+|---|---|---|
+| EXP-05 Revision 2 (`9de74c5`) | **PROPOSAL REVISION — CODEX RE-REVIEW ASSIGNED; NO IMPLEMENTATION AUTH; HIGH/OPEN** | Responds to R01–R10: canonical authenticated event chain + external freshness anchor; complete restore table incl. deleting/resource tombstones/quarantine/pre-deadline recovery authority; intent-first ordering/crash reconciliation; single-version MVP/no runtime rotation; key custody/init/no auto-create; crash-safe migration/cutover/raw-mapping retirement; 90-day discretionary floor + pruning preconditions/no pruning without authenticated compaction; pseudonymous-linkable terminology; expanded negative-path acceptance/dependent checkpoints; provisional 107–180 h. Supersedes conflicting `05460bf` portions; contract `41b81f7` controls where silent; transitional ledger not final. **No implementation/restore/migration/pruning authorization.** |
+| Myra browser smoke | **INTERRUPTED — NO RESULT; UI REMAINS SCOPED PASS WITHOUT VISUAL VERIFICATION** | Claude task interrupted by owner-side lead after >25 min with no result/commit; untracked E2E spec uncommitted/excluded; no browser/E2E/visual verification claimed. |
+| Feature-lock/schedule | **OWNER DECISION REQUIRED** | OD-53 critical path requires owner choice A/B/C before implementation; no deferral authorized. |
+| Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; EXP-05 HIGH/OPEN; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/OPEN. Evidence: `../architecture/EXP-05-deletion-control-record-design-revision-2-2026-12-03.md`; `../planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md`.

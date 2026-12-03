@@ -117,3 +117,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 | Any other feature not required for the accepted MVP or mandatory security contract | Must remain recorded with rationale/gate status; no silent scope expansion. |
 
 **Mandatory security is not moved to this register:** EXP-05, backups/no-resurrection, recovery identity/UI, epoch/CAS and independent verification remain required and **OPEN/HIGH**; the critical-path decision (Option A/B/C) remains an owner decision. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (EXP-05 Revision 2; browser smoke)
+
+- EXP-05 Revision 2 (`9de74c5`) responds to Codex R01–R10 and is submitted for re-review; **no implementation/restore/migration/pruning is authorized** and EXP-05 remains HIGH/OPEN. Provisional estimate 107–180 h; owner must choose the feature-lock critical-path option A/B/C before implementation.
+- Claude browser smoke was interrupted after >25 min with no result/commit; the untracked E2E spec remains out of docs. Myra UI remains a scoped PASS without browser/visual verification.
+- No provider activation/spend; preserved baselines `4c60089`/`4843b34`/`e6a4316`; all gates remain OPEN. No other backlog item is added, removed or reclassified by this note.
