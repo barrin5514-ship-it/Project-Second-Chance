@@ -1,0 +1,90 @@
+# Classroom MVP demonstration and 2-minute video runbook (2026-12-03)
+
+Status: planning/runbook only. Synthetic data only; local/nonpublic. Teacher confirmation of restricted classroom scope is pending. This is **not** classroom MVP acceptance, production readiness, owner acceptance, merge, deployment or publication. Preserve accepted baselines `4c60089` backend, `4843b34` UI, `e6a4316` frozen fallback.
+
+## 1. Candidate modes
+
+### Primary classroom candidate (only if independently verified before use)
+- Backend: accepted `4c60089` synthetic/local runtime.
+- UI: mocked conversation candidate `6b3afc0` (browser spec at `ae03f0a`) or later verified equivalent.
+- Required before primary use: independent Codex classroom-boundary/browser verification of the exact candidate; classroom walkthrough of upload → extraction/review → confirmed context → employment guidance → simulated Myra conversation; no unverified functionality substituted for the accepted baseline.
+- Do not merge the UI branch; run local worktrees over loopback.
+
+### Safe fallback (default until primary verification completes)
+- Backend `4c60089` + UI `4843b34` accepted integrated candidate.
+- Frozen UI-only fallback `e6a4316` for `/dashboard` if the integrated candidate fails.
+- State explicitly: frozen fallback is UI-only synthetic, no API/provider.
+
+## 2. Start/stop commands (from owner rehearsal runbook)
+
+Use a clean synthetic runtime; never owner runtime or real records.
+
+```powershell
+# Backend: persistence worktree at 4c60089
+$runtime = Join-Path $env:TEMP ('psc-classroom-' + [guid]::NewGuid().ToString('N'))
+$env:PSC_RUNTIME_DIR = $runtime
+$env:PSC_E2E_NO_KEY = '1'
+$env:PSC_EXTRACTION_ENABLED = '1'
+$env:PORT = '3001'
+Push-Location '<persistence-worktree>'
+npm.cmd run dev:api
+```
+
+```powershell
+# UI: primary candidate worktree at 6b3afc0, or accepted fallback 4843b34
+Push-Location '<ui-worktree>'
+npm.cmd run dev:web
+```
+
+Open `http://127.0.0.1:5173/`. For frozen fallback use a separate `e6a4316` worktree and `/dashboard`. Stop both processes and remove the isolated temp runtime after rehearsal. Verify ports 3001/5173 are released.
+
+## 3. Five-to-six-minute presentation outline
+
+| Time | Content |
+|---|---|
+| 0:00–0:40 | Problem and objective: clarity/support for people facing confusing employment notices; synthetic/local classroom scope; not legal advice. |
+| 0:40–2:00 | Demo: synthetic account → case → PDF upload → extraction/review → confirm/correct a detail; show provenance and consent. |
+| 2:00–3:00 | Employment-notice path: confirmed details → plain-language guidance → editable draft/copy-only gate; no send/file/submit. |
+| 3:00–4:10 | Myra: provider-independent simulated conversation preview; loading/response/safe fallback; consent/context boundaries; clearly label simulated/no provider/no network. |
+| 4:10–5:10 | Design rationale: confirm-before-use context, citations/synthetic source labels, consent, local-only architecture, fail-safe fallbacks, no false legal claims; responsive/accessibility evidence. |
+| 5:10–5:50 | Verified facts/figures and status: accepted baseline UI 1287/1287, Playwright 28/28, Codex PASS; mocked conversation scoped 52/52 and full 1339/1339; browser 9/9 builder (not yet independent); explicit open gates and production separation. |
+| 5:50–6:00 | Close: classroom MVP synthetic/nonpublic; production readiness separate and not claimed. |
+
+## 4. Two-minute video storyboard
+
+- **0:00–0:15** title and synthetic-only disclosure.
+- **0:15–0:45** upload/review of a clearly fictional PDF; confirm one detail; provenance label.
+- **0:45–1:10** employment notice guidance and copy-only draft gate.
+- **1:10–1:35** simulated Myra conversation: consent off/on, scripted reply, safe fallback, prominent simulated/no-provider label.
+- **1:35–1:50** privacy/limits: local synthetic, no real data/provider, legal information not advice; gates open/production separate.
+- **1:50–2:00** verified evidence/production separation; close.
+
+Record via screen capture or hybrid AI/screen; captions recommended; no real names/records; do not show owner paths, keys, secrets or runtime directories.
+
+## 5. Verified facts to cite (exact scope)
+
+- Accepted UI `4843b34`: maintained UI suite **1287/1287**; dashboard Playwright **28/28**; Codex exact-commit PASS; integrated Chromium/Firefox probe passed (per owner rehearsal evidence).
+- Mocked Myra UI `6b3afc0`: Myra **52/52**; full UI **1339/1339**; independent Codex scoped PASS (no full browser/visual).
+- Bounded Chromium builder run `ae03f0a`: **9/9** at 300 s cap; ports/processes clean; independent verification pending.
+- Backend Myra route/corrections: targeted **79/79** and **52/52**-scoped account/Myra checks across prior snapshots; typecheck PASS. Do **not** claim a current full backend suite PASS: PDF correction full-suite runs are RED with 11 extraction-related failures and residual stuck-worker containment HIGH.
+- C1/OD-27 accepted completed earlier; do not repeat as new work.
+
+Do not cite unverified production security, backups/recovery, EXP-05, real-law accuracy, provider availability, avatar licensing or full E1-S3 as completed classroom facts.
+
+## 6. Known limitations to state in the presentation
+
+- Synthetic fixtures only; no real legal sources/human legal review; legal information, not advice.
+- Court search is fictional/local with guided official lookup fallback; no live court integration.
+- Employment draft is copy-only; no send/file/submit; no deadline calculation.
+- Myra conversation is deterministic/local mock; no AI provider, no network, no live model.
+- New mocked preview has no independent browser/visual acceptance yet; use fallback or label simulated if shown.
+- No production security readiness: EXP-05, encrypted recovery/backups/no-resurrection, epoch/CAS, publication history, provider authorization and full independent verification remain OPEN/HIGH.
+- Accessibility verification is Chromium-builder-level only; no screen-reader/cross-browser acceptance.
+
+## 7. Fallback/runbook checks
+
+- Before Friday: run accepted baseline end-to-end; then attempt primary candidate only if independently verified.
+- Keep frozen `e6a4316` worktree ready at `/dashboard`.
+- Rehearse 6-minute timing and 2-minute video; have offline recording/screenshots as backup.
+- Verify ports released, no provider/network calls, no real data, synthetic runtime removed after.
+- No push, merge, deployment or publication.
