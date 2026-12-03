@@ -48,7 +48,7 @@ export function createAccountDeletionService(deps: AccountDeletionDeps) {
         deps.destroyAllSessions(request.ownerId);
         deps.revokeMyraPermission(request.ownerId);
         deps.cancelPendingOperations(request.ownerId);
-        deps.markRevocationComplete(request.ownerId);
+        if (request.mode === 'recovery') deps.markRevocationComplete(request.ownerId);
       } catch {
         return { status: 'revocation-failed' };
       }

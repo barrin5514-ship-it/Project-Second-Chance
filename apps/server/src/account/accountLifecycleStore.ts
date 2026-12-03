@@ -155,11 +155,15 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     return get(input.ownerId);
   };
 
-  /** Records that all sessions/permissions were successfully revoked. */
+  /** Records that all sessions/permissions were successfully revoked. Idempotent. */
   const markRevocationComplete = (ownerId: string): AccountLifecycle | null => {
     insertActive.run(ownerId);
     const changed = revocationComplete.run(now(), ownerId);
-    return changed.changes === 1 ? get(ownerId) : null;
+    if (changed.changes === 1) return get(ownerId);
+    const current = get(ownerId);
+    return current.state === 'recovery_pending' && current.revocationCompletedAt !== null
+      ? current
+      : null;
   };
 
   const markDeleted = (ownerId: string): AccountLifecycle | null => {

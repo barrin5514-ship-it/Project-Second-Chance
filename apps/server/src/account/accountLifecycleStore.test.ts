@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+﻿import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAccountLifecycleStore } from './accountLifecycleStore';
 

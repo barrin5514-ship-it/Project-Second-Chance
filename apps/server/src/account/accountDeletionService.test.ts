@@ -66,7 +66,8 @@ describe('account deletion service', () => {
       mode: 'immediate',
     });
     expect(result.status).toBe('deleted');
-    expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending', 'revoked', 'purge', 'deleted']);
+    expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending', 'purge', 'deleted']);
+    expect(deps.markRevocationComplete).not.toHaveBeenCalled();
     expect(deps.destroyAllSessions).toHaveBeenCalledWith(OWNER);
     expect(deps.revokeMyraPermission).toHaveBeenCalledWith(OWNER);
     expect(deps.purgeAccountData).toHaveBeenCalledWith(OWNER);

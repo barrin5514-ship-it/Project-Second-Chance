@@ -34,3 +34,12 @@ Codex returned CHANGES_REQUIRED for `3db74a1`. Corrections:
 - **S2-07 MEDIUM:** session-provenance header was computed before login. It is now set after `establishSession` using the new session.
 
 Additional tests: revocation-marker required; generation/request/verifier binding; concurrent winner not disabled; thrown completion rollback; whitespace throttle normalization. Builder: full server **1173/1173**, API **939/939**, typecheck/build/publication/audit/secrets PASS. **Independent re-verification pending.** No recovery UI/deadline sweep/encrypted identity/control store/backups/epoch; R18/R19 OPEN; no provider/spend.
+
+## Second independent review S2-08/S2-09 and fixes
+
+Codex correctly found two regressions introduced by the revocation-marker gate:
+
+- **S2-08 HIGH — immediate deletion failed before purge.** The service recorded the recovery-only revocation marker for immediate mode, whose lifecycle is `deleting`; the production adapter returned null and mapped to 503. Fixed: immediate mode does not require/record the recovery marker; it proceeds to purge. Recovery mode still requires the marker.
+- **S2-09 MEDIUM — repeated recovery deletion lost idempotency.** Calling the marker again returned null once set. Fixed: `markRevocationComplete` is idempotent for a pending recovery whose marker is already set; it returns the lifecycle instead of failing.
+
+Tests now assert immediate mode does not call the marker and marker calls are idempotent. Builder: full server **1173/1173**, API **939/939**, typecheck/build/publication/audit/secrets PASS. Independent re-verification of this fix is still required; stage 2 remains backend-only and incomplete.
