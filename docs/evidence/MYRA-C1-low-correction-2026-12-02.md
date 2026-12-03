@@ -30,3 +30,14 @@ Claude added the focused test first and observed the intended failure:
 - Full UI suite/Playwright/browser probes not rerun in this focused change yet.
 - Independent Claude review and Codex focused verification have not yet been performed; no claim they passed.
 - C1 is not yet formally closed until independent verification is recorded.
+
+## Independent Codex verification — PASS (2026-12-02)
+
+Exact UI `dddbadcefe7226d988fdac30ce422f6620909a2b` (parent `ac6151b`) was independently verified:
+
+- Source behavior unchanged from `ac6151b`; diff is test-only (24 insertions/5 deletions).
+- Myra suite **27/27**, focused C1 cases **2/2**, typecheck PASS.
+- Verified: existing transcript is visible before revalidation; a non-empty pending draft is present; button and direct form submit cause no additional guidance call or caseId; both revoked (`false`) and failed (`null`) outcomes set permission OFF, remove the transcript, empty the textarea, never restore permission ON, and a later submit makes no request.
+- Full UI **1314/1314**, dashboard **28/28** and both Chromium/Firefox probes are carried from `ac6151b` because application source/dependencies are unchanged; not rerun in the focused test-only verification.
+
+**C1 is verified and closed** for the authorized implementation. This is not owner acceptance, merge, security certification or publication approval. No provider/spend/real data/push. R13/R18/R19/publication/accessibility/security/owner gates remain OPEN.
