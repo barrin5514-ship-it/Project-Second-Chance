@@ -293,3 +293,17 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. **No provider/vendor contact, activation, purchase, deposit, paid request, spend or case-information transmission is authorized or claimed.** Evidence: `../evidence/MYRA-provider-strategy-owner-authorization-2026-12-03.md`.
+
+## Update — 2026-12-03 — provider verification/recommendation and mocked adapter
+
+| Area | Status | Disposition |
+|---|---|---|
+| Text-provider recommendation | **DOCUMENTED — ACTIVATION/PROCUREMENT PENDING OWNER APPROVAL** | Claude Haiku 5.5 (`claude-haiku-5-5`) primary, OpenAI GPT-6 Luna (`gpt-6-luna`) fallback; both current Latest, $0.10/1M input + $0.50/1M output (≤100k Claude prompt; ≤272k OpenAI short context); official sources. No provider account/credits/Console accessed; subscription/API-credit coverage unknown and not assumed. |
+| Privacy/legal AUP | **CONSTRAINT RECORDED** | Anthropic commercial no training on Customer Content; OpenAI API no training by default, abuse logs up to 30 days, ZDR/MAM by approval. Both AUPs prohibit tailored/licensed advice without human professional involvement; general legal information only → Myra must remain general-information/document-comprehension, no tailored legal advice. |
+| $5 trial safeguards | **PLANNED — NOT ACTIVATED** | ~$0.0024/8-turn Haiku conversation (12k input/2.4k output); cap 1,000 conversations (~$2.40), $4.50 soft/$5 hard; max 8 turns, 1,200 input/400 output per call, 1 concurrent, no auto-retry/duplicates, auto-reload off; usage limits are not hard spend caps; OpenAI $5 prepaid minimum, Anthropic minimum unverified. No purchase/deposit/activation/spend. |
+| Nuance/avatar | **VERIFIED RESTRICTIVE — GENERIC NON-CASE ONLY** | Terms/AUP prohibit professional/situation-specific advice, sensitive personal and other-person data; broad training/recording; no written commercial terms found; no vendor contact authorized. Alternative providers documented as contingency only; none preserve Mira identity without rights. Avatar strategy remains an owner decision. |
+| Provider-independent adapter | **MOCK MODULE ONLY — NOT WIRED/INDEPENDENTLY VERIFIED** | `conversationOrchestrator`/`conversationProvider`, 5/5 tests, consent-gated facts, bounded history, supported-citation filtering, timeout/error/empty safe fallback, no network. No provider SDK/key/activation/spend. |
+| E1-S3 stage 2 / C1 / OD-27 | **UNCHANGED** | Stage 2 backend PASS with limitations at `8ddc258`; C1/OD-27 accepted; R18/R19 OPEN; full E1-S3 not certified. |
+| Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. **No provider/vendor contact, activation, purchase, deposit, paid request, spend or case-information transmission occurred or is authorized.** Evidence: `../evidence/MYRA-provider-strategy-owner-authorization-2026-12-03.md` (new section).

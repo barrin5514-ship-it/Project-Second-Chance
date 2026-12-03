@@ -48,3 +48,10 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - **Nuance restrictions remain to be independently verified** (reported legal/privacy restrictions), and the text-provider recommendation is pending verification. A generic non-case avatar, replacing the avatar, or seeking written Nuance terms remains an owner/architecture decision.
 - **Personalized action plans and guided onboarding remain explicit future backlog.** E1-S3 account deletion/recovery/backup remain REQUIRED work, not backlog.
 - No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (provider verification/recommendation outcome)
+
+- A provider recommendation is **documented** (Claude Haiku 5.5 primary; OpenAI GPT-6 Luna fallback; both current Latest at public list $0.10/1M input + $0.50/1M output) but **no provider/vendor contact, activation, purchase, deposit, paid request, spend or case-data transmission occurred or is authorized**. Activation and procurement remain separate owner decisions.
+- **$5 text-only trial** safeguards are planned (1,000-conversation cap; $4.50 soft/$5 hard; bounded turns/tokens; no auto-retry/duplicates; auto-reload off) but not activated; provider usage limits are not hard spending caps. Nuance is verified incompatible with case-aware legal guidance under current terms; current avatar can only be generic/non-case.
+- Provider-independent mocked orchestrator is a module/test checkpoint only, not wired to UI/API and not independently verified.
+- **No other backlog item is added, removed or reclassified by this note.**
