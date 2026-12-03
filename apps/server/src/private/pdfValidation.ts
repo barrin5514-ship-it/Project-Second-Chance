@@ -2,7 +2,15 @@ import { Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 
 export const PDF_VALIDATION_TIMEOUT_MS = 3_000;
+export const PDF_WORKER_TERMINATION_GRACE_MS = 250;
 export const PDF_WORKER_MEMORY_MB = 64;
+
+const activeWorkers = new Set<Worker>();
+
+/** Diagnostics only: number of parser workers that have not acknowledged cleanup. */
+export function activePdfWorkerCount(): number {
+  return activeWorkers.size;
+}
 
 export class PdfValidationError extends Error {
   constructor(readonly reason: 'invalid' | 'timeout' | 'unavailable') {
@@ -34,21 +42,21 @@ export async function validatePdfInWorker(
         codeRangeSizeMb: 16,
       },
     });
+    activeWorkers.add(worker);
+    worker.once('exit', () => activeWorkers.delete(worker));
 
     const finish = (error: PdfValidationError | null, result?: PdfValidationResult): void => {
       if (settled) return;
       settled = true;
       if (timer !== undefined) clearTimeout(timer);
-      // Await the exit acknowledgement before settling. The upload slot is
-      // released when this promise settles, so it must represent real work end.
-      void worker
-        .terminate()
-        .catch(() => undefined)
-        .then(() => {
-          if (error !== null) reject(error);
-          else if (result !== undefined) resolve(result);
-          else reject(new PdfValidationError('unavailable'));
-        });
+      // Termination is bounded. A worker stuck in synchronous native parsing
+      // must not keep this Promise (and the test/upload slot) unsettled forever.
+      void boundedTerminate(worker, PDF_WORKER_TERMINATION_GRACE_MS).then(() => {
+        activeWorkers.delete(worker);
+        if (error !== null) reject(error);
+        else if (result !== undefined) resolve(result);
+        else reject(new PdfValidationError('unavailable'));
+      });
     };
 
     timer = setTimeout(() => finish(new PdfValidationError('timeout')), timeoutMs);
@@ -69,4 +77,27 @@ export async function validatePdfInWorker(
       if (!settled) finish(new PdfValidationError('invalid'));
     });
   });
+}
+
+/** Bounds worker termination so a native/synchronous parser hang cannot block forever. */
+export async function boundedTerminate(
+  worker: { terminate(): Promise<number>; unref(): void },
+  graceMs: number,
+): Promise<'terminated' | 'bounded' | 'failed'> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const bounded = new Promise<'bounded'>((resolveBounded) => {
+    timer = setTimeout(() => {
+      worker.unref();
+      resolveBounded('bounded');
+    }, graceMs);
+    timer.unref?.();
+  });
+  try {
+    return await Promise.race([
+      worker.terminate().then(() => 'terminated' as const).catch(() => 'failed' as const),
+      bounded,
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }

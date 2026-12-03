@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { crc32 } from 'node:zlib';
 import { PDFDocument } from 'pdf-lib';
-import { validatePdfInWorker } from './pdfValidation';
+import { activePdfWorkerCount, validatePdfInWorker } from './pdfValidation';
 import {
   MAX_UPLOAD_BYTES,
   UploadValidationError,
@@ -66,6 +66,17 @@ describe('upload validation', () => {
     });
   });
 
+  it('releases the parser worker after a bounded timeout', async () => {
+    const bytes = await pdf(1);
+    await expect(validatePdfInWorker(bytes, { timeoutMs: 0 })).rejects.toMatchObject({
+      name: 'PdfValidationError',
+      reason: 'timeout',
+    });
+    for (let attempt = 0; attempt < 40 && activePdfWorkerCount() > 0; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(activePdfWorkerCount()).toBe(0);
+  });
   it('rejects non-whitespace bytes after the final PDF EOF marker but accepts trailing whitespace', async () => {
     const bytes = await pdf(1);
     await expectInvalid({
