@@ -566,3 +566,13 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Production/gates | **OPEN** | EXP-05 HIGH/OPEN unchanged; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; preserved baselines; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; PDF containment HIGH remains OPEN. Evidence: `../evidence/E1-S2-extraction-test-determinism-fix-2026-12-03.md`; `../architecture/PDF-worker-containment-child-process-evaluation-2026-12-03.md`.
+
+## Update — 2026-12-03 — final independent technical checkpoint
+
+| Area | Status | Disposition |
+|---|---|---|
+| UI `70f2865` | **INDEPENDENT NORMAL-RUN PASS — MOCKED PREVIEW ONLY** | External Vite PID 5952; Playwright wrapper status 0/signal null/error null/host exit 0; 9/9 in 26.9 s no retries; targeted UI 369/369; typecheck; simulation/no-provider, mock/no request, consent/context, fallback/no citations, keyboard/focus, 320/375, reduced motion, accessible names, badge verified; clean shutdown/ports/processes. Limits: mocked API only; no live backend/provider/real records; bounded accessibility audit. |
+| Extraction/PDF correction `39d6091` | **INDEPENDENT PASS — RESIDUAL CONTAINMENT HIGH OPEN** | Targeted 114/114, PDF/upload 15/15, Helvetica 2459 ms vs 8000 ms, full 1205/1205, API 971/971, typecheck, no new Node/listeners. Root cause cross-file CPU contention, not functional regression. **PDF containment HIGH remains OPEN:** no child-process hard kill; four-worker cap only; evaluation only/no authorization. |
+| Acceptance/status | **NOT OWNER/TEACHER/FULL CLASSROOM/PRODUCTION ACCEPTANCE** | Independent technical evidence only. Friday Option C primary accepted baseline; optional preview after controlled rehearsal/simulated disclosure/immediate fallback; teacher/owner acceptance pending; Dec 10 lock; production EXP-05 separate/OPEN. Preserved baselines; publication history BLOCKED; gates OPEN; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; PDF containment HIGH remains OPEN. Evidence: `../evidence/CLASSROOM-MVP-independent-technical-checkpoint-2026-12-03.md` at `261a910`.

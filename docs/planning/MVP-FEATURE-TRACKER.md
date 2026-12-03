@@ -404,6 +404,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **OD-55/OD-56 recorded** (mock conditional, Friday baseline primary/optional preview after rehearsal/fallback). Next: Claude dashboard intermittent/preview stabilization; Codex alternative browser exit-code evidence/extraction+PDF containment verification. Production EXP-05 unchanged/OPEN.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (final independent technical checkpoint)
+
+- **UI `70f2865` Codex independent normal run PASS:** external Vite PID 5952; Playwright wrapper status 0/signal null/error null/host exit 0; **9/9 in 26.9 s no retries**; targeted UI **369/369**, typecheck PASS; simulation/no-provider, mock/no conversation request, consent/context, fallback/no citations, keyboard/focus, 320/375, reduced motion, accessible names, badge verified; Vite stopped, port free, no new processes, worktree clean. **Limits:** mocked API only; no live backend/provider/real records; bounded accessibility audit.
+- **Extraction/PDF correction `39d6091` independent PASS (bounded):** targeted **114/114**, PDF/upload **15/15**, Helvetica **2459 ms vs 8000 ms**, full **1205/1205**, API **971/971**, typecheck, zero new Node/listeners. **Residual PDF containment HIGH OPEN:** no child-process hard kill; cap only; evaluation only/no auth.
+- **Evidence** `CLASSROOM-MVP-independent-technical-checkpoint-2026-12-03.md` (`261a910`). This is **not owner/teacher/full classroom/production acceptance.**
+- **Friday Option C:** accepted baseline primary; optional mocked preview only after controlled rehearsal/simulated disclosure/immediate fallback; teacher/owner acceptance pending; Dec 10 lock. Production EXP-05 separate/OPEN.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

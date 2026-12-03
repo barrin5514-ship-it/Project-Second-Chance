@@ -534,3 +534,15 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** regression-correction/evaluation status only; PDF containment HIGH remains OPEN and no classroom/production acceptance or gate closure is claimed.
+
+## 2026-12-03 — Final independent technical checkpoint recorded
+
+**Append-only status record; prior decisions/records remain unchanged. This establishes independent mocked-preview technical evidence and extraction-correction PASS — not owner/teacher acceptance, full classroom MVP acceptance or production readiness.**
+
+- **UI `70f2865` — Codex independent normal run PASS:** external Vite (PID 5952); Playwright wrapper `status 0`, signal null, error null, host exit 0; **9/9 in 26.9 s, no retries**; targeted UI **369/369**, typecheck PASS. Verified simulation/no-provider disclosure, mock/no conversation request, consent/context, fallback/no citations, keyboard/focus, 320/375, reduced motion, accessible names and safe-fallback badge. Cleanup: Vite stopped, port 5183 free, no new processes, worktree clean. **Limitations:** mocked API only; no live backend/provider/real records; accessibility checks bounded, not a full audit.
+- **Extraction/PDF correction `39d6091` — independent PASS within bounded scope:** targeted **114/114**, PDF/upload **15/15**, Helvetica **2459 ms vs 8000 ms**, full **1205/1205**, API **971/971**, typecheck PASS, zero new Node processes/listeners. **Residual PDF containment HIGH remains OPEN:** no child-process hard kill; four-worker admission cap only. Evaluation doc only; **no implementation authorization.**
+- **Evidence:** `docs/evidence/CLASSROOM-MVP-independent-technical-checkpoint-2026-12-03.md` at `261a910`.
+- **Friday Option C remains:** accepted baseline primary (`4c60089`/`4843b34`/`e6a4316`); optional mocked preview only after controlled rehearsal, explicit simulated/no-provider disclosure and immediate fallback. Teacher confirmation and owner acceptance pending; Dec 10 lock. Production EXP-05 separate/OPEN.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** independent technical checkpoint only; no owner/teacher/full classroom/production acceptance or gate closure is claimed.

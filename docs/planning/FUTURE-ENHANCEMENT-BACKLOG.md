@@ -187,3 +187,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - Sequential extraction correction `39d6091` independently PASS: full 1205/1205, API 971/971, targeted 114/114, PDF/upload 15/15, typecheck, clean processes/ports; root cause cross-file CPU contention, not functional regression.
 - PDF containment HIGH remains OPEN (no child-process hard kill; four-worker admission cap only). Child-process `SIGKILL` evaluation (`0d99541`, 9–18 h) is proposed but **not authorized/implemented**; existing worker remains fallback. This is production robustness, not a classroom feature.
 - OD-55/OD-56 unchanged; production EXP-05 separate/OPEN; no other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (final independent technical checkpoint)
+
+- UI `70f2865` now has independent normal-run PASS: 9/9 in 26.9 s, targeted UI 369/369, typecheck, clean runner/Vite/port/process cleanup, mocked/simulated/no-provider behavior and bounded a11y checks. Limits: mocked API only; no live backend/provider/real records; bounded accessibility audit.
+- Extraction/PDF correction `39d6091` independent PASS (targeted 114/114, full 1205/1205, API 971/971); **PDF containment HIGH remains OPEN** (no child-process hard kill; cap only; evaluation no authorization).
+- This is independent technical evidence only — not owner/teacher/full classroom/production acceptance. Friday Option C primary accepted baseline; optional preview after controlled rehearsal/simulated disclosure/immediate fallback; teacher/owner acceptance pending; Dec 10 lock. No other backlog item is added, removed or reclassified by this note.
