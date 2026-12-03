@@ -142,3 +142,11 @@ Production-only mandatory work is tracked separately in `PRODUCTION-READINESS-TR
 - **Owner walkthrough:** `CLASSROOM-MVP-OWNER-WALKTHROUGH-2026-12-03.md` — exact startup/fallback commands, synthetic hands-on steps, accessibility checks, owner sign-off; accepted backend smoke health 200; accepted UI E2E 88 passed/2 skipped/0 failed.
 - **Assignments:** DeepSeek rehearsal/owner walkthrough/environment verification + PDF containment evaluation-no-implementation; Claude visual/interaction/a11y/preview; Codex independent integrated rehearsal/exact commits/findings; agent-1 registers/checklists.
 - **Production remains separate/undated:** PDF containment HIGH, EXP-05 OPEN/HIGH, encrypted recovery/backups/no-resurrection, epoch/CAS, publication history BLOCKED, provider authorization, full security verification. Preserved `4c60089`/`4843b34`/`e6a4316`; gates OPEN; no provider/spend.
+
+## Update — 2026-12-03 (owner hands-on evaluation environment)
+
+- **Environment:** accepted backend `4c60089` PID **31692** at `http://127.0.0.1:3001` (health **200**, disposable synthetic runtime); accepted UI `4843b34` PID **42844** at `http://127.0.0.1:5173` (**200**); synthetic-only.
+- **Scenario:** external non-committed `OWNER-EVALUATION-SCENARIO.txt` and `Synthetic-Employment-Notice.pdf` under owner-evaluation folder; fictional account/case/PDF; flow covers dashboard/Myra/document/review/employment/next steps/privacy/consent/accessibility. Optional preview `70f2865` on same 5173 only after baseline, clearly simulated, immediate fallback; no simultaneous preview due accepted API origin constraint.
+- **Evidence:** `docs/evidence/CLASSROOM-MVP-OWNER-EVALUATION-ENVIRONMENT-2026-12-03.md` records PIDs/URLs/stop instructions. Owner walkthrough `647b22d`/`cf0699`; presentation/video script committed.
+- **Cleanup after evaluation:** stop only owned PIDs 31692/42844 and any separately started preview UI; verify identity, ports 3001/5173 free, remove disposable runtime; do not kill unrelated processes.
+- **Boundary:** OD-57 conditional technical acceptance retained; **final classroom MVP acceptance not granted; teacher confirmation pending**. Production PDF containment HIGH/EXP-05 OPEN remains separate; no provider/spend.

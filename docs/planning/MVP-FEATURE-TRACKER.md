@@ -421,6 +421,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Production separate/undated:** PDF containment HIGH, EXP-05 OPEN/HIGH, encrypted recovery/backups/no-resurrection, epoch/CAS, publication history, provider authorization, full security verification remain OPEN; no EXP-05/key/restore/pruning authorization; PDF child-process evaluation-only pending owner authorization.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; gates OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (owner hands-on evaluation environment)
+
+- **Environment:** accepted backend `4c60089` PID 31692 at `http://127.0.0.1:3001` (health 200, disposable synthetic runtime); accepted UI `4843b34` PID 42844 at `http://127.0.0.1:5173` (200); synthetic-only.
+- **Scenario:** external non-committed `OWNER-EVALUATION-SCENARIO.txt` and `Synthetic-Employment-Notice.pdf`; fictional account/case/PDF; flow covers dashboard/Myra/document/review/employment/next steps/privacy/consent/accessibility. Optional preview `70f2865` switch on same 5173 only after baseline, clearly simulated, immediate fallback; no simultaneous preview.
+- **Evidence:** `docs/evidence/CLASSROOM-MVP-OWNER-EVALUATION-ENVIRONMENT-2026-12-03.md` records PIDs/URLs/stop-cleanup. Owner walkthrough `647b22d`/`cf0699`; presentation/video script committed.
+- **Boundary:** OD-57 conditional technical acceptance retained; **final classroom MVP acceptance not granted; teacher confirmation pending**. Production remains separate: PDF containment HIGH, EXP-05 OPEN/HIGH, encrypted recovery/backups/no-resurrection, epoch/CAS, publication history, provider authorization, full security verification OPEN; no EXP-05/key/restore/pruning auth; PDF evaluation-only.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; gates OPEN; stop only owned PIDs after evaluation; no provider/spend/real data/push/merge/deploy.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

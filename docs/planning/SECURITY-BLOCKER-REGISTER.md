@@ -588,3 +588,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Gates | **OPEN** | R13/R18/R19, publication history, accessibility/WebKit, security certification, owner acceptance/merge/publication. Preserved `4c60089`/`4843b34`/`e6a4316`; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or production/security acceptance condition is closed. Evidence: `../planning/CLASSROOM-MVP-ACCEPTANCE-PACKET-2026-12-03.md`; `../planning/CLASSROOM-MVP-OWNER-WALKTHROUGH-2026-12-03.md`.
+
+## Update — 2026-12-03 — owner hands-on evaluation environment
+
+| Area | Status | Disposition |
+|---|---|---|
+| Evaluation environment | **ACTIVE — SYNTHETIC ONLY** | Accepted backend 4c60089 PID 31692 at `http://127.0.0.1:3001` (health 200, disposable synthetic runtime); accepted UI 4843b34 PID 42844 at `http://127.0.0.1:5173` (200); synthetic-only; external non-committed scenario files. |
+| Optional preview switch | **CONDITIONAL** | UI `70f2865` on same 5173 only after baseline walkthrough, clearly simulated with immediate fallback; no simultaneous preview due accepted API origin constraint. |
+| Stop/cleanup | **REQUIRED AFTER EVALUATION** | Stop only owned PIDs 31692/42844 and any separately started preview UI; verify process identity, confirm ports 3001/5173 released, remove disposable synthetic runtime; do not kill unrelated processes. |
+| Acceptance/security status | **UNCHANGED — OPEN** | OD-57 conditional technical acceptance retained; final classroom MVP/owner/teacher acceptance not granted; PDF containment HIGH, EXP-05 OPEN/HIGH, encrypted recovery/backups/no-resurrection, epoch/CAS, publication history BLOCKED, provider authorization and full security verification OPEN; no EXP-05/key/restore/pruning authorization; PDF evaluation-only. |
+| Preserved baselines/gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; R13/R18/R19, publication history, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/CLASSROOM-MVP-OWNER-EVALUATION-ENVIRONMENT-2026-12-03.md`.

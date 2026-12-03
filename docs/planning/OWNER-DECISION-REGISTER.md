@@ -584,3 +584,16 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Presentation 5–6 minutes + 2-minute video script already committed. Preserved `4c60089`/`4843b34`/`e6a4316`; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** conditional technical acceptance only; final classroom/owner/teacher and production/security acceptance remain pending; no gate/risk is closed.
+
+## 2026-12-03 — Owner hands-on evaluation environment recorded
+
+**Append-only status record; OD-57 conditional technical acceptance remains in force. Final acceptance has not been granted.**
+
+- **Environment:** accepted backend `4c60089` PID **31692** at `http://127.0.0.1:3001` (health **200**, fictional-demo, disposable synthetic runtime); accepted UI `4843b34` PID **42844** at `http://127.0.0.1:5173` (**200**); synthetic-only.
+- **Scenario:** external, non-committed `OWNER-EVALUATION-SCENARIO.txt` and `Synthetic-Employment-Notice.pdf` under the owner-evaluation folder; fictional account/case/PDF. Flow covers dashboard/Myra/document/review/employment/next steps/privacy/consent/accessibility. Optional preview switch to UI `70f2865` on the same `5173` only after the baseline walkthrough, clearly simulated with immediate fallback; no simultaneous preview due the accepted API origin constraint.
+- **Evidence:** `docs/evidence/CLASSROOM-MVP-OWNER-EVALUATION-ENVIRONMENT-2026-12-03.md` records PIDs/URLs, environment details and stop/cleanup instructions. Owner walkthrough `CLASSROOM-MVP-OWNER-WALKTHROUGH-2026-12-03.md` (`647b22d`/`cf0699`); presentation/video script already committed.
+- **Cleanup:** stop **only** owned PIDs 31692/42844 and any separately started preview UI after evaluation; verify process identity, confirm ports 3001/5173 released, remove the disposable synthetic runtime; do not kill unrelated processes.
+- **Boundary:** OD-57 conditional technical acceptance retained; **final classroom MVP acceptance not granted; teacher confirmation pending**. Production remains separate/undated: PDF containment HIGH, EXP-05 OPEN/HIGH, encrypted recovery/backups/no-resurrection, epoch/CAS, publication history, provider authorization, full security verification. No EXP-05/key/restore/pruning authorization; PDF evaluation-only.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** evaluation-environment/status only; no final classroom/production acceptance or gate closure is claimed.
