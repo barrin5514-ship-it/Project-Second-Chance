@@ -26,6 +26,7 @@ export interface AccountRouterOptions {
   readonly hashRecoverySecret?: (hash: string) => Promise<string>;
   readonly now?: () => number;
   readonly rateLimiter?: AccountRateLimiter;
+  readonly reauthRateLimiter?: AccountRateLimiter;
 }
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -53,12 +54,12 @@ function lifecycleBody(lifecycle: AccountLifecycle): Record<string, unknown> {
   return {
     deletionRequestId: lifecycle.deletionRequestId,
     mode: lifecycle.mode,
-    state: lifecycle.state,
+    state: lifecycle.state === 'deleted' ? 'deleting' : lifecycle.state,
     requestedAt: iso(lifecycle.requestedAt),
     recoverBy: iso(lifecycle.recoverUntil),
     permanentDeletionAt: iso(lifecycle.permanentDeletionAt),
-    backupExpiresBy: iso(lifecycle.backupExpiresBy),
-    backupCleanup: 'ok',
+    backupExpiresBy: null,
+    backupCleanup: 'unknown',
   };
 }
 
@@ -78,7 +79,16 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
   const verify = options.verifyAccountPassword ?? verifyPassword;
   const hashRecovery = options.hashRecoverySecret ?? hashPassword;
   const limiter = options.rateLimiter ?? new AccountRateLimiter({ limit: 10, windowMs: 60_000 });
-  const parser = express.json({ limit: '4kb', type: 'application/json', strict: true });
+  const reauthLimiter = options.reauthRateLimiter ?? new AccountRateLimiter({ limit: 5, windowMs: 60_000 });
+  const reauthParser = express.json({ limit: '2kb', type: 'application/json', strict: true });
+  const deletionParser = express.json({ limit: '4kb', type: 'application/json', strict: true });
+  const requireJson: RequestHandler = (req, res, next) => {
+    if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
+      generic(res, 415, 'unsupported-media-type');
+      return;
+    }
+    next();
+  };
   const ownerOf = (req: Request): string | null => (typeof req.user?.id === 'string' ? req.user.id : null);
   const headers: RequestHandler = (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -89,12 +99,19 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
   };
   const authenticated: RequestHandler[] = [
     auth.requireLoopbackHost,
-    auth.requireAuth,
     auth.requireExactOrigin,
+    auth.requireAuth,
     auth.csrfProtection,
   ];
+  const asyncRoute = (handler: (req: Request, res: Response) => Promise<void>): RequestHandler =>
+    (req, res, next) => {
+      void handler(req, res).catch(() => {
+        if (!res.headersSent) generic(res, 503, 'unavailable');
+        else next();
+      });
+    };
 
-  router.post('/api/auth/reauthenticate', headers, ...authenticated, parser, async (req, res) => {
+  router.post('/api/auth/reauthenticate', headers, ...authenticated, reauthLimiter.middleware, requireJson, reauthParser, asyncRoute(async (req, res) => {
     const ownerId = ownerOf(req);
     if (ownerId === null) return generic(res, 401, 'unauthenticated');
     const body = record(req.body);
@@ -106,9 +123,9 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     if (!(await verify(account.passwordHash, password))) return generic(res, 403, 'forbidden');
     req.session.reauthenticatedAt = now();
     res.status(204).end();
-  });
+  }));
 
-  router.post('/api/account/deletion', headers, ...authenticated, limiter.middleware, parser, async (req, res) => {
+  router.post('/api/account/deletion', headers, ...authenticated, limiter.middleware, requireJson, deletionParser, asyncRoute(async (req, res) => {
     const ownerId = ownerOf(req);
     if (ownerId === null) return generic(res, 401, 'unauthenticated');
     const body = record(req.body);
@@ -170,6 +187,23 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
       return generic(res, 503, 'unavailable');
     }
     resultResponse(res, result);
+  }));
+
+  router.use((error: unknown, _req: Request, res: Response, next: () => void) => {
+    if (res.headersSent) {
+      next();
+      return;
+    }
+    const value = error as { type?: unknown; status?: unknown } | null;
+    if (value?.type === 'entity.too.large') {
+      generic(res, 413, 'request-too-large');
+      return;
+    }
+    if (typeof value?.status === 'number' && value.status >= 400 && value.status < 500) {
+      generic(res, 400, 'invalid-request');
+      return;
+    }
+    generic(res, 503, 'unavailable');
   });
 
   return router;

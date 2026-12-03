@@ -33,6 +33,13 @@ describe('global session revocation primitive', () => {
     expect(rows.map((row) => row.sid)).toEqual(['sid-anon', 'sid-b1']);
   });
 
+  it('propagates database deletion failures instead of reporting success', () => {
+    const { db, sessions } = store();
+    save(sessions, 'sid-a1', 'usr_a');
+    db.exec("CREATE TRIGGER fail_session_delete BEFORE DELETE ON auth_sessions BEGIN SELECT RAISE(ABORT, 'injected'); END;");
+    expect(() => sessions.destroyAllForUser?.('usr_a')).toThrow();
+    expect(db.prepare('SELECT sid FROM auth_sessions').all()).toEqual([{ sid: 'sid-a1' }]);
+  });
   it('is idempotent and never destroys sessions on parse failures', () => {
     const { db, sessions } = store();
     save(sessions, 'sid-a1', 'usr_a');

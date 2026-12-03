@@ -11,18 +11,27 @@ function deps() {
     },
     manualAssertions: { purgeOwner: vi.fn() },
     accounts: { deleteById: vi.fn(() => true) },
+    cleanupOperationalRows: vi.fn(),
   };
 }
 
 describe('account data purge', () => {
-  it('deletes every owned case, manual assertions, then the account row', () => {
+  it('deletes every owned case, operational rows, manual assertions, then the account row', () => {
     const d = deps();
     createAccountPurge(d as never).purgeOwnerData(OWNER);
     expect(d.privateStore.deleteCase).toHaveBeenNthCalledWith(1, OWNER, 'case_a');
     expect(d.privateStore.deleteCase).toHaveBeenNthCalledWith(2, OWNER, 'case_b');
+    expect(d.cleanupOperationalRows).toHaveBeenCalledWith(OWNER);
     expect(d.manualAssertions.purgeOwner).toHaveBeenCalledWith(OWNER);
     expect(d.accounts.deleteById).toHaveBeenCalledWith(OWNER);
     expect(d.privateStore.listCases).toHaveBeenCalledWith(OWNER);
+  });
+
+  it('fails without deleting the account row when operational cleanup fails', () => {
+    const d = deps();
+    d.cleanupOperationalRows.mockImplementationOnce(() => { throw new Error('rate window cleanup failed'); });
+    expect(() => createAccountPurge(d as never).purgeOwnerData(OWNER)).toThrow('account-purge-failed');
+    expect(d.accounts.deleteById).not.toHaveBeenCalled();
   });
 
   it('fails without deleting the account row when a case cannot be deleted', () => {
@@ -41,4 +50,3 @@ describe('account data purge', () => {
     expect(d.accounts.deleteById).not.toHaveBeenCalled();
   });
 });
-

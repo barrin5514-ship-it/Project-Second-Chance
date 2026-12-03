@@ -276,6 +276,14 @@ const accountPurge =
         privateStore: privateStore.store,
         ...(manualAssertionsRef === null ? {} : { manualAssertions: manualAssertionsRef }),
         accounts: auth.accountStore,
+        cleanupOperationalRows: (ownerId) => {
+          auth.accountStore.db
+            .prepare('DELETE FROM private_extraction_rate_windows WHERE owner_id = ?')
+            .run(ownerId);
+          auth.accountStore.db
+            .prepare('DELETE FROM private_extraction_reservations WHERE owner_id = ?')
+            .run(ownerId);
+        },
       })
     : null;
 const accountDeletion =

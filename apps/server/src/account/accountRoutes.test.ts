@@ -54,7 +54,10 @@ function fakeAuth(): AuthDependencies {
   } as unknown as AuthDependencies;
 }
 
-function makeApp(result: DeletionResult = { status: 'deleted', lifecycle: lifecycle() }) {
+function makeApp(
+  result: DeletionResult = { status: 'deleted', lifecycle: lifecycle() },
+  options: { reauthLimit?: number; findAccount?: () => never } = {},
+) {
   const session = {} as { reauthenticatedAt?: number };
   const deletion = { requestDeletion: vi.fn(() => result) };
   const app = express();
@@ -65,11 +68,14 @@ function makeApp(result: DeletionResult = { status: 'deleted', lifecycle: lifecy
   app.use(createAccountRouter({
     auth: fakeAuth(),
     deletion,
-    findAccount: () => ({ id: OWNER, passwordHash: 'synthetic-hash', disabledAt: null }),
+    findAccount: options.findAccount ?? (() => ({ id: OWNER, passwordHash: 'synthetic-hash', disabledAt: null })),
     verifyAccountPassword: async (_hash, password) => password === 'Synthetic-Passw0rd-2026!',
     hashRecoverySecret: async () => 'argon2id-synthetic-verifier',
     now: () => NOW,
     rateLimiter: new AccountRateLimiter({ limit: 100, windowMs: 60_000, now: () => NOW }),
+    ...(options.reauthLimit === undefined ? {} : {
+      reauthRateLimiter: new AccountRateLimiter({ limit: options.reauthLimit, windowMs: 60_000, now: () => NOW }),
+    }),
   }));
   return { app, session, deletion };
 }
@@ -127,7 +133,8 @@ describe('account lifecycle HTTP routes', () => {
       requestedAt: new Date(NOW).toISOString(),
       recoverBy: null,
       permanentDeletionAt: new Date(NOW).toISOString(),
-      backupCleanup: 'ok',
+      backupExpiresBy: null,
+      backupCleanup: 'unknown',
     });
     expect(JSON.stringify(response.body)).not.toMatch(/synthetic@example|password|owner/i);
     expect(deletion.requestDeletion).toHaveBeenCalledWith({
@@ -165,6 +172,65 @@ describe('account lifecycle HTTP routes', () => {
       mode: 'recovery',
       secretVerifier: 'argon2id-synthetic-verifier',
     });
+  });
+
+  it('throttles repeated reauthentication attempts before password verification', async () => {
+    const { app } = makeApp(undefined, { reauthLimit: 2 });
+    expect((await auth(request(app).post('/api/auth/reauthenticate')).send({ password: 'wrong' })).status).toBe(403);
+    expect((await auth(request(app).post('/api/auth/reauthenticate')).send({ password: 'wrong' })).status).toBe(403);
+    const limited = await auth(request(app).post('/api/auth/reauthenticate')).send({ password: 'wrong' });
+    expect(limited.status).toBe(429);
+    expect(limited.headers['cache-control']).toBe('no-store');
+  });
+
+  it('enforces route-specific body content-type and size bounds', async () => {
+    const { app } = makeApp();
+    const nonJson = await auth(request(app).post('/api/auth/reauthenticate'))
+      .set('Content-Type', 'text/plain')
+      .send('password=x');
+    expect(nonJson.status).toBe(415);
+    const oversized = await auth(request(app).post('/api/auth/reauthenticate'))
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ password: 'x'.repeat(3000) }));
+    expect(oversized.status).toBe(413);
+    expect(oversized.body).toEqual({ error: 'request-too-large' });
+    const malformed = await auth(request(app).post('/api/account/deletion'))
+      .set('Content-Type', 'application/json')
+      .send('{not-json');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body).toEqual({ error: 'invalid-request' });
+  });
+
+  it('fails closed with a generic 503 when account storage lookup throws', async () => {
+    const { app } = makeApp(undefined, { findAccount: () => { throw new Error('database unavailable'); } });
+    const response = await auth(request(app).post('/api/auth/reauthenticate')).send({ password: 'Synthetic-Passw0rd-2026!' });
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ error: 'unavailable' });
+    expect(response.headers['cache-control']).toBe('no-store');
+  });
+
+  it('checks exact Origin before authentication failures', async () => {
+    const { app } = makeApp();
+    const response = await request(app)
+      .post('/api/account/deletion')
+      .set('Host', HOST)
+      .set('Origin', 'https://evil.example')
+      .set('Content-Type', 'application/json')
+      .send({});
+    expect(response.status).toBe(403);
+  });
+
+  it('reports immediate deletion as still deleting while backup cleanup is unknown', async () => {
+    const { app } = makeApp({ status: 'deleted', lifecycle: lifecycle({ state: 'deleted' }) });
+    await reauth(app);
+    const response = await auth(request(app).post('/api/account/deletion')).send({
+      password: 'Synthetic-Passw0rd-2026!', confirmText: 'DELETE', mode: 'immediate',
+      acknowledgeConsequences: true, deletionRequestId: REQUEST_ID,
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.state).toBe('deleting');
+    expect(response.body.backupCleanup).toBe('unknown');
+    expect(response.body.backupExpiresBy).toBeNull();
   });
 
   it('maps conflict and service failure without leaking state', async () => {

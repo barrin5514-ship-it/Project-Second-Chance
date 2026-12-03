@@ -28,3 +28,16 @@ Owner OD-41 authorizes staged implementation under contract `41b81f7`, resuming 
 - Pending extraction cancellation is an abort of known cases; epoch/CAS enforcement for late writes is not yet wired. Account-wide session revocation is implemented.
 - No actual runtime account purge test, key-custody test, backup restore test or independent security verification. R13/R18/R19 and owner/publication/accessibility/security gates OPEN.
 - No provider/spend/real data/push/merge/publication.
+
+## Independent Codex findings S1-01…S1-06 and fixes (same date)
+
+Codex independently reviewed `b81b0db` and returned CHANGES_REQUIRED with six findings. Fixes applied with focused tests:
+
+- **S1-01 HIGH — session deletion failures swallowed.** `destroyAllForUser` now separates corrupt-row parsing from DELETE operations, lets database errors propagate, and re-scans for matching sessions before reporting success. New injected-trigger test proves failure is surfaced and the session remains. Deletion service's existing revocation-failure path then prevents purge/success.
+- **S1-02 HIGH — unthrottled reauthentication.** Added a dedicated reauth rate limiter (5/min default) before password verification, with 429/no-store coverage.
+- **S1-03 HIGH — false backup assertions.** Until backup inventory/expiration exists, deletion response reports `backupExpiresBy: null` and `backupCleanup: "unknown"`; no enforceable-cleanup claim. Lifecycle stores the future policy bound internally for later stages.
+- **S1-04 MEDIUM — route contract divergences.** 2 KiB reauth/4 KiB deletion parsers, JSON content-type returns 415, parser errors map to generic 400/413, exact Origin now precedes auth, and an immediately completed internal `deleted` lifecycle is reported as `deleting` while backup cleanup is unknown (contract state enum preserved).
+- **S1-05 MEDIUM — account-keyed operational residue.** Purge now removes `private_extraction_rate_windows` and `private_extraction_reservations` before the account row; failure blocks account-row deletion. Focused test added.
+- **S1-06 MEDIUM — async lookup rejection.** Route handlers run through an async boundary that maps storage/lookup failures to generic no-store 503; test added.
+
+Builder after fixes: full server **1162/1162**, API **928/928**, typecheck/build/publication 12/12/secrets/audit PASS. Focused account/session tests PASS. **These fixes have not yet received independent Codex re-verification.** Route scaffold TDD deviation remains disclosed. No recovery/backup/UI/epoch work; R18/R19 OPEN; no provider/spend.

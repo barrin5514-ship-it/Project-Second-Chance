@@ -148,15 +148,28 @@ export class SqliteSessionStore extends session.Store {
     let destroyed = 0;
     const remove = this.db.prepare('DELETE FROM auth_sessions WHERE sid = ?');
     for (const row of rows) {
+      let parsed: { passport?: { user?: unknown } };
       try {
-        const parsed = JSON.parse(row.sess) as { passport?: { user?: unknown } };
-        if (parsed.passport?.user === userId) {
-          remove.run(row.sid);
-          destroyed += 1;
-        }
+        parsed = JSON.parse(row.sess) as { passport?: { user?: unknown } };
       } catch {
         // Corrupt rows are left for the normal store error/prune path.
+        continue;
       }
+      if (parsed.passport?.user === userId) {
+        remove.run(row.sid); // Database failures must propagate to the caller.
+        destroyed += 1;
+      }
+    }
+    // Never report successful revocation if a matching session remains.
+    const remaining = this.db.prepare('SELECT sess FROM auth_sessions').all() as Array<{ sess: string }>;
+    for (const row of remaining) {
+      let parsed: { passport?: { user?: unknown } };
+      try {
+        parsed = JSON.parse(row.sess) as { passport?: { user?: unknown } };
+      } catch {
+        continue;
+      }
+      if (parsed.passport?.user === userId) throw new Error('session-revocation-incomplete');
     }
     return destroyed;
   }
