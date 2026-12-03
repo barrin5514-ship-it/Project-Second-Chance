@@ -377,3 +377,16 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN; no provider activation/spend; no full/API PASS. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; UI findings and EXP-05 remain OPEN. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — final owner checkpoint: UI scoped PASS; history blocked
+
+| Area | Status | Disposition |
+|---|---|---|
+| Backend `eea4769` | **INDEPENDENT RE-VERIFICATION PASS (bounded)** | MYRA-01 malformed provider results safely fallback; MYRA-02 20-fact cap; targeted 79/79, typecheck PASS; bounded correction scope only; full/UploadValidation not run. |
+| Myra mocked UI `feb6a5d`/`6b3afc0` | **SCOPED INDEPENDENT PASS — NOT OWNER ACCEPTANCE** | Codex exact `6b3afc0` PASS scoped: Myra 52/52, typecheck/build PASS, full 1339/1339, current publication checks 12/12; prior MEDIUM findings fixed; mock-only/no network, consent/session guards, safe fallback, a11y/responsive/additive styles, no server changes. **No browser/E2E/visual testing.** |
+| Publication history | **BLOCKED — HISTORY FINDINGS REMAIN** | Existing HIGH finding at `19c3e8a` (`.probe-a7/out.txt` session-cookie marker; validity not investigated) and MEDIUM absolute-user-path at `bda8d1a`; no history rewrite authorized. Current-file checks do not clear history. |
+| Nuance/avatar | **NO PERMISSION ASSUMED; NO ADDITIONAL CONTACT** | Owner contacted directly; response monitoring active; avatar preserved; no additional vendor contact; no case/legal data. |
+| EXP-05 | **HIGH OPEN — FINAL AUTHORIZATION PENDING OWNER REVIEW** | Proposal `a6c00a7`; final design/implementation authorization pending owner review; no implementation/verification claim. |
+| Preserved / gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4/Dec 14 protected; R13/R18/R19, publication-history, accessibility/WebKit, security certification and owner acceptance/merge/publication remain OPEN. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; publication history remains BLOCKED and EXP-05 HIGH/OPEN. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).

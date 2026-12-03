@@ -327,3 +327,16 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19/publication/accessibility/security/owner gates remain OPEN; no provider activation/spend; no heavyweight suites.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** verification/status only; UI findings remain open pending fix, EXP-05 remains HIGH/OPEN, and no gate/risk or owner acceptance is closed.
+
+## 2026-12-03 — Final owner checkpoint: backend/UI verification status and publication-history blocker
+
+**Append-only final checkpoint record; prior records remain unchanged. This is not owner acceptance, merge, security certification or publication approval.**
+
+- **Backend re-verification (already recorded):** Codex exact `eea4769` PASS — MYRA-01 malformed provider results safely fallback; MYRA-02 20-fact cap; targeted **79/79**, typecheck PASS; bounded correction scope only; **full/UploadValidation not run**.
+- **Myra mocked UI — initial `feb6a5d`, fix `6b3afc0`:** simulated multi-turn Myra conversation, **mock-only/no network**, consent/session guards, loading/error/safe fallback, accessibility/responsive/additive styles, no server changes. The prior two **MEDIUM** findings were fixed: single-line/Shift+Enter consistency and permission-ON vs conversation-preview copy conflict. **Independent Codex exact `6b3afc0` PASS is scoped:** Myra **52/52**, typecheck/build PASS, full **1339/1339**, current publication checks **12/12**. **No browser/E2E/visual testing was performed.**
+- **Publication history remains BLOCKED:** existing **HIGH** history finding at `19c3e8a` (`.probe-a7/out.txt` session-cookie marker; validity not investigated) and **MEDIUM** absolute-user-path finding at `bda8d1a`; **no history rewrite is authorized**. Current-file publication checks do not clear history.
+- **Nuance:** owner contacted Nuance directly; response-monitoring active; **no permission assumed**, **no additional vendor contact** authorized, **avatar preserved**; no case/legal data.
+- **EXP-05:** proposal `a6c00a7`; final design/implementation authorization pending owner review; **EXP-05 HIGH OPEN**.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3 rehearsal/Dec 4 demo/Dec 14 capstone protected. R13/R18/R19, publication-history, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN; no provider activation/spend, push/merge/deploy.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** final verification/status record only; UI verification is scoped and not owner acceptance, history remains blocked, EXP-05 remains HIGH/OPEN, and no gate/risk is closed.

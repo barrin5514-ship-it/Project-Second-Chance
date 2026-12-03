@@ -274,6 +274,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **EXP-05 remains HIGH/OPEN** pending final owner authorization/design decision and implementation/independent verification. Preserved `4c60089`/`4843b34`/`e6a4316`; R18/R19/publication/accessibility/security/owner gates OPEN; no provider activation/spend or full/API PASS.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (final owner checkpoint: UI scoped PASS; history blocked)
+
+- **Backend re-verification `eea4769` PASS:** MYRA-01 malformed provider results safe fallback; MYRA-02 20-fact cap; targeted 79/79, typecheck PASS; bounded correction scope only; full/UploadValidation not run.
+- **Myra mocked UI initial `feb6a5d` + fix `6b3afc0`:** simulated multi-turn conversation, mock-only/no network, consent/session guards, loading/error/safe fallback, a11y/responsive/additive styles, no server changes; prior MEDIUM findings fixed (single-line/Shift+Enter consistency; permission-ON copy conflict). **Independent Codex exact `6b3afc0` PASS scoped:** Myra 52/52, typecheck/build PASS, full 1339/1339, current publication checks 12/12. **No browser/E2E/visual testing.**
+- **Publication history remains BLOCKED:** existing HIGH history finding at `19c3e8a` (`.probe-a7/out.txt` session-cookie marker; validity not investigated) and MEDIUM absolute-user-path at `bda8d1a`; no history rewrite authorized. Current-file checks do not clear history.
+- **Nuance:** owner contacted directly; response monitoring active; no permission assumed; no additional vendor contact; avatar preserved; no case/legal data. **EXP-05:** proposal `a6c00a7`; final design/implementation authorization pending owner review; **EXP-05 HIGH OPEN**.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; Dec 3/Dec 4/Dec 14 protected; R13/R18/R19/publication-history/accessibility/security/owner gates remain OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

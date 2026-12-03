@@ -77,3 +77,10 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - **EXP-05 remains HIGH/OPEN** pending final owner authorization and implementation/independent verification. The route/UI remains mocked/provider-independent only, no provider activation/spend.
 - Preserved demo checkpoints `4c60089`/`4843b34`/`e6a4316`; no heavy suites run.
 - **No other backlog item is added, removed or reclassified by this note.**
+
+## Clarifying note — 2026-12-03 (final owner checkpoint)
+
+- Myra mocked UI fix `6b3afc0` has a **scoped independent Codex PASS** (Myra 52/52, full 1339/1339, current publication 12/12) but **no browser/E2E/visual testing** and is **not owner acceptance/merge**.
+- **Publication history remains BLOCKED** by existing HIGH/MEDIUM history findings; no rewrite authorized. Current-file checks do not clear history. **EXP-05 remains HIGH/OPEN** pending final owner authorization; Nuance avatar preserved with no permission assumed/no additional contact.
+- Preserved demo checkpoints; provider/mock only; no activation/spend. No full/API or history closure is claimed.
+- **No other backlog item is added, removed or reclassified by this note.**
