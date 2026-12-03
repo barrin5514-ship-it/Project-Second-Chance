@@ -244,3 +244,14 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Existing blockers | **OPEN** | R12/R14/R16/R18/R19, R13, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; no implementation, provider spend or owner acceptance is claimed. Evidence: `../evidence/MYRA-L2-owner-resume-authorization-2026-12-02.md`.
+
+## Update — 2026-12-02 — resume progress: C1 closed, provider recommendation, E1-S3 stage 1 backend
+
+| Area | Status | Disposition |
+|---|---|---|
+| C1 (LOW) | **CLOSED for authorized implementation — independently verified** | Claude test-first fix `ac6151b` + strengthened test `dddbadc`; independent Codex PASS exact `dddbadc` (Myra 27/27, focused C1 2/2, typecheck). Full UI 1314/1314, dashboard 28/28 and Chromium/Firefox probes carried from unchanged source `ac6151b` (not rerun in focused verification). Not owner acceptance/merge/security/publication. |
+| Provider recommendation | **RECORDED — no activation/spend** | `docs/research/MYRA-provider-recommendation-2026-12-02.md` at `35394f1`: Nuance terms/AUP prohibit professional legal advice and sensitive/other-person data; broad recording/biometric/training; no public pricing; generic avatar/voice presentation only. Text-only provider-independent adapter recommended first; Claude Haiku 5.5 public list $0.10/M input/$0.50/M output, OpenAI GPT-5 mini $0.25/$2 fallback (deprecated) / GPT-6.1 Terra $1/$5; ~$2 per 1,000 8-turn Haiku conversations vs ~$6.40 GPT-5 mini. No API subscription/credit coverage determined; no live request/purchase/spend. Avatar/voice must not receive case/legal data under current Nuance terms. |
+| E1-S3 stage 1 backend | **BUILDER CHECKPOINT — NOT COMPLETE, NOT INDEPENDENTLY VERIFIED** | `b81b0db` (parent `242650e`): lifecycle store, deletion service, purge, reauth/deletion HTTP routes, lifecycle auth guard, global session/Myra revocation. Builder full server 1155/1155, API 921/921, typecheck/build/publication/audit/secrets PASS. Backend only; no UI, recovery endpoint, encrypted backup/no-resurrection or independent verification; route scaffold TDD deviation disclosed. R18/R19 OPEN; no security closure. |
+| Open gates | **OPEN** | R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md`.
