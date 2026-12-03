@@ -1,0 +1,66 @@
+﻿import type { AccountLifecycle } from './accountLifecycleStore';
+
+export interface AccountDeletionDeps {
+  readonly beginDeletion: (input: {
+    ownerId: string;
+    deletionRequestId: string;
+    mode: 'recovery' | 'immediate';
+    secretVerifier?: string | null;
+  }) => AccountLifecycle | null;
+  readonly markDeleted: (ownerId: string) => AccountLifecycle | null;
+  readonly destroyAllSessions: (ownerId: string) => number;
+  readonly revokeMyraPermission: (ownerId: string) => void;
+  readonly cancelPendingOperations: (ownerId: string) => void;
+  readonly purgeAccountData: (ownerId: string) => void;
+}
+
+export interface DeletionRequest {
+  readonly ownerId: string;
+  readonly deletionRequestId: string;
+  readonly mode: 'recovery' | 'immediate';
+  readonly secretVerifier?: string | null;
+}
+
+export type DeletionResult =
+  | { readonly status: 'recovery_pending' | 'deleting'; readonly lifecycle: AccountLifecycle }
+  | { readonly status: 'deleted'; readonly lifecycle: AccountLifecycle }
+  | { readonly status: 'conflict' | 'revocation-failed' | 'purge-failed' | 'unavailable' };
+
+export function createAccountDeletionService(deps: AccountDeletionDeps) {
+  return {
+    requestDeletion(request: DeletionRequest): DeletionResult {
+      let lifecycle;
+      try {
+        lifecycle = deps.beginDeletion({
+          ownerId: request.ownerId,
+          deletionRequestId: request.deletionRequestId,
+          mode: request.mode,
+          ...(request.mode === 'recovery' ? { secretVerifier: request.secretVerifier ?? null } : {}),
+        });
+      } catch {
+        return { status: 'unavailable' };
+      }
+      if (lifecycle === null) return { status: 'conflict' };
+      try {
+        deps.destroyAllSessions(request.ownerId);
+        deps.revokeMyraPermission(request.ownerId);
+        deps.cancelPendingOperations(request.ownerId);
+      } catch {
+        return { status: 'revocation-failed' };
+      }
+      if (request.mode === 'recovery') return { status: 'recovery_pending', lifecycle };
+      try {
+        deps.purgeAccountData(request.ownerId);
+      } catch {
+        return { status: 'purge-failed' };
+      }
+      try {
+        const deleted = deps.markDeleted(request.ownerId);
+        if (deleted === null) return { status: 'unavailable' };
+        return { status: 'deleted', lifecycle: deleted };
+      } catch {
+        return { status: 'unavailable' };
+      }
+    },
+  };
+}
