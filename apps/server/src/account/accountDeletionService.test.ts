@@ -28,6 +28,9 @@ function makeDeps() {
       calls.push('begin');
       return lifecycle({ mode: input.mode, state: input.mode === 'immediate' ? 'deleting' : 'recovery_pending' });
     }),
+    disableAccount: vi.fn(() => {
+      calls.push('disable');
+    }),
     markDeleted: vi.fn(() => {
       calls.push('deleted');
       return lifecycle({ state: 'deleted' });
@@ -59,7 +62,7 @@ describe('account deletion service', () => {
       mode: 'immediate',
     });
     expect(result.status).toBe('deleted');
-    expect(calls).toEqual(['begin', 'sessions', 'myra', 'pending', 'purge', 'deleted']);
+    expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending', 'purge', 'deleted']);
     expect(deps.destroyAllSessions).toHaveBeenCalledWith(OWNER);
     expect(deps.revokeMyraPermission).toHaveBeenCalledWith(OWNER);
     expect(deps.purgeAccountData).toHaveBeenCalledWith(OWNER);
@@ -75,7 +78,7 @@ describe('account deletion service', () => {
       secretVerifier: 'verifier',
     });
     expect(result.status).toBe('recovery_pending');
-    expect(calls).toEqual(['begin', 'sessions', 'myra', 'pending']);
+    expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending']);
     expect(deps.purgeAccountData).not.toHaveBeenCalled();
     expect(deps.markDeleted).not.toHaveBeenCalled();
   });
@@ -124,5 +127,6 @@ describe('account deletion service', () => {
     expect(deps.purgeAccountData).not.toHaveBeenCalled();
   });
 });
+
 
 

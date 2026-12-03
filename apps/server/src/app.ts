@@ -1,4 +1,4 @@
-import express, {
+﻿import express, {
   type Express,
   type NextFunction,
   type Request,
@@ -45,6 +45,8 @@ export interface AppDependencies {
   extraction?: { router: RequestHandler };
   /** Authenticated Myra consent/guidance API; requires auth middleware. */
   myraGuidance?: { router: RequestHandler };
+  /** Account lifecycle guard/API; requires auth middleware. */
+  accountLifecycle?: { router?: RequestHandler; activeGuard?: RequestHandler };
   /** Optional readiness signal; absent means no readiness route. */
   privateReady?: () => boolean;
 }
@@ -80,6 +82,10 @@ export function createApp(deps: AppDependencies): Express {
     value.replace(/\/+$/, '').toLowerCase() === '/api/legal/retrieve';
   const isMyraGuidancePath = (value: string): boolean =>
     value.replace(/\/+$/, '').toLowerCase() === '/api/myra/guidance';
+  const isAccountMutationPath = (value: string): boolean => {
+    const normalized = value.replace(/\/+$/, '').toLowerCase();
+    return normalized === '/api/auth/reauthenticate' || normalized === '/api/account/deletion';
+  };
   // F-06: every extraction mutation route parses its body locally after auth,
   // Origin/CSRF and activation. Trailing-slash and case-insensitive variants must
   // not slip into the pre-authentication global parser.
@@ -97,7 +103,12 @@ export function createApp(deps: AppDependencies): Express {
     );
   };
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (isLegalRetrievalPath(req.path) || isMyraGuidancePath(req.path) || isExtractionMutationPath(req.path)) {
+    if (
+      isLegalRetrievalPath(req.path) ||
+      isMyraGuidancePath(req.path) ||
+      isAccountMutationPath(req.path) ||
+      isExtractionMutationPath(req.path)
+    ) {
       next();
       return;
     }
@@ -114,6 +125,8 @@ export function createApp(deps: AppDependencies): Express {
   // the health contract never depends on session/database state.
   if (deps.auth !== undefined) {
     for (const middleware of deps.auth.middleware) app.use(middleware);
+    if (deps.accountLifecycle?.activeGuard !== undefined) app.use(deps.accountLifecycle.activeGuard);
+    if (deps.accountLifecycle?.router !== undefined) app.use(deps.accountLifecycle.router);
     if (deps.legalRetrieval !== undefined) app.use(deps.legalRetrieval.router);
     if (deps.myraGuidance !== undefined) app.use(deps.myraGuidance.router);
     app.use(deps.auth.router);
@@ -359,3 +372,4 @@ function readString(body: unknown, key: string): string | null {
   const value = (body as Record<string, unknown>)[key];
   return typeof value === 'string' && value.length > 0 && value.length < 200 ? value : null;
 }
+

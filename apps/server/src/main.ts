@@ -33,16 +33,17 @@ import { createMyraConsentStore } from './myra/myraConsentStore';
 import { createMyraContextReader } from './myra/myraContext';
 import { createMyraLegalRetriever } from './myra/myraLegal';
 import { createMyraRouter } from './myra/myraRoutes';
+import { createAccountLifecycleStore } from './account/accountLifecycleStore';
+import { createAccountDeletionService } from './account/accountDeletionService';
+import { createAccountPurge } from './account/accountPurge';
+import { createAccountRouter } from './account/accountRoutes';
 import { createLegalRouter } from './legal/legalRoutes';
 import { LegalRetrievalService } from './legal/retrievalService';
 import { createLegalSourceRepository } from './legal/sourceRepository';
 import { createSyntheticClaimSupportEvaluator } from './legal/syntheticClaims';
 import { SYNTHETIC_LEGAL_SOURCES } from './legal/syntheticCorpus';
-import {
-  createE2EClaimSupportEvaluator,
-  E2E_LEGAL_SOURCES,
-  e2eLegalFixturesEnabled,
-} from './legal/e2eLegalFixtures';
+import { createE2EClaimSupportEvaluator, E2E_LEGAL_SOURCES, e2eLegalFixturesEnabled } from './legal/e2eLegalFixtures';
+import type { RequestHandler } from 'express';
 
 const LOOPBACK_HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT ?? 3001);
@@ -83,6 +84,26 @@ let extractionAbortRegistry: ExtractionAbortRegistry | null = null;
 let extractionStoreRef: ExtractionStore | null = null;
 let reviewStoreRef: ReturnType<typeof createExtractionReviewStore> | null = null;
 let manualAssertionsRef: ReturnType<typeof createManualAssertionStore> | null = null;
+const accountLifecycle = createAccountLifecycleStore(auth.accountStore.db);
+const myraConsent = createMyraConsentStore(auth.accountStore.db);
+const accountActiveGuard: RequestHandler = (req, res, next) => {
+  const ownerId = typeof req.user?.id === 'string' ? req.user.id : null;
+  if (ownerId === null) {
+    next();
+    return;
+  }
+  try {
+    if (accountLifecycle.get(ownerId).state === 'active') {
+      next();
+      return;
+    }
+  } catch {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(503).json({ error: 'unavailable' });
+    return;
+  }
+  auth.rejectUnauthorized(req, res);
+};
 try {
   // CP-P7: the single-process lock is taken before any destructive private
   // reconciliation, and is a runtime lock file inside the managed data directory
@@ -238,7 +259,7 @@ const myraRouter =
   privateStore !== null && extractionStoreRef !== null && reviewStoreRef !== null
     ? createMyraRouter({
         auth,
-        consent: createMyraConsentStore(auth.accountStore.db),
+        consent: myraConsent,
         readContext: createMyraContextReader({
           store: privateStore.store,
           extractionStore: extractionStoreRef,
@@ -248,6 +269,50 @@ const myraRouter =
         legal: createMyraLegalRetriever({ service: legalService, claimSupport }),
       })
     : null;
+
+const accountPurge =
+  privateStore !== null
+    ? createAccountPurge({
+        privateStore: privateStore.store,
+        ...(manualAssertionsRef === null ? {} : { manualAssertions: manualAssertionsRef }),
+        accounts: auth.accountStore,
+      })
+    : null;
+const accountDeletion =
+  privateStore !== null && accountPurge !== null
+    ? createAccountDeletionService({
+        beginDeletion: (input) => accountLifecycle.beginDeletion(input),
+        markDeleted: (ownerId) => accountLifecycle.markDeleted(ownerId),
+        disableAccount: (ownerId) => {
+          if (!auth.accountStore.disable(ownerId)) throw new Error('account-disable-failed');
+        },
+        destroyAllSessions: (ownerId) => auth.sessionStore.destroyAllForUser(ownerId),
+        revokeMyraPermission: (ownerId) => myraConsent.revoke(ownerId),
+        cancelPendingOperations: (ownerId) => {
+          for (const item of privateStore.store.listCases(ownerId)) {
+            extractionAbortRegistry?.abortCase(ownerId, item.id);
+          }
+        },
+        purgeAccountData: (ownerId) => {
+          if (accountPurge === null) throw new Error('account-purge-unavailable');
+          accountPurge.purgeOwnerData(ownerId);
+        },
+      })
+    : null;
+const accountRouter = accountDeletion === null
+  ? null
+  : createAccountRouter({
+      auth,
+      deletion: accountDeletion,
+      findAccount: (ownerId) => {
+        const account = auth.accountStore.findById(ownerId);
+        return account === null ? null : {
+          id: account.id,
+          passwordHash: account.passwordHash,
+          disabledAt: account.disabledAt,
+        };
+      },
+    });
 
 const app = createApp({
   hasApiKey,
@@ -260,6 +325,10 @@ const app = createApp({
   ...(extractionRouter === null ? {} : { extraction: { router: extractionRouter } }),
   legalRetrieval: { router: legalRouter },
   ...(myraRouter === null ? {} : { myraGuidance: { router: myraRouter } }),
+  accountLifecycle: {
+    activeGuard: accountActiveGuard,
+    ...(accountRouter === null ? {} : { router: accountRouter }),
+  },
   privateReady: () => privateStore !== null,
 });
 

@@ -1,4 +1,4 @@
-import 'express-session';
+﻿import 'express-session';
 
 declare module 'express-session' {
   interface SessionData {
@@ -6,6 +6,8 @@ declare module 'express-session' {
     userId?: string;
     /** Absolute session creation time in epoch ms. */
     createdAt?: number;
+    /** Recent secure re-authentication marker (epoch ms), cleared on new session. */
+    reauthenticatedAt?: number;
   }
 }
 
@@ -17,3 +19,4 @@ declare global {
     }
   }
 }
+

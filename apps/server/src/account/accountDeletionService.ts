@@ -1,4 +1,4 @@
-﻿import type { AccountLifecycle } from './accountLifecycleStore';
+import type { AccountLifecycle } from './accountLifecycleStore';
 
 export interface AccountDeletionDeps {
   readonly beginDeletion: (input: {
@@ -8,6 +8,7 @@ export interface AccountDeletionDeps {
     secretVerifier?: string | null;
   }) => AccountLifecycle | null;
   readonly markDeleted: (ownerId: string) => AccountLifecycle | null;
+  readonly disableAccount: (ownerId: string) => void;
   readonly destroyAllSessions: (ownerId: string) => number;
   readonly revokeMyraPermission: (ownerId: string) => void;
   readonly cancelPendingOperations: (ownerId: string) => void;
@@ -42,6 +43,7 @@ export function createAccountDeletionService(deps: AccountDeletionDeps) {
       }
       if (lifecycle === null) return { status: 'conflict' };
       try {
+        deps.disableAccount(request.ownerId);
         deps.destroyAllSessions(request.ownerId);
         deps.revokeMyraPermission(request.ownerId);
         deps.cancelPendingOperations(request.ownerId);
@@ -64,3 +66,4 @@ export function createAccountDeletionService(deps: AccountDeletionDeps) {
     },
   };
 }
+
