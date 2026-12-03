@@ -367,3 +367,11 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **Status:** the proposal must be revised and reviewed again before final owner approval. **No EXP-05 implementation or restore authorization is granted; EXP-05 remains HIGH/OPEN.** Preserved `4c60089`/`4843b34`/`e6a4316`; R13/R18/R19/publication-history/accessibility/security/owner gates remain OPEN; no provider activation/spend.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** independent review findings/status only; no approval, implementation, restore authorization or gate closure is claimed.
+
+## 2026-12-03 — Owner schedule update (OD-52 DEADLINES)
+
+| # | ID | Owner decision | Status |
+|---|---|---|---|
+| 52 | OD-52 DEADLINES | **Revised owner schedule:** **December 4** — rough classroom presentation (protect the existing accepted demonstration baseline for Friday); **December 15** — official MVP readiness deadline; **December 17** — Final Demo Day; presentation duration **~6 minutes**; **December 14** remains an internal completion target/buffer before the official MVP deadline. **All previous owner decisions/restrictions and security/privacy/acceptance gates remain in force; these dates do not relax requirements.** | APPROVED |
+
+**Effect:** schedule direction only; no requirement, gate or risk is relaxed or closed. Preserve demo baseline/freeze commits backend `4c60089`, UI `4843b34`, frozen `e6a4316`. Current statuses remain: **EXP-05 HIGH/OPEN**, **publication history BLOCKED**, browser/visual verification unverified, R13/R18/R19/publication/accessibility/security/owner-acceptance gates OPEN. No implementation, provider activation/spend, push, merge or deployment is authorized by this schedule.

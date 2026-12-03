@@ -413,3 +413,13 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Preserved / gates | **OPEN** | Preserve `4c60089`/`4843b34`/`e6a4316`; R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; EXP-05 remains HIGH/OPEN. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum); proposal `05460bf`.
+
+## Update — 2026-12-03 — owner schedule update (OD-52 DEADLINES)
+
+| Area | Status | Disposition |
+|---|---|---|
+| Revised schedule | **APPROVED — NO RELAXATION** | Dec 4 rough classroom presentation (protect existing accepted demonstration baseline for Friday); Dec 15 official MVP readiness deadline; Dec 17 Final Demo Day; ~6-minute presentation; Dec 14 internal completion target/buffer. **All prior owner decisions/restrictions and security/privacy/acceptance gates remain in force; dates do not relax requirements.** |
+| Preserved gate status | **UNCHANGED / OPEN** | **EXP-05 HIGH/OPEN**; **publication history BLOCKED** (HIGH/MEDIUM history findings; no rewrite); browser/visual verification unverified; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication remain OPEN. |
+| Baseline | **PRESERVED** | Backend `4c60089`, UI `4843b34`, frozen `e6a4316`; Dec 3/Dec 4 rehearsal/demo protected; no provider activation/spend, push, merge or deployment. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Schedule note: `../planning/PRESENTATION-DEMO-SCHEDULE-2026-12-03.md`.

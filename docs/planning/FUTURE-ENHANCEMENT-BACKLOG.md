@@ -97,3 +97,9 @@ Priorities must be owner-approved; no expansion before the approved MVP vertical
 - The EXP-05 proposal `05460bf` received **CHANGES_REQUIRED** from independent Codex review: HIGH R01–R06 (authenticated ledger chain/freshness, restore authority/tombstones, intent-first/completion publication, rotation contract conflicts, key custody/initialization, crash-safe migration) and MEDIUM R07–R10 (retention derivation/pruning/terminology/acceptance). **Indefinite retention is not approved.**
 - The proposal must be revised and re-reviewed before final owner approval; **no implementation or restore authorization**; EXP-05 remains HIGH/OPEN.
 - Preserved demo checkpoints; no provider activation/spend; no heavyweight suites. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (owner schedule update, OD-52)
+
+- Revised schedule: **Dec 4 rough classroom presentation** (protect existing accepted demonstration baseline for Friday); **Dec 15 official MVP readiness deadline**; **Dec 17 Final Demo Day**; **~6-minute presentation**; **Dec 14** internal completion target/buffer.
+- **The dates do not authorize scope expansion, backlog promotion, provider activation/spend or requirement relaxation.** All prior owner decisions/restrictions and security/privacy/acceptance gates remain in force; EXP-05 HIGH/OPEN, publication history BLOCKED, browser/visual unverified, R13/R18/R19 and other gates remain OPEN.
+- Preserve baseline/freeze commits backend `4c60089`, UI `4843b34`, frozen `e6a4316`. No other backlog item is added, removed or reclassified by this note.

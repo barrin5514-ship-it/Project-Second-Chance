@@ -297,6 +297,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Status:** proposal must be revised and re-reviewed before final owner approval; **no EXP-05 implementation/restore authorization; EXP-05 HIGH/OPEN.** Preserved `4c60089`/`4843b34`/`e6a4316`; gates OPEN; no provider activation/spend.
 - Open gates: R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication.
 
+## Status update — 2026-12-03 (owner schedule update — OD-52 DEADLINES)
+
+- **Revised owner schedule:** **Dec 4** rough classroom presentation (protect existing accepted demonstration baseline for Friday); **Dec 15** official MVP readiness deadline; **Dec 17** Final Demo Day; presentation **~6 minutes**; **Dec 14** internal completion target/buffer before official MVP.
+- **Dates do not relax requirements:** all prior owner decisions/restrictions and security/privacy/acceptance gates remain in force. Preserve baseline/freeze commits backend `4c60089`, UI `4843b34`, frozen `e6a4316`.
+- Current statuses unchanged: **EXP-05 HIGH/OPEN**; **publication history BLOCKED** (HIGH/MEDIUM); browser/visual verification unverified; R13/R18/R19/publication/accessibility/security/owner-acceptance gates OPEN; no provider activation/spend/real data/push/merge.
+- Schedule note: `docs/planning/PRESENTATION-DEMO-SCHEDULE-2026-12-03.md`.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
