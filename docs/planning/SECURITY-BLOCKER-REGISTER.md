@@ -499,3 +499,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | Classroom/production status | **UNCHANGED** | Classroom trackers/OD-54 recorded; production separate/undated; EXP-05 HIGH/OPEN/no auth; teacher confirmation/demo UI choice/fallback owner decisions pending. Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed. Evidence: `../evidence/E1-S2-pdf-timeout-hang-fix-2026-12-03.md`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — classroom runbook; independent classroom verification BLOCKED
+
+| Area | Status | Disposition |
+|---|---|---|
+| Classroom runbook `7396c4b` | **PLANNING ONLY — NO ACCEPTANCE** | Primary candidate (UI `6b3afc0`/spec `ae03f0a` + backend `4c60089`) requires independent verification; safe fallback accepted backend `4c60089` + UI `4843b34`/frozen `e6a4316`; 5–6 min outline, 2-min video storyboard, start/stop commands, verified facts/limitations. |
+| Codex classroom verification `ae03f0a` | **BLOCKED — NO INDEPENDENT BROWSER ACCEPTANCE** | Targeted Myra 52/52; source boundaries/informational pass; browser BLOCKED by sandbox EPERM on Chromium executables (two attempts, no install/retry; cleanup). Builder Chromium 9/9 remains builder-only; classroom verdict BLOCKED. |
+| PDF correction | **CHANGES_REQUIRED — FULL SUITE RED** | 11 extraction-related failures (extractionEngine 5, extractionIntegration 1, extractionRoutes 5); reproducible 8000 ms budget overrun under one worker; residual HIGH no child-process hard kill; no full PASS. |
+| Next/owner decisions | **PENDING** | Claude bounded visual polish; DeepSeek/agent-1 runbook/trackers; teacher confirmation, demo UI choice and fallback owner decision; Dec 10 feature lock. Production EXP-05 remains separate/OPEN. |
+| Preserved / gates | **OPEN** | `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; classroom verification remains BLOCKED. Evidence: `../planning/CLASSROOM-MVP-DEMO-AND-VIDEO-RUNBOOK-2026-12-03.md`; `../planning/CLASSROOM-MVP-TRACKER-2026-12-03.md`.

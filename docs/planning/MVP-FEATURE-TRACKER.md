@@ -359,6 +359,13 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - Classroom/production trackers and OD-54 recorded; production separate/undated; EXP-05 HIGH/OPEN/no auth. **Owner decisions pending:** teacher confirmation, demo UI choice (baseline vs unverified preview), fallback/demo selection.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (classroom runbook; independent classroom verification BLOCKED)
+
+- **Runbook `7396c4b`** (`CLASSROOM-MVP-DEMO-AND-VIDEO-RUNBOOK-2026-12-03.md`): primary candidate (UI `6b3afc0`/spec `ae03f0a` + backend `4c60089`) **requires independent verification**; safe fallback accepted backend `4c60089` + UI `4843b34`/frozen `e6a4316`; 5–6 min outline, 2-min video storyboard, exact start/stop commands, verified facts/limitations; **no acceptance claim**.
+- **Codex classroom verification exact `ae03f0a`:** targeted Myra **52/52**; source boundaries/informational pass; **browser BLOCKED by sandbox EPERM on Chromium executables** (two attempts, no install/retry; cleanup). **Independent browser acceptance NOT obtained**; builder Chromium 9/9 remains builder-only. **Classroom verdict BLOCKED.**
+- **PDF remaining RED:** 11 extraction-related failures, reproducible 8000 ms budget overrun, residual HIGH no hard kill; **no full PASS; CHANGES_REQUIRED.**
+- **Next:** Claude bounded visual polish; DeepSeek/agent-1 runbook/trackers; await teacher confirmation/demo UI/fallback owner decision; Dec 10 feature lock. Preserved `4c60089`/`4843b34`/`e6a4316`; EXP-05 separate/OPEN; gates OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

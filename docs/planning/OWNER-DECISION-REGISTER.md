@@ -461,3 +461,15 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** verification/status only; PDF remains CHANGES_REQUIRED and no classroom/production acceptance is claimed.
+
+## 2026-12-03 — Classroom demo/video runbook; independent classroom verification BLOCKED
+
+**Append-only status record; prior decisions/records remain unchanged. No classroom or production acceptance is claimed.**
+
+- **Runbook recorded** at `docs/planning/CLASSROOM-MVP-DEMO-AND-VIDEO-RUNBOOK-2026-12-03.md` (`7396c4b`): **primary candidate requires independent verification** (UI `6b3afc0`/spec `ae03f0a` + backend `4c60089`); **safe fallback** is accepted backend `4c60089` + UI `4843b34`/frozen `e6a4316`; includes 5–6 minute presentation outline, 2-minute video storyboard, exact local start/stop commands, verified facts and known limitations. It makes **no acceptance claim**.
+- **Codex classroom verification of exact `ae03f0a`:** targeted Myra **52/52**; source boundaries/informational checks pass; **browser verification BLOCKED by sandbox `EPERM` on Chromium executables** (two attempts, no install/retry; ports/processes cleaned up). **Independent browser acceptance was NOT obtained**; the builder Chromium **9/9** remains builder-only. **Classroom verdict: BLOCKED**; accepted baseline preserved.
+- **PDF correction** independent review remains **full-suite RED**: **11 extraction-related failures** (extractionEngine 5, extractionIntegration 1, extractionRoutes 5) with a reproducible **8000 ms budget overrun** under one worker; residual HIGH no child-process hard kill. **No full PASS is claimed; PDF remains CHANGES_REQUIRED.**
+- **Next/assignments:** Claude bounded visual polish; DeepSeek/agent-1 maintain demo runbook/trackers; await **teacher confirmation**, **demo UI choice** and **fallback owner decision**; feature lock **Dec 10**. No production claims; EXP-05 remains separate/OPEN.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** planning/verification-status only; classroom verification remains BLOCKED and no gate/acceptance is closed.

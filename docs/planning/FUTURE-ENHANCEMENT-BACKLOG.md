@@ -153,3 +153,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - PDF correction `468602a` remains **CHANGES_REQUIRED**: targeted 15/15 PASS but full maintained suite RED (11 failures; reproducible Helvetica 8000 ms overrun under one worker); residual HIGH no child-process hard kill/up-to-4 stuck workers. No full/merge PASS.
 - Bounded Chromium verification of UI `ae03f0a` (spec-only) passed 9/9 in 43.8 s but is Chromium-only, error-state/styling gaps, no full Playwright/Vitest rerun and **independent verification pending; not classroom/production acceptance**.
 - Owner decisions pending: teacher confirmation, demo UI choice, fallback. Production readiness remains separate/undated; EXP-05 HIGH/OPEN. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (classroom runbook; independent verification BLOCKED)
+
+- Classroom demo/video runbook `7396c4b` is planning-only: primary candidate needs independent verification; safe fallback is accepted backend `4c60089` + UI `4843b34`/frozen `e6a4316`.
+- Independent Codex classroom verification of `ae03f0a` is **BLOCKED** (sandbox EPERM on Chromium executables; targeted Myra 52/52/source checks pass); builder Chromium 9/9 remains builder-only; **no classroom acceptance**.
+- PDF remains RED/CHANGES_REQUIRED; no full PASS. Pending owner decisions: teacher confirmation, demo UI choice, fallback; Dec 10 feature lock; EXP-05/production separate/OPEN. No other backlog item is added, removed or reclassified by this note.
