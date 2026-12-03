@@ -373,6 +373,14 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 - **Runbook `7396c4b` planning-only:** primary requires independent verification; fallback accepted `4c60089`+`4843b34`/`e6a4316`; pending owner decisions teacher confirmation/primary vs fallback UI/fallback policy; Dec 10 lock. **PDF CHANGES_REQUIRED/full-suite RED+residual HIGH; no full PASS.** Production EXP-05 separate/OPEN.
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
 
+## Status update — 2026-12-03 (Playwright teardown fix; independent normal-exit still BLOCKED)
+
+- **Playwright teardown fix UI `46c6990`** (parent `c755f3e`; test-only config): replaces `npx` shell wrapper with direct `node node_modules/vite/bin/vite.js`; no app/assertion changes. Builder browser **9/9 exit 0 in 28.7 s**, port 5183 released.
+- **Independent Codex exact `46c6990`:** browser test **bodies 9/9 passed** (mock/no-provider disclosure, replies, consent/context, fallback, keyboard/focus, 320/375, reduced motion, accessible names), targeted UI **369/369**, typecheck PASS. **Runner did not exit normally:** external timeout; teardown/descendant cleanup unconfirmed (`taskkill` access denied, port briefly held). **Classroom verdict BLOCKED.** Persistent Codex sandbox/process-teardown blocker — **stop retries; no independent normal-exit browser acceptance claim.** Builder normal exit exists; assertions otherwise covered.
+- **CSS visual fix `c755f3e` scope PASS; targeted now 369/369; no independent normal-exit browser acceptance.**
+- Classroom checklist: accepted baseline ready/fallback; mocked Myra builder/independent body pass; independent browser normal-exit blocked; synthetic upload/review accepted baseline; **PDF RED/residual HIGH**; pending teacher/demo-UI/fallback decisions; Dec 10 lock; EXP-05 production separate/OPEN.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend.
+
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.

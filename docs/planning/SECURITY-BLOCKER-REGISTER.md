@@ -522,3 +522,15 @@ No security control, assertion or execution budget was weakened; no risk, gate o
 | PDF/production/gates | **OPEN** | PDF CHANGES_REQUIRED/full-suite RED + residual HIGH; production EXP-05 separate/OPEN; publication history BLOCKED; gates OPEN; preserved baselines; no provider activation/spend. |
 
 No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; classroom verification remains BLOCKED. Evidence: `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).
+
+## Update — 2026-12-03 — Playwright teardown fix; independent normal-exit still BLOCKED
+
+| Area | Status | Disposition |
+|---|---|---|
+| Teardown fix `46c6990` | **TEST-ONLY FIX — BUILDER NORMAL EXIT** | Replaces npx shell wrapper with direct `node node_modules/vite/bin/vite.js`; no app/assertion changes. Builder browser 9/9 exit 0 in 28.7 s, port 5183 released. |
+| Independent Codex exact `46c6990` | **TEST BODIES PASS — RUNNER NORMAL EXIT BLOCKED** | Browser bodies 9/9 passed (mock/no-provider disclosure, replies, consent/context, fallback, keyboard/focus, 320/375, reduced motion, accessible names), targeted UI 369/369, typecheck PASS; external timeout; teardown/descendant cleanup unconfirmed (taskkill denied, port briefly held). **Classroom verdict BLOCKED.** Persistent environment blocker — stop retries; no independent normal-exit browser acceptance claim. |
+| Visual polish `c755f3e` | **SCOPE PASS — NO INDEPENDENT NORMAL-EXIT BROWSER ACCEPTANCE** | Targeted now 369/369; CSS scope pass; acceptance limitation remains. |
+| Classroom checklist | **MIXED / OWNER DECISIONS PENDING** | Accepted baseline ready/fallback; mocked Myra builder-browser and independent bodies pass; independent normal-exit blocked; synthetic upload/review accepted baseline; PDF full suite RED/residual HIGH no hard kill; teacher confirmation/demo UI/fallback pending; Dec 10 lock; production EXP-05 separate/OPEN. |
+| Gates | **OPEN** | Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; R13/R18/R19, accessibility/WebKit, security certification, owner acceptance/merge/publication OPEN; no provider activation/spend. |
+
+No security control, assertion or execution budget was weakened; no risk, gate or acceptance condition is closed; independent normal-exit browser acceptance remains BLOCKED. Evidence: `../planning/CLASSROOM-MVP-TRACKER-2026-12-03.md`; `../evidence/MYRA-L2-resume-progress-2026-12-02.md` (addendum).

@@ -164,3 +164,8 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 
 - Visual polish `c755f3e` (CSS-only + spec) is builder-verified: safe-fallback badge styled via approved `.manual-badge` rule; browser 9/9 after fix; no redesign/global leak. It remains Chromium-only/mocked, not independently verified and not classroom acceptance.
 - Codex independent classroom browser verification remains BLOCKED (EPERM); static/targeted verification of `c755f3e` assigned/running. Pending owner decisions: teacher confirmation, primary vs fallback UI, fallback policy; Dec 10 feature lock. PDF RED; production EXP-05 separate/OPEN. No other backlog item is added, removed or reclassified by this note.
+
+## Clarifying note — 2026-12-03 (Playwright teardown fix)
+
+- Teardown fix UI `46c6990` is a test-only config change (direct Vite spawn, no app/assertion changes): builder browser 9/9 exit 0; independent Codex browser test bodies 9/9 and targeted UI 369/369 pass, but the **runner normal exit remains BLOCKED** by a persistent sandbox/teardown environment issue. Stop retries; no independent normal-exit browser acceptance claim.
+- CSS visual fix `c755f3e` scope PASS/targeted 369/369, no independent normal-exit acceptance. Classroom checklist otherwise unchanged; pending teacher/demo UI/fallback decisions; PDF RED; production EXP-05 separate/OPEN. No other backlog item is added, removed or reclassified by this note.

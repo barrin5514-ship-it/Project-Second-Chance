@@ -485,3 +485,15 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
 
 **Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** visual-polish/verification status only; no classroom acceptance or gate closure is claimed.
+
+## 2026-12-03 — Playwright teardown fix `46c6990`; independent normal-exit browser acceptance still BLOCKED
+
+**Append-only status record; prior decisions/records remain unchanged. No classroom or production acceptance is claimed.**
+
+- **Playwright teardown fix UI `46c6990`** (parent `c755f3e`): **test-only config change** replacing the `npx` shell wrapper with direct `node node_modules/vite/bin/vite.js`; **no app/assertion changes**. Builder browser run **9/9 exit 0 in 28.7 s**, port 5183 released.
+- **Independent Codex exact `46c6990` with preinstalled public browser cache:** browser test **bodies 9/9 passed** (mock/no-provider disclosure, replies, consent/context, fallback, keyboard/focus, 320/375, reduced motion, accessible names), targeted UI **369/369**, typecheck PASS. **BUT the runner did not exit normally:** external timeout; teardown/descendant cleanup unconfirmed (`taskkill` access denied; port briefly held). **Classroom verdict BLOCKED.** This is a **persistent Codex sandbox/process-teardown environment blocker after multiple attempts** — stop retries and report rather than claim independent normal-exit browser acceptance. Builder normal-exit evidence exists; browser assertions are otherwise covered.
+- **CSS visual fix `c755f3e` scope PASS; targeted tests now 369/369; no independent normal-exit browser acceptance.**
+- **Classroom checklist:** accepted baseline ready/fallback; mocked Myra builder-browser and independent test bodies pass; **independent browser normal-exit BLOCKED**; synthetic upload/review on accepted baseline; **PDF full suite RED + residual HIGH no hard kill**; pending owner decisions teacher confirmation/demo UI/fallback; Dec 10 lock; production EXP-05 separate/OPEN.
+- Preserved `4c60089`/`4843b34`/`e6a4316`; publication history BLOCKED; gates OPEN; no provider activation/spend, real data, push, merge, deploy, publication or history rewrite.
+
+**Open gates:** R13/R18/R19, publication-history `19c3e8a`, accessibility/WebKit, security certification, owner acceptance/merge/publication; provider activation/spend not authorized; EXP-05 HIGH OPEN. **Effect:** teardown/verification-status only; no independent normal-exit browser acceptance, classroom acceptance or gate closure is claimed.
