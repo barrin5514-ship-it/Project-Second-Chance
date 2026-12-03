@@ -1,4 +1,4 @@
-﻿import express, { type NextFunction, type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import request from 'supertest';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -262,5 +262,30 @@ describe('Myra consent and local guidance routes', () => {
       extra: true,
     });
     expect(unknown.status).toBe(400);
+  });
+
+  it('reports only the bounded number of confirmed facts sent to the provider', async () => {
+    const manyContext: MyraContext = {
+      caseId: CASE,
+      truncated: false,
+      entries: Array.from({ length: 25 }, (_, index) => ({
+        documentId: 'doc_BBBBBBBBBBBBBBBBBBBBBB',
+        key: `synthetic-field-${index}`,
+        basis: 'user-confirmed' as const,
+        value: `Synthetic value ${index}`,
+        page: null,
+        source: 'document' as const,
+      })),
+    };
+    const respond = vi.fn(async (_request: ProviderRequest) => ({ answer: 'Bounded reply.', citedClaimIds: [] }));
+    const { app, consent } = makeApp({ context: manyContext, conversation: { id: 'mock-route', respond } });
+    consent.grant(USER);
+    const response = await mutation(request(app).post('/api/myra/conversation')).send({
+      caseId: CASE,
+      question: 'Synthetic question?',
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.usedConfirmedEntries).toBe(20);
+    expect(respond.mock.calls[0]![0].confirmedFacts).toHaveLength(20);
   });
 });

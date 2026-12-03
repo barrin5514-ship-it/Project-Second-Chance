@@ -52,6 +52,7 @@ const MAX_QUESTION_CHARS = 500;
 const MAX_ANSWER_CHARS = 4000;
 const MAX_FACTS = 20;
 const MAX_CLAIMS = 20;
+export const MAX_CONFIRMED_FACTS = MAX_FACTS;
 
 function clean(value: string, max: number): string {
   return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
@@ -98,10 +99,14 @@ export function createConversationOrchestrator(provider: ConversationProvider) {
       };
       let draft: ProviderDraft;
       try {
-        draft = await Promise.race([
+        const candidate = await Promise.race([
           provider.respond(request),
           new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error('provider-timeout')), 15_000)),
         ]);
+        if (typeof candidate !== 'object' || candidate === null || Array.isArray(candidate)) {
+          return fallback(provider.id);
+        }
+        draft = candidate;
       } catch {
         return fallback(provider.id);
       }

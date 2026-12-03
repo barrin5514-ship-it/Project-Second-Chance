@@ -82,6 +82,20 @@ describe('provider-independent conversational orchestrator', () => {
     expect(emptyResult.fallback).toBe(true);
   });
 
+  it('returns a safe fallback for malformed provider result shapes', async () => {
+    for (const malformed of [null, undefined, 'not-an-object', []]) {
+      const fake: ConversationProvider = {
+        id: 'malformed',
+        respond: async () => malformed as never,
+      };
+      const result = await createConversationOrchestrator(fake).respond({
+        question: 'Question', history: [], consentGranted: false, confirmedFacts: [], legalClaims: claims,
+      });
+      expect(result.fallback).toBe(true);
+      expect(result.citations).toEqual([]);
+    }
+  });
+
   it('rejects unsupported claims returned by the deterministic mock provider', async () => {
     const result = await createConversationOrchestrator(createMockConversationProvider()).respond({
       question: 'Question', history: [], consentGranted: false, confirmedFacts: [], legalClaims: claims,

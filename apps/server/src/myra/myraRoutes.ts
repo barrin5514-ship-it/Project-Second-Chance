@@ -5,7 +5,7 @@ import type { MyraConsentStore } from './myraConsentStore';
 import type { MyraContext } from './myraContext';
 import { composeMyraGuidance } from './myraGuidance';
 import type { MyraLegalRetriever } from './myraLegal';
-import { createConversationOrchestrator, type ConversationProvider, type ConversationTurn } from './conversationOrchestrator';
+import { createConversationOrchestrator, MAX_CONFIRMED_FACTS, type ConversationProvider, type ConversationTurn } from './conversationOrchestrator';
 
 const CASE_ID = /^case_[A-Za-z0-9_-]{22}$/;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -267,7 +267,7 @@ export function createMyraRouter(options: MyraRouterOptions): Router {
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).json({
       ...result,
-      usedConfirmedEntries: result.fallback ? 0 : facts.length,
+      usedConfirmedEntries: result.fallback ? 0 : Math.min(facts.length, MAX_CONFIRMED_FACTS),
       consentGranted,
       sourceUncertainty: legal.uncertainty,
       disclaimer: 'Local synthetic demonstration. Legal information, not legal advice.',
