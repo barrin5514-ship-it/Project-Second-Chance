@@ -33,6 +33,7 @@ import { createMyraConsentStore } from './myra/myraConsentStore';
 import { createMyraContextReader } from './myra/myraContext';
 import { createMyraLegalRetriever } from './myra/myraLegal';
 import { createMyraRouter } from './myra/myraRoutes';
+import { createMockConversationProvider } from './myra/conversationProvider';
 import { createAccountLifecycleStore } from './account/accountLifecycleStore';
 import { createAccountDeletionService } from './account/accountDeletionService';
 import { createAccountPurge } from './account/accountPurge';
@@ -268,6 +269,7 @@ const myraRouter =
           ...(manualAssertionsRef === null ? {} : { manualAssertions: manualAssertionsRef }),
         }),
         legal: createMyraLegalRetriever({ service: legalService, claimSupport }),
+        conversation: createMockConversationProvider(),
       })
     : null;
 

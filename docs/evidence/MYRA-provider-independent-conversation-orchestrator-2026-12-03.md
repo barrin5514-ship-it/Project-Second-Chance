@@ -23,3 +23,9 @@ Owner OD-45 authorizes provider-independent implementation with mocked responses
 
 - Keep adapter interface, add provider request/response contract tests, then wire only after owner provider activation/budget approval.
 - Preserve general-information limitation required by Anthropic/OpenAI AUPs; no tailored legal advice without qualified human review.
+
+## Conversation route integration checkpoint (2026-12-03)
+
+Added `POST /api/myra/conversation` behind the existing Myra auth/Origin/CSRF/rate-limit/no-store boundary, using the injected provider-neutral orchestrator. It reuses confirmed context and approved synthetic legal citations, never passes context without consent, validates/bounds history (max 8 turns/1,000 chars), returns safe fallback on provider failure, and exposes only generic errors. Main wires the deterministic mock provider only; no external network/provider code.
+
+Prospective route tests first (unknown/malformed body/history, no-provider 404, consent gating, unsupported citation filtering, provider failure fallback) now **24/24** Myra tests. Full server **1194/1194**, API **960/960**, typecheck/build/publication/audit/secrets PASS. Not independently verified; no UI integration/streaming/session persistence; no live provider or spend. EXP-05 remains open on E1-S3.

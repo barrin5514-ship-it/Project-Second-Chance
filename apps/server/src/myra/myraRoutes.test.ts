@@ -1,4 +1,4 @@
-import express, { type NextFunction, type Request, type Response } from 'express';
+﻿import express, { type NextFunction, type Request, type Response } from 'express';
 import request from 'supertest';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { createMyraConsentStore } from './myraConsentStore';
 import type { MyraContext } from './myraContext';
 import type { MyraLegalResult } from './myraLegal';
 import { createMyraRouter } from './myraRoutes';
+import type { ConversationProvider, ProviderRequest } from './conversationOrchestrator';
 
 const HOST = '127.0.0.1:3001';
 const ORIGIN = 'http://127.0.0.1:5173';
@@ -64,6 +65,7 @@ function makeApp(options: {
   context?: MyraContext | null;
   legal?: MyraLegalResult;
   retrieve?: ReturnType<typeof vi.fn>;
+  conversation?: ConversationProvider;
 } = {}) {
   const db = new Database(':memory:');
   databases.push(db);
@@ -75,6 +77,7 @@ function makeApp(options: {
     consent,
     readContext: () => (options.context === undefined ? null : options.context),
     legal: { retrieve },
+    ...(options.conversation === undefined ? {} : { conversation: options.conversation }),
   }));
   return { app, db, retrieve, consent };
 }
@@ -187,5 +190,77 @@ describe('Myra consent and local guidance routes', () => {
     expect(noCsrf.status).toBe(403);
     expect(JSON.stringify(noCsrf.body)).not.toMatch(/database|sqlite|owner-id|session-secret/i);
   });
-});
 
+  it('returns a provider-independent conversation using only consent-gated confirmed context', async () => {
+    const respond = vi.fn(async (_request: ProviderRequest) => ({ answer: 'Mock conversational reply.', citedClaimIds: ['cit_source_v1_0_20', 'cit_invented'] }));
+    const { app, consent } = makeApp({ context, conversation: { id: 'mock-route', respond } });
+    consent.grant(USER);
+    const response = await mutation(request(app).post('/api/myra/conversation')).send({
+      caseId: CASE,
+      question: 'What does this notice mean?',
+      history: [{ role: 'user', content: 'Earlier question.' }],
+    });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      text: 'Mock conversational reply.',
+      consentGranted: true,
+      usedConfirmedEntries: 1,
+      fallback: false,
+      synthetic: true,
+    });
+    expect(response.body.citations).toHaveLength(1);
+    expect(response.body.uncertainty).toEqual(expect.arrayContaining([
+      expect.stringMatching(/unsupported citation/i),
+    ]));
+    const requestBody = respond.mock.calls[0]![0];
+    expect(requestBody.confirmedFacts).toEqual([{ key: 'organization-name', value: 'Example Widgets Co. (fictional)' }]);
+    expect(requestBody.turns.at(-1)).toEqual({ role: 'user', content: 'What does this notice mean?' });
+    expect(JSON.stringify(response.body)).not.toMatch(/usr_myra_test|example\.invalid|database|sqlite/i);
+  });
+
+  it('does not pass context without consent and rejects malformed history', async () => {
+    const respond = vi.fn(async (_request: ProviderRequest) => ({ answer: 'General synthetic reply.', citedClaimIds: [] }));
+    const { app } = makeApp({ context, conversation: { id: 'mock-route', respond } });
+    const invalid = await mutation(request(app).post('/api/myra/conversation')).send({
+      caseId: CASE,
+      question: 'General question?',
+      history: Array.from({ length: 12 }, () => ({ role: 'user', content: 'x'.repeat(1200) })),
+    });
+    expect(invalid.status).toBe(413);
+    const valid = await mutation(request(app).post('/api/myra/conversation')).send({
+      question: 'General question?',
+      history: [{ role: 'user', content: 'Earlier synthetic exchange.' }],
+    });
+    expect(valid.status).toBe(200);
+    expect(valid.body.consentGranted).toBe(false);
+    expect(valid.body.usedConfirmedEntries).toBe(0);
+    expect(respond.mock.calls[0]![0].confirmedFacts).toEqual([]);
+  });
+
+  it('returns a safe fallback when the conversation provider fails', async () => {
+    const { app } = makeApp({
+      conversation: { id: 'failing-route', respond: async () => { throw new Error('provider down'); } },
+    });
+    const response = await mutation(request(app).post('/api/myra/conversation')).send({ question: 'Synthetic question?' });
+    expect(response.status).toBe(200);
+    expect(response.body.fallback).toBe(true);
+    expect(response.body.text).toMatch(/could not generate/i);
+    expect(response.body.citations).toEqual([]);
+  });
+
+  it('rejects malformed conversation bodies and exposes no route without a provider', async () => {
+    const { app } = makeApp();
+    expect((await mutation(request(app).post('/api/myra/conversation')).send({ question: 'Synthetic question?' })).status).toBe(404);
+    const { app: configured } = makeApp({ conversation: { id: 'mock-route', respond: async () => ({ answer: 'ok', citedClaimIds: [] }) } });
+    const malformed = await mutation(request(configured).post('/api/myra/conversation')).send({
+      question: 'Synthetic question?',
+      history: [{ role: 'system', content: 'forbidden' }],
+    });
+    expect(malformed.status).toBe(400);
+    const unknown = await mutation(request(configured).post('/api/myra/conversation')).send({
+      question: 'Synthetic question?',
+      extra: true,
+    });
+    expect(unknown.status).toBe(400);
+  });
+});
