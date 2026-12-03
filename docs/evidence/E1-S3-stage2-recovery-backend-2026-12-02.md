@@ -43,3 +43,15 @@ Codex correctly found two regressions introduced by the revocation-marker gate:
 - **S2-09 MEDIUM — repeated recovery deletion lost idempotency.** Calling the marker again returned null once set. Fixed: `markRevocationComplete` is idempotent for a pending recovery whose marker is already set; it returns the lifecycle instead of failing.
 
 Tests now assert immediate mode does not call the marker and marker calls are idempotent. Builder: full server **1173/1173**, API **939/939**, typecheck/build/publication/audit/secrets PASS. Independent re-verification of this fix is still required; stage 2 remains backend-only and incomplete.
+
+## Final independent Codex verification — PASS with limitations (2026-12-03 UTC)
+
+Exact server **`8ddc258b8813645a3d01818f0eda5388e4c92c49`** was independently verified after the S2-08/S2-09 corrections:
+
+- Targeted account/auth tests **44/44**, typecheck PASS.
+- Full maintained suite **1173/1173**, API **939/939** (sequentially with reduced concurrency after initial overlapping-run failures were preserved).
+- All S2-01…S2-09 findings verified **RESOLVED**; no new HIGH/MEDIUM in the verified scope.
+- Independent probes: immediate deletion reached purge/deleted without recovery marker; duplicate recovery deletion/marker idempotent; failed revocation blocked recovery; stale generation/verifier/replay rejected; real auth HTTP flow established fresh session with matching provenance and blocked invalid CSRF.
+- Limitations recorded: duplicate-marker regression is probed but not yet a committed direct test; immediate deletion probe reaches purge hook, not full encrypted-file erasure through production startup wiring; no browser/UI, production, provider or real-data verification. Initial overlapping suite failures preserved; solo reruns passed without changing assertions/timeouts.
+
+**Stage 2 backend verdict: PASS for the bounded backend fixes/regression.** Full E1-S3 is **not certified**: recovery UI/code display, deadline sweep/auto-purge, encrypted recovery identity/control store, backups/no-resurrection/ledger, epoch enforcement and anti-enumeration timing remain incomplete. R18/R19 OPEN; no provider/spend/push/merge/publication.
