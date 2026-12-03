@@ -438,7 +438,7 @@ describe('MyraPage controlled document guidance', () => {
   ] as const)('blocks sends while consent revalidation is pending and stays cleared when %s', async (_label, outcome) => {
     let blockConsent = false;
     let releaseConsent: ((value: boolean | null) => void) | undefined;
-    const guidance = vi.fn(async () => ({ ...REPLY, text: 'PENDING SEND CANARY' }));
+    const guidance = vi.fn(async () => (blockConsent ? { ...REPLY, text: 'PENDING SEND CANARY' } : { ...REPLY, text: 'EXISTING TRANSCRIPT CANARY' }));
     const client: MyraClient = {
       getConsent: async () => {
         if (!blockConsent) return true;
@@ -459,23 +459,42 @@ describe('MyraPage controlled document guidance', () => {
       />,
     );
     await screen.findByText(/permission is on/i);
+    // Establish an existing transcript with one completed synthetic exchange.
+    await userEvent.type(screen.getByLabelText(/your question/i), 'EXISTING SYNTHETIC QUESTION');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    await screen.findByText(/EXISTING TRANSCRIPT CANARY/);
+    expect(screen.getByText(/EXISTING SYNTHETIC QUESTION/)).toBeInTheDocument();
+    expect(guidance).toHaveBeenCalledTimes(1);
+
     blockConsent = true;
     window.dispatchEvent(new Event(MYRA_CONSENT_EVENT));
     await waitFor(() => expect(releaseConsent).toBeDefined());
-    await userEvent.type(screen.getByLabelText(/your question/i), 'What does my notice say?');
+    await userEvent.type(screen.getByLabelText(/your question/i), 'PENDING PRIVATE DRAFT');
+    expect(screen.getByLabelText(/your question/i)).toHaveValue('PENDING PRIVATE DRAFT');
     await userEvent.click(screen.getByRole('button', { name: /send/i }));
     fireEvent.submit(screen.getByRole('form', { name: /ask myra a question/i }));
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(guidance).not.toHaveBeenCalled();
+    expect(guidance).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/PENDING SEND CANARY/)).not.toBeInTheDocument();
 
     releaseConsent!(outcome);
     await waitFor(() => expect(screen.getAllByText(/permission is off/i).length).toBeGreaterThan(0));
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(guidance).not.toHaveBeenCalled();
+    expect(guidance).toHaveBeenCalledTimes(1);
+    expect(guidance).not.toHaveBeenCalledWith(expect.objectContaining({ query: 'PENDING PRIVATE DRAFT' }));
     expect(screen.queryByText(/PENDING SEND CANARY/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/what does my notice say/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/EXISTING TRANSCRIPT CANARY/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/EXISTING SYNTHETIC QUESTION/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/PENDING PRIVATE DRAFT/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/your question/i)).toHaveValue('');
     expect(screen.queryByText(/permission is on/i)).not.toBeInTheDocument();
+
+    // No caseId request is issued after the cleared state, even on a later direct submit.
+    fireEvent.submit(screen.getByRole('form', { name: /ask myra a question/i }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    // The only guidance request is the pre-revalidation exchange; no caseId request followed it.
+    expect(guidance).toHaveBeenCalledTimes(1);
+    expect(guidance.mock.calls[0]).toEqual([expect.objectContaining({ query: 'EXISTING SYNTHETIC QUESTION' })]);
   });
 
   it('clears private state and invalidates pending replies when consent revalidation fails', async () => {
