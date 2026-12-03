@@ -907,3 +907,73 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Myra simulated conversation preview (/myra). The page sits outside .dash,
+   so variables carry their dashboard fallbacks. */
+.myra-mode {
+  border: 1px solid var(--dash-line, #d7e2dd);
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.myra-mode legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.myra-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+}
+
+.myra-typing {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--dash-muted, #4a5f58);
+}
+
+.myra-typing-dots {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.myra-typing-dots span {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--dash-accent, #2f7d63);
+  animation: myra-typing 1.2s ease-in-out infinite;
+}
+
+.myra-typing-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.myra-typing-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes myra-typing {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .myra-typing-dots span {
+    animation: none;
+    opacity: 0.7;
+  }
+}

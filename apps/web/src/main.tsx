@@ -31,11 +31,13 @@ if (path === '/account') {
     </StrictMode>,
   );
 } else if (path === '/myra') {
-  void import('./myra/MyraPage')
-    .then((myra) => {
+  // The conversation route is not deployed; the page uses the deterministic
+  // simulated client, which makes no request and contacts no AI provider.
+  void Promise.all([import('./myra/MyraPage'), import('./myra/myraConversationClient')])
+    .then(([myra, conversation]) => {
       root.render(
         <StrictMode>
-          <myra.default />
+          <myra.default conversation={conversation.createSimulatedConversationClient()} />
         </StrictMode>,
       );
     })

@@ -1,16 +1,24 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { accountClient, type AccountClient } from '../account/accountClient';
 import { casesClient, type CasesClient, type PrivateCase } from '../cases/casesClient';
 import { subscribeSessionChange } from '../session/sessionSignal';
 import { announceMyraConsentChange, subscribeMyraConsentChange } from './myraConsentSignal';
 import { createMyraClient, type MyraClient, type MyraReply } from './myraClient';
+import type { MyraConversationClient, MyraConversationReply, MyraConversationTurn } from './myraConversationClient';
 import '../dashboard/dashboard.css';
 
 export interface MyraPageProps {
   account?: Pick<AccountClient, 'me'>;
   cases?: Pick<CasesClient, 'listCases'>;
   client?: MyraClient;
+  /** Multi-turn client. When present, the page offers a conversation mode alongside single-question guidance. */
+  conversation?: MyraConversationClient;
 }
+
+type ChatMode = 'guidance' | 'conversation';
+
+// Matches the history bound POST /api/myra/conversation accepts.
+const MAX_HISTORY_TURNS = 8;
 
 type LoadState =
   | { kind: 'loading' }
@@ -22,6 +30,9 @@ interface ChatMessage {
   readonly role: 'you' | 'myra';
   readonly text: string;
   readonly reply?: MyraReply;
+  readonly conversation?: MyraConversationReply;
+  /** A question whose reply failed; kept visible but not sent as history. */
+  readonly unanswered?: boolean;
 }
 
 const PROMPT_SUGGESTIONS = [
@@ -30,7 +41,7 @@ const PROMPT_SUGGESTIONS = [
   'Where can I find help?',
 ] as const;
 
-export default function MyraPage({ account = accountClient, cases = casesClient, client }: MyraPageProps): JSX.Element {
+export default function MyraPage({ account = accountClient, cases = casesClient, client, conversation }: MyraPageProps): JSX.Element {
   const myra = useMemo(() => client ?? createMyraClient({ fetch: (input, init) => fetch(input, init), csrf: () => accountClient.csrf() }), [client]);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [caseId, setCaseId] = useState('');
@@ -42,6 +53,10 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const consentPendingRef = useRef(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [mode, setMode] = useState<ChatMode>('guidance');
+  const transcriptGeneration = useRef(0);
+  const sendSeq = useRef(0);
+  const queryRef = useRef<HTMLTextAreaElement | null>(null);
   const logId = useId();
   const queryId = useId();
   const logRef = useRef<HTMLDivElement | null>(null);
@@ -288,31 +303,79 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     announceMyraConsentChange();
   };
 
-  const send = async (event: FormEvent) => {
-    event.preventDefault();
+  const resetTranscript = () => {
+    transcriptGeneration.current += 1;
+    setBusy(false);
+    setMessages([]);
+  };
+
+  const chooseMode = (next: ChatMode) => {
+    if (next === mode) return;
+    resetTranscript();
+    setQuery('');
+    setNotice(null);
+    setMode(next);
+  };
+
+  const submit = async () => {
     const trimmed = query.trim();
-    if (trimmed.length < 2 || consentPendingRef.current) return;
+    if (trimmed.length < 2 || busy || consentPendingRef.current) return;
     const generation = sessionGeneration.current;
     const consentAtSend = consentGeneration.current;
+    const transcriptAtSend = transcriptGeneration.current;
     const userIdAtSend = userRef.current;
+    const caseContext =
+      state.kind === 'ready' && state.consent && state.sessionVerified && caseId !== '' ? { caseId } : {};
+    const stale = () =>
+      generation !== sessionGeneration.current ||
+      consentAtSend !== consentGeneration.current ||
+      transcriptAtSend !== transcriptGeneration.current ||
+      userIdAtSend === null ||
+      userIdAtSend !== userRef.current;
+    const sequence = (sendSeq.current += 1);
+    // Only the latest send may end the busy state; an older reply that resolves
+    // after a reset must not unlock a newer pending one.
+    const settle = () => {
+      if (sequence === sendSeq.current) setBusy(false);
+    };
+    const question: ChatMessage = { role: 'you', text: trimmed };
     setQuery('');
     setBusy(true);
     setNotice(null);
-    setMessages((current) => [...current, { role: 'you', text: trimmed }]);
-    const reply = await myra.guidance({
-      query: trimmed,
-      jurisdiction: 'GA',
-      ...(state.kind === 'ready' && state.consent && state.sessionVerified && caseId !== '' ? { caseId } : {}),
-    });
-    setBusy(false);
-    if (
-      generation !== sessionGeneration.current ||
-      consentAtSend !== consentGeneration.current ||
-      userIdAtSend === null ||
-      userIdAtSend !== userRef.current
-    ) {
+    setMessages((current) => [...current, question]);
+
+    if (mode === 'conversation' && conversation !== undefined) {
+      const history: MyraConversationTurn[] = messages
+        .filter((message) => message.role === 'myra' ? message.conversation !== undefined : !message.unanswered)
+        .map((message): MyraConversationTurn => ({ role: message.role === 'you' ? 'user' : 'assistant', content: message.text }))
+        .slice(-MAX_HISTORY_TURNS);
+      let answer: MyraConversationReply | null;
+      try {
+        answer = await conversation.converse({ question: trimmed, jurisdiction: 'GA', history, ...caseContext });
+      } catch {
+        answer = null;
+      }
+      settle();
+      if (stale()) return;
+      if (answer === null) {
+        setMessages((current) => [
+          ...current.map((message) => (message === question ? { ...message, unanswered: true } : message)),
+          {
+            role: 'myra',
+            text: 'Myra could not get a reply in this simulated preview. No AI provider received your information. Your question was put back in the box so you can try again.',
+          },
+        ]);
+        setQuery((current) => (current === '' ? trimmed : current));
+      } else {
+        setMessages((current) => [...current, { role: 'myra', text: answer.text, conversation: answer }]);
+      }
+      queryRef.current?.focus();
       return;
     }
+
+    const reply = await myra.guidance({ query: trimmed, jurisdiction: 'GA', ...caseContext });
+    settle();
+    if (stale()) return;
     if (reply === null) {
       setMessages((current) => [
         ...current,
@@ -324,6 +387,17 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
       return;
     }
     setMessages((current) => [...current, { role: 'myra', text: reply.text, reply }]);
+  };
+
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    void submit();
+  };
+
+  const onQueryKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (mode !== 'conversation' || event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    void submit();
   };
 
   if (state.kind === 'loading') return <p role="status">Loading Myra…</p>;
@@ -420,7 +494,52 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           unavailable, this text guidance remains usable. The avatar is not case-aware and does not share this
           conversation.
         </p>
-        <div className="assistant-log" role="log" aria-live="polite" aria-label="Conversation with Myra" ref={logRef}>
+        {conversation !== undefined ? (
+          <fieldset className="myra-mode">
+            <legend>How to talk with Myra</legend>
+            <label>
+              <input
+                type="radio"
+                name={`${logId}-mode`}
+                value="guidance"
+                checked={mode === 'guidance'}
+                onChange={() => chooseMode('guidance')}
+              />{' '}
+              Single question (local guidance service)
+            </label>
+            <label>
+              <input
+                type="radio"
+                name={`${logId}-mode`}
+                value="conversation"
+                checked={mode === 'conversation'}
+                onChange={() => chooseMode('conversation')}
+              />{' '}
+              Conversation preview (simulated)
+            </label>
+          </fieldset>
+        ) : null}
+        {mode === 'conversation' ? (
+          <>
+            <p role="note" aria-label="Simulated conversation" className="dash-boundary">
+              Simulated conversation preview: Myra&rsquo;s replies here are pre-scripted on this device. The conversation
+              service is not connected, no AI provider is used, and your messages are not sent anywhere.
+            </p>
+            <p className="dash-sidebar-note">
+              {state.consent && selectedCase !== undefined
+                ? `Document context: on for ${selectedCase.label}. This simulated preview does not read your confirmed details.`
+                : 'Document context: off. Myra will not use details from your documents in this conversation.'}
+            </p>
+          </>
+        ) : null}
+        <div
+          className="assistant-log"
+          role="log"
+          aria-live="polite"
+          aria-label="Conversation with Myra"
+          aria-busy={busy}
+          ref={logRef}
+        >
           {messages.length === 0 ? <p>Ask a question to begin. Try: “{PROMPT_SUGGESTIONS[0]}”</p> : null}
           {messages.map((message, index) => (
             <article key={index} className={message.role === 'you' ? 'myra-message-you' : 'myra-message-myra'}>
@@ -448,23 +567,72 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
                   Used {message.reply.usedConfirmedEntries} confirmed detail(s) with your permission.
                 </p>
               ) : null}
+              {message.conversation !== undefined && message.conversation.fallback ? (
+                <p className="manual-badge">Safe fallback — not an answer about your situation.</p>
+              ) : null}
+              {message.conversation !== undefined && message.conversation.citations.length > 0 ? (
+                <ul aria-label="Synthetic legal citations">
+                  {message.conversation.citations.map((citation) => (
+                    <li key={citation.citationId}>
+                      <strong>{citation.claim}</strong> — {citation.authority} ({citation.citationId}) · SYNTHETIC
+                      DEMONSTRATION SOURCE
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {message.conversation !== undefined && message.conversation.uncertainty.length > 0 ? (
+                <ul aria-label="Uncertainty">
+                  {message.conversation.uncertainty.map((entry) => (
+                    <li key={entry}>{entry}</li>
+                  ))}
+                </ul>
+              ) : null}
             </article>
           ))}
         </div>
+        {mode === 'conversation' && busy ? (
+          <p role="status" aria-label="Myra is replying" className="myra-typing">
+            <span className="myra-typing-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            Myra is replying…
+          </p>
+        ) : null}
         <form aria-label="Ask Myra a question" onSubmit={(event) => void send(event)}>
           <label htmlFor={queryId}>Your question</label>
           <textarea
             id={queryId}
+            ref={queryRef}
             value={query}
+            onKeyDown={onQueryKeyDown}
+            aria-describedby={mode === 'conversation' ? `${queryId}-keys` : undefined}
             rows={3}
             maxLength={200}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Ask about synthetic legal information or your confirmed details"
           />
+          {mode === 'conversation' ? (
+            <p id={`${queryId}-keys`} className="dash-sidebar-note">
+              Press Enter to send. Press Shift+Enter for a new line.
+            </p>
+          ) : null}
           <div className="field-actions">
             <button type="submit" disabled={busy || consentPending || query.trim().length < 2}>
               Send
             </button>
+            {mode === 'conversation' && messages.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  resetTranscript();
+                  queryRef.current?.focus();
+                }}
+              >
+                Start a new conversation
+              </button>
+            ) : null}
           </div>
         </form>
         <p className="dash-sidebar-note">No automatic sending or filing. Myra will not decide eligibility, deadlines or outcomes.</p>
