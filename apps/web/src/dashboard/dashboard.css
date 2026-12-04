@@ -689,6 +689,10 @@
   width: 100%;
 }
 
+.assistant-dock[hidden] {
+  display: none;
+}
+
 .dash .assistant-dock-button {
   padding-left: 0.4rem;
 }

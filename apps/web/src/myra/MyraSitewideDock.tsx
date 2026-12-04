@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import AssistantPanel from '../dashboard/AssistantPanel';
 import MyraPortrait from '../dashboard/MyraPortrait';
+import AnamMyraPanel from './AnamMyraPanel';
 import '../dashboard/dashboard.css';
 import './myraSitewideDock.css';
 
@@ -69,10 +70,12 @@ export default function MyraSitewideDock(): JSX.Element {
             </button>
           </div>
           <p className="myra-site-dock-note">
-            This helper is available on this page. It uses short, pre-written answers and a local simulation only. It
-            cannot see your case or documents, and it does not contact an AI provider.
+            This helper is available on this page. The live avatar uses the microphone only after you press Start.
+            The short text guide uses pre-written answers and a local simulation only; it cannot see your case or
+            documents, and the synthetic demonstration uses no real records.
           </p>
           <div className="dash myra-site-dock-scope">
+            <AnamMyraPanel compact />
             <AssistantPanel compact />
           </div>
         </div>

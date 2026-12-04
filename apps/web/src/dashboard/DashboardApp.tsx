@@ -3,6 +3,7 @@ import ActionPlan from './ActionPlan';
 import AssistantPanel from './AssistantPanel';
 import CourtResources from './CourtResources';
 import DashIcon, { type DashIconName } from './DashIcon';
+import AnamMyraPanel from '../myra/AnamMyraPanel';
 import DocumentReview from './DocumentReview';
 import EmploymentJourney from './EmploymentJourney';
 import ManualEntry from './ManualEntry';
@@ -342,7 +343,7 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
  * content, rather than fixed over it: closed or open, they never cover reading
  * text or a focused control at any width or scroll position.
  */
-function AssistantDock(): JSX.Element {
+function AssistantDock({ hidden = false }: { hidden?: boolean }): JSX.Element {
   const [open, setOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -359,7 +360,7 @@ function AssistantDock(): JSX.Element {
   };
 
   return (
-    <div className="assistant-dock">
+    <div className="assistant-dock" hidden={hidden}>
       <button
         ref={openerRef}
         type="button"
@@ -388,11 +389,12 @@ function AssistantDock(): JSX.Element {
           <div className="assistant-dock-header">
             <MyraPortrait size={44} decorative />
             <h2 id={titleId}>Ask Myra</h2>
-            <span className="dash-status-pill">Simulated</span>
+            <span className="dash-status-pill">Live + simulated</span>
             <button ref={closeRef} type="button" className="button-quiet" onClick={close}>
               Close
             </button>
           </div>
+          <AnamMyraPanel compact />
           <AssistantPanel compact />
         </div>
       ) : null}
@@ -502,7 +504,9 @@ export default function DashboardApp({
         <p className="dash-sidebar-note">No legal advice. Nothing is sent or filed.</p>
       </nav>
 
-      {view !== 'assistant' ? <AssistantDock /> : null}
+      {/* Kept mounted while hidden so an active live session survives internal
+          dashboard view changes (the session is released on close/stop). */}
+      <AssistantDock hidden={view === 'assistant'} />
 
       <main id="dash-main" className="dash-main">
         <h1 ref={headingRef} tabIndex={-1}>

@@ -4,6 +4,7 @@ import { casesClient, type CasesClient, type PrivateCase } from '../cases/casesC
 import { subscribeSessionChange } from '../session/sessionSignal';
 import { announceMyraConsentChange, subscribeMyraConsentChange } from './myraConsentSignal';
 import { createMyraClient, type MyraClient, type MyraReply } from './myraClient';
+import AnamMyraPanel from './AnamMyraPanel';
 import {
   toSingleLineQuestion,
   type MyraConversationClient,
@@ -504,6 +505,12 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
 
       <section className="dash-card" aria-labelledby={`${logId}-chat`}>
         <h2 id={`${logId}-chat`}>Talk with Myra</h2>
+        <AnamMyraPanel />
+        <p className="dash-sidebar-note">
+          Optional live avatar: press Start above to use Myra&rsquo;s live Anam avatar and microphone. If it is
+          unavailable, the text guidance below remains usable. The live avatar and this text conversation are
+          separate; the avatar does not automatically read your confirmed case details.
+        </p>
         <p className="dash-sidebar-note">
           Optional avatar and voice: <a href="/mira">open the separate bounded Mira prototype</a>. If avatar or voice is
           unavailable, this text guidance remains usable. The avatar is not case-aware and does not share this
