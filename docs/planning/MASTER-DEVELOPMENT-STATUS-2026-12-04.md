@@ -208,3 +208,9 @@ No real records, provider charges, push, merge or deployment.
 - Authorized fallback: one real saved-persona session was recorded, `disableInputAudio`, exact approved script via SDK `talk()`, combined video/audio tracks captured locally, trimmed to 39.2s MP4. The public page serves this local MP4 and never starts live/mic/provider calls.
 - Evidence: `docs/evidence/MYRA-INTRO-VIDEO-2026-12-04.md`; playback demo `docs/presentation/design/MYRA-INTRO-PLAYBACK-DEMO-2026-12-04.mp4`; updated screenshots.
 - Owner must review the actual video/voice and grant visual acceptance; no acceptance is claimed. Direct export would require an owner key with avatar-video write permission.
+
+## Landing hover correction — 2026-12-04
+
+- Independent review found that hover playback could resume after an explicit pause and could interfere with the in-frame Play control/focus semantics.
+- Hover is now delayed (700 ms), runs only after real interaction, is cancelled by the in-frame Play control, never starts on keyboard focus, and is suppressed after explicit pause or video completion. Behavioral coverage is 14/14 in the landing suite.
+- Owner visual/voice acceptance remains pending.

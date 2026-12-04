@@ -74,3 +74,10 @@ Builder evidence:
 - Full builder suites must be rerun after the video/layout change; record actual results separately.
 - Actual video playback was observed (`currentTime` advanced, not paused); pause/replay/volume/captions/transcript controls present.
 - Owner must review the actual voice/expressivity; independent browser remains blocked by verifier sandbox.
+
+## Independent verification — authentic video landing (2026-12-04)
+
+- Independent Codex **PASS** and independent Claude **PASS** at commit `4106e49eff05fc69caa5a95e16231c5b37d5b08c` on `verify/demo-1bc6d89`.
+- Verified: clean checkpoint; landing unit 14/14, typecheck, build and publication check; original navy/gold/cream depth, header navigation, large gold-bordered integrated Myra video/nameplate, concise copy, Get Started, four capabilities, consolidated disclosures; local MP4/poster/VTT/transcript; no generic browser speech; no live/mic/provider call; keyboard/tap/click playback, pause/replay/volume/captions; explicit-pause/focus/ended hover guards and pending-hover cancellation.
+- Claude low-severity test-hygiene note (prototype restoration) and an unverified touch-device hover hypothesis are recorded in the BGLAD run; neither is a confirmed product defect. Owner visual/voice acceptance remains pending and was not claimed by either reviewer.
+- The reviewers could not listen to the video or confirm the voice; owner review of the MP4/playback is required.

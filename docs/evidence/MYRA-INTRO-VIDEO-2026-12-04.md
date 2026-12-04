@@ -69,3 +69,16 @@ Because direct export was unavailable, the introduction was recorded from a real
 - Play started the local video (`currentTime` advanced; not paused) without any provider request.
 - Pause, replay, volume, captions toggle and transcript controls are present.
 - 320px, tablet and desktop screenshots and the screen recording were captured for owner review.
+
+## Hover safety correction — 2026-12-04
+
+Independent review identified a medium usability/accessibility defect in the first hover implementation: automatic hover could resume after the visitor explicitly paused, and focus/mouse entry could cause the in-frame Play control to toggle in the wrong direction.
+
+Corrected behavior:
+
+- Hover playback is deliberate and delayed by 700 ms after a real user interaction.
+- It is disabled for reduced-motion preferences, after an explicit Pause, after the video ends, and when the pointer moves onto the in-frame Play control (pending hover is cancelled).
+- Keyboard focus never starts playback.
+- Clicking/tapping/keyboard activation of Play after a pause starts exactly once.
+- Behavioral tests cover explicit-pause hover suppression, focus-before-pause, pending-hover cancellation by the play control, and ended-state suppression (landing suite 14/14).
+- The attribution now says “saved Myra persona” rather than making an unverified approved-voice claim; owner voice acceptance remains required.
