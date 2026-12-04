@@ -64,3 +64,18 @@ The configuration evidence is complete and verified. The next step is one short 
 - Anam returned **200 TOKEN_OK**, confirming the avatar ID is a recognized asset for this account.
 - This does **not** prove that the saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8` references that avatar; persona/avatar reads remain 403. The owner’s hands-on test is still the required confirmation.
 - No engine/live session was started; no conversation minutes were consumed.
+
+## Saved-persona avatar association verified (no live session)
+
+- Queried the supported Anam widget-display endpoint for the saved persona:
+  - `GET /v1/personas/e2e06a71-3bef-40c6-abe3-629c212c01e8/widget`
+  - HTTP **200**.
+- The returned persona display object reports:
+  - name: **Mia** (the Lab display name; flag this to the owner if “Myra” is required)
+  - avatar image path: `/api/avatars/e9d42cb2-cfb1-479e-ada5-2b45150d024e/image/landscape`
+- The avatar path contains the exact owner-selected avatar ID `e9d42cb2-cfb1-479e-ada5-2b45150d024e`, proving the saved persona references the new avatar asset.
+- Downloaded the avatar image without a live session and saved it as evidence:
+  - `docs/evidence/assets/anam-persona-avatar-e9d42cb2-2026-12-04.png`
+  - SHA-256: `3ED9FA34FB80C835CBAD608820A755E04BA2F7A1C21F939E1FB6D6830C4A5EAD`
+- This does **not** verify Dana’s voice, the updated prompt, or facial expressivity. Those remain Lab-side and require the owner’s final hands-on test.
+- No engine/live session was started and no conversation minutes were consumed.
