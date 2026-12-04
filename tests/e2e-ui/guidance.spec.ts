@@ -20,6 +20,18 @@ test.describe('universal guidance', () => {
     await expect(page.getByRole('button', { name: /guide me step by step/i })).toBeVisible();
   });
 
+  test('opens the actual Legal Support Center from the human-support step', async ({ page }) => {
+    await page.goto('/dashboard', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /guide me step by step/i }).click();
+    for (let i = 0; i < 3; i += 1) {
+      await page.getByRole('button', { name: 'Next step', exact: true }).click();
+    }
+    await expect(page.getByRole('heading', { name: /find qualified human support/i })).toBeVisible();
+    await page.getByRole('button', { name: /open legal support/i }).click();
+    await expect(page).toHaveURL(/\/dashboard\/legal-support$/);
+    await expect(page.getByRole('heading', { level: 1, name: /legal support center/i })).toBeVisible();
+  });
+
   test('does not start the live avatar or request microphone permission from the guided tour', async ({ page }) => {
     const liveRequests: string[] = [];
     page.on('request', (request) => {

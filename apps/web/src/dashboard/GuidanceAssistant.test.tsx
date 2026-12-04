@@ -50,6 +50,18 @@ describe('universal guidance choice', () => {
     expect(screen.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
   });
 
+  it('opens the actual Legal Support Center from the human-support step', async () => {
+    const navigate = vi.fn();
+    render(<GuidanceAssistant currentView="action-plan" navigate={navigate} />);
+    await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
+    for (let i = 0; i < 3; i += 1) {
+      await userEvent.click(screen.getByRole('button', { name: /next step/i }));
+    }
+    expect(screen.getByRole('heading', { name: /find qualified human support/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /open legal support/i }));
+    expect(navigate).toHaveBeenCalledWith('legal-support');
+  });
+
   it('keeps a local narration option and does not start a live session', async () => {
     render(<GuidanceAssistant currentView="review" navigate={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));

@@ -36,8 +36,8 @@ const STEPS: readonly GuidanceStep[] = [
   },
   {
     title: 'Find qualified human support',
-    body: 'The legal support section explains official court information and where to look for legal aid, public defenders and other qualified help. A name match or a resource is not proof of eligibility.',
-    view: 'court-records',
+    body: 'The Legal Support Center lists official civil legal-aid, public-defender and lawyer-referral directories. The separate court records page explains official court lookup. A directory or name match is not proof of eligibility or representation.',
+    view: 'legal-support',
     action: 'Open legal support',
   },
   {
