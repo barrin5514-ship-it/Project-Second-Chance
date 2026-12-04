@@ -611,3 +611,13 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 
 - **Status/evidence:** implementation tracker `docs/planning/MASTER-DEVELOPMENT-STATUS-2026-12-04.md`; approved visual reference `docs/presentation/design/OWNER-APPROVED-UI-COLLAGE-2026-12-04.png` (SHA-256 `E8B22689C458510FF5D5ABD99A1F96282FAD49D4C292B4013EB4FC3C42328657`).
 - **Boundaries:** synthetic-only; no real records; no paid subscription/overage/provider spend; no unauthorized push/merge/deploy/publication; preserve accepted baseline; production readiness and open security gates remain separate. OD-61/OD-62 implementation is not claimed complete.
+
+## 2026-12-04 — Owner landing-page simplification approval
+
+| # | ID | Owner decision | Status |
+|---|---|---|---|
+| 64 | OD-64 LANDING PAGE SIMPLIFICATION | Approve refining the existing public landing page rather than rebuilding it: preserve navy/metallic-gold/cream identity; reduce oversized headline and spacing; concise introduction; place Myra alongside the main headline; make Get Started immediately visible; keep Sign In in the header; improve logo visibility/contrast; simplify capabilities to compact icons/labels (Understand documents, Find employment, Access legal support, Create an action plan); remove repetitive descriptions/informational sections; consolidate privacy/legal disclosures without removing mandatory information or accessibility; retain subtle Anam attribution; preserve the approved Myra introduction script; responsive desktop/mobile; no auto live session/microphone; capture desktop/mobile screenshots; run regression/accessibility checks. Continue remaining master-directive workstreams; Dec 10 feature lock remains mandatory. | APPROVED; BUILDER IMPLEMENTATION IN PROGRESS |
+
+- **Reference:** `docs/presentation/design/OWNER-REFINED-LANDING-REFERENCE-2026-12-04.png` — SHA-256 `BC9DBEEF54BB177410C8E74D65D0A4954ECB289D702F35A36D42196AD8B1AB05` (owner-supplied approval image).
+- **Implementation evidence:** `docs/presentation/design/LANDING-REFINEMENT-DESKTOP-2026-12-04.png`; `docs/presentation/design/LANDING-REFINEMENT-MOBILE-2026-12-04.png`; detailed record in `docs/evidence/LANDING-REFINEMENT-2026-12-04.md`.
+- **Boundaries:** actual owner-approved Myra portrait stays in use, not the mockup illustration; no real records; no automatic live/mic/provider request; no unsupported legal/privacy claims. This decision does not relax any master-directive or feature-lock boundary.

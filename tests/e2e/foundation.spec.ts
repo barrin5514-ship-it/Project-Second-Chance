@@ -16,7 +16,7 @@ test.describe('foundation landing', () => {
     await expect(page.getByText('Fictional data only', { exact: true })).toBeVisible();
     await expect(
       page.getByText(
-        'Local fictional-data foundation — demo accounts are available; protected uploads are not.',
+        'Local fictional-data foundation â€” demo accounts are available; protected uploads are not.',
         { exact: true },
       ),
     ).toBeVisible();
