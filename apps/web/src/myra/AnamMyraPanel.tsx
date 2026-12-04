@@ -52,7 +52,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const captionsRef = useRef<Caption[]>([]);
   const captionsAtPendingRef = useRef(0);
-  const handledVoiceTextRef = useRef<string | null>(null);
+  const handledCaptionCountRef = useRef(0);
   const clientRef = useRef<AnamClient | null>(null);
   const attemptRef = useRef<{ id: string; csrf: string } | null>(null);
   const toolUnregisterRef = useRef<Array<() => void>>([]);
@@ -353,7 +353,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
             return false;
           }
           captionsAtPendingRef.current = captionsRef.current.length;
-          handledVoiceTextRef.current = null;
+          handledCaptionCountRef.current = captionsRef.current.length;
           setVoiceNotice(null);
           pendingActionRef.current = request;
           setPendingAction(request);
@@ -523,11 +523,12 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   useEffect(() => {
     if (pendingAction === null) return;
     const newUserCaption = captions
-      .slice(captionsAtPendingRef.current)
-      .find((caption) => caption.role === 'user');
-    if (!newUserCaption || newUserCaption.text === handledVoiceTextRef.current) return;
-    handledVoiceTextRef.current = newUserCaption.text;
-    const intent = detectVerbalIntent(newUserCaption.text);
+      .map((caption, index) => ({ caption, index }))
+      .filter(({ caption, index }) => caption.role === 'user' && index >= handledCaptionCountRef.current)
+      .at(-1);
+    if (!newUserCaption) return;
+    handledCaptionCountRef.current = newUserCaption.index + 1;
+    const intent = detectVerbalIntent(newUserCaption.caption.text);
     if (intent === 'none') return;
     if (intent === 'confirm') {
       setVoiceNotice(describeVerbalIntent('confirm'));

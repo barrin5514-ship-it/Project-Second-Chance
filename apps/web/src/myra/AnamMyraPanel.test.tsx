@@ -593,4 +593,38 @@ describe('AnamMyraPanel live lifecycle', () => {
       unsubscribe();
     }
   });
+
+  it('does not ignore a later spoken cancellation after confirmation or ambiguity', async () => {
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ role: 'user', content: 'Yes, go ahead' }]);
+    });
+    expect(screen.getByRole('heading', { name: /myra is asking to make a change/i })).toBeInTheDocument();
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { role: 'user', content: 'Yes, go ahead' },
+        { role: 'user', content: 'No, cancel that' },
+      ]);
+    });
+    expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/cancelled by voice/i)).toBeInTheDocument();
+    expect(sdk.client.addContext).toHaveBeenCalledWith(expect.stringMatching(/cancelled.*by voice/i));
+
+    await act(async () => {
+      await sdk.client.tool('propose_draft_response', { text: 'A draft' });
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { role: 'user', content: 'Yes, go ahead' },
+        { role: 'user', content: 'No, cancel that' },
+        { role: 'user', content: 'Maybe later' },
+        { role: 'user', content: 'No, cancel that' },
+      ]);
+    });
+    expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/cancelled by voice/i)).toBeInTheDocument();
+  });
 });
