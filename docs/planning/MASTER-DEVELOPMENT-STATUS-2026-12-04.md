@@ -1,12 +1,12 @@
-# Master development status â€” 2026-12-04
+# Master development status Ã¢â‚¬â€ 2026-12-04
 
 ## Repository and branch status
 
 | Area | Branch | Current checkpoint | Working tree |
 |---|---|---|---|
-| UI/frontend (UI repository) | `feature/myra-l2-dashboard-ui` | `89678d4` plus this session's landing/guidance/avatar/visual work (pending commit) | Active development; committed evidence below after tests |
+| UI/frontend (UI repository) | `feature/myra-l2-dashboard-ui` | `52791a8` landing/guidance/avatar/visual slice; `65d822f` fictional demo-case gallery | Clean after tests; independent verification of the landing/guidance checkpoint running |
 | Backend (backend repository) | `feature/myra-l2-persistence` | `fcc10f3` docs on code `5bd02ed` (Anam env-file fix, fail-closed persona guard) | Clean before new documentation |
-| Accepted classroom baseline | â€” | backend `4c60089`, UI `4843b34`, frozen fallback `e6a4316` | Preserved |
+| Accepted classroom baseline | Ã¢â‚¬â€ | backend `4c60089`, UI `4843b34`, frozen fallback `e6a4316` | Preserved |
 
 Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved-persona mode). The local services may be stopped between sessions; restart with the documented owner walkthrough.
 
@@ -28,15 +28,15 @@ Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved
    - Responsive desktop/mobile and form-free public page.
 2. **Actual Myra avatar** replaces the old illustrative SVG in dashboard/assistant portraits.
 3. **Universal guidance choice** on the dashboard:
-   - Every user is offered â€œGuide me step by stepâ€ or â€œIâ€™ll explore on my ownâ€ without disclosing literacy/education.
-   - Local narrated guided walkthrough with five supported steps, read-aloud, previous/next, â€œtake me thereâ€ navigation, and non-destructive switch to independent exploration.
-   - It does **not** start the live avatar or microphone. It is local browser narration, not Danaâ€™s live voice. A complete live Myra voice-guided action journey remains outstanding.
-4. **Visual refinement** of dashboard navigation/cards/typography toward the approved direction.
+   - Every user is offered Ã¢â‚¬Å“Guide me step by stepÃ¢â‚¬Â or Ã¢â‚¬Å“IÃ¢â‚¬â„¢ll explore on my ownÃ¢â‚¬Â without disclosing literacy/education.
+   - Local narrated guided walkthrough with five supported steps, read-aloud, previous/next, Ã¢â‚¬Å“take me thereÃ¢â‚¬Â navigation, and non-destructive switch to independent exploration.
+   - It does **not** start the live avatar or microphone. It is local browser narration, not DanaÃ¢â‚¬â„¢s live voice. A complete live Myra voice-guided action journey remains outstanding.
+4. **Visual refinement** of dashboard navigation/cards/typography toward the approved direction.\n5. **Six fictional demo cases gallery** (frontend-only): Jordan, Marcus, Taylor, Alex, Morgan and Cameron, with 16 clearly labelled fictional documents/states, next steps, resources and activity; locally selectable and resettable. This is a UI demonstration gallery, not isolated backend account data yet; the full synthetic seed/isolation/reset workstream remains outstanding.
 
 ## Outstanding / not yet implemented
 
 - Live Anam voice-guided journey that actually performs allowlisted application actions with read-back/confirmation; at least one complete independently verified journey is required before Dec 10.
-- Six isolated synthetic cases (Jordan, Marcus, Taylor, Alex, Morgan, Cameron) with 15â€“20 synthetic documents, reviewed/unreviewed states, conversations, resources, notifications, progress and reset. No new backend seed exists yet.
+- Six isolated synthetic cases (Jordan, Marcus, Taylor, Alex, Morgan, Cameron) with 15Ã¢â‚¬â€œ20 synthetic documents, reviewed/unreviewed states, conversations, resources, notifications, progress and reset. No new backend seed exists yet.
 - Legal Support Center expansion (verified attorney/legal-aid/public-defender/clinic/referral directory, consultation preparation, saved resources).
 - Document Center enhancements (photo/camera/screenshot/scan/OCR/read-aloud) beyond existing PDF workflow; must pass security/containment review.
 - Seven-day deletion Option B implementation across documents/conversations/accounts/derived data; EXP-05/backup/recovery design remains open. Do not claim compliance.
