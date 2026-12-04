@@ -19,6 +19,7 @@ import {
   type SyntheticScenario,
 } from './extractionClient';
 import type { ExtractionLoad, UpgradeInvalidationNotice } from './extractionTypes';
+import DemoCases from './DemoCases';
 import GuidanceAssistant from './GuidanceAssistant';
 import './dashboard.css';
 
@@ -336,6 +337,7 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
           </ul>
         </section>
       </div>
+      <DemoCases />
     </>
   );
 }
