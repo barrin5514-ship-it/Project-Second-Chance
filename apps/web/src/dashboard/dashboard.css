@@ -1492,3 +1492,59 @@
 .myra-auth-sidebar-note {
   color: var(--dash-cream-soft, #dbe4ee);
 }
+
+/* Signed-in /myra page: keep the functional white cards for dense guidance,
+   but carry the approved navy/gold identity in the page header and actions. */
+.myra-page > header.dash-card {
+  border: 1px solid rgba(240, 210, 140, 0.55);
+  background:
+    radial-gradient(36rem 18rem at 88% -35%, rgba(43, 100, 145, 0.3), transparent 64%),
+    linear-gradient(145deg, #071a2f, #0b2340 58%, #0a203a);
+  box-shadow: 0 22px 44px -32px rgba(7, 26, 47, 0.8);
+}
+
+.myra-page > header.dash-card h1 {
+  color: #fbf6ea;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.myra-page > header.dash-card p {
+  color: #dbe4ee;
+}
+
+.myra-page > header.dash-card .myra-note {
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid #d9ab50;
+  background: rgba(255, 253, 248, 0.1);
+  color: #f0d28c;
+}
+
+.myra-page > .dash-card {
+  border-color: rgba(184, 137, 63, 0.32);
+  box-shadow: 0 18px 40px -34px rgba(7, 26, 47, 0.65);
+}
+
+.myra-page > .dash-card h2 {
+  color: #0b2340;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.myra-page > .dash-card .field-actions button,
+.myra-page > .dash-card form button[type='submit'] {
+  border: 1px solid #e0c07e;
+  background: linear-gradient(150deg, #f4dc9c, #d9ab50);
+  color: #102237;
+  font-weight: 750;
+  box-shadow: 0 8px 18px rgba(7, 26, 47, 0.16);
+}
+
+.myra-page > .dash-card .field-actions button:hover,
+.myra-page > .dash-card form button[type='submit']:hover {
+  filter: brightness(1.04);
+}
+
+.myra-page > .dash-card .field-actions button:disabled,
+.myra-page > .dash-card form button[type='submit']:disabled {
+  filter: grayscale(0.25);
+  opacity: 0.7;
+}

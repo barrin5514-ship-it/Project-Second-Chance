@@ -268,3 +268,19 @@
   font-size: 0.82rem;
   line-height: 1.45;
 }
+
+.anam-live-placeholder {
+  align-content: center;
+  gap: 0.8rem;
+}
+
+.anam-live-placeholder-portrait {
+  width: min(34%, 11.5rem);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 2px solid rgba(240, 210, 140, 0.7);
+  border-radius: 50%;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  background: #0b2340;
+}
