@@ -132,3 +132,9 @@ Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BG
 - Root cause: `ANAM_ENV_PATH` supplied only the API key; persona/avatar/voice settings were read from process env only, so live Myra silently used the ephemeral stock avatar and repository greeting.
 - Fixed at backend `250ad67`: env-file persona settings load correctly, persona requests send only `personaId`, startup log shows saved persona vs stock fallback. Codex 57 focused tests/typecheck/publication PASS; Claude PASS. No live minutes consumed.
 - **Owner acceptance still required:** saved Lab avatar/voice/prompt cannot be read with this API key (403); one hands-on test must confirm Mina/Dana and the updated prompt. Not marked complete.
+
+## Fail-closed avatar guard verified — 2026-12-04
+
+- Backend `5bd02ed` independently PASSED Codex and Claude: if an owner `ANAM_ENV_PATH` deployment has no saved persona, live Anam is unavailable/503 instead of silently falling back to stock. Tests cover env-file loading, precedence, E2E no-file-read, persona-only request and missing-persona unavailability.
+- Running API logs saved-persona mode; owner config check has no configuration error. Low verifier notes: test hermeticity around a root `.env` and the saved-persona session-cap limitation are recorded, not blockers.
+- Avatar acceptance remains pending the owner’s hands-on Mina/Dana/prompt confirmation.

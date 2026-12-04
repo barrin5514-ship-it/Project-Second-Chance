@@ -73,3 +73,13 @@ Owner confirmation is also requested for the saved persona's session-length limi
 - Tests cover missing-owner-persona, service-unavailable behavior, env-file loading, precedence and E2E no-file-read.
 - Running API after this change still logs `[api] Anam live avatar mode: saved persona`; owner config check shows `configurationError: null`.
 - Independent Codex/Claude verification of `5bd02ed` is running; final result appended below when complete.
+
+### Independent verification of fail-closed guard — `5bd02ed`
+
+- **Codex PASS** on clean `verify/anam-backend` at `5bd02ed6dd248b65184581eb23d11344fd39334e`: focused Anam/app-route/registry tests, typecheck and publication check passed; source tracing confirmed env-file settings loading, process-env precedence, persona-only request body, fail-closed unavailability/503 when an owner deployment lacks a saved persona, and no file read in E2E no-key mode.
+- **Claude PASS**: source review found no blocking security/privacy defect; it confirmed the same controls and the API key remains outside the config/closure-only.
+- Non-blocking Claude notes:
+  - **LOW test hermeticity:** several tests call `loadAnamConfig` without a temporary `rootDir`, so a checkout that has a root `.env` could read it. The isolated verifier had no `.env`; production behavior is unaffected. Recorded as a test-hardening follow-up, not a release blocker.
+  - **INFO cost control:** saved-persona mode still does not send a provider-side 150-second cap; the client timer/free-tier limit remain. Owner should confirm the Lab persona session limit.
+  - **INFO fallback scope:** fail-closed applies when `ANAM_ENV_PATH` identifies an owner deployment; non-owner development may still use the loudly logged ephemeral fallback.
+- The running API was restarted after this commit and logs `[api] Anam live avatar mode: saved persona`; owner config check shows `configurationError: null`.
