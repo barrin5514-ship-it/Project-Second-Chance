@@ -4,7 +4,7 @@
 
 | Area | Branch | Current checkpoint | Working tree |
 |---|---|---|---|
-| UI/frontend (UI repository) | `feature/myra-l2-dashboard-ui` | `52791a8` landing/guidance/avatar/visual slice; `65d822f` fictional demo-case gallery | Clean after tests; independent verification of the landing/guidance checkpoint running |
+| UI/frontend (UI repository) | `feature/myra-l2-dashboard-ui` | `041b5ad` independently verified landing/guidance/demo-gallery checkpoint; `ef573af` test-only focus/CSS follow-up | Clean |
 | Backend (backend repository) | `feature/myra-l2-persistence` | `fcc10f3` docs on code `5bd02ed` (Anam env-file fix, fail-closed persona guard) | Clean before new documentation |
 | Accepted classroom baseline | Ã¢â‚¬â€ | backend `4c60089`, UI `4843b34`, frozen fallback `e6a4316` | Preserved |
 
@@ -16,7 +16,8 @@ Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved
 - Synthetic document review, extraction/review/correction workflow, employment-notice journey, action plan, court-resource help and legal information page.
 - Myra live Anam panel with explicit consent, microphone/End/mute, 150-second client cap, one attempt, fail-closed persona mode, saved-persona-only requests and Anam privacy links. Final persona `e2e06a71-3bef-40c6-abe3-629c212c01e8`; avatar `e9d42cb2-cfb1-479e-ada5-2b45150d024e`; token JWT exact-persona verification passed. Lab-side Dana voice/prompt/expressivity still require owner hands-on confirmation.
 - Privacy/consent disclosure correction at UI `89678d4`, independently PASSED focused Codex/Claude for the disclosure/consent scope.
-- Backend full suite previously **1226/1226 passed**; UI full suite previously **1365/1365** (one later parallel run had a known extraction timeout; focused extraction rerun required); browser suite previously **42/42**.
+- Landing/guidance/demo-gallery slice independently PASSED Codex and Claude at `041b5ad` (affected unit tests, typecheck, build, publication; no independent browser because Chromium is unavailable in the verifier). Builder browser evidence: 47/47 prior suite, 5/5 landing/guidance and 2/2 demo-case specs.
+- Backend full suite previously **1226/1226 passed**. UI full suite previously **1365/1365**; one later parallel run had a single extraction timeout, and the extraction suite passed **100/100** when rerun alone. Builder browser suite reached **47/47**, with focused landing/guidance and demo-case specs also passing.
 
 ## Added this session (builder implementation)
 
