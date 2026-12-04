@@ -93,3 +93,15 @@ The API key cannot read session/billing data, so exact remaining minutes could n
 - Anam is enabled (no `PSC_E2E_NO_KEY`) and reads the owner key via `ANAM_ENV_PATH`; the key remains server-side.
 - Exact Mina/Dana assets still require owner configuration (`ANAM_AVATAR_ID` + `ANAM_VOICE_ID`; `ANAM_PERSONA_ID` is rejected because the 150-second cap cannot be enforced in saved-persona mode). Current live avatar is the disclosed stock fallback.
 - Remaining free-tier minutes are still only visible in the Anam Lab Billing and usage page; exact value not exposed by this key. Use the environment sparingly and preserve classroom minutes.
+
+## Owner persona applied and live conversation verified — 2026-12-04
+
+- Owner supplied Anam persona ID `902c2ef8-5ce2-422d-be19-370b12b40e9e` and instructed applying it. `ANAM_PERSONA_ID` is now present in the existing owner `.env`; the API key was preserved.
+- **Environment incident (repaired, no value exposed):** the first append attempted to add the persona line to an `.env` whose last line lacked a newline, which concatenated the persona text onto the API-key value. A programmatic check detected the corruption; the key value was split back to its original boundary and the persona line was written separately. The key was not printed, logged or committed. Both an ephemeral token request and a saved-persona token request then returned **200 TOKEN_OK**, and live sessions worked.
+- Backend `3fc4231` supports saved-persona mode: the token request sends `personaConfig.personaId` plus the privacy session options; ephemeral fallback still supports a provider-enforced 150-second cap. **Residual limitation:** a saved persona does not accept `maxSessionLengthSeconds`, so the 150-second classroom cap is enforced by the client timer; the provider free tier itself caps sessions at 3 minutes. No paid overage is authorized.
+- API restarted with the persona configuration; health 200.
+- **Live voice turn verified:** with a synthetic microphone WAV (“What should I do first with this notice?”), the live session connected in ~1.4 s, transcribed the user speech, displayed it in captions, and Myra began a spoken reply. This is the first verified voice-turn interaction, not only a greeting.
+- **Privacy/consent corrections** at UI `0cd1162`: explicit consent is required before Start (live AI avatar, microphone after Start, Anam processing, synthetic-only/no real personal data); Start is disabled until consent; authentication/session change stops the live session, clears the transcript and resets consent; a Clear live transcript control is present; the 150-second cap, startup/teardown guards and text fallback remain.
+- Builder full UI suite after consent changes: **1361/1361 passed**; browser suite **41/41 passed**.
+- Independent focused Codex+Claude verification of the persona backend and consent UI is running; this addendum will be updated with the verdicts.
+- Approximate live free-tier use observed in this work: under ~2 minutes total; exact remaining minutes are still only visible in the Anam Lab Billing and usage page.

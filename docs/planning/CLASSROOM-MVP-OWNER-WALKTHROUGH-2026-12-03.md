@@ -220,3 +220,11 @@ Stop both servers; verify ports 3001 and 5173 are free; remove the isolated temp
 - UI `2caf742`: focused independent Codex + Claude **PASS** (10 lifecycle tests; connection-event gating, cancellation, startup timeout, teardown rejection/timeout guard retention, 150s cap, no key/token exposure).
 - Builder full UI suite: **1356/1356 passed**; browser suite **41/41 passed**. Independent full-suite/browser completion is **not claimed**: the isolated verifier harness stalled on those commands (runner environment, not a reproduced app failure).
 - Current environment: UI `2caf742`, API `1d1abad`, health 200. Exact Mina/Dana assets still require owner-supplied `ANAM_AVATAR_ID`/`ANAM_VOICE_ID`; `ANAM_PERSONA_ID` is rejected. Remaining free-tier minutes: check Anam Lab billing.
+
+## Persona and privacy corrections — 2026-12-04
+
+- Owner supplied the Anam persona ID and instructed applying it; `ANAM_PERSONA_ID` is configured in the existing `.env`, API key preserved, API restarted.
+- Backend supports saved-persona mode; ephemeral fallback remains. Saved-persona sessions are capped client-side at 150 seconds; the provider free tier caps at 3 minutes and no paid overage is authorized.
+- Live voice turn verified with synthetic microphone speech: transcription appeared and Myra replied.
+- UI now requires explicit consent before Start, stops/clears on session change, and offers Clear live transcript. Builder full suite 1361/1361 and browser 41/41 passed.
+- Independent focused verification of these final commits was running at the time of this note.
