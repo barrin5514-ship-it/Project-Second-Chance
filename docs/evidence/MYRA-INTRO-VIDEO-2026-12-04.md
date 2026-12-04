@@ -12,7 +12,7 @@ The public landing page now plays a **locally served prerecorded introduction de
 - Captions: `apps/web/public/myra-intro.vtt` (English; approximate cue timing, exact approved wording)
 - Playback demonstration screen recording: `docs/presentation/design/MYRA-INTRO-PLAYBACK-DEMO-2026-12-04.mp4`
   - 1280×720 H.264/AAC, 10 seconds
-  - SHA-256 `F75D38C095CD23B5EA29CD04A20911A5151D87CD2BCACAACED792FDDFDD53FF5`
+  - SHA-256 `6D4D4DEC5601DD7BCA3D98F60A1EEC824F805A0F58744D42F7FD55F5D461B264`
   - Visual playback was screen-recorded; audio was muxed from the same authentic intro MP4, so alignment is approximate. The full introduction MP4 above is the authoritative audio/video.
 
 ## Approved script delivered
