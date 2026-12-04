@@ -1,7 +1,8 @@
 /**
  * CP-P10 live dashboard route: connects the UI to the verified local API for a
- * signed-in owner's own case/document. Synthetic-only deployment; no provider,
- * real records or network outside loopback.
+ * signed-in owner's own case/document. Synthetic-only deployment; no real
+ * records or network outside loopback, except the optional explicit live Anam
+ * avatar session.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DashboardApp from './DashboardApp';
@@ -277,7 +278,8 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
           </p>
         ) : null}
         <p className="dash-sidebar-note">
-          Local synthetic data only. No legal advice, provider, filing or external transmission.
+          Local synthetic data only. No legal advice, filing or automatic external transmission. The optional live
+          Anam avatar sends microphone audio only after you explicitly consent and press Start.
         </p>
       </section>
       {selectedDocument !== undefined ? (

@@ -62,11 +62,11 @@ import AnamMyraPanel from './AnamMyraPanel';
 const GRANT = { token: 'st_' + 'a'.repeat(40), attemptId: 'att_live_1', csrf: 'csrf_live_1' };
 
 async function enableConsent(): Promise<void> {
-  await userEvent.click(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i }));
+  await userEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
 }
 
 function enableConsentSync(): void {
-  fireEvent.click(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
 }
 
 beforeEach(() => {
@@ -98,6 +98,28 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(start).toBeEnabled();
   });
 
+  it('names Anam, links its official policies and does not claim Zero Data Retention', () => {
+    render(<AnamMyraPanel />);
+    expect(screen.getByText(/Live Anam AI avatar/i)).toBeInTheDocument();
+    expect(screen.getByText(/Anam receives my microphone audio/i)).toBeInTheDocument();
+    expect(screen.getByText(/my camera stays off/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/privacy-policy',
+    );
+    expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/terms-of-service',
+    );
+    expect(screen.getByRole('link', { name: 'Data Processing Addendum' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/data-processing',
+    );
+    expect(screen.getByText(/not Anam's Zero Data Retention/i)).toBeInTheDocument();
+    expect(screen.getByText(/Local text guide:/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no recordings or transcripts are requested by this app/i)).not.toBeInTheDocument();
+  });
+
   it('invalidates a pending token request on a sign-in session change', async () => {
     let resolveToken: ((grant: typeof GRANT) => void) | undefined;
     anam.requestAnamToken.mockReturnValue(
@@ -112,7 +134,7 @@ describe('AnamMyraPanel live lifecycle', () => {
 
     act(() => announceSessionChange());
     await waitFor(() =>
-      expect(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i })).not.toBeChecked(),
+      expect(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeChecked(),
     );
     await act(async () => {
       resolveToken?.(GRANT);
@@ -127,7 +149,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     );
     expect(sdk.createClient).not.toHaveBeenCalled();
     expect(screen.getByText(/Live Myra is not connected/i)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeChecked();
   });
 
   it('ends the live session and clears the transcript on a sign-in session change', async () => {    render(<AnamMyraPanel />);
@@ -152,7 +174,7 @@ describe('AnamMyraPanel live lifecycle', () => {
       csrf: GRANT.csrf,
     });
     expect(screen.queryByText('Session-private live transcript')).not.toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeChecked();
   });
 
   it('stays connecting until the connection event, then shows live and releases on End', async () => {
@@ -271,7 +293,7 @@ describe('AnamMyraPanel live lifecycle', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(25_000);
       });
-      expect(screen.getByText(/Ending the live session/i)).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(/Ending the live session/i);
 
       await act(async () => {
         resolveStream?.();
@@ -363,5 +385,6 @@ describe('AnamMyraPanel live lifecycle', () => {
     }
   });
 });
+
 
 

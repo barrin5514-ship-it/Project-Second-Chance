@@ -1,3 +1,9 @@
+/**
+ * HISTORICAL Nuance/Mira prototype, retired 2026-12-04. It is not routed or
+ * bundled by the current application: /mira redirects to the Anam-backed /myra.
+ * Kept only as project history and for its focused unit tests. Do not reuse its
+ * Nuance policy links on active pages.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {

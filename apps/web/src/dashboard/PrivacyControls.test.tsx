@@ -4,29 +4,64 @@ import { describe, expect, it, vi } from 'vitest';
 import PrivacyControls from './PrivacyControls';
 
 describe('PrivacyControls', () => {
-  it('shows cloud AI sharing as off, with turning it on pending an owner decision and no control to do so', () => {
+  it('identifies Anam as the live avatar provider and links its official policies', () => {
     render(<PrivacyControls />);
-    const ai = screen.getByRole('region', { name: 'Sharing with an AI service' });
-    expect(within(ai).getByText('Off')).toBeInTheDocument();
-    expect(within(ai).getByText('Pending owner decision')).toBeInTheDocument();
-    expect(within(ai).queryByRole('checkbox')).not.toBeInTheDocument();
-    expect(within(ai).queryByRole('switch')).not.toBeInTheDocument();
-    expect(within(ai).queryByRole('button')).not.toBeInTheDocument();
-    expect(within(ai).getByText(/does not send anything to an ai service/i)).toBeInTheDocument();
+    const live = screen.getByRole('region', { name: 'Live Myra avatar and Anam' });
+    expect(within(live).getByText('Off unless you start it')).toBeInTheDocument();
+    expect(live).toHaveTextContent(/Anam AI Ltd/i);
+    expect(live).toHaveTextContent(/microphone audio/i);
+    expect(live).toHaveTextContent(/camera stays off/i);
+    expect(within(live).getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/privacy-policy',
+    );
+    expect(within(live).getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/terms-of-service',
+    );
+    expect(within(live).getByRole('link', { name: 'Data Processing Addendum' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/data-processing',
+    );
   });
 
-  it('lists what would be disclosed before any sharing, the refusal path and the revocation limit', () => {
+  it('is accurate about recording, transcripts and retention without claiming Zero Data Retention', () => {
     render(<PrivacyControls />);
-    const ai = screen.getByRole('region', { name: 'Sharing with an AI service' });
-    const told = within(ai).getByRole('list', { name: /before anything could be shared/i });
+    const live = screen.getByRole('region', { name: 'Live Myra avatar and Anam' });
+    expect(live).toHaveTextContent(/asks Anam to turn off session recording and transcripts/i);
+    expect(live).toHaveTextContent(/not the same as its Zero Data Retention feature/i);
+    expect(live).toHaveTextContent(/may still keep the rest of the session report/i);
+    expect(live).toHaveTextContent(/cannot erase information Anam already received/i);
+    expect(live).not.toHaveTextContent(/no data is stored|nothing is retained|zero data retention is enabled/i);
+  });
+
+  it('describes the local text guide as separate, local and microphone-free', () => {
+    render(<PrivacyControls />);
+    const text = screen.getByRole('region', { name: 'Local text guide' });
+    expect(within(text).getByText('Local only')).toBeInTheDocument();
+    expect(text).toHaveTextContent(/does not use your microphone/i);
+    expect(text).toHaveTextContent(/does not contact Anam/i);
+    expect(text).toHaveTextContent(/live avatar does not automatically read/i);
+  });
+
+  it('lists what would be disclosed before any future sharing change', () => {
+    render(<PrivacyControls />);
+    const text = screen.getByRole('region', { name: 'Local text guide' });
+    const told = within(text).getByRole('list', { name: /if live anam sharing ever changes/i });
     expect(within(told).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      expect.stringMatching(/which ai provider/i),
-      expect.stringMatching(/why/i),
-      expect.stringMatching(/exactly which pages or excerpts/i),
+      expect.stringMatching(/which provider/i),
+      expect.stringMatching(/why.*exactly/i),
       expect.stringMatching(/how long/i),
     ]);
-    expect(within(ai).getByText(/you could say no and keep using/i)).toBeInTheDocument();
-    expect(within(ai).getByText(/cannot erase what a provider already received/i)).toBeInTheDocument();
+    expect(text).toHaveTextContent(/say no and keep using the local text guide/i);
+  });
+
+  it('does not claim live Anam data stays only in the browser tab', () => {
+    render(<PrivacyControls live />);
+    const live = screen.getByRole('region', { name: 'Live Myra avatar and Anam' });
+    expect(live).not.toHaveTextContent(/everything you see here stays in this browser tab/i);
+    expect(live).not.toHaveTextContent(/stays on this device/i);
+    expect(live).toHaveTextContent(/Anam's Privacy Policy/i);
   });
 
   it('marks deleting stored documents as not connected and does not claim anything was deleted', () => {
@@ -51,13 +86,6 @@ describe('PrivacyControls', () => {
     expect(within(clear).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('does not claim live data stays only in the browser tab', () => {
-    render(<PrivacyControls live />);
-    const ai = screen.getByRole('region', { name: 'Sharing with an AI service' });
-    expect(ai).not.toHaveTextContent(/everything you see here stays in this browser tab/i);
-    expect(ai).toHaveTextContent(/encrypted local storage|stored encrypted/i);
-  });
-
   it('clears the fictional review from this page when asked and announces it', async () => {
     const onClearPreview = vi.fn();
     render(<PrivacyControls onClearPreview={onClearPreview} />);
@@ -77,4 +105,3 @@ describe('PrivacyControls', () => {
     expect(within(clear).getByText(/not available here/i)).toBeInTheDocument();
   });
 });
-

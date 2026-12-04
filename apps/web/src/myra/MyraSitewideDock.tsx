@@ -64,15 +64,15 @@ export default function MyraSitewideDock(): JSX.Element {
           <div className="myra-site-dock-header">
             <MyraPortrait size={42} decorative />
             <h2 id={titleId}>Ask Myra</h2>
-            <span className="myra-site-dock-pill">Simulated</span>
+            <span className="myra-site-dock-pill">Anam live + local text</span>
             <button ref={closeRef} type="button" className="myra-site-dock-close" onClick={close}>
               Close
             </button>
           </div>
           <p className="myra-site-dock-note">
-            This helper is available on this page. The live avatar uses the microphone only after you press Start.
-            The short text guide uses pre-written answers and a local simulation only; it cannot see your case or
-            documents, and the synthetic demonstration uses no real records.
+            The live avatar is optional. It uses your microphone only after you tick consent and press Start, and Anam
+            receives that audio. Your camera stays off. The short text guide uses pre-written answers and a local
+            simulation only; it cannot see your case or documents. The synthetic demonstration uses no real records.
           </p>
           <div className="dash myra-site-dock-scope">
             <AnamMyraPanel compact />

@@ -42,8 +42,13 @@ describe('foundation landing', () => {
       'href',
       '/account',
     );
-    // Mira stays available only as an explicit optional connection test.
-    expect(screen.getByRole('link', { name: /mira/i })).toHaveAttribute('href', '/mira');
+    // The current Myra live avatar uses Anam and stays on its own explicit page.
+    expect(screen.getByRole('link', { name: /open myra and the live anam avatar/i })).toHaveAttribute(
+      'href',
+      '/myra',
+    );
+    expect(screen.getByRole('main')).toHaveTextContent(/Anam AI Ltd/i);
+    expect(screen.getByRole('main')).not.toHaveTextContent(/Nuance/i);
   });
 
   it('links to the UI-only Myra dashboard preview', () => {

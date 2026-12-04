@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+﻿import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import MyraPage from './MyraPage';
@@ -184,7 +184,7 @@ describe('MyraPage controlled document guidance', () => {
     window.dispatchEvent(new Event('focus'));
     expect(await screen.findByRole('heading', { name: /myra is unavailable/i })).toBeInTheDocument();
     expect(screen.queryByText(/nothing was sent or saved/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/no external ai provider received/i)).toBeInTheDocument();
+    expect(screen.getByText(/text request was not sent to an external ai provider/i)).toBeInTheDocument();
     expect(screen.queryByText(/confirmed detail used/i)).not.toBeInTheDocument();
   });
 
@@ -643,7 +643,7 @@ describe('MyraPage controlled document guidance', () => {
     const fallback = await screen.findByText(/could not receive or validate a response from the local guidance service/i);
     expect(fallback).toBeInTheDocument();
     expect(screen.queryByText(/nothing was sent or saved/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/no external ai provider received/i)).toBeInTheDocument();
+    expect(screen.getByText(/text request was not sent to an external ai provider/i)).toBeInTheDocument();
   });
 
   it('asks a signed-out visitor to sign in', async () => {
@@ -667,3 +667,4 @@ function setupClient(): MyraClient {
     sessionReference: async () => 'sessref-test',
   };
 }
+

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+﻿import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AssistantPanel from './AssistantPanel';
@@ -81,11 +81,11 @@ describe('AssistantPanel', () => {
   it('clears selected quick-answer topics when the sign-in session changes', async () => {
     render(<AssistantPanel conversation={instant()} />);
     await userEvent.click(screen.getByRole('button', { name: /what happens to my information/i }));
-    expect(screen.getByText(/this preview uses fictional data only/i)).toBeInTheDocument();
+    expect(screen.getByText(/this text guide uses pre-written answers/i)).toBeInTheDocument();
 
     act(() => announceSessionChange());
 
-    await waitFor(() => expect(screen.queryByText(/this preview uses fictional data only/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/this text guide uses pre-written answers/i)).not.toBeInTheDocument());
     expect(screen.getByText(/choose a question above/i)).toBeInTheDocument();
   });
 
@@ -126,3 +126,4 @@ describe('AssistantPanel', () => {
     expect(input).toHaveValue('');
   });
 });
+

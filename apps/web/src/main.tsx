@@ -46,8 +46,8 @@ if (path === '/account') {
     </StrictMode>,
   );
 } else if (path === '/myra') {
-  // The conversation route is not deployed; the page uses the deterministic
-  // simulated client, which makes no request and contacts no AI provider.
+  // The text conversation is deterministic and local; the separately labelled
+  // optional live Anam avatar is the only provider-backed path on this page.
   void Promise.all([import('./myra/MyraPage'), import('./myra/myraConversationClient')])
     .then(([myra, conversation]) => {
       root.render(
@@ -116,32 +116,10 @@ if (path === '/account') {
       );
     });
 } else if (path === '/mira') {
-  // The separately approved Mira connection test is opt-in: load its page and
-  // the provider SDK only here, never on the foundation landing.
-  void Promise.all([import('./App'), import('./avatar/sdk'), import('@nuancelabs/js-sdk')])
-    .then(([appModule, sdkModule, nuanceModule]) => {
-      sdkModule.registerNuanceSdk(
-        nuanceModule.createNuanceConversation as unknown as import('./avatar/sdk').NuanceFactory,
-      );
-      root.render(
-        <StrictMode>
-          <appModule.default />
-        </StrictMode>,
-      );
-    })
-    .catch(() => {
-      root.render(
-        <StrictMode>
-          <main className="foundation-page">
-            <h1>Mira connection test unavailable</h1>
-            <p role="alert">The optional Mira connection test could not be loaded.</p>
-            <p>
-              <a href="/">Back to the foundation page</a>
-            </p>
-          </main>
-        </StrictMode>,
-      );
-    });
+  // The old Nuance/Mira prototype is retired. Myra's live avatar is now the
+  // owner-configured Anam persona on /myra. Preserve old bookmarks by sending
+  // them to the current page; no Nuance SDK is loaded.
+  window.location.replace('/myra');
 } else {
   root.render(
     <StrictMode>

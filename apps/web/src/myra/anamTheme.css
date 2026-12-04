@@ -77,6 +77,37 @@
   align-items: center;
 }
 
+.anam-live-details {
+  border: 1px solid #d9d0c0;
+  border-radius: 0.45rem;
+  padding: 0.5rem 0.65rem;
+  background: #fbf9f4;
+  color: #27364a;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.anam-live-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #1d3348;
+}
+
+.anam-live-details p,
+.anam-live-details ul {
+  margin: 0.45rem 0 0;
+}
+
+.anam-live-details ul {
+  padding-left: 1.1rem;
+}
+
+.anam-live-details a {
+  color: #1f5d7a;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .anam-live-consent {
   display: flex;
   align-items: flex-start;

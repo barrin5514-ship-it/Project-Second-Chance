@@ -27,7 +27,10 @@ test.describe('foundation landing', () => {
       'href',
       '/account',
     );
-    await expect(page.getByRole('link', { name: /mira/i })).toHaveAttribute('href', '/mira');
+    await expect(page.getByRole('link', { name: /open myra and the live anam avatar/i })).toHaveAttribute(
+      'href',
+      '/myra',
+    );
   });
 
   test('reports the health contract and makes only foundation API requests', async ({ page }) => {
@@ -109,16 +112,12 @@ test.describe('foundation landing', () => {
     expect(overflows).toBe(false);
   });
 
-  test('keeps Mira as an explicit optional page', async ({ page }) => {
+  test('keeps the current Myra live avatar on an explicit page', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: /mira/i }).click();
+    await page.getByRole('link', { name: /open myra and the live anam avatar/i }).click();
 
-    await expect(page).toHaveURL(/\/mira$/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      /Mira connection prototype/i,
-    );
-    await expect(page.getByRole('button', { name: /start/i })).toBeVisible();
-    // Landing on the opt-in page still starts no conversation or media.
-    await expect(page.getByRole('status')).toContainText(/not started/i);
+    await expect(page).toHaveURL(/\/myra$/);
+    await expect(page.getByRole('main')).not.toContainText(/Nuance Labs/i);
+    await expect(page.locator('a[href*="nuancelabs"]')).toHaveCount(0);
   });
 });

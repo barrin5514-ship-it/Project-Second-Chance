@@ -280,7 +280,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
       return;
     }
     if (!granted) {
-      setConsentError('Myra could not save your permission right now. No external provider received anything.');
+      setConsentError('Myra could not save your permission right now. This text request was not sent to an external provider.');
       return;
     }
     consentGeneration.current += 1;
@@ -368,7 +368,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           ...current.map((message) => (message === question ? { ...message, unanswered: true } : message)),
           {
             role: 'myra',
-            text: 'Myra could not get a reply in this simulated preview. No AI provider received your information. Your question was put back in the box so you can try again.',
+            text: 'Myra could not get a reply in this simulated preview. This text request was not sent to an AI provider. Your question was put back in the box so you can try again.',
           },
         ]);
         setQuery((current) => (current === '' ? trimmed : current));
@@ -387,7 +387,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         ...current,
         {
           role: 'myra',
-          text: 'I could not receive or validate a response from the local guidance service. No external AI provider received your information. Check the original document and try again.',
+          text: 'I could not receive or validate a response from the local guidance service. This text request was not sent to an external AI provider. Check the original document and try again.',
         },
       ]);
       return;
@@ -426,7 +426,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     return (
       <main className="dash-card">
         <h1>Myra is unavailable</h1>
-        <p role="alert">The local guidance service could not be checked. This conversation was cleared. No external AI provider received your information.</p>
+        <p role="alert">The local guidance service could not be checked. This conversation was cleared. This text request was not sent to an external AI provider.</p>
         <a href="/dashboard">Open the dashboard preview</a>
       </main>
     );
@@ -438,7 +438,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
       <header className="dash-card">
         <h1>Myra guidance</h1>
         <p role="note" className="myra-note">
-          Local synthetic demonstration · no external AI provider · legal information, not legal advice
+          Local text guidance · optional live Anam avatar (separate) · legal information, not legal advice
         </p>
         <p>
           Myra can answer general questions from labelled synthetic legal sources. If you give explicit permission, she
@@ -507,14 +507,10 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         <h2 id={`${logId}-chat`}>Talk with Myra</h2>
         <AnamMyraPanel />
         <p className="dash-sidebar-note">
-          Optional live avatar: press Start above to use Myra&rsquo;s live Anam avatar and microphone. If it is
-          unavailable, the text guidance below remains usable. The live avatar and this text conversation are
-          separate; the avatar does not automatically read your confirmed case details.
-        </p>
-        <p className="dash-sidebar-note">
-          Optional avatar and voice: <a href="/mira">open the separate bounded Mira prototype</a>. If avatar or voice is
-          unavailable, this text guidance remains usable. The avatar is not case-aware and does not share this
-          conversation.
+          The live avatar is provided by Anam AI Ltd. It sends microphone audio to Anam only after you consent and
+          press Start; your camera stays off. Anam&rsquo;s Privacy Policy and Terms of Service links are in the live panel.
+          The live avatar and this text conversation are separate; the avatar does not automatically read your
+          confirmed case details.
         </p>
         {conversation !== undefined ? (
           <fieldset className="myra-mode">
@@ -544,8 +540,9 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         {mode === 'conversation' ? (
           <>
             <p role="note" aria-label="Simulated conversation" className="myra-note">
-              Simulated conversation preview: Myra&rsquo;s replies here are pre-scripted on this device. The conversation
-              service is not connected, no AI provider is used, and your messages are not sent anywhere.
+              Simulated conversation preview: Myra&rsquo;s replies here are pre-scripted on this device. This local
+              text simulation is local: no AI provider is used, and your messages are not sent anywhere. The optional
+              live Anam avatar above is separate.
             </p>
             <p className="dash-sidebar-note">
               {state.consent && selectedCase !== undefined

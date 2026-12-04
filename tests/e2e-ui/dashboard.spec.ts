@@ -136,6 +136,34 @@ async function runReview(page: Page): Promise<void> {
 }
 
 test.describe('dashboard navigation', () => {
+  test('the live avatar names Anam, links official policies and needs consent', async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: 'Ask Myra' }).click();
+    const live = page.getByRole('region', { name: 'Live Myra avatar' });
+    await expect(live).toContainText(/Live Anam AI avatar/i);
+    await expect(live).toContainText(/camera stays off/i);
+    await expect(live.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/privacy-policy',
+    );
+    await expect(live.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/terms-of-service',
+    );
+    await expect(live.getByRole('link', { name: 'Data Processing Addendum' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/data-processing',
+    );
+    await expect(live.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeChecked();
+    await expect(live.getByRole('button', { name: 'Start live conversation' })).toBeDisabled();
+    await expect(live).not.toContainText(/Nuance/i);
+  });
+
+  test('the retired /mira URL sends visitors to the current Myra page', async ({ page }) => {
+    await page.goto('/mira');
+    await expect(page).toHaveURL(/\/myra$/);
+  });
+
   test('sidebar links update the URL, mark the current page and move focus to the heading', async ({
     page,
     baseURL,
@@ -496,19 +524,28 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
     expect(offenders).toEqual([]);
   });
 
-  test('privacy keeps AI sharing off with no control, and clearing removes the in-page review', async ({ page }) => {
+  test('privacy distinguishes the local text guide from the optional Anam live avatar', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard/review');
     await runReview(page);
     const nav = page.getByRole('navigation', { name: 'Main' });
     await nav.getByRole('link', { name: /privacy/i }).click();
 
-    const ai = page.getByRole('region', { name: 'Sharing with an AI service' });
-    await expect(ai).toContainText('Off');
-    await expect(ai).toContainText('Pending owner decision');
-    await expect(ai.getByRole('checkbox')).toHaveCount(0);
-    await expect(ai.getByRole('switch')).toHaveCount(0);
-    await expect(ai.getByRole('button')).toHaveCount(0);
+    const live = page.getByRole('region', { name: 'Live Myra avatar and Anam' });
+    await expect(live).toContainText('Off unless you start it');
+    await expect(live).toContainText(/Anam AI Ltd/i);
+    await expect(live).toContainText(/camera stays off/i);
+    await expect(live.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/privacy-policy',
+    );
+    await expect(live.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+      'href',
+      'https://anam.ai/terms-of-service',
+    );
+    const local = page.getByRole('region', { name: 'Local text guide' });
+    await expect(local).toContainText('Local only');
+    await expect(local).toContainText(/does not use your microphone/i);
     await expect(page.getByRole('region', { name: 'Your documents' })).toContainText('Not connected in this preview');
 
     const clear = page.getByRole('region', { name: 'Clear this preview' });

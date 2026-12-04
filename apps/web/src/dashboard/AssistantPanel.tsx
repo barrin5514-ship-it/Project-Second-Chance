@@ -13,7 +13,7 @@ interface Topic {
   answer: string;
 }
 
-/** Pre-written guidance. No AI service is called from the dashboard. */
+/** Pre-written guidance and a local simulation. The text guide calls no external service. */
 export const ASSISTANT_TOPICS: readonly Topic[] = [
   {
     id: 'review',
@@ -37,7 +37,7 @@ export const ASSISTANT_TOPICS: readonly Topic[] = [
     id: 'privacy',
     question: 'What happens to my information?',
     answer:
-      'This preview uses fictional data only. Nothing is uploaded, sent or filed, and real documents cannot be added here.',
+      'This text guide uses pre-written answers or a simulation in this browser. It does not use your microphone or send your messages to Anam. The optional live avatar is separate: if you consent and start it, Anam receives your microphone audio. The live avatar does not read your case details.',
   },
 ];
 
@@ -215,8 +215,8 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
           </button>
         </div>
         <p id={chatHintId} className="assistant-chat-note">
-          Simulated chat: replies are pre-scripted on this device. No AI service is connected, and nothing you type
-          leaves this page.
+          Simulated chat: replies are pre-scripted on this device. No AI service is connected for this text guide, and
+          nothing you type here leaves this page. The optional live Anam avatar above is separate.
         </p>
         {error !== null ? (
           <p role="alert" className="assistant-chat-error">
@@ -227,7 +227,8 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
 
       <p className="assistant-boundary">
         <a href="/myra">Open full Myra guidance</a> for local synthetic legal sources and, with your explicit
-        permission, details from one of your cases. Nothing is sent to an AI service.
+        permission, details from one of your cases. This text guide does not send anything to an AI service. The
+        optional live Anam avatar above is separate.
       </p>
     </div>
   );

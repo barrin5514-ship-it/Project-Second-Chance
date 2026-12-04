@@ -129,7 +129,7 @@ describe('MyraPage simulated conversation mode', () => {
     await openConversation();
     await ask('Where can I find help?');
     expect(await screen.findByText(/could not get a reply in this simulated preview/i)).toBeInTheDocument();
-    expect(screen.getByText(/no ai provider received your information/i)).toBeInTheDocument();
+    expect(screen.getByText(/text request was not sent to an ai provider/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/your question/i)).toHaveValue('Where can I find help?');
   });
 

@@ -271,7 +271,8 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
             </a>
           </div>
           <p className="dash-hero-note">
-            Text-only simulated guide. No live avatar, microphone or AI provider is connected in this preview.
+            The optional live Anam avatar uses your microphone only after you consent and press Start. The text guide
+            stays local. Your camera stays off.
           </p>
         </div>
         <div className="dash-hero-art">
@@ -330,7 +331,7 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
           <ul>
             <li>No real records or uploads</li>
             <li>No legal advice, eligibility decisions or deadlines</li>
-            <li>Nothing is sent or filed</li>
+            <li>Nothing is filed. The optional live Anam avatar sends microphone audio only after consent.</li>
           </ul>
         </section>
       </div>
@@ -389,7 +390,7 @@ function AssistantDock({ hidden = false }: { hidden?: boolean }): JSX.Element {
           <div className="assistant-dock-header">
             <MyraPortrait size={44} decorative />
             <h2 id={titleId}>Ask Myra</h2>
-            <span className="dash-status-pill">Live + simulated</span>
+            <span className="dash-status-pill">Anam live + local text</span>
             <button ref={closeRef} type="button" className="button-quiet" onClick={close}>
               Close
             </button>
@@ -501,7 +502,10 @@ export default function DashboardApp({
             </li>
           ))}
         </ul>
-        <p className="dash-sidebar-note">No legal advice. Nothing is sent or filed.</p>
+        <p className="dash-sidebar-note">
+          No legal advice. Nothing is filed. The optional live Anam avatar sends microphone audio only after you
+          consent.
+        </p>
       </nav>
 
       {/* Kept mounted while hidden so an active live session survives internal
