@@ -6,6 +6,7 @@ interface PageGuide {
   readonly title: string;
   readonly intro: string;
   readonly steps: readonly string[];
+  readonly link?: { readonly label: string; readonly href: string };
 }
 
 const GUIDES: Record<string, PageGuide> = {
@@ -24,26 +25,27 @@ const GUIDES: Record<string, PageGuide> = {
   '/cases': {
     title: 'Your private cases',
     intro:
-      'This page lists fictional cases in this classroom preview. Myra can explain the steps, but the text guide cannot read your private case details.',
+      'This page lists fictional cases in this classroom preview. Myra can explain the steps and read these guide steps aloud, but the local guide cannot read your private case details.',
     steps: [
       'Choose a case to see its synthetic documents.',
       'Open a document only when you are ready to review it.',
       'Check the document details and mark anything uncertain instead of guessing.',
-      'Use the action plan to record user-confirmed next steps.',
+      'Use the labelled document-review controls to confirm or correct details.',
       'Remember that this preview does not provide legal advice or file anything.',
     ],
   },
   '/legal': {
     title: 'Legal information',
     intro:
-      'This page gives general legal information, not legal advice. Myra can help you find the relevant section and read it aloud; Myra cannot decide your case.',
+      'This page gives general legal information, not legal advice. Myra can read these guide steps aloud, but it cannot read the whole page or decide your case.',
     steps: [
       'Read the plain-language explanation and the limits beside it.',
       'Check which state or jurisdiction the information covers.',
       'Write down a question for a qualified human if the information does not fit.',
-      'Use the Legal Support Center to find an official referral directory.',
+      'Use the Legal Support Center link below to find an official referral directory.',
       'Do not treat a general answer as a deadline, eligibility decision or outcome.',
     ],
+    link: { label: 'Open the Legal Support Center', href: '/dashboard/legal-support' },
   },
 };
 
@@ -72,6 +74,9 @@ export default function PageGuidance(): JSX.Element {
   const [speechSupported, setSpeechSupported] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const choiceHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const independentRef = useRef<HTMLElement | null>(null);
+  const previousModeRef = useRef(mode);
   const headingId = useId();
   const guide = guideFor(pathname);
 
@@ -86,7 +91,12 @@ export default function PageGuidance(): JSX.Element {
   }, []);
 
   useEffect(() => {
+    if (previousModeRef.current === mode) return;
+    previousModeRef.current = mode;
     if (mode === 'completed') headingRef.current?.focus();
+    else if (mode === 'guided') headingRef.current?.focus();
+    else if (mode === 'unset') choiceHeadingRef.current?.focus();
+    else if (mode === 'independent') independentRef.current?.focus();
   }, [mode]);
 
   const stopSpeech = () => {
@@ -110,7 +120,12 @@ export default function PageGuidance(): JSX.Element {
 
   if (mode === 'independent') {
     return (
-      <aside className="page-guidance page-guidance-independent" aria-label="Page guidance available">
+      <aside
+        ref={independentRef}
+        tabIndex={-1}
+        className="page-guidance page-guidance-independent"
+        aria-label="Page guidance available"
+      >
         <p>
           <DashIcon name="sparkle" size={16} /> Page guidance is available if you want it.
         </p>
@@ -144,7 +159,7 @@ export default function PageGuidance(): JSX.Element {
     return (
       <section className="page-guidance page-guidance-choice" aria-label="Page guidance choice">
         <p className="page-guidance-kicker">Local page guidance</p>
-        <h3>{guide.title}</h3>
+        <h3 ref={choiceHeadingRef} tabIndex={-1}>{guide.title}</h3>
         <p>Would you like me to guide you through this page, or would you prefer to do it yourself?</p>
         <div className="page-guidance-actions">
           <button type="button" className="page-guidance-button" onClick={() => choose('guided')}>
@@ -154,6 +169,11 @@ export default function PageGuidance(): JSX.Element {
             I’ll explore on my own
           </button>
         </div>
+        {guide.link ? (
+          <a className="page-guidance-destination" href={guide.link.href}>
+            {guide.link.label}
+          </a>
+        ) : null}
       </section>
     );
   }
@@ -167,7 +187,7 @@ export default function PageGuidance(): JSX.Element {
           <p className="page-guidance-kicker">
             Step {stepIndex + 1} of {total} · local browser narration
           </p>
-          <h3 id={headingId}>{guide.title}</h3>
+          <h3 id={headingId} ref={headingRef} tabIndex={-1}>{guide.title}</h3>
         </div>
         <button type="button" className="page-guidance-link" onClick={() => choose('independent')}>
           Explore on my own
@@ -210,6 +230,11 @@ export default function PageGuidance(): JSX.Element {
         <button type="button" className="page-guidance-link" onClick={() => read(`${guide.intro} ${current}`)} disabled={!speechSupported}>
           Read this step aloud
         </button>
+        {guide.link ? (
+          <a className="page-guidance-destination" href={guide.link.href}>
+            {guide.link.label}
+          </a>
+        ) : null}
       </div>
     </section>
   );
