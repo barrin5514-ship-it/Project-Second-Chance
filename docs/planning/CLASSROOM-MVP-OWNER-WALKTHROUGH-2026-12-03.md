@@ -213,3 +213,10 @@ Stop both servers; verify ports 3001 and 5173 are free; remove the isolated temp
 - **Known limits:** real-microphone user-turn behavior and a full text response round trip were not captured in the automated test; do one short real-mic test. Conversation continuity holds across internal dashboard view changes, but full-page navigation to separate app roots ends the live session. If the avatar fails, the local text guide remains available.
 
 - **Correction:** do **not** use `ANAM_PERSONA_ID`; saved-persona mode is rejected because the 150-second cap cannot be enforced. Use `ANAM_AVATAR_ID` + `ANAM_VOICE_ID` (+ optional `ANAM_LLM_ID`) instead, then restart the API.
+
+## Final live verification addendum (2026-12-04)
+
+- Backend `1d1abad`: independent Codex + Claude **PASS** (54 focused tests/probes; key isolation, 150s cap, delayed-mint ownership, Host/CSRF/E2E guards).
+- UI `2caf742`: focused independent Codex + Claude **PASS** (10 lifecycle tests; connection-event gating, cancellation, startup timeout, teardown rejection/timeout guard retention, 150s cap, no key/token exposure).
+- Builder full UI suite: **1356/1356 passed**; browser suite **41/41 passed**. Independent full-suite/browser completion is **not claimed**: the isolated verifier harness stalled on those commands (runner environment, not a reproduced app failure).
+- Current environment: UI `2caf742`, API `1d1abad`, health 200. Exact Mina/Dana assets still require owner-supplied `ANAM_AVATAR_ID`/`ANAM_VOICE_ID`; `ANAM_PERSONA_ID` is rejected. Remaining free-tier minutes: check Anam Lab billing.

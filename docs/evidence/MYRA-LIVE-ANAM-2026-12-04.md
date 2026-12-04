@@ -69,3 +69,27 @@ The API key cannot read session/billing data, so exact remaining minutes could n
 - **Claude Code PASS**: source review found no confirmed security/privacy defect. It confirmed the delayed-mint deadline extension uses the same 300-second constant as token expiry, inclusive-boundary behavior, Host/Origin/cookie/CSRF ordering, ephemeral-only 150-second cap, saved-persona rejection, E2E credential suppression, key closure isolation and sanitised provider errors.
 - Non-blocking review notes: no observed RED run for the delayed-mint regression (only fresh GREEN evidence; report honestly), and the `keySource` diagnostic label is 'none' when the default project-root `.env` is used (key still not exposed). Both recorded as limitations, not defects.
 - The live UI verification of `cf869d6` was still running when this note was written; do not mark the whole live integration independently verified until both records exist.
+
+## Final independent verification status — 2026-12-04
+
+### Backend — independently PASSED
+
+- Exact checkpoint `1d1abad74c08f571e9b81e1a7ded5d511f4ad074` on `verify/anam-backend`.
+- Codex: **PASS** — 54 focused tests, typecheck, publication and synthetic probes; ownership covers delayed minting and the full token validity window; unauthorized Host/Origin/cookie/CSRF requests rejected without minting.
+- Claude Code: **PASS** — no confirmed security/privacy defect; source review confirmed key isolation, 150-second ephemeral cap, saved-persona rejection, E2E credential suppression and deadline extension.
+- Non-blocking process note: no historical RED/TDD sequence for the correction; only fresh GREEN evidence.
+
+### Live UI — focused independent PASSED; full-suite/browser independent completion BLOCKED by verifier harness
+
+- Exact checkpoint `2caf742005937859b708ba3b22da09e098dc44bc` on `verify/demo-1bc6d89`.
+- Codex focused: **PASS** — ten synthetic lifecycle tests, typecheck, build and publication; source inspection confirmed connection-event gating, disabled session-start retries, guard retention across pending/failed teardown and preserved text fallback.
+- Claude Code focused: **PASS** — review-only; no confirmed security/privacy defect. It noted the permission layer blocked npm runs, so it relied on Codex for those results, and recorded the missing historical RED/TDD evidence as a process note.
+- **Limitation:** the isolated verifier harness stalled on the full UI unit suite and on Playwright shutdown; this is a runner/environment problem, not a reproduced application failure. The builder ran the full UI suite **1356/1356 passed** and the browser suite **41/41 passed** on the same source state. Do not claim an independently completed full-suite/browser run.
+- Post-lifecycle-fix live smoke: connected in **5.5 s**, video **576×384** playing, End completed in **6.8 s**. The UI checkpoint now includes only additional tests after that smoke.
+
+### Current live environment
+
+- UI `2caf742` (via Vite) on 5173; API backend `1d1abad` on 3001; API health 200.
+- Anam is enabled (no `PSC_E2E_NO_KEY`) and reads the owner key via `ANAM_ENV_PATH`; the key remains server-side.
+- Exact Mina/Dana assets still require owner configuration (`ANAM_AVATAR_ID` + `ANAM_VOICE_ID`; `ANAM_PERSONA_ID` is rejected because the 150-second cap cannot be enforced in saved-persona mode). Current live avatar is the disclosed stock fallback.
+- Remaining free-tier minutes are still only visible in the Anam Lab Billing and usage page; exact value not exposed by this key. Use the environment sparingly and preserve classroom minutes.
