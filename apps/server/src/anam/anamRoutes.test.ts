@@ -119,4 +119,47 @@ describe('POST /api/anam/session-token', () => {
     const second = await post(app, auth, {});
     expect(second.status).toBe(409);
   });
+
+  it('covers the full token validity window after a delayed mint completes', async () => {
+    let releaseFirst: ((result: AnamMintResult) => void) | undefined;
+    let calls = 0;
+    const app = harness({
+      mint: async () => {
+        calls += 1;
+        if (calls === 1) {
+          return new Promise<AnamMintResult>((resolve) => {
+            releaseFirst = resolve;
+          });
+        }
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const auth = await bootstrap(app);
+    const firstPromise = new Promise<{ status: number; body: Record<string, unknown> }>((resolve, reject) => {
+      post(app, auth, {}).end((error, response) => {
+        if (error) reject(error);
+        else resolve({ status: response.status, body: response.body as Record<string, unknown> });
+      });
+    });
+    for (let i = 0; i < 50 && calls === 0; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(calls).toBe(1);
+    // Ten seconds pass while the provider is minting.
+    app.testClock.advance(10_000);
+    releaseFirst?.({ ok: true, token: FAKE_TOKEN });
+    const first = await firstPromise;
+    expect(first.status).toBe(200);
+
+    // The token minted at t=10s remains valid through t=310s; ownership must
+    // still be held just before that boundary.
+    app.testClock.advance(299_999);
+    const blocked = await post(app, auth, {});
+    expect(blocked.status).toBe(409);
+
+    // After the token has expired, a fresh explicit Start may mint again.
+    app.testClock.advance(2);
+    const next = await post(app, auth, {});
+    expect(next.status).toBe(200);
+  });
 });

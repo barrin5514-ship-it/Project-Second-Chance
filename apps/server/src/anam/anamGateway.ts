@@ -10,6 +10,9 @@ export type AnamMintResult =
     };
 
 const ENDPOINT = 'https://api.anam.ai/v1/auth/session-token';
+/** Must match expiresInSeconds below and the registry ownership extension. */
+export const ANAM_TOKEN_TTL_MS = 300_000;
+export const ANAM_TOKEN_TTL_SECONDS = ANAM_TOKEN_TTL_MS / 1000;
 
 export interface AnamSessionRequestBody {
   readonly clientLabel: string;
@@ -26,7 +29,7 @@ export interface AnamSessionRequestBody {
 export function buildAnamSessionRequestBody(persona: AnamPersonaSettings): AnamSessionRequestBody {
   return {
     clientLabel: 'project-second-chance-classroom',
-    expiresInSeconds: 300,
+    expiresInSeconds: ANAM_TOKEN_TTL_SECONDS,
     // The SDK starts the session once. One token start prevents duplicate
     // billable sessions; no retry is attempted by our client.
     maxSessions: 1,

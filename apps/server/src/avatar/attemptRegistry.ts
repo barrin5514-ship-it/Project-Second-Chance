@@ -116,6 +116,18 @@ export class AttemptRegistry {
     record.conversationStarted = true;
   }
 
+  /**
+   * Extends the unused-token ownership deadline after minting completes, so a
+   * delayed provider response cannot leave the issued token usable while a new
+   * start is allowed. Only an unclosed, non-running attempt can be extended.
+   */
+  extendStartDeadline(attemptId: string, sessionId: string, ttlMs: number): void {
+    const record = this.lookup(attemptId, sessionId);
+    if (record === null || record.closed || record.conversationStarted) return;
+    if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0) return;
+    record.startDeadlineMs = this.clock.now() + ttlMs;
+  }
+
   isSessionActive(attemptId: string, sessionId: string): boolean {
     const record = this.lookup(attemptId, sessionId);
     if (record === null) return false;

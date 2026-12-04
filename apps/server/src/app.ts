@@ -11,6 +11,7 @@ import type { AuthDependencies } from './auth/auth';
 import { mountHealthRoute, mountReadinessRoute } from './health/health.routes';
 import { mintSessionToken, type FetchLike } from './avatar/nuanceGateway';
 import type { AnamMintResult } from './anam/anamGateway';
+import { ANAM_TOKEN_TTL_MS } from './anam/anamGateway';
 import {
   CSRF_HEADER,
   SESSION_COOKIE,
@@ -454,6 +455,9 @@ async function handleAnamMint(
     return;
   }
 
+  // The provider token is valid for ANAM_TOKEN_TTL_MS from mint completion.
+  // Ownership must cover that entire window, including any mint delay.
+  deps.registry.extendStartDeadline(attemptId, sessionId, ANAM_TOKEN_TTL_MS);
   res.status(200).json({ token: result.token, attemptId });
 }
 
