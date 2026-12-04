@@ -42,7 +42,9 @@ describe('universal guidance choice', () => {
       await userEvent.click(screen.getByRole('button', { name: /next step/i }));
     }
     await userEvent.click(screen.getByRole('button', { name: /finish guided tour/i }));
-    expect(screen.getByRole('heading', { name: /you worked through the guided steps/i })).toBeInTheDocument();
+    const completion = screen.getByRole('heading', { name: /you worked through the guided steps/i });
+    expect(completion).toBeInTheDocument();
+    expect(completion).toHaveFocus();
     expect(screen.getByText(/nothing was submitted, filed or sent/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /restart guided tour/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');

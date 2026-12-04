@@ -42,7 +42,9 @@ test.describe('universal guidance', () => {
       await page.getByRole('button', { name: 'Next step', exact: true }).click();
     }
     await page.getByRole('button', { name: /finish guided tour/i }).click();
-    await expect(page.getByRole('heading', { name: /you worked through the guided steps/i })).toBeVisible();
+    const completion = page.getByRole('heading', { name: /you worked through the guided steps/i });
+    await expect(completion).toBeVisible();
+    await expect(completion).toBeFocused();
     await expect(page.getByText(/nothing was submitted, filed or sent/i)).toBeVisible();
     await expect(page.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
     expect(liveRequests).toEqual([]);
