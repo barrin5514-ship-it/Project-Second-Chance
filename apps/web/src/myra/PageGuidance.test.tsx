@@ -28,6 +28,19 @@ describe('PageGuidance', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('describes cases controls that exist and links to document review', async () => {
+    window.history.replaceState(null, '', '/cases');
+    render(<PageGuidance />);
+    await userEvent.click(screen.getByRole('button', { name: /guide me on this page/i }));
+    expect(screen.getByText(/upload control only for a synthetic pdf/i)).toBeInTheDocument();
+    expect(screen.getByText(/open document review from the dashboard/i)).toBeInTheDocument();
+    expect(screen.queryByText(/mark anything uncertain/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open document review/i })).toHaveAttribute(
+      'href',
+      '/dashboard/review',
+    );
+  });
+
   it('can switch to independent exploration without losing the choice', async () => {
     window.history.replaceState(null, '', '/legal');
     render(<PageGuidance />);

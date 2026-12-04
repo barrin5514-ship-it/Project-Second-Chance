@@ -25,14 +25,15 @@ const GUIDES: Record<string, PageGuide> = {
   '/cases': {
     title: 'Your private cases',
     intro:
-      'This page lists fictional cases in this classroom preview. Myra can explain the steps and read these guide steps aloud, but the local guide cannot read your private case details.',
+      'This page lists fictional cases and their synthetic documents. Myra can explain the controls and read these guide steps aloud, but the local guide cannot read your private case details.',
     steps: [
-      'Choose a case to see its synthetic documents.',
-      'Open a document only when you are ready to review it.',
-      'Check the document details and mark anything uncertain instead of guessing.',
-      'Use the labelled document-review controls to confirm or correct details.',
-      'Remember that this preview does not provide legal advice or file anything.',
+      'Choose a case to see its synthetic documents and current case details.',
+      'Use the upload control only for a synthetic PDF that belongs in this fictional case.',
+      'Use Download or Delete only when you understand which selected document the control will affect.',
+      'Edit the case label or jurisdiction if you need to correct the displayed details.',
+      'Open Document review from the dashboard when you want the document review workflow; this page does not provide legal advice.',
     ],
+    link: { label: 'Open Document review', href: '/dashboard/review' },
   },
   '/legal': {
     title: 'Legal information',
