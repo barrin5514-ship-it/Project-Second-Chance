@@ -79,3 +79,11 @@ Synthetic-only; no real records/uploads; no production keys; no provider upgrade
 - UI `4b2252b` adds six official legal-support directories (LSC, LawHelp.org, USAGov, ABA Free Legal Answers, ABA lawyer referral, NLADA) with limitations, civil/criminal distinctions, consultation preparation and local read-aloud; no automatic provider sharing or guarantee.
 - Independent Codex/Claude PASS at `4b2252b`; follow-up CSS-only gold button fix `bfff525`. Builder legal browser checks 2/2.
 - External directory hours/availability and local jurisdiction/provider discovery remain unverified/outstanding; directory listing is not eligibility or representation.
+
+## Final builder verification update — 2026-12-04
+
+- Full UI unit suite after landing/guidance/demo changes (before the Legal Support Center addition): **1373/1373 passed**, 87 files.
+- Full UI browser suite after the Legal Support Center addition: **52/52 passed**, including landing, guidance completion, demo cases, Legal Support Center and existing dashboard/Myra/sitewide checks.
+- Legal Support Center: independent Codex **PASS** and Claude **PASS** at `4b2252b`; follow-up CSS-only `bfff525`.
+- Landing/guidance/demo gallery: independent Codex **PASS** and Claude **PASS** at `041b5ad`; follow-up focus/CSS test-only `ef573af`.
+- No live session, provider spend, real records, push, merge or deployment.
