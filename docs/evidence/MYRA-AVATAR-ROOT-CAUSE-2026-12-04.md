@@ -83,3 +83,9 @@ Owner confirmation is also requested for the saved persona's session-length limi
   - **INFO cost control:** saved-persona mode still does not send a provider-side 150-second cap; the client timer/free-tier limit remain. Owner should confirm the Lab persona session limit.
   - **INFO fallback scope:** fail-closed applies when `ANAM_ENV_PATH` identifies an owner deployment; non-owner development may still use the loudly logged ephemeral fallback.
 - The running API was restarted after this commit and logs `[api] Anam live avatar mode: saved persona`; owner config check shows `configurationError: null`.
+
+## Permission recheck — 2026-12-04 (round 32)
+
+- Rechecked the saved persona and Mina avatar reads with the current API key: both still return **403** (“This API key does not have read access to personas/avatars. Update its permissions in the Lab under API Keys.”). No permission change has been made.
+- No live session or conversation minutes were used. The API is running in saved-persona mode with no configuration error and no active attempt.
+- Because the saved Lab fields remain unreadable, the next required evidence is still the owner’s single hands-on Mina/Dana/prompt confirmation (or a Lab read-permission change). No code correction is outstanding for this blocker.
