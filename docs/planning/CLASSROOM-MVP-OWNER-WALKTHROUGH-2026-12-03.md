@@ -242,3 +242,11 @@ In saved-persona mode the Anam dashboard owns Myra's system prompt and guardrail
 - Builder verification: 1365/1365 unit, 43/43 browser, typecheck, build. Independent Codex/Claude review through BGLAD is recorded separately.
 - **Owner confirmation still requested:** the saved Anam persona's dashboard prompt/guardrails are provider-side and cannot be verified from the repository; confirm they match the No False Hope / not-legal-advice / no-real-personal-data rules. Check remaining free-tier minutes in Anam Lab.
 - Details: [MYRA-PROVIDER-DISCLOSURES-2026-12-04.md](../evidence/MYRA-PROVIDER-DISCLOSURES-2026-12-04.md).
+
+## Avatar configuration correction — 2026-12-04
+
+- Root cause: `ANAM_ENV_PATH` was used only for the API key; `ANAM_PERSONA_ID`/avatar/voice settings were read only from `process.env`, so the server silently used the ephemeral stock avatar and repository greeting. This explains the owner's wrong avatar and different greeting.
+- Fixed at backend `250ad67`: env-file settings are loaded for persona/avatar/voice/LLM (process env wins), saved-persona requests send only `personaId`, and startup logging names saved persona vs explicit stock fallback.
+- Evidence without live minutes: runtime mode `saved persona`, owner persona ID matches, running server token JWT contains exact persona ID. Backend focused Codex 57 tests/typecheck/publication PASS; Claude PASS. No live session or conversation minutes used.
+- Still unverified: saved Lab persona's Mina avatar, Dana voice and updated prompt. The API key has no persona/avatar read permission (403). **Owner hands-on confirmation is required before acceptance**; optionally grant persona/avatar read access or provide the Dana voice ID for pre-live inspection. No completion claim.
+- Details: `docs/evidence/MYRA-AVATAR-ROOT-CAUSE-2026-12-04.md`.

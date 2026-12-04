@@ -126,3 +126,9 @@ Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BG
 - Live panel and Privacy page distinguish optional live Anam audio from the local text guide; camera-off, consent, mute, End and transcript clearing are preserved.
 - Anam recording/transcript request is `false` for both, but this is **not** Zero Data Retention; no unsupported "nothing is stored" claim. Details: `docs/evidence/MYRA-PROVIDER-DISCLOSURES-2026-12-04.md`.
 - `/mira` now redirects to `/myra`; historical Nuance source/tests are retained but unrouted/unbundled. Owner still needs to confirm the saved persona's provider-side prompt/guardrails and free-tier remaining minutes.
+
+## Avatar root-cause correction — 2026-12-04
+
+- Root cause: `ANAM_ENV_PATH` supplied only the API key; persona/avatar/voice settings were read from process env only, so live Myra silently used the ephemeral stock avatar and repository greeting.
+- Fixed at backend `250ad67`: env-file persona settings load correctly, persona requests send only `personaId`, startup log shows saved persona vs stock fallback. Codex 57 focused tests/typecheck/publication PASS; Claude PASS. No live minutes consumed.
+- **Owner acceptance still required:** saved Lab avatar/voice/prompt cannot be read with this API key (403); one hands-on test must confirm Mina/Dana and the updated prompt. Not marked complete.

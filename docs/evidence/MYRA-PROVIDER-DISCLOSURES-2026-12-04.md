@@ -50,3 +50,10 @@ Key verified points used in the UI copy:
 ## Sources and dates
 
 All policy checks were performed on **2026-12-04**. Official pages can change; re-check links before any future live use or publication.
+
+## Addendum — disclosure verification and avatar root cause (2026-12-04)
+
+- **UI disclosures at `89678d4` independently PASSED focused Codex and Claude verification.** Codex confirmed active source/bundle identify Anam, official Anam Privacy Policy/Terms/DPA links, local-text vs live-audio distinction, no Zero Data Retention claim, `/mira` redirect, and no Nuance references in the bundle. It checked the backend retention flags at the independently verified dependency commit `3fc4231` (recording/transcripts false).
+- **Avatar root cause found and fixed at backend `250ad67`:** `ANAM_ENV_PATH` was used only for the API key; `ANAM_PERSONA_ID` and other non-secret settings were read only from `process.env`, so the server silently stayed in ephemeral stock mode (wrong avatar and repository greeting). The fix loads non-secret settings from the env file, preserves process-env precedence, sends only `personaId` in saved-persona mode, and logs the active mode. Runtime check: `mode=persona`, `personaMatchesOwner=true`; running server token JWT contains the exact owner persona ID. No live session/minutes used.
+- **Backend `250ad67` independently PASSED** focused Codex (57 tests, typecheck, publication) and Claude review. Claude recorded that the API key cannot read the Lab-side avatar/voice/prompt (403), so those fields still require owner confirmation.
+- **Not complete:** owner has not yet confirmed Mina/Dana and the updated prompt through hands-on testing. The next evidence needed is one short owner live check (or persona read permission) after the corrected backend restart.
