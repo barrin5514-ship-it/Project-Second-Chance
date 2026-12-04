@@ -22,6 +22,7 @@ import type { ExtractionLoad, UpgradeInvalidationNotice } from './extractionType
 import DemoCases from './DemoCases';
 import GuidanceAssistant from './GuidanceAssistant';
 import LegalSupportCenter from './LegalSupportCenter';
+import { LIVE_SECTIONS, subscribeLiveAction } from '../myra/liveJourneyActions';
 import './dashboard.css';
 
 export type DashboardView =
@@ -456,6 +457,18 @@ export default function DashboardApp({
     setView(next);
     setMenuOpen(false);
   }, []);
+
+  useEffect(
+    () =>
+      subscribeLiveAction((request) => {
+        if (request.action.type !== 'navigate') return false;
+        const section = LIVE_SECTIONS[request.action.section];
+        if (!section) return false;
+        navigate(section.view);
+        return true;
+      }),
+    [navigate],
+  );
 
   const go = useCallback(
     (next: DashboardView) => (event: MouseEvent<HTMLAnchorElement>) => {

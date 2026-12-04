@@ -9,6 +9,12 @@ import {
   ANAM_PROVIDER_NAME,
   ANAM_TERMS_URL,
 } from './anamDisclosure';
+import {
+  describeLiveAction,
+  dispatchLiveAction,
+  isAllowedSection,
+  type LiveActionRequest,
+} from './liveJourneyActions';
 import './anamTheme.css';
 
 type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
@@ -39,8 +45,11 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [consented, setConsented] = useState(false);
   const [guardHeld, setGuardHeld] = useState(false);
+  const [pendingAction, setPendingAction] = useState<LiveActionRequest | null>(null);
   const clientRef = useRef<AnamClient | null>(null);
   const attemptRef = useRef<{ id: string; csrf: string } | null>(null);
+  const toolUnregisterRef = useRef<Array<() => void>>([]);
+  const toolActionGenerationRef = useRef(0);
   const sessionTimerRef = useRef<number | null>(null);
   const startupTimerRef = useRef<number | null>(null);
   const stopTimeoutRef = useRef<number | null>(null);
@@ -69,6 +78,17 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       window.clearTimeout(startupWatchdogRef.current);
       startupWatchdogRef.current = null;
     }
+  }, []);
+
+  const clearToolHandlers = useCallback(() => {
+    for (const unregister of toolUnregisterRef.current) {
+      try {
+        unregister();
+      } catch {
+        // A closing SDK client may already have dropped its handlers.
+      }
+    }
+    toolUnregisterRef.current = [];
   }, []);
 
   /**
@@ -146,7 +166,10 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
 
   const stopInternal = useCallback(async (next: Phase, message?: string) => {
     generationRef.current += 1;
+    toolActionGenerationRef.current += 1;
     clearTimers();
+    clearToolHandlers();
+    setPendingAction(null);
     const client = clientRef.current;
     const attempt = attemptRef.current;
 
@@ -201,7 +224,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       setPhase('error');
     }
     stoppingRef.current = false;
-  }, [clearTimers, releaseAttempt, stopStreamingBounded]);
+  }, [clearTimers, clearToolHandlers, releaseAttempt, stopStreamingBounded]);
 
   // Authentication/session changes are a privacy boundary: never leave a live
   // Anam session, a pending token request or its transcript attached to a
@@ -212,7 +235,10 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         // Always invalidate the generation, including the window before the
         // token response has created any client/attempt/startup reference.
         generationRef.current += 1;
+        toolActionGenerationRef.current += 1;
         clearTimers();
+        clearToolHandlers();
+        setPendingAction(null);
         setConsented(false);
         setCaptions([]);
         setText('');
@@ -231,7 +257,9 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
     return () => {
       mountedRef.current = false;
       generationRef.current += 1;
+      toolActionGenerationRef.current += 1;
       clearTimers();
+      clearToolHandlers();
       const client = clientRef.current;
       const attempt = attemptRef.current;
       const startup = startupPromiseRef.current;
@@ -257,7 +285,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         }
       })();
     };
-  }, [clearTimers, stopStreamingBounded]);
+  }, [clearTimers, clearToolHandlers, stopStreamingBounded]);
 
   const start = useCallback(async () => {
     if (stoppingRef.current) return;
@@ -299,6 +327,55 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       });
       clientRef.current = client;
 
+      // These handlers only run if the owner-configured Anam persona exposes
+      // the matching client tools. They queue an action for explicit user
+      // confirmation; the tool never changes the page or a field by itself.
+      if (typeof client.registerToolCallHandler === 'function') {
+        toolActionGenerationRef.current += 1;
+        const toolGeneration = toolActionGenerationRef.current;
+        const queueAction = (request: LiveActionRequest): boolean => {
+          if (
+            toolGeneration !== toolActionGenerationRef.current ||
+            generation !== generationRef.current ||
+            !mountedRef.current
+          ) {
+            return false;
+          }
+          setPendingAction(request);
+          return true;
+        };
+        toolUnregisterRef.current.push(
+          client.registerToolCallHandler('navigate_to_section', {
+            onStart: async (payload) => {
+              const section = payload.arguments?.section;
+              if (!isAllowedSection(section)) {
+                return JSON.stringify({ status: 'rejected', reason: 'unsupported_section' });
+              }
+              const accepted = queueAction({
+                action: { type: 'navigate', section },
+                description: describeLiveAction({ type: 'navigate', section }),
+              });
+              return accepted
+                ? JSON.stringify({ status: 'awaiting_user_confirmation' })
+                : JSON.stringify({ status: 'rejected', reason: 'action_not_available' });
+            },
+          }),
+          client.registerToolCallHandler('propose_draft_response', {
+            onStart: async (payload) => {
+              const text = payload.arguments?.text;
+              if (typeof text !== 'string' || text.trim().length === 0 || text.length > 4000) {
+                return JSON.stringify({ status: 'rejected', reason: 'invalid_text' });
+              }
+              const action = { type: 'fill-draft-response' as const, text: text.trim() };
+              const accepted = queueAction({ action, description: describeLiveAction(action) });
+              return accepted
+                ? JSON.stringify({ status: 'awaiting_user_confirmation' })
+                : JSON.stringify({ status: 'rejected', reason: 'action_not_available' });
+            },
+          }),
+        );
+      }
+
       client.addListener(AnamEvent.CONNECTION_ESTABLISHED, () => {
         if (generation !== generationRef.current || !mountedRef.current) return;
         if (startupTimerRef.current !== null) {
@@ -322,7 +399,10 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       client.addListener(AnamEvent.CONNECTION_CLOSED, () => {
         if (generation !== generationRef.current) return;
         generationRef.current += 1;
+        toolActionGenerationRef.current += 1;
         clearTimers();
+        clearToolHandlers();
+        setPendingAction(null);
         startupPromiseRef.current = null;
         clientRef.current = null;
         attemptRef.current = null;
@@ -398,6 +478,41 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       setText('');
     } catch {
       setError('That text could not be sent to the live avatar. Try again or use the text guide below.');
+    }
+  };
+
+  const confirmPendingAction = () => {
+    const request = pendingAction;
+    if (request === null) return;
+    setPendingAction(null);
+    const handled = dispatchLiveAction(request);
+    const client = clientRef.current;
+    try {
+      if (client !== null && typeof client.addContext === 'function') {
+        client.addContext(
+          handled
+            ? `The user confirmed this app action: ${request.description}. It was applied in the application.`
+            : `The user confirmed this app action, but it was not available on the current page: ${request.description}.`,
+        );
+      }
+    } catch {
+      // The visual confirmation already succeeded or failed independently.
+    }
+    if (!handled) {
+      setError('That action was not available on this page. Nothing was changed.');
+    }
+  };
+
+  const cancelPendingAction = () => {
+    const request = pendingAction;
+    setPendingAction(null);
+    const client = clientRef.current;
+    try {
+      if (client !== null && typeof client.addContext === 'function') {
+        client.addContext(`The user declined this app action: ${request?.description ?? 'the proposed action'}. Nothing was changed.`);
+      }
+    } catch {
+      // Cancellation is complete in the UI even if context delivery fails.
     }
   };
 
@@ -534,6 +649,27 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
             <button type="submit" disabled={text.trim().length === 0}>Send</button>
           </div>
         </form>
+      ) : null}
+
+      {phase === 'live' && pendingAction !== null ? (
+        <section className="anam-live-action" aria-labelledby="anam-live-action-heading">
+          <h3 id="anam-live-action-heading">Myra is asking to make a change</h3>
+          <p>{pendingAction.description}.</p>
+          {pendingAction.action.type === 'fill-draft-response' ? (
+            <blockquote className="anam-live-action-preview">{pendingAction.action.text}</blockquote>
+          ) : null}
+          <p className="anam-live-action-note">
+            Nothing changes until you confirm. You can cancel and continue talking to Myra.
+          </p>
+          <div className="anam-live-action-buttons">
+            <button type="button" className="button-secondary" onClick={cancelPendingAction}>
+              Cancel
+            </button>
+            <button type="button" onClick={confirmPendingAction}>
+              Confirm change
+            </button>
+          </div>
+        </section>
       ) : null}
 
       {captions.length > 0 ? (

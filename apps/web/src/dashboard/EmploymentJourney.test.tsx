@@ -1,10 +1,11 @@
-﻿import { StrictMode } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import EmploymentJourney, { explainNotice, statedNoticeDates } from './EmploymentJourney';
 import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, syntheticEmploymentNotice } from './extractionClient';
 import { createSyntheticExtractionClient, type ExtractionReviewClient } from './extractionClient';
+import { dispatchLiveAction } from '../myra/liveJourneyActions';
 
 async function goToEvidence() {
   await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
@@ -141,6 +142,24 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
     expect(draft).toHaveValue('My edited fictional response');
   });
 
+
+  it('accepts a confirmed Myra draft proposal only in the editable field', async () => {
+    render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
+    await goToReviewedSummary();
+    const draft = await screen.findByLabelText(/draft response/i);
+    act(() => {
+      expect(
+        dispatchLiveAction({
+          action: { type: 'fill-draft-response', text: 'Confirmed fictional draft from Myra.' },
+          description: 'Fill draft',
+        }),
+      ).toBe(true);
+    });
+    expect(draft).toHaveValue('Confirmed fictional draft from Myra.');
+    expect(draft).toHaveFocus();
+    expect(screen.getByRole('checkbox', { name: /i have reviewed this draft/i })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: /copy draft/i })).toBeDisabled();
+  });
   it('requires approval before copying, copies only on request and never sends', async () => {
     const writeText = vi.fn(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', {

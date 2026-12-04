@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import DocumentReview, { FIELD_LABELS } from './DocumentReview';
+import { subscribeLiveAction } from '../myra/liveJourneyActions';
 import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, type ExtractionReviewClient } from './extractionClient';
 import type { Extraction, FieldView, PageView, ReadyExtraction } from './extractionTypes';
 
@@ -142,6 +143,22 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const draftId = useRef(`draft-${Math.random().toString(36).slice(2)}`);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(
+    () =>
+      subscribeLiveAction((request) => {
+        if (request.action.type !== 'fill-draft-response') return false;
+        if (seed === null) return false;
+        setDraft(request.action.text);
+        setApproved(false);
+        setCopied(false);
+        setCopyError(false);
+        textareaRef.current?.focus();
+        return true;
+      }),
+    [seed],
+  );
 
   if (seed === null) {
     return (
@@ -169,6 +186,7 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
       <label>
         Draft response
         <textarea
+          ref={textareaRef}
           rows={8}
           value={draft}
           onChange={(event) => {
@@ -289,7 +307,7 @@ export default function EmploymentJourney({
         readProblem === null ? (
           <p role="status" className="journey-processing">
             <span className="journey-spinner" aria-hidden="true" />
-            Myra is reading the fictional notice on this device…
+            Myra is reading the fictional notice on this deviceâ€¦
           </p>
         ) : (
           <>
@@ -314,7 +332,7 @@ export default function EmploymentJourney({
             <ul aria-label="Pages in this document" className="journey-pages">
               {extraction.pages.map((page) => (
                 <li key={page.page} className={`page-${page.state}`}>
-                  {`Page ${page.page} — ${describePage(page)}`}
+                  {`Page ${page.page} â€” ${describePage(page)}`}
                 </li>
               ))}
             </ul>
@@ -329,7 +347,7 @@ export default function EmploymentJourney({
                   .filter((f) => f.source !== null)
                   .map((f) => (
                     <li key={f.id}>
-                      {`${FIELD_LABELS[f.key]}: “${f.source!.excerpt}” (page ${f.source!.page})`}
+                      {`${FIELD_LABELS[f.key]}: â€œ${f.source!.excerpt}â€ (page ${f.source!.page})`}
                     </li>
                   ))}
               </ul>
@@ -391,7 +409,7 @@ export default function EmploymentJourney({
           )}
           {statedNoticeDates(ready?.fields ?? []).some((date) => date.source === 'document') ? (
             <p className="journey-boundary">
-              Dates marked with a page are written in the notice. Dates marked “your correction” are your own edits.
+              Dates marked with a page are written in the notice. Dates marked â€œyour correctionâ€ are your own edits.
               Neither is a deadline calculation.
             </p>
           ) : statedNoticeDates(ready?.fields ?? []).length > 0 ? (

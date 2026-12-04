@@ -215,3 +215,46 @@
     padding: 0.55rem;
   }
 }
+
+.anam-live-action {
+  margin: 0.7rem 0;
+  padding: 0.75rem;
+  border: 1px solid #d8b46a;
+  border-left: 4px solid #b8893f;
+  border-radius: 0.45rem;
+  background: #fff8e8;
+  color: #14243b;
+}
+
+.anam-live-action h3 {
+  margin: 0 0 0.3rem;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.05rem;
+}
+
+.anam-live-action p {
+  margin: 0 0 0.4rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.anam-live-action-preview {
+  margin: 0.45rem 0;
+  padding: 0.5rem;
+  border-left: 3px solid #b8893f;
+  background: #fffdf8;
+  color: #2f4054;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.anam-live-action-note {
+  color: #5d6b7d !important;
+  font-size: 0.76rem !important;
+}
+
+.anam-live-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}

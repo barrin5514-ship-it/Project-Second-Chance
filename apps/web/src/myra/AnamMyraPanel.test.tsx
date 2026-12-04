@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sdk = vi.hoisted(() => {
   const listeners = new Map<string, ((arg?: unknown) => void)[]>();
+  const toolHandlers = new Map<string, { onStart?: (payload: { arguments?: Record<string, unknown> }) => Promise<string | void> }>();
   const client = {
     addListener: vi.fn((event: string, callback: (arg?: unknown) => void) => {
       const entries = listeners.get(event) ?? [];
@@ -15,13 +16,27 @@ const sdk = vi.hoisted(() => {
     streamToVideoElement: vi.fn(async (): Promise<void> => undefined),
     stopStreaming: vi.fn((): Promise<void> => Promise.resolve()),
     sendUserMessage: vi.fn(),
+    addContext: vi.fn(),
+    registerToolCallHandler: vi.fn((name: string, handler: { onStart?: (payload: { arguments?: Record<string, unknown> }) => Promise<string | void> }) => {
+      toolHandlers.set(name, handler);
+      return () => toolHandlers.delete(name);
+    }),
     muteInputAudio: vi.fn(() => ({ isMuted: true })),
     unmuteInputAudio: vi.fn(() => ({ isMuted: false })),
     emit(event: string, arg?: unknown) {
       for (const callback of listeners.get(event) ?? []) callback(arg);
     },
+    async tool(name: string, args: Record<string, unknown>): Promise<string | void> {
+      return toolHandlers.get(name)?.onStart?.({ arguments: args });
+    },
+    hasTool(name: string): boolean {
+      return toolHandlers.has(name);
+    },
     reset() {
       listeners.clear();
+      toolHandlers.clear();
+      client.registerToolCallHandler.mockClear();
+      client.addContext.mockClear();
       client.streamToVideoElement.mockReset();
       client.streamToVideoElement.mockImplementation(async (): Promise<void> => undefined);
       client.stopStreaming.mockReset();
@@ -58,6 +73,7 @@ vi.mock('./anamClient', () => ({
 }));
 
 import AnamMyraPanel from './AnamMyraPanel';
+import { subscribeLiveAction } from './liveJourneyActions';
 
 const GRANT = { token: 'st_' + 'a'.repeat(40), attemptId: 'att_live_1', csrf: 'csrf_live_1' };
 
@@ -384,7 +400,86 @@ describe('AnamMyraPanel live lifecycle', () => {
       vi.useRealTimers();
     }
   });
+
+  it('registers the allowlisted guided-action tools when a live session starts', async () => {
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+    expect(sdk.client.hasTool('propose_draft_response')).toBe(true);
+  });
+
+  it('queues a navigation tool call and only applies it after explicit confirmation', async () => {
+    const seen: unknown[] = [];
+    const unsubscribe = subscribeLiveAction((request) => {
+      seen.push(request.action);
+      return true;
+    });
+    try {
+      render(<AnamMyraPanel />);
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+        await sdk.client.tool('navigate_to_section', { section: 'document_review' });
+      });
+      expect(screen.getByRole('heading', { name: /myra is asking to make a change/i })).toBeInTheDocument();
+      expect(screen.getByText(/open document review/i)).toBeInTheDocument();
+      expect(seen).toHaveLength(0);
+      await userEvent.click(screen.getByRole('button', { name: /confirm change/i }));
+      expect(seen).toEqual([{ type: 'navigate', section: 'document_review' }]);
+      expect(sdk.client.addContext).toHaveBeenCalledWith(expect.stringMatching(/user confirmed/i));
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('cancels a queued tool action without dispatching it', async () => {
+    const seen: unknown[] = [];
+    const unsubscribe = subscribeLiveAction((request) => {
+      seen.push(request.action);
+      return true;
+    });
+    try {
+      render(<AnamMyraPanel />);
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+        await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(seen).toHaveLength(0);
+      expect(sdk.client.addContext).toHaveBeenCalledWith(expect.stringMatching(/user declined/i));
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('rejects unsupported sections and previews a draft proposal before filling it', async () => {
+    const seen: unknown[] = [];
+    const unsubscribe = subscribeLiveAction((request) => {
+      seen.push(request.action);
+      return true;
+    });
+    try {
+      render(<AnamMyraPanel />);
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+        await sdk.client.tool('navigate_to_section', { section: 'external_url' });
+        await sdk.client.tool('propose_draft_response', { text: 'Hello, I am asking about the notice.' });
+      });
+      expect(screen.queryByText(/external_url/i)).not.toBeInTheDocument();
+      expect(screen.getByText('Hello, I am asking about the notice.')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /confirm change/i }));
+      expect(seen).toEqual([{ type: 'fill-draft-response', text: 'Hello, I am asking about the notice.' }]);
+    } finally {
+      unsubscribe();
+    }
+  });
 });
-
-
-
