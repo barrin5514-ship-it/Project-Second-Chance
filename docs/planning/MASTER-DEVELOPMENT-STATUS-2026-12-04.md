@@ -231,3 +231,10 @@ No real records, provider charges, push, merge or deployment.
 - Full builder regression after these changes: **1406/1406 unit**, **55/55 browser**.
 - Builder screenshots and per-page hashes are recorded in `docs/evidence/APP-WIDE-VISUAL-2026-12-04.md`; independent visual acceptance and owner acceptance remain pending.
 - This is presentation work, not a WCAG certification or a claim that every page has completed independent visual verification.
+
+### Six synthetic accounts complete — 2026-12-04
+
+- Verified six separate accounts, six isolated fictional cases and 18 synthetic PDFs through normal authenticated API reads.
+- The sixth account was registered after the normal rate window; no bypass or limiter change.
+- Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.
+- Owner visual/voice acceptance and independent acceptance of the broader MVP remain pending.

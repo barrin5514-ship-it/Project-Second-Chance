@@ -63,3 +63,11 @@ No real records, provider calls or paid resources were used.
 - The sixth registration (`cameron.demo`) hit the normal registration limiter (5 per hour per IP). **No bypass was attempted.** A delayed rerun is scheduled after the normal rate window; it will reset/reseed all six and register the sixth.
 - The initial single-account gallery is no longer the current state; the production-facing account is now one of the six.
 - Credentials are synthetic and stored outside the repository; never reuse for a real service.
+
+## Final six-account verification — 2026-12-04 18:51
+
+- All six synthetic accounts now exist and authenticate successfully: classroom, marcus, taylor, alex, morgan and cameron.
+- Each account has exactly one isolated fictional case and three synthetic PDFs; total **6 cases / 18 documents**.
+- The sixth account was registered after the ordinary per-IP rate window. No limiter bypass, server restart, alternate origin or authentication change was used.
+- Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.
+- Credentials remain outside the repository. This is builder verification, not an independent acceptance gate.
