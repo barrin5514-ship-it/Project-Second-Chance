@@ -104,3 +104,10 @@ Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BG
 - Known limitations: real-microphone user-turn and complete live text-response round trip not fully verified; full-page navigation ends the live session; stock persona; independent verification of the live commits and owner/teacher acceptance pending. No production-readiness claim.
 
 - **Correction:** use `ANAM_AVATAR_ID` + `ANAM_VOICE_ID` (+ optional `ANAM_LLM_ID`), not `ANAM_PERSONA_ID`; saved-persona mode is rejected because it cannot enforce the 150-second cap. Lifecycle hardening commits: UI `cf869d6`, backend `1d1abad`; re-verification in progress.
+
+## Final Anam verification closure — focused gate (2026-12-04)
+
+- Backend `1d1abad`: independent **Codex PASS** (54 focused tests/probes) and **Claude PASS**; 150-second cap, saved-persona rejection, delayed-mint ownership, Host/Origin/CSRF/E2E guards and key isolation verified.
+- UI `2caf742`: focused independent **Codex PASS** (10 lifecycle tests, typecheck, build, publication) and **Claude PASS** (source review; no blocking security/privacy defect). Builder full UI suite **1356/1356** and browser suite **41/41** pass, but independent full-suite/browser completion is **not claimed**: the isolated verifier harness stalled on those commands (runner environment, not a reproduced app failure).
+- Current environment: UI `2caf742`, API `1d1abad`, health 200. Exact Mina/Dana assets still require owner configuration (`ANAM_AVATAR_ID` + `ANAM_VOICE_ID`); `ANAM_PERSONA_ID` is rejected. Remaining free-tier minutes must be read from Anam Lab billing.
+- No owner/teacher acceptance, production readiness or further live-session spend is implied by this focused gate.
