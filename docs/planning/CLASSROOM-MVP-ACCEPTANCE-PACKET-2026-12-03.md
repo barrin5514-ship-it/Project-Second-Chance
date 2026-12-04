@@ -93,3 +93,12 @@ No merge/deployment/publication; all work is local feature branches.
 ## Independent verification result — UI `0bf618a` (2026-12-03)
 
 Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BGLAD: 1349/1349 unit tests, typecheck, build, 41/41 Chromium tests at 320px on all four sitewide routes, publication check; low teardown-setup caveat recorded. Claude Code independently reviewed the same checkpoint and returned **PASS** with no blocking security/privacy finding (source review; did not run tests). The correction loop for F1/F2/F3 is closed for the synthetic UI. No owner/teacher acceptance, live provider/avatar authorization or production readiness is granted.
+
+## Live Anam Myra — owner-authorized free-tier addendum (2026-12-04)
+
+- The owner explicitly authorized live Anam API/SDK testing on the free tier, superseding the earlier no-live-call restriction for this tier only. No paid upgrade, purchase, overage or real-record use occurred.
+- Implementation commits: backend `692fa21`, UI `3ea964b`; evidence `docs/evidence/MYRA-LIVE-ANAM-2026-12-04.md`; walkthrough and deck updated.
+- Builder-verified live connection in Chromium: token mint 200, Anam engine session 200, SDP answer 201, live video 576×384 playing, Myra greeting, explicit End; duplicate token reuse 409. The app caps live sessions at 150 seconds, permits one active attempt, disables SDK retries and never auto-starts.
+- **Exact Mina/Dana IDs remain unresolved:** the API key has no persona/avatar/voice read permission and no IDs are stored. The current connection uses a temporary stock avatar/voice. Add `ANAM_PERSONA_ID` (preferred) or avatar/voice IDs to the owner `.env` and restart; alternatively grant read access. This is configuration, not new authorization.
+- Remaining free-tier minutes cannot be read with this key; the Anam Lab **Billing and usage** page is authoritative. Preserve classroom minutes.
+- Known limitations: real-microphone user-turn and complete live text-response round trip not fully verified; full-page navigation ends the live session; stock persona; independent verification of the live commits and owner/teacher acceptance pending. No production-readiness claim.
