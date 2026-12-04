@@ -36,3 +36,18 @@
 - Backend six-case seed/isolation/reset with real synthetic PDF/screenshot/scan files.
 - Legal Support Center directory expansion; document/photo/camera/OCR enhancements; seven-day deletion implementation; full application-wide visual consistency/WCAG 2.2 AA audit; prerecorded introduction video; final presentation/video; owner visual/avatar/classroom acceptance; production readiness.
 - No real records, provider spend, push, merge or deployment.
+
+## Legal Support Center addition — 2026-12-04
+
+- UI commit `4b2252b` adds a dashboard **Legal Support Center** with six official pathways:
+  - Legal Services Corporation civil legal-aid finder
+  - LawHelp.org
+  - USAGov legal-aid directory
+  - ABA Free Legal Answers
+  - ABA state/local lawyer-referral directory
+  - NLADA legal-aid/defender organization context
+- Each resource displays its official sponsor, best use, limitations, and civil/criminal distinctions. The page states that a directory is not legal advice, eligibility, representation, a partnership or a ranking, and that no provider information is shared automatically.
+- Consultation-preparation guidance and a local browser read-aloud control are included; no provider API, patient/user data or external sharing occurs.
+- Builder tests: LegalSupportCenter unit tests and DashboardApp navigation pass; legal-support browser specs **2/2** (links/limitations/no-provider requests and 320px overflow).
+- **Independent Codex PASS and Claude PASS** at clean checkpoint `4b2252b`; a follow-up CSS-only gold treatment for the read-aloud button was committed as `bfff525`.
+- **Limitations:** external directory availability/hours/eligibility were identified from official pages/search results but cannot be continuously verified from this sandbox; a national directory is not a local provider guarantee. Full local jurisdiction/provider discovery and live contact verification remain outstanding.

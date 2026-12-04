@@ -73,3 +73,9 @@ Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved
 ## Security boundaries still in force
 
 Synthetic-only; no real records/uploads; no production keys; no provider upgrades/charges; no unauthorized push/merge/deploy/publication; no test weakening; no unsupported deletion/retention/security claims; EXP-05, PDF containment, recovery/backups, publication history and full independent security verification remain separate and OPEN.
+
+## Legal Support Center — 2026-12-04
+
+- UI `4b2252b` adds six official legal-support directories (LSC, LawHelp.org, USAGov, ABA Free Legal Answers, ABA lawyer referral, NLADA) with limitations, civil/criminal distinctions, consultation preparation and local read-aloud; no automatic provider sharing or guarantee.
+- Independent Codex/Claude PASS at `4b2252b`; follow-up CSS-only gold button fix `bfff525`. Builder legal browser checks 2/2.
+- External directory hours/availability and local jurisdiction/provider discovery remain unverified/outstanding; directory listing is not eligibility or representation.
