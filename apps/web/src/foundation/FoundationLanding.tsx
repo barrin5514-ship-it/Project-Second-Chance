@@ -219,6 +219,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
           <a href="/legal">Legal information, not legal advice</a>
         </nav>
         <p>Fictional classroom demonstration · No real records · No false hope</p>
+        <p>Myra gives general legal information and does not decide eligibility, deadlines or outcomes.</p>
         <p className="landing-attribution">Avatar technology powered by Anam AI.</p>
         <p role="status" aria-live="polite" aria-atomic="true" className="landing-health">
           {STATUS_COPY[status]}

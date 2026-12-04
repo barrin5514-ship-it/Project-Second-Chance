@@ -446,11 +446,18 @@
     margin-top: 0.7rem;
   }
 
-  .landing-audio-controls,
+  .landing-audio-controls {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: end;
+  }
+
   .landing-attribution {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 2;
     justify-self: end;
+    align-self: start;
   }
 
   .landing-myra-role {

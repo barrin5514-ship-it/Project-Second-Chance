@@ -44,6 +44,21 @@ test.describe('public landing page', () => {
     expect(overflow).toBe(false);
   });
 
+  test('keeps Myra narration and attribution separate at tablet width', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const play = await page.getByRole('button', { name: /play introduction/i }).boundingBox();
+    const attribution = await page.getByText('Powered by Anam AI', { exact: true }).boundingBox();
+    expect(play).not.toBeNull();
+    expect(attribution).not.toBeNull();
+    const overlap =
+      play!.x < attribution!.x + attribution!.width &&
+      play!.x + play!.width > attribution!.x &&
+      play!.y < attribution!.y + attribution!.height &&
+      play!.y + play!.height > attribution!.y;
+    expect(overlap).toBe(false);
+  });
+
   test('remains usable at a 320px viewport and keeps the landing form-free', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
