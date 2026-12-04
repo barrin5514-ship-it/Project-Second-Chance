@@ -52,3 +52,9 @@ The checked-in seed script `scripts/seed-six-demo-accounts.mjs` creates six sepa
 ## 7. Teacher/classroom acceptance
 
 Final feature-lock/classroom acceptance remains separate; no acceptance or seven-day deletion compliance is claimed yet.
+
+## Six-account state update — 2026-12-04
+
+- Five separate synthetic accounts and one case/3 PDFs each are seeded.
+- The sixth registration hit the normal limiter. A delayed rerun after the normal window will finish the six-account environment; no bypass is authorized.
+- Do not treat the six-account requirement as complete until that run succeeds and is recorded.

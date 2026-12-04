@@ -190,3 +190,12 @@ No real records, provider charges, push, merge or deployment.
 - **EXP-05:** reconciliation proposal created with decisions D1–D5; EXP-05 remains OPEN/HIGH; no implementation, backup, restore or pruning was performed.
 - **Independent browser:** installed Chromium works from the verifier worktree, but BGLAD Codex browser launch remains sandbox-blocked; options are recorded in `docs/planning/INDEPENDENT-BROWSER-ENVIRONMENT-OPTIONS-2026-12-04.md`. No sandbox weakening.
 - **Owner actions:** consolidated in `docs/planning/OWNER-ACTIONS-REQUIRED-2026-12-04.md`. Remaining live journey estimate 1–2 hours after tools are added; sixth account completes after the normal limiter window; other visual/a11y/security work remains 3–6 working days.
+
+## Final verification and pending-window note — 2026-12-04
+
+- Full builder suites after the latest changes: **1401/1401 unit**, **55/55 browser**.
+- Independent Codex + Claude **PASS** at `5ad3b7b` (landing refinement) and `8608d8f` (caption/verbal/review-prefill corrections).
+- Five separate synthetic accounts are seeded with one case/3 PDFs each; the sixth (`cameron.demo`) is waiting on the normal registration-rate window. A delayed rerun is scheduled; no limiter or authentication control was bypassed.
+- Landing refinement, owner decision OD-64, Anam saved-persona tool steps, EXP-05/OD-61 reconciliation and browser-verifier options are recorded in their respective documents.
+- The live journey remains blocked on the owner adding the client tools to the saved persona; no live session was started.
+- Remaining estimates: sixth account **after the normal rate window**; live tool setup **15–25 minutes + 1–2 hours verification**; remaining visual/accessibility/security work **3–6 working days**; OCR/deletion remain gate-dependent.
