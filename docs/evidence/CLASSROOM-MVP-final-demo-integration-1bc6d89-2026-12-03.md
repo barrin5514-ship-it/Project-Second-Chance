@@ -137,3 +137,36 @@ Corrections are committed as **`444d5b9ffd796e4c7fac429ef1e938170c2f5ee5`**:
 | `npm run check:publication` / secrets | pending re-run in final re-verification |
 
 Codex/Claude re-verification of the corrected checkpoint is required before this finding is recorded as closed. The earlier `1bc6d89` checkpoint remains historical and is superseded by `444d5b9` for the corrected candidate.
+
+## Final independent verification — `0bf618a` (2026-12-03, late evening)
+
+The corrected checkpoint **`0bf618af29d33d4a56d9e692b091e83d4bd983ef`** was independently verified by Codex via the BGLAD coordinator in an isolated clean worktree at branch `verify/demo-1bc6d89`, then reviewed by Claude Code.
+
+### Codex result: PASS
+
+- Clean exact branch/HEAD before and after all checks.
+- `npm.cmd test -- --no-cache`: **84 files, 1349 tests passed**, exit 0.
+- `npm.cmd run typecheck`: exit 0.
+- `npm.cmd run build`: Vite 6.4.6 exit 0 (nonfatal chunk-size and mixed-import warnings).
+- `cmd /c verify-ui.cmd`: **41/41 Chromium tests passed** (Playwright 1.65.1), including 320px dock bounds, Close focus, Escape and focus restoration on `/`, `/account`, `/cases` and `/legal`.
+- `npm.cmd run check:publication`: exit 0.
+- F1 regressions passed for unsent draft, selected topic, history, and late-reply suppression. F2 route checks passed. Source/tests confirm local simulated Myra with no helper/provider request or live-avatar claim.
+- **Low setup finding SETUP-1:** all browser assertions completed, but automatic Vite teardown stalled; Codex validated the run-owned Vite PID/start time, stopped only that process, and Playwright then reported 41 passed/exit 0. This is an unattended-verifier setup limitation, not an application failure.
+- Codex limitations: no original RED-before-implementation/refactor evidence; no source/tests modified to recreate it. No live provider, real records, credentials or `.env`; no commit/push/merge/deploy. Publication history not checked. Coordinator custom manifest hash not recomputed.
+
+### Claude Code result: PASS
+
+- Confirmed exact HEAD `0bf618a` and a clean working tree; branch name was taken from session context because its shell branch command was permission-denied.
+- Reviewed `AssistantPanel`, `MyraSitewideDock`, `main.tsx` routing, `sessionSignal`, the simulated conversation client, dock CSS and new unit/Playwright tests. Found no security or privacy defect.
+- Verified by source/tests: BroadcastChannel session-change clearing with generation guard; border-box viewport-bounded dock with 320px checks; local simulation with no fetch/XHR/WebSocket/sendBeacon; explicit no-provider/no-live-avatar copy; `/mira` remains opt-in only; dashboard still mounts the assistant in both existing places.
+- Claude did **not** run tests; it relied on Codex’s reported results. It did not visually review the dashboard CSS refresh. It reported no findings that block acceptance.
+
+### Residual notes (not blocking the synthetic demo)
+
+- No RED/test-first evidence exists for the F1 correction or its `0bf618a` regressions; they are post-implementation tests, disclosed here and in the Codex limitations.
+- Browser teardown in the isolated verifier needed PID-validated manual cleanup (SETUP-1). Builder runs and normal managed Playwright runs exited cleanly.
+- `BroadcastChannel` is required for the same-page session-change clearing; where unsupported, the signal is a no-op (modern supported browsers provide it). This is a low-priority compatibility note, not a current demo defect.
+- The sitewide dock unit test does not submit a question; no-network behavior on submit is covered at the AssistantPanel level. Optional coverage improvement, not a defect.
+- Claude’s review was source-based; a rendered visual review of the CSS refresh remains builder-performed only.
+
+This verification closes the **F1, F2 and F3 correction loop for the synthetic UI checkpoint**. It does **not** grant owner/teacher acceptance, production readiness, live avatar/provider authorization or acceptance of the separate backend/security workstreams.
