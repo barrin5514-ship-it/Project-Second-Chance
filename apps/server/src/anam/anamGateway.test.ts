@@ -8,6 +8,9 @@ import { createAnamService } from './anamService';
 
 const TOKEN = 'st_' + 'a'.repeat(40);
 const KEY = 'anam_test_key_do_not_print';
+const NO_ENV_ROOT = join(tmpdir(), 'psc-anam-test-root-without-env-file');
+const OWNER_PERSONA = 'e2e06a71-3bef-40c6-abe3-629c212c01e8';
+const OWNER_AVATAR = 'e9d42cb2-cfb1-479e-ada5-2b45150d024e';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -16,14 +19,14 @@ function jsonResponse(body: unknown, status = 200): Response {
 describe('Anam configuration', () => {
   it('reads only the key from the configured env file and never includes it in config', () => {
     const env = { ANAM_API_KEY: KEY };
-    const config = loadAnamConfig({ env });
+    const config = loadAnamConfig({ env, rootDir: NO_ENV_ROOT });
     expect(config.hasApiKey).toBe(true);
     expect(JSON.stringify(config)).not.toContain(KEY);
     expect(readAnamApiKey({ env })).toBe(KEY);
   });
 
   it('uses the Myra ephemeral defaults and privacy-preserving session options', () => {
-    const config = loadAnamConfig({ env: {} });
+    const config = loadAnamConfig({ env: {}, rootDir: NO_ENV_ROOT });
     expect(config.hasApiKey).toBe(false);
     expect(config.persona.name).toBe('Myra');
     expect(config.persona.systemPrompt).toBe(MYRA_ANAM_SYSTEM_PROMPT);
@@ -38,23 +41,23 @@ describe('Anam configuration', () => {
   });
 
   it('clamps the session cap to 150 seconds even when configured higher', () => {
-    const config = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '180' } });
+    const config = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '180' }, rootDir: NO_ENV_ROOT });
     expect(config.persona.maxSessionLengthSeconds).toBe(150);
     expect(buildAnamSessionRequestBody(config.persona).personaConfig['maxSessionLengthSeconds']).toBe(150);
   });
 
   it('does not read the key when E2E no-provider mode disables credential loading', () => {
-    const config = loadAnamConfig({ env: { ANAM_API_KEY: KEY }, allowKeyRead: false });
+    const config = loadAnamConfig({ env: { ANAM_API_KEY: KEY }, allowKeyRead: false, rootDir: NO_ENV_ROOT });
     expect(config.hasApiKey).toBe(false);
     expect(config.keySource).toBe('none');
   });
 
-  it('uses the owner-supplied saved persona for the configured Mina/Dana Myra', () => {
-    const config = loadAnamConfig({ env: { ANAM_PERSONA_ID: '902c2ef8-5ce2-422d-be19-370b12b40e9e' } });
+  it('uses the final owner-selected saved persona for Myra', () => {
+    const config = loadAnamConfig({ env: { ANAM_PERSONA_ID: OWNER_PERSONA }, rootDir: NO_ENV_ROOT });
     expect(config.persona.mode).toBe('persona');
-    expect(config.persona.personaId).toBe('902c2ef8-5ce2-422d-be19-370b12b40e9e');
+    expect(config.persona.personaId).toBe(OWNER_PERSONA);
     expect(buildAnamSessionRequestBody(config.persona).personaConfig).toEqual({
-      personaId: '902c2ef8-5ce2-422d-be19-370b12b40e9e',
+      personaId: OWNER_PERSONA,
     });
   });
 
@@ -66,8 +69,8 @@ describe('Anam configuration', () => {
         envPath,
         [
           'ANAM_API_KEY=anam_test_file_key',
-          'ANAM_PERSONA_ID=902c2ef8-5ce2-422d-be19-370b12b40e9e',
-          'ANAM_AVATAR_ID=65bdc796-f739-47fe-9a48-1134dc3ddae4',
+          'ANAM_PERSONA_ID=e2e06a71-3bef-40c6-abe3-629c212c01e8',
+          'ANAM_AVATAR_ID=e9d42cb2-cfb1-479e-ada5-2b45150d024e',
           'ANAM_VOICE_ID=voice-dana-test',
           'ANAM_LLM_ID=llm-test',
           'ANAM_MAX_SESSION_SECONDS=180',
@@ -75,8 +78,8 @@ describe('Anam configuration', () => {
       );
       const config = loadAnamConfig({ env: { ANAM_ENV_PATH: envPath }, rootDir: dir });
       expect(config.persona.mode).toBe('persona');
-      expect(config.persona.personaId).toBe('902c2ef8-5ce2-422d-be19-370b12b40e9e');
-      expect(config.persona.avatarId).toBe('65bdc796-f739-47fe-9a48-1134dc3ddae4');
+      expect(config.persona.personaId).toBe(OWNER_PERSONA);
+      expect(config.persona.avatarId).toBe(OWNER_AVATAR);
       expect(config.persona.voiceId).toBe('voice-dana-test');
       expect(config.persona.llmId).toBe('llm-test');
       expect(config.persona.maxSessionLengthSeconds).toBe(150);
@@ -107,7 +110,7 @@ describe('Anam configuration', () => {
     try {
       writeFileSync(
         envPath,
-        'ANAM_API_KEY=anam_test_file_key\nANAM_PERSONA_ID=902c2ef8-5ce2-422d-be19-370b12b40e9e\n',
+        'ANAM_API_KEY=anam_test_file_key\nANAM_PERSONA_ID=e2e06a71-3bef-40c6-abe3-629c212c01e8\n',
       );
       const config = loadAnamConfig({
         env: { ANAM_ENV_PATH: envPath },
@@ -126,7 +129,7 @@ describe('Anam configuration', () => {
     const dir = mkdtempSync(join(tmpdir(), 'psc-anam-config-'));
     const envPath = join(dir, 'owner.env');
     try {
-      writeFileSync(envPath, 'ANAM_API_KEY=anam_test_file_key\nANAM_AVATAR_ID=65bdc796-f739-47fe-9a48-1134dc3ddae4\n');
+      writeFileSync(envPath, 'ANAM_API_KEY=anam_test_file_key\nANAM_AVATAR_ID=e9d42cb2-cfb1-479e-ada5-2b45150d024e\n');
       const config = loadAnamConfig({ env: { ANAM_ENV_PATH: envPath }, rootDir: dir });
       expect(config.requiresSavedPersona).toBe(true);
       expect(config.configurationError).toBe('missing-saved-persona');
@@ -140,7 +143,7 @@ describe('Anam configuration', () => {
   });
 
   it('does not require a saved persona for non-owner/ephemeral development mode', () => {
-    const config = loadAnamConfig({ env: { ANAM_API_KEY: 'anam_test_key' } });
+    const config = loadAnamConfig({ env: { ANAM_API_KEY: 'anam_test_key' }, rootDir: NO_ENV_ROOT });
     expect(config.requiresSavedPersona).toBe(false);
     expect(config.configurationError).toBeNull();
     expect(config.persona.mode).toBe('ephemeral');
@@ -153,6 +156,7 @@ describe('Anam configuration', () => {
         ANAM_VOICE_ID: 'voice-123',
         ANAM_LLM_ID: 'llm-123',
       },
+      rootDir: NO_ENV_ROOT,
     });
     expect(custom.persona.avatarId).toBe('avatar-123');
     expect(custom.persona.voiceId).toBe('voice-123');
@@ -168,7 +172,7 @@ describe('Anam session token gateway', () => {
       captured = { input, init };
       return jsonResponse({ sessionToken: TOKEN });
     }) as unknown as typeof fetch;
-    const persona = loadAnamConfig({ env: {} }).persona;
+    const persona = loadAnamConfig({ env: {}, rootDir: NO_ENV_ROOT }).persona;
 
     const result = await mintAnamSessionToken({ apiKey: KEY, persona, fetchImpl });
     expect(result).toEqual({ ok: true, token: TOKEN });
@@ -182,7 +186,7 @@ describe('Anam session token gateway', () => {
 
   it('returns a generic provider error without echoing the provider body', async () => {
     const fetchImpl = (async () => jsonResponse({ error: 'secret provider detail' }, 400)) as unknown as typeof fetch;
-    const persona = loadAnamConfig({ env: {} }).persona;
+    const persona = loadAnamConfig({ env: {}, rootDir: NO_ENV_ROOT }).persona;
     const result = await mintAnamSessionToken({ apiKey: KEY, persona, fetchImpl });
     expect(result.ok).toBe(false);
     if (result.ok) return;
@@ -193,7 +197,7 @@ describe('Anam session token gateway', () => {
 
   it('rejects a malformed provider response instead of returning an unusable token', async () => {
     const fetchImpl = (async () => jsonResponse({ sessionToken: '' })) as unknown as typeof fetch;
-    const persona = loadAnamConfig({ env: {} }).persona;
+    const persona = loadAnamConfig({ env: {}, rootDir: NO_ENV_ROOT }).persona;
     const result = await mintAnamSessionToken({ apiKey: KEY, persona, fetchImpl });
     expect(result).toMatchObject({ ok: false, reason: 'provider-malformed' });
   });
