@@ -1,4 +1,11 @@
 /* Sitewide Myra helper: used on pages outside the dashboard shell. */
+.myra-site-dock,
+.myra-site-dock *,
+.myra-site-dock *::before,
+.myra-site-dock *::after {
+  box-sizing: border-box;
+}
+
 .myra-site-dock {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));

@@ -1,10 +1,11 @@
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   createSimulatedConversationClient,
   SIMULATED_PROVIDER_ID,
   type MyraConversationClient,
   type MyraConversationTurn,
 } from '../myra/myraConversationClient';
+import { subscribeSessionChange } from '../session/sessionSignal';
 
 interface Topic {
   id: string;
@@ -70,9 +71,26 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inputId = useId();
   const chatHintId = useId();
+  const replyGeneration = useRef(0);
   const simulated = useMemo(
     () => conversation ?? createSimulatedConversationClient({ delayMs: 350 }),
     [conversation],
+  );
+
+  // A sign-in/sign-out can happen without this panel unmounting (the sitewide
+  // helper is a persistent sibling of the account page). Clear private draft
+  // and conversation state, and refuse a reply that was already in flight.
+  useEffect(
+    () =>
+      subscribeSessionChange(() => {
+        replyGeneration.current += 1;
+        setAsked([]);
+        setChat([]);
+        setQuery('');
+        setError(null);
+        setBusy(false);
+      }),
+    [],
   );
 
   const ask = (id: string) => setAsked((prev) => [...prev.filter((x) => x !== id), id]);
@@ -81,6 +99,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
     event.preventDefault();
     const question = query.trim();
     if (busy || question.length < 2 || question.length > MAX_QUESTION) return;
+    const generation = replyGeneration.current;
     const history: MyraConversationTurn[] = chat
       .slice(-MAX_HISTORY)
       .map((entry) => ({ role: entry.role === 'you' ? 'user' : 'assistant', content: entry.text }));
@@ -91,6 +110,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
     setBusy(true);
     try {
       const reply = await simulated.converse({ question, history, jurisdiction: 'GA' });
+      if (generation !== replyGeneration.current) return;
       if (reply === null) {
         setChat((current) => [
           ...current,
@@ -115,6 +135,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         setChat((current) => [...current, { role: 'myra', text: reply.text }]);
       }
     } catch {
+      if (generation !== replyGeneration.current) return;
       setChat((current) => [
         ...current,
         {
@@ -124,8 +145,10 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       ]);
       setError('The simulated reply was unavailable. Your question stayed on this page.');
     } finally {
-      setBusy(false);
-      inputRef.current?.focus();
+      if (generation === replyGeneration.current) {
+        setBusy(false);
+        inputRef.current?.focus();
+      }
     }
   };
 

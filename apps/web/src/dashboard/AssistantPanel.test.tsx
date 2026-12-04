@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AssistantPanel from './AssistantPanel';
 import { createSimulatedConversationClient, type MyraConversationClient } from '../myra/myraConversationClient';
+import { announceSessionChange } from '../session/sessionSignal';
 
 const instant = (): MyraConversationClient => createSimulatedConversationClient({ delayMs: 0 });
 
@@ -45,5 +46,19 @@ describe('AssistantPanel', () => {
     render(<AssistantPanel conversation={instant()} />);
     expect(screen.queryByText(/connected to a live/i)).not.toBeInTheDocument();
     expect(screen.getByText(/local simulation/i)).toBeInTheDocument();
+  });
+
+  it('clears the draft and conversation when the sign-in session changes', async () => {
+    render(<AssistantPanel conversation={instant()} />);
+    const input = screen.getByLabelText(/type a question for the simulated myra/i);
+    await userEvent.type(input, 'What does a notice usually say?');
+    await userEvent.click(screen.getByRole('button', { name: /^send$/i }));
+    expect(await screen.findByText(/a notice usually explains/i)).toBeInTheDocument();
+
+    act(() => announceSessionChange());
+
+    await waitFor(() => expect(screen.queryByText(/a notice usually explains/i)).not.toBeInTheDocument());
+    expect(input).toHaveValue('');
+    expect(screen.getByText(/choose a question above/i)).toBeInTheDocument();
   });
 });
