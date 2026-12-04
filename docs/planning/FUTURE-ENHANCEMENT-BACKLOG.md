@@ -208,3 +208,9 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - Preserve the actual interactive Myra avatar using Mina and Dana. Do not replace it with the illustrated avatar in the reference.
 - Implementation begins after the December 4 classroom presentation and requires owner visual review. No visual redesign is part of the current classroom checkpoint.
 - See `docs/evidence/OWNER-APPROVED-VISUAL-DIRECTION-2026-12-04.md`.
+
+## Clarifying note — 2026-12-04 Master Development Directive
+
+- OD-58..63 recorded in `docs/planning/OWNER-DECISION-REGISTER.md`; status report `docs/planning/MASTER-DEVELOPMENT-STATUS-2026-12-04.md`.
+- Approved visual collage: `docs/presentation/design/OWNER-APPROVED-UI-COLLAGE-2026-12-04.png` (SHA-256 `E8B22689C458510FF5D5ABD99A1F96282FAD49D4C292B4013EB4FC3C42328657`).
+- Landing page, universal guidance choice/local narrated tour, actual Myra avatar and dashboard visual refinement are in progress; live voice-guided action journey, six synthetic cases, legal-center expansion, document/OCR enhancements and seven-day deletion remain outstanding and must not be claimed complete.

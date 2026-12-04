@@ -1,0 +1,74 @@
+# Master development status — 2026-12-04
+
+## Repository and branch status
+
+| Area | Branch | Current checkpoint | Working tree |
+|---|---|---|---|
+| UI/frontend (`%PUBLIC%\PSC-L2-UI\ProjectSecondChance`) | `feature/myra-l2-dashboard-ui` | `89678d4` plus this session's landing/guidance/avatar/visual work (pending commit) | Active development; committed evidence below after tests |
+| Backend (`%PUBLIC%\PSC-L2-Persistence\ProjectSecondChance`) | `feature/myra-l2-persistence` | `fcc10f3` docs on code `5bd02ed` (Anam env-file fix, fail-closed persona guard) | Clean before new documentation |
+| Accepted classroom baseline | — | backend `4c60089`, UI `4843b34`, frozen fallback `e6a4316` | Preserved |
+
+Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved-persona mode). The local services may be stopped between sessions; restart with the documented owner walkthrough.
+
+## Implemented and previously verified
+
+- Synthetic authentication, account/session isolation, private case/document storage, upload validation and encrypted local persistence (accepted baseline).
+- Synthetic document review, extraction/review/correction workflow, employment-notice journey, action plan, court-resource help and legal information page.
+- Myra live Anam panel with explicit consent, microphone/End/mute, 150-second client cap, one attempt, fail-closed persona mode, saved-persona-only requests and Anam privacy links. Final persona `e2e06a71-3bef-40c6-abe3-629c212c01e8`; avatar `e9d42cb2-cfb1-479e-ada5-2b45150d024e`; token JWT exact-persona verification passed. Lab-side Dana voice/prompt/expressivity still require owner hands-on confirmation.
+- Privacy/consent disclosure correction at UI `89678d4`, independently PASSED focused Codex/Claude for the disclosure/consent scope.
+- Backend full suite previously **1226/1226 passed**; UI full suite previously **1365/1365** (one later parallel run had a known extraction timeout; focused extraction rerun required); browser suite previously **42/42**.
+
+## Added this session (builder implementation)
+
+1. **Owner-approved public landing page** replacing the bare foundation page:
+   - Six-screen visual direction: midnight navy, metallic gold, warm ivory/cream, dimensional buttons, layered cards, refined serif/sans typography, subtle gradients/animation.
+   - Branding, headline, intended-audience copy, four capabilities, Get Started/Sign In, Privacy/Legal links, Anam attribution.
+   - Owner-selected Myra avatar image (not the mockup illustration).
+   - Accessible Myra introduction transcript plus local browser narration controls; no live session, microphone prompt or provider call on landing. A prerecorded Anam/Dana video has **not** been produced; the honest browser-narration alternative is in use.
+   - Responsive desktop/mobile and form-free public page.
+2. **Actual Myra avatar** replaces the old illustrative SVG in dashboard/assistant portraits.
+3. **Universal guidance choice** on the dashboard:
+   - Every user is offered “Guide me step by step” or “I’ll explore on my own” without disclosing literacy/education.
+   - Local narrated guided walkthrough with five supported steps, read-aloud, previous/next, “take me there” navigation, and non-destructive switch to independent exploration.
+   - It does **not** start the live avatar or microphone. It is local browser narration, not Dana’s live voice. A complete live Myra voice-guided action journey remains outstanding.
+4. **Visual refinement** of dashboard navigation/cards/typography toward the approved direction.
+
+## Outstanding / not yet implemented
+
+- Live Anam voice-guided journey that actually performs allowlisted application actions with read-back/confirmation; at least one complete independently verified journey is required before Dec 10.
+- Six isolated synthetic cases (Jordan, Marcus, Taylor, Alex, Morgan, Cameron) with 15–20 synthetic documents, reviewed/unreviewed states, conversations, resources, notifications, progress and reset. No new backend seed exists yet.
+- Legal Support Center expansion (verified attorney/legal-aid/public-defender/clinic/referral directory, consultation preparation, saved resources).
+- Document Center enhancements (photo/camera/screenshot/scan/OCR/read-aloud) beyond existing PDF workflow; must pass security/containment review.
+- Seven-day deletion Option B implementation across documents/conversations/accounts/derived data; EXP-05/backup/recovery design remains open. Do not claim compliance.
+- Full visual consistency across registration/onboarding/account/cases/legal pages and complete WCAG 2.2 AA audit.
+- Prerecorded Myra introduction video.
+- Final presentation/video and final acceptance packet updates.
+- Owner hands-on avatar confirmation (Dana voice, prompt, expressivity).
+- Teacher/owner final acceptance; production readiness remains separate.
+
+## Parallel agent availability (actual)
+
+- **Lead/DeepSeek:** active; implementing landing, visual system, universal guidance and documentation.
+- **agent-1:** inactive UI verification child; not currently editing.
+- **Claude:** available through BGLAD/direct review as a **read-only reviewer**. No writable Claude frontend worker is connected in this session, so Claude cannot independently implement the frontend in parallel here.
+- **Codex:** available through BGLAD for independent read-only testing/verification.
+- No simultaneous multi-writer editing is occurring; parallel claims must not be inferred.
+
+## Dependencies and risks
+
+- Anam saved persona/Lab fields cannot be read with the current API key (403); owner live test is the dependency for avatar acceptance.
+- Live provider minutes are restricted; live voice journey verification must be explicitly scheduled and minimized.
+- Existing document/security architecture must not be duplicated or bypassed. Camera/OCR and deletion require containment/security work and may need deferral.
+- Feature lock December 10; if time is constrained, prioritize one complete verified journey over partially implemented breadth.
+- The current extraction test timeout under parallel full-suite load is a test-runner contention issue, not yet re-confirmed as a product regression; rerun targeted/sequential before release claims.
+
+## Immediate next workstreams
+
+1. Commit/test the landing, avatar and universal-guidance slice; run full UI unit + browser tests, then BGLAD Codex/Claude verification.
+2. Begin synthetic demo case model/seed and a single complete guided onboarding journey.
+3. Expand legal resources with verified sources and disclaimers.
+4. Record final decisions/evidence and presentation updates.
+
+## Security boundaries still in force
+
+Synthetic-only; no real records/uploads; no production keys; no provider upgrades/charges; no unauthorized push/merge/deploy/publication; no test weakening; no unsupported deletion/retention/security claims; EXP-05, PDF containment, recovery/backups, publication history and full independent security verification remain separate and OPEN.
