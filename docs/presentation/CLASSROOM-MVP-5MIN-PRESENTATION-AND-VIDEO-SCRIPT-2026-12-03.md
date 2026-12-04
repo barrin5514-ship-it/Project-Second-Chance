@@ -101,3 +101,10 @@ This is a dated addition to the approved-style draft, not a replacement for the 
 - Integrated synthetic rehearsal: persistence backend `8661ec9` + UI `1bc6d89`; account, case, synthetic PDF upload, `/myra` consent/conversation, dashboard assistant and live document review all exercised successfully with an isolated runtime.
 - Independent Codex/Claude verification is recorded separately once it exists; do not cite it before then.
 - Earlier evidence in the body remains historical and accurate for its own checkpoints. The accepted baseline `4c60089`/`4843b34` and frozen fallback `e6a4316` remain preserved.
+
+### Slide 8 added — final demo integration (late 2026-12-03)
+
+- The committed deck now has an eighth 16:9 slide: **“Refreshed dashboard. Local Myra. Verified.”**
+- It uses the post-refresh dashboard screenshot and states: local simulated Myra across the app; no live avatar/voice/provider/microphone; Codex PASS (1,349 unit tests, 41/41 browser checks, typecheck, build, publication); Claude Code PASS; Anam/avatar blocked pending owner budget and authorization; synthetic-only and owner/teacher acceptance pending.
+- Slide 6 remains the earlier historical evidence table for the prior checkpoints. Do not present its older figures as the final-candidate results; slide 8 is the current update.
+- The deck is 8 slides; the five-to-six-minute narration above remains the primary script. The additional slide can replace part of the “verified facts” discussion rather than extend the running time.
