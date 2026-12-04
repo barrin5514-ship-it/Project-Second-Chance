@@ -232,3 +232,13 @@ Stop both servers; verify ports 3001 and 5173 are free; remove the isolated temp
 ## Owner confirmation needed — saved persona guardrails
 
 In saved-persona mode the Anam dashboard owns Myra's system prompt and guardrails; the repository no longer sends `MYRA_ANAM_SYSTEM_PROMPT`. Before classroom use, please confirm the dashboard persona prompt is equivalent to the repository rules: no eligibility/deadline/outcome decisions, no invented citations, no requests for real personal data, legal information not legal advice, No False Hope. The 150-second cap is client-enforced in this mode (provider free tier caps at 3 minutes); no paid overage is authorized.
+
+## Provider disclosure correction — 2026-12-04
+
+- The active Myra application now identifies **Anam AI Ltd** as the live avatar/voice provider and links Anam's official [Privacy Policy](https://anam.ai/privacy-policy), [Terms of Service](https://anam.ai/terms-of-service) and [Data Processing Addendum](https://anam.ai/data-processing).
+- The live panel and Privacy page distinguish the **local text guide** (no microphone, no Anam) from the **optional live Anam avatar**; camera-off behavior, consent, mute, End and transcript clearing are stated.
+- Anam's documentation was checked on 2026-12-04: the app requests `recording:false` and `transcripts:false`, but this is **not** Zero Data Retention; Anam may still keep the rest of the session report, analytics and operational data under its policy. No "nothing is stored" guarantee is made.
+- The old `/mira` Nuance route redirects to `/myra`; the historical Nuance prototype source is retained for project history but is not routed or bundled. Active bundle scan found no Nuance policy links.
+- Builder verification: 1365/1365 unit, 43/43 browser, typecheck, build. Independent Codex/Claude review through BGLAD is recorded separately.
+- **Owner confirmation still requested:** the saved Anam persona's dashboard prompt/guardrails are provider-side and cannot be verified from the repository; confirm they match the No False Hope / not-legal-advice / no-real-personal-data rules. Check remaining free-tier minutes in Anam Lab.
+- Details: [MYRA-PROVIDER-DISCLOSURES-2026-12-04.md](../evidence/MYRA-PROVIDER-DISCLOSURES-2026-12-04.md).

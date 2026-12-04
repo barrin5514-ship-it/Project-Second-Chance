@@ -119,3 +119,10 @@ Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BG
 - **Live voice turn verified:** synthetic microphone speech transcribed and Myra replied in the configured persona.
 - **Owner confirmations requested:** dashboard persona prompt should match the repository guardrails; check remaining Anam free-tier minutes in Lab Billing; visual refresh stays scheduled after the classroom presentation.
 - Current environment: UI `6cc2ce6`, API `3fc4231`, health 200. No paid overage, merge, push or deployment.
+
+## Provider disclosure correction — 2026-12-04
+
+- Active UI disclosures updated from Nuance/Mira to **Anam AI Ltd**, with official Anam Privacy Policy, Terms of Service and DPA links.
+- Live panel and Privacy page distinguish optional live Anam audio from the local text guide; camera-off, consent, mute, End and transcript clearing are preserved.
+- Anam recording/transcript request is `false` for both, but this is **not** Zero Data Retention; no unsupported "nothing is stored" claim. Details: `docs/evidence/MYRA-PROVIDER-DISCLOSURES-2026-12-04.md`.
+- `/mira` now redirects to `/myra`; historical Nuance source/tests are retained but unrouted/unbundled. Owner still needs to confirm the saved persona's provider-side prompt/guardrails and free-tier remaining minutes.
