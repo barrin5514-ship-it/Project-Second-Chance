@@ -525,4 +525,71 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(screen.getByText(/open privacy and your data/i)).toBeInTheDocument();
     expect(screen.queryByText(/open document review/i)).not.toBeInTheDocument();
   });
+
+  it('treats spoken confirmation as a review prompt and still requires the visible Confirm control', async () => {
+    const seen: unknown[] = [];
+    const unsubscribe = subscribeLiveAction((request) => {
+      seen.push(request.action);
+      return true;
+    });
+    try {
+      render(<AnamMyraPanel />);
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+        await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+        sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+          { role: 'user', content: 'Yes, go ahead' },
+        ]);
+      });
+      expect(screen.getByRole('heading', { name: /myra is asking to make a change/i })).toBeInTheDocument();
+      expect(screen.getByText(/possible confirmation.*press confirm change/i)).toBeInTheDocument();
+      expect(seen).toHaveLength(0);
+      await userEvent.click(screen.getByRole('button', { name: /confirm change/i }));
+      expect(seen).toEqual([{ type: 'navigate', section: 'privacy' }]);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('cancels or corrects a pending action from speech without applying it', async () => {
+    const seen: unknown[] = [];
+    const unsubscribe = subscribeLiveAction((request) => {
+      seen.push(request.action);
+      return true;
+    });
+    try {
+      render(<AnamMyraPanel />);
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+        await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+        sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+          { role: 'user', content: 'No, cancel that' },
+        ]);
+      });
+      expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+      expect(screen.getByText(/cancelled by voice/i)).toBeInTheDocument();
+      expect(sdk.client.addContext).toHaveBeenCalledWith(expect.stringMatching(/cancelled.*by voice/i));
+      expect(seen).toHaveLength(0);
+
+      await act(async () => {
+        await sdk.client.tool('propose_draft_response', { text: 'A draft' });
+        sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+          { role: 'user', content: 'No, cancel that' },
+          { role: 'user', content: 'Change it to something else' },
+        ]);
+      });
+      expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+      expect(screen.getByText(/request to change this action/i)).toBeInTheDocument();
+      expect(sdk.client.addContext).toHaveBeenCalledWith(expect.stringMatching(/asked to correct/i));
+      expect(seen).toHaveLength(0);
+    } finally {
+      unsubscribe();
+    }
+  });
 });
