@@ -123,3 +123,9 @@ This is a dated addition to the approved-style draft, not a replacement for the 
 - A WebVTT sidecar accompanies the silent screen-capture draft: `Project-Second-Chance-final-demo-screen-DRAFT-captions-2026-12-04.vtt` in the owner-evaluation folder.
 - It provides approximate descriptive captions/narration for the 1:55 draft. Because the video is silent, the captions are not burned in and must be loaded by the player or used as the basis for the final narrated edit.
 - The captions are a draft and have not been checked against spoken audio (there is none). They reinforce the synthetic-only, no-provider, not-legal-advice and not-production-ready boundaries.
+
+### Live Anam addendum — slides 8–9 (2026-12-04)
+
+- The deck now has **9 slides**. Slide 8 wording was updated from "local only/no live provider" to the owner-authorized live-Anam state; slide 9 documents the first live connection with a screenshot.
+- Slide 9 states: Anam engine session/SDP/video 576×384 and greeting were builder-verified in Chromium; explicit Start/End/mute/text; 150-second cap, one active session, one token start, no automatic retry; local text fallback; **stock avatar/voice is temporary** because exact Mina/Dana IDs are not yet available; independent verification and owner acceptance are pending.
+- Do not say the avatar is Mina or the voice is Dana until the exact identifiers are configured. Do not claim independent verification of the live commits until it has been recorded. The free-tier remaining-minutes display is in Anam Lab, not exposed by this API key.
