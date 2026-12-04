@@ -1,12 +1,12 @@
-# Master development status — 2026-12-04
+# Master development status â€” 2026-12-04
 
 ## Repository and branch status
 
 | Area | Branch | Current checkpoint | Working tree |
 |---|---|---|---|
-| UI/frontend (`%PUBLIC%\PSC-L2-UI\ProjectSecondChance`) | `feature/myra-l2-dashboard-ui` | `89678d4` plus this session's landing/guidance/avatar/visual work (pending commit) | Active development; committed evidence below after tests |
-| Backend (`%PUBLIC%\PSC-L2-Persistence\ProjectSecondChance`) | `feature/myra-l2-persistence` | `fcc10f3` docs on code `5bd02ed` (Anam env-file fix, fail-closed persona guard) | Clean before new documentation |
-| Accepted classroom baseline | — | backend `4c60089`, UI `4843b34`, frozen fallback `e6a4316` | Preserved |
+| UI/frontend (UI repository) | `feature/myra-l2-dashboard-ui` | `89678d4` plus this session's landing/guidance/avatar/visual work (pending commit) | Active development; committed evidence below after tests |
+| Backend (backend repository) | `feature/myra-l2-persistence` | `fcc10f3` docs on code `5bd02ed` (Anam env-file fix, fail-closed persona guard) | Clean before new documentation |
+| Accepted classroom baseline | â€” | backend `4c60089`, UI `4843b34`, frozen fallback `e6a4316` | Preserved |
 
 Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved-persona mode). The local services may be stopped between sessions; restart with the documented owner walkthrough.
 
@@ -28,15 +28,15 @@ Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved
    - Responsive desktop/mobile and form-free public page.
 2. **Actual Myra avatar** replaces the old illustrative SVG in dashboard/assistant portraits.
 3. **Universal guidance choice** on the dashboard:
-   - Every user is offered “Guide me step by step” or “I’ll explore on my own” without disclosing literacy/education.
-   - Local narrated guided walkthrough with five supported steps, read-aloud, previous/next, “take me there” navigation, and non-destructive switch to independent exploration.
-   - It does **not** start the live avatar or microphone. It is local browser narration, not Dana’s live voice. A complete live Myra voice-guided action journey remains outstanding.
+   - Every user is offered â€œGuide me step by stepâ€ or â€œIâ€™ll explore on my ownâ€ without disclosing literacy/education.
+   - Local narrated guided walkthrough with five supported steps, read-aloud, previous/next, â€œtake me thereâ€ navigation, and non-destructive switch to independent exploration.
+   - It does **not** start the live avatar or microphone. It is local browser narration, not Danaâ€™s live voice. A complete live Myra voice-guided action journey remains outstanding.
 4. **Visual refinement** of dashboard navigation/cards/typography toward the approved direction.
 
 ## Outstanding / not yet implemented
 
 - Live Anam voice-guided journey that actually performs allowlisted application actions with read-back/confirmation; at least one complete independently verified journey is required before Dec 10.
-- Six isolated synthetic cases (Jordan, Marcus, Taylor, Alex, Morgan, Cameron) with 15–20 synthetic documents, reviewed/unreviewed states, conversations, resources, notifications, progress and reset. No new backend seed exists yet.
+- Six isolated synthetic cases (Jordan, Marcus, Taylor, Alex, Morgan, Cameron) with 15â€“20 synthetic documents, reviewed/unreviewed states, conversations, resources, notifications, progress and reset. No new backend seed exists yet.
 - Legal Support Center expansion (verified attorney/legal-aid/public-defender/clinic/referral directory, consultation preparation, saved resources).
 - Document Center enhancements (photo/camera/screenshot/scan/OCR/read-aloud) beyond existing PDF workflow; must pass security/containment review.
 - Seven-day deletion Option B implementation across documents/conversations/accounts/derived data; EXP-05/backup/recovery design remains open. Do not claim compliance.
