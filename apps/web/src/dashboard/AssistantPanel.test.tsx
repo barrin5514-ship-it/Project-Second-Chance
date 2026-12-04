@@ -2,7 +2,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AssistantPanel from './AssistantPanel';
-import { createSimulatedConversationClient, type MyraConversationClient } from '../myra/myraConversationClient';
+import {
+  createSimulatedConversationClient,
+  SIMULATED_PROVIDER_ID,
+  type MyraConversationClient,
+  type MyraConversationReply,
+} from '../myra/myraConversationClient';
 import { announceSessionChange } from '../session/sessionSignal';
 
 const instant = (): MyraConversationClient => createSimulatedConversationClient({ delayMs: 0 });
@@ -60,5 +65,64 @@ describe('AssistantPanel', () => {
     await waitFor(() => expect(screen.queryByText(/a notice usually explains/i)).not.toBeInTheDocument());
     expect(input).toHaveValue('');
     expect(screen.getByText(/choose a question above/i)).toBeInTheDocument();
+  });
+
+  it('clears an unsent draft when the sign-in session changes', async () => {
+    render(<AssistantPanel conversation={instant()} />);
+    const input = screen.getByLabelText(/type a question for the simulated myra/i);
+    await userEvent.type(input, 'An unsent private draft');
+    expect(input).toHaveValue('An unsent private draft');
+
+    act(() => announceSessionChange());
+
+    await waitFor(() => expect(input).toHaveValue(''));
+  });
+
+  it('clears selected quick-answer topics when the sign-in session changes', async () => {
+    render(<AssistantPanel conversation={instant()} />);
+    await userEvent.click(screen.getByRole('button', { name: /what happens to my information/i }));
+    expect(screen.getByText(/this preview uses fictional data only/i)).toBeInTheDocument();
+
+    act(() => announceSessionChange());
+
+    await waitFor(() => expect(screen.queryByText(/this preview uses fictional data only/i)).not.toBeInTheDocument());
+    expect(screen.getByText(/choose a question above/i)).toBeInTheDocument();
+  });
+
+  it('suppresses a simulated reply that resolves after the session changes', async () => {
+    let release: ((reply: MyraConversationReply) => void) | undefined;
+    const conversation: MyraConversationClient = {
+      simulated: true,
+      converse: () =>
+        new Promise<MyraConversationReply>((resolve) => {
+          release = resolve;
+        }),
+    };
+    render(<AssistantPanel conversation={conversation} />);
+    const input = screen.getByLabelText(/type a question for the simulated myra/i);
+    await userEvent.type(input, 'What does a notice usually say?');
+    await userEvent.click(screen.getByRole('button', { name: /^send$/i }));
+    expect(screen.getByText('What does a notice usually say?')).toBeInTheDocument();
+
+    act(() => announceSessionChange());
+    await waitFor(() => expect(screen.queryByText('What does a notice usually say?')).not.toBeInTheDocument());
+
+    await act(async () => {
+      release?.({
+        text: 'This late reply must not appear.',
+        citations: [],
+        uncertainty: [],
+        fallback: false,
+        providerId: SIMULATED_PROVIDER_ID,
+        usedConfirmedEntries: 0,
+        consentGranted: false,
+        disclaimer: 'Simulated conversation preview.',
+        synthetic: true,
+        simulated: true,
+      });
+    });
+
+    await waitFor(() => expect(screen.queryByText(/this late reply must not appear/i)).not.toBeInTheDocument());
+    expect(input).toHaveValue('');
   });
 });
