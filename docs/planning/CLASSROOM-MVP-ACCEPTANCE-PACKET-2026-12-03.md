@@ -111,3 +111,11 @@ Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BG
 - UI `2caf742`: focused independent **Codex PASS** (10 lifecycle tests, typecheck, build, publication) and **Claude PASS** (source review; no blocking security/privacy defect). Builder full UI suite **1356/1356** and browser suite **41/41** pass, but independent full-suite/browser completion is **not claimed**: the isolated verifier harness stalled on those commands (runner environment, not a reproduced app failure).
 - Current environment: UI `2caf742`, API `1d1abad`, health 200. Exact Mina/Dana assets still require owner configuration (`ANAM_AVATAR_ID` + `ANAM_VOICE_ID`); `ANAM_PERSONA_ID` is rejected. Remaining free-tier minutes must be read from Anam Lab billing.
 - No owner/teacher acceptance, production readiness or further live-session spend is implied by this focused gate.
+
+## Final Myra verification closure — 2026-12-04
+
+- **Backend `3fc4231`:** independent Codex + Claude **PASS**. Saved Mina/Dana persona is sent as `personaId`; privacy options and key isolation verified.
+- **UI `6cc2ce6`:** independent Codex + Claude **PASS** (13 focused tests; consent, session-change cancellation, transcript clearing, 150s cap, no auto-start/retry). Builder full unit **1362/1362**, browser **41/41**.
+- **Live voice turn verified:** synthetic microphone speech transcribed and Myra replied in the configured persona.
+- **Owner confirmations requested:** dashboard persona prompt should match the repository guardrails; check remaining Anam free-tier minutes in Lab Billing; visual refresh stays scheduled after the classroom presentation.
+- Current environment: UI `6cc2ce6`, API `3fc4231`, health 200. No paid overage, merge, push or deployment.
