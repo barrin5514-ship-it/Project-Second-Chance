@@ -48,3 +48,12 @@
 ## Final owner test requested
 
 The configuration evidence is complete and verified. The next step is one short owner hands-on test to confirm Mina, Dana, facial expressivity and the approved prompt; no further code correction is outstanding for the current configuration.
+
+## Running-server token verification (no live session)
+
+- After restart, called the actual running API route: `GET /api/avatar/bootstrap` → `POST /api/anam/session-token` with the same-origin cookie and CSRF header.
+- Bootstrap **200**; token route **200**; token present; one attempt created.
+- Decoded only the JWT claims: `personaId = e2e06a71-3bef-40c6-abe3-629c212c01e8`; exact match **true**.
+- No engine or live session was started; no conversation minutes consumed.
+- The API was immediately restarted to clear the pending attempt. Startup again logged `[api] Anam live avatar mode: saved persona`; health 200.
+- This confirms the **running server**, not only a local config script, mints tokens for the new persona ID.
