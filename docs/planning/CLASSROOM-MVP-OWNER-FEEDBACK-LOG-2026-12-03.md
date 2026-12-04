@@ -54,3 +54,10 @@ Status: awaiting owner Step 1 feedback. Synthetic-only evaluation. No design cha
 
 - Desktop dashboard assistant opens in-flow and pushes content down; this is intentional to avoid covering text and is covered by existing overlap tests.
 - The `/myra` page conversation form and container are now styled; the earlier narrow-textarea observation remains historical/preliminary, not owner-confirmed.
+
+## Demo environment recovery check (2026-12-04, early morning)
+
+- During repeated verification/video setup sign-ins, the local account rate limiter returned “Too many attempts. Wait a few minutes and try again.” No account or data was lost.
+- The API was restarted with the **same isolated synthetic runtime**; health returned 200. A single sign-in with the synthetic demo account then succeeded, and the “Final Demo Synthetic Case” plus uploaded synthetic PDF were visible.
+- Current demo environment after restart: UI PID **37364** on 5173; API listener PID **25984** (launcher **25720**) on 3001. All data is synthetic and disposable.
+- Do not perform repeated failed sign-in attempts immediately before the classroom. If the rate limit appears, restart the API with the same runtime or wait for the limit window; do not create or use real accounts.
