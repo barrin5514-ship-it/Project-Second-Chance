@@ -87,3 +87,10 @@ Synthetic-only; no real records/uploads; no production keys; no provider upgrade
 - Legal Support Center: independent Codex **PASS** and Claude **PASS** at `4b2252b`; follow-up CSS-only `bfff525`.
 - Landing/guidance/demo gallery: independent Codex **PASS** and Claude **PASS** at `041b5ad`; follow-up focus/CSS test-only `ef573af`.
 - No live session, provider spend, real records, push, merge or deployment.
+
+## Final full-suite confirmation — 2026-12-04
+
+- Full UI unit suite after landing, guidance, demo-case and Legal Support Center work: **1375/1375 passed**, 88 files, exit 0.
+- Full UI browser suite: **52/52 passed**.
+- Independent Codex/Claude focused PASS at `041b5ad` (landing/guidance/demo) and `4b2252b` (Legal Support Center); follow-up CSS/test-only commits are recorded.
+- No live session, provider spend, real records, push, merge or deployment.
