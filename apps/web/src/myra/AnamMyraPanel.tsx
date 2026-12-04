@@ -46,6 +46,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   const [consented, setConsented] = useState(false);
   const [guardHeld, setGuardHeld] = useState(false);
   const [pendingAction, setPendingAction] = useState<LiveActionRequest | null>(null);
+  const pendingActionRef = useRef<LiveActionRequest | null>(null);
   const clientRef = useRef<AnamClient | null>(null);
   const attemptRef = useRef<{ id: string; csrf: string } | null>(null);
   const toolUnregisterRef = useRef<Array<() => void>>([]);
@@ -169,6 +170,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
     toolActionGenerationRef.current += 1;
     clearTimers();
     clearToolHandlers();
+    pendingActionRef.current = null;
     setPendingAction(null);
     const client = clientRef.current;
     const attempt = attemptRef.current;
@@ -238,6 +240,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         toolActionGenerationRef.current += 1;
         clearTimers();
         clearToolHandlers();
+        pendingActionRef.current = null;
         setPendingAction(null);
         setConsented(false);
         setCaptions([]);
@@ -337,10 +340,12 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
           if (
             toolGeneration !== toolActionGenerationRef.current ||
             generation !== generationRef.current ||
-            !mountedRef.current
+            !mountedRef.current ||
+            pendingActionRef.current !== null
           ) {
             return false;
           }
+          pendingActionRef.current = request;
           setPendingAction(request);
           return true;
         };
@@ -402,6 +407,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         toolActionGenerationRef.current += 1;
         clearTimers();
         clearToolHandlers();
+        pendingActionRef.current = null;
         setPendingAction(null);
         startupPromiseRef.current = null;
         clientRef.current = null;
@@ -482,8 +488,9 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   };
 
   const confirmPendingAction = () => {
-    const request = pendingAction;
+    const request = pendingActionRef.current;
     if (request === null) return;
+    pendingActionRef.current = null;
     setPendingAction(null);
     const handled = dispatchLiveAction(request);
     const client = clientRef.current;
@@ -504,7 +511,8 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   };
 
   const cancelPendingAction = () => {
-    const request = pendingAction;
+    const request = pendingActionRef.current;
+    pendingActionRef.current = null;
     setPendingAction(null);
     const client = clientRef.current;
     try {

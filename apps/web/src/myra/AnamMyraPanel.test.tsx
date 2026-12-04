@@ -482,4 +482,47 @@ describe('AnamMyraPanel live lifecycle', () => {
       unsubscribe();
     }
   });
+
+  it('removes tool handlers and queued actions when the live session ends', async () => {
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+    });
+    expect(screen.getByRole('heading', { name: /myra is asking to make a change/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+    await waitFor(() => expect(screen.getByText(/Live session ended/i)).toBeInTheDocument());
+    expect(sdk.client.hasTool('navigate_to_section')).toBe(false);
+    expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+    await act(async () => {
+      await sdk.client.tool('navigate_to_section', { section: 'document_review' });
+    });
+    expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+  });
+
+  it('refuses blank or oversized draft proposals and refuses replacing a pending action', async () => {
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.client.hasTool('propose_draft_response')).toBe(true));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      await sdk.client.tool('propose_draft_response', { text: '   ' });
+      await sdk.client.tool('propose_draft_response', { text: 'x'.repeat(4001) });
+    });
+    expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+
+    await act(async () => {
+      await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+    });
+    expect(screen.getByText(/open privacy and your data/i)).toBeInTheDocument();
+    await act(async () => {
+      await sdk.client.tool('navigate_to_section', { section: 'document_review' });
+    });
+    expect(screen.getByText(/open privacy and your data/i)).toBeInTheDocument();
+    expect(screen.queryByText(/open document review/i)).not.toBeInTheDocument();
+  });
 });

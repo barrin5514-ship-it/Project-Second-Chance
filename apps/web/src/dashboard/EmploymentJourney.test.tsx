@@ -317,4 +317,21 @@ describe('EmploymentJourney focus on first load', () => {
     );
     expect(document.body).toHaveFocus();
   });
+
+  it('keeps exact user-facing punctuation for processing and page summaries', async () => {
+    const base = createSyntheticExtractionClient();
+    const client: ExtractionReviewClient = {
+      ...base,
+      requestExtraction: () => new Promise(() => undefined),
+    };
+    render(<EmploymentJourney client={client} />);
+    await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
+    expect(screen.getByRole('status')).toHaveTextContent('Myra is reading the fictional notice on this device…');
+
+    const { unmount } = render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
+    await goToEvidence();
+    const pages = screen.getByRole('list', { name: /pages in this document/i });
+    expect(within(pages).getByText('Page 1 — read')).toBeInTheDocument();
+    unmount();
+  });
 });

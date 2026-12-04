@@ -307,7 +307,7 @@ export default function EmploymentJourney({
         readProblem === null ? (
           <p role="status" className="journey-processing">
             <span className="journey-spinner" aria-hidden="true" />
-            Myra is reading the fictional notice on this deviceâ€¦
+            Myra is reading the fictional notice on this device…
           </p>
         ) : (
           <>
@@ -332,7 +332,7 @@ export default function EmploymentJourney({
             <ul aria-label="Pages in this document" className="journey-pages">
               {extraction.pages.map((page) => (
                 <li key={page.page} className={`page-${page.state}`}>
-                  {`Page ${page.page} â€” ${describePage(page)}`}
+                  {`Page ${page.page} — ${describePage(page)}`}
                 </li>
               ))}
             </ul>
@@ -347,7 +347,7 @@ export default function EmploymentJourney({
                   .filter((f) => f.source !== null)
                   .map((f) => (
                     <li key={f.id}>
-                      {`${FIELD_LABELS[f.key]}: â€œ${f.source!.excerpt}â€ (page ${f.source!.page})`}
+                      {`${FIELD_LABELS[f.key]}: “${f.source!.excerpt}” (page ${f.source!.page})`}
                     </li>
                   ))}
               </ul>
@@ -409,7 +409,7 @@ export default function EmploymentJourney({
           )}
           {statedNoticeDates(ready?.fields ?? []).some((date) => date.source === 'document') ? (
             <p className="journey-boundary">
-              Dates marked with a page are written in the notice. Dates marked â€œyour correctionâ€ are your own edits.
+              Dates marked with a page are written in the notice. Dates marked “your correction” are your own edits.
               Neither is a deadline calculation.
             </p>
           ) : statedNoticeDates(ready?.fields ?? []).length > 0 ? (
