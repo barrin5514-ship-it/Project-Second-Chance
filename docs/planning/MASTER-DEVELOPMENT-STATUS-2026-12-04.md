@@ -94,3 +94,9 @@ Synthetic-only; no real records/uploads; no production keys; no provider upgrade
 - Full UI browser suite: **52/52 passed**.
 - Independent Codex/Claude focused PASS at `041b5ad` (landing/guidance/demo) and `4b2252b` (Legal Support Center); follow-up CSS/test-only commits are recorded.
 - No live session, provider spend, real records, push, merge or deployment.
+
+## Presentation checkpoint — 2026-12-04
+
+- Added `docs/presentation/Project-Second-Chance-MASTER-DEMO-2026-12-04.pptx` (10 slides, 16:9) and `docs/presentation/MASTER-DEMO-DECK-NOTES-2026-12-04.md` (5–6 minute flow, two-minute recording plan, honest limitations).
+- Deck distinguishes implemented/verified work from planned work; it does not claim live voice-guided completion, backend demo isolation, OCR, deletion compliance, WCAG certification or owner acceptance.
+- The two-minute demo video is not yet recorded; owner avatar/voice confirmation and minute authorization remain prerequisites for any live-avatar segment.
