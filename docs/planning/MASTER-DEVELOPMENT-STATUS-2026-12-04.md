@@ -222,3 +222,12 @@ No real records, provider charges, push, merge or deployment.
 - Owner-review media: desktop/tablet/mobile screenshots and a short playback recording, plus the authentic 39.2-second local MP4.
 - Owner visual/voice acceptance is **pending**; no acceptance or completion claim is made.
 - The sixth synthetic account remains scheduled after the normal registration-rate window.
+
+## App-wide visual consistency pass — 2026-12-04
+
+- Presentation-only navy/gold/cream updates completed for legal information, private cases, `/myra` signed-out/loading/error and signed-in guidance shells, and the disconnected live-avatar stage.
+- Owner-selected Myra portrait now appears in the disconnected live panel; no live session, microphone or provider call is started by opening the page.
+- Visible mojibake in live-panel status text was corrected without changing control logic.
+- Full builder regression after these changes: **1406/1406 unit**, **55/55 browser**.
+- Builder screenshots and per-page hashes are recorded in `docs/evidence/APP-WIDE-VISUAL-2026-12-04.md`; independent visual acceptance and owner acceptance remain pending.
+- This is presentation work, not a WCAG certification or a claim that every page has completed independent visual verification.

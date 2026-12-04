@@ -1,0 +1,34 @@
+# Application-wide visual consistency pass — 2026-12-04
+
+## Scope
+
+Presentation-only work aligned with the owner-approved midnight-navy, metallic-gold and warm-cream identity. Functional behavior, routes, authorization, privacy controls, disclosure copy and tests were preserved.
+
+## Changes
+
+- **Legal information page:** navy/gold header band, gold boundary callouts, cream surrounding workspace, removed orphan page-top gold strip. Search form remains cream and functional.
+- **Private cases page:** navy/gold header band and gold selected-case treatment; cream working area retained for readable forms and document lists.
+- **`/myra` signed-out/loading/error:** replaced the bare white card with a full navy gradient shell, gold accent card, serif heading, accessible gold sign-in action, secondary foundation link, and an honest local-demo boundary.
+- **Signed-in `/myra` guidance:** navy/gold page header, serif section headings, gold primary actions, and cream working cards for dense guidance. Existing consent, privacy, live-avatar and text-guide behavior unchanged.
+- **Live Myra stage:** owner-selected Myra portrait now appears in the disconnected/connecting placeholder instead of an empty dark rectangle; the panel remains aria-labelled and the live avatar behavior is unchanged.
+- Fixed visible mojibake in the live panel strings (ellipsis and separator text) without changing control logic.
+- Removed the orphan top gold strip from cases/legal now that their headers carry the identity.
+
+## Evidence screenshots
+
+Hashes are SHA-256.
+
+- `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/ACCOUNT-2026-12-04.png` — `8EE5AB9FDC612B2201F1E6D28AF16C4FC2C865D366A1996DDD57A6564811EE53`
+- `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/CASES-2026-12-04.png` — `EB6A61BB4C1CBFFEFBDCFE0E418D8BAF89E812BCAE7C18AC9ECD905CF3832C02`
+- `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/DASHBOARD-2026-12-04.png` — `DDBE2353B9F793A5F05517996C1DAD508988E0F8B6D4EC90C77C3596A23C0179`
+- `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/LEGAL-2026-12-04.png` — `32C84A1E74ADDED51C51700799C959F3672AF975F524A91FAC2A1D1954157C9A`
+- `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/MYRA-AUTH-2026-12-04.png` — `82D8601CB66140FB24C4874BA0EA52E1667DB1D582422D98FE855661BE26A01C`
+- `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/MYRA-GUIDANCE-2026-12-04.png` — `9B317A41D0B23578E1A2D08A727B0B47AD795430CED30B739088745904276D01`
+
+## Verification boundaries
+
+- These are builder screenshots, not independent visual acceptance.
+- Owner visual acceptance of the application-wide direction remains pending; the landing-page correction is the current owner-visible priority.
+- Automated accessibility smoke checks found no missing accessible names, missing image alt text, duplicate IDs or horizontal overflow on the audited routes. This is not a full WCAG 2.2 AA certification.
+- The signed-in Myra guidance screenshot was captured before the final portrait-placeholder tweak; the live-avatar panel and layout are otherwise unchanged.
+- No real records, provider sessions, microphone use or data changes were involved in this visual pass.
