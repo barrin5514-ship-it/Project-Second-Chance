@@ -316,3 +316,8 @@ footer {
   background: rgba(255, 253, 248, 0.08);
   color: #fbf6ea;
 }
+
+.cases-page,
+.legal-page {
+  border-top: 0;
+}
