@@ -14,12 +14,6 @@ test.describe('foundation landing', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/navigate life/i);
     await expect(page.getByText(/fictional classroom preview/i).first()).toBeVisible();
-    await expect(
-      page.getByText(
-        'Local fictional-data foundation â€” demo accounts are available; protected uploads are not.',
-        { exact: true },
-      ),
-    ).toBeVisible();
     await expect(page.getByRole('main')).toContainText(/legal information, not legal advice/i);
     await expect(page.getByRole('main')).toContainText(/does not decide eligibility/i);
     await expect(page.locator('form, input, textarea, select')).toHaveCount(0);

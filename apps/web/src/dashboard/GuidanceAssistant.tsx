@@ -61,6 +61,7 @@ export default function GuidanceAssistant({ currentView, navigate }: GuidanceAss
   const [completed, setCompleted] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const completionHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const step = STEPS[stepIndex] ?? STEPS[0]!;
 
   useEffect(() => {
@@ -69,6 +70,10 @@ export default function GuidanceAssistant({ currentView, navigate }: GuidanceAss
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     };
   }, []);
+
+  useEffect(() => {
+    if (completed) completionHeadingRef.current?.focus();
+  }, [completed]);
 
   const stopSpeech = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -140,7 +145,7 @@ export default function GuidanceAssistant({ currentView, navigate }: GuidanceAss
         </div>
         <div>
           <p className="guidance-kicker">Guided tour complete</p>
-          <h2 id="guided-complete-heading">You worked through the guided steps.</h2>
+          <h2 id="guided-complete-heading" ref={completionHeadingRef} tabIndex={-1}>You worked through the guided steps.</h2>
           <p className="guided-panel-copy">
             Nothing was submitted, filed or sent, and no live avatar session was started. You can restart the tour,
             explore on your own, or open the live Myra avatar separately when you are ready.

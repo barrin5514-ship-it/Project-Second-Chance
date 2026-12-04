@@ -6,11 +6,11 @@ import '../dashboard/dashboard.css';
 import './myraSitewideDock.css';
 
 /**
- * A small, local Myra helper for the pages that sit outside the dashboard
- * shell. It is deliberately not a live avatar: replies are pre-written or
- * simulated on this device, and nothing leaves the browser. On the dashboard
- * the dashboard's own assistant dock is used instead, so there is only ever
- * one Myra control on screen.
+ * Small Myra helper for pages outside the dashboard shell. It contains the
+ * optional, explicitly consent-gated live Anam avatar panel plus a local text
+ * guide; opening the dock starts neither session nor microphone. On the
+ * dashboard the dashboard's own assistant dock is used instead, so there is
+ * only ever one Myra control on screen.
  */
 export default function MyraSitewideDock(): JSX.Element {
   const [open, setOpen] = useState(false);
