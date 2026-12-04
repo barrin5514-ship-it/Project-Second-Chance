@@ -113,3 +113,10 @@ The API key cannot read session/billing data, so exact remaining minutes could n
 - Claude's LOW cap-disclosure point is already recorded above: saved-persona mode has no provider-enforced `maxSessionLengthSeconds` from the token request; only the client 150-second timer and the provider free-tier 3-minute cap remain. Paid overage stays unauthorized.
 - Claude's LOW test-coverage suggestion (assert the complete saved-persona body) is an optional later hardening, not a current defect.
 - UI consent verification found one real race: a session change while the token was still being fetched could still create a late client. Fixed at `6cc2ce6` by always incrementing the generation and clearing timers on every session change, plus a regression test asserting no client creation/streaming and late-attempt release. Focused Codex/Claude re-verification is in progress.
+
+## Final UI checkpoint evidence — 2026-12-04
+
+- UI `6cc2ce6` (consent + pending-token session-change race fix) builder full unit suite: **1362/1362 passed**, 85 files; browser suite **41/41 passed**, exit 0.
+- Focused Codex/Claude re-verification is running at this exact commit; the prior focused verifier finding (pending-token session-change race) is covered by a new regression test.
+- Environment currently serves UI `6cc2ce6` and backend `3fc4231` with the saved Mina/Dana persona; API health 200. Live voice turn was verified before the race fix, which does not alter normal Start/voice behavior.
+- Remaining free-tier minutes are still only visible in Anam Lab Billing/usage; observed usage remains under roughly 3 minutes total. Stop testing when the allowance is uncertain.
