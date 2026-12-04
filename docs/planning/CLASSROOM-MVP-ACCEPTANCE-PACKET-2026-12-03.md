@@ -102,3 +102,5 @@ Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BG
 - **Exact Mina/Dana IDs remain unresolved:** the API key has no persona/avatar/voice read permission and no IDs are stored. The current connection uses a temporary stock avatar/voice. Add `ANAM_PERSONA_ID` (preferred) or avatar/voice IDs to the owner `.env` and restart; alternatively grant read access. This is configuration, not new authorization.
 - Remaining free-tier minutes cannot be read with this key; the Anam Lab **Billing and usage** page is authoritative. Preserve classroom minutes.
 - Known limitations: real-microphone user-turn and complete live text-response round trip not fully verified; full-page navigation ends the live session; stock persona; independent verification of the live commits and owner/teacher acceptance pending. No production-readiness claim.
+
+- **Correction:** use `ANAM_AVATAR_ID` + `ANAM_VOICE_ID` (+ optional `ANAM_LLM_ID`), not `ANAM_PERSONA_ID`; saved-persona mode is rejected because it cannot enforce the 150-second cap. Lifecycle hardening commits: UI `cf869d6`, backend `1d1abad`; re-verification in progress.

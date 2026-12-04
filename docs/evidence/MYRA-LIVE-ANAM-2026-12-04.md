@@ -54,3 +54,11 @@ The API key cannot read session/billing data, so exact remaining minutes could n
 - No full accessibility/mobile audit of the live video panel; existing browser tests pass with the panel idle.
 - No independent Codex/Claude verification of these live commits yet.
 - No production readiness claim; EXP-05, PDF containment, recovery/backups, publication history and full security verification remain separate/open.
+
+## Correction addendum — lifecycle hardening and persona configuration (2026-12-04)
+
+- **UI lifecycle corrections** at `cf869d6`: pending startup is invalidated on close/unmount; a token that arrives after cancellation is released without creating a client; `Live` is claimed only from `CONNECTION_ESTABLISHED` with a 25-second startup deadline; stop holds a `stopping` guard until `stopStreaming` completes; teardown failure keeps the attempt guarded and requires a reload; six synthetic lifecycle tests cover no auto-start, connecting-before-live, delayed-token cancellation, delayed stream teardown, connection-event gating and transcript rendering.
+- **Backend ownership correction** at `1d1abad`: after minting completes, the attempt's start deadline is extended by the full 300-second token validity, covering provider mint latency. Fake-clock regression covers the delayed-mint and expiry boundary. Prior corrections (loopback Host, 150-second ephemeral cap, E2E no-provider credential suppression, duplicate prevention) remain.
+- **Correction to persona configuration:** a saved `ANAM_PERSONA_ID` is **rejected** because the session-token API does not accept a session-length cap for saved personas. Use `ANAM_AVATAR_ID`, `ANAM_VOICE_ID` and `ANAM_LLM_ID` with the ephemeral Myra prompt to use the exact Mina/Dana assets while keeping the enforceable 150-second cap. The previous “add ANAM_PERSONA_ID” instruction is withdrawn.
+- **Post-fix live re-test:** the hardened panel connected in **4.9 s**, video reported 576×384 playing, and End completed cleanly in **6.8 s**. This was another very short free-tier session; exact remaining minutes still require the Anam Lab billing page.
+- Independent re-verification of the corrected live commits is in progress; do not claim it yet. No paid upgrade, purchase or overage occurred.
