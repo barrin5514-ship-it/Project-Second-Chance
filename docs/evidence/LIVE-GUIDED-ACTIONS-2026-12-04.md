@@ -82,3 +82,12 @@ No security, privacy, synthetic-only or spending restriction is bypassed by this
   - added a pending-action ref guard so a second tool call cannot replace a proposal already on screen.
 - Builder: affected live action/employment/dashboard tests pass; Codex verified 91 affected tests, typecheck, build and publication at `4d84279`; Claude review of this correction is pending the focused unit task.
 - Browser verification in the BGLAD Codex sandbox is blocked at Chromium launch (all 15 focused specs hit setup failures). A direct run from the same verifier worktree passed **2/2 landing** specs with an explicit `PLAYWRIGHT_BROWSERS_PATH`, proving the browser installation exists but the sandbox policy blocks independent launch. No test was weakened. This remains a verifier-environment blocker, not an application claim.
+
+## Assisted-entry and verbal-safety expansion — 2026-12-04
+
+- Added a third allowlisted client tool, `propose_review_correction`, limited to organization name, case/reference number and court name. It previews a proposal and opens only that editable field prefilled; the user must still choose Save correction. It never writes a review value automatically.
+- Added safe spoken-response handling: a spoken confirmation only highlights the pending action and still requires the visible Confirm change control; spoken cancellation/correction dismisses the proposal without applying it and tells Myra. Processing tracks message identity/content revisions independently of the 30-caption display window and handles every new caption in order, so a later cancellation cannot be lost or overridden by ambiguity.
+- Exact owner steps for adding all three client tools to the saved persona are in `docs/planning/ANAM-SAVED-PERSONA-TOOLS-OWNER-STEPS-2026-12-04.md`; no ephemeral persona is authorized.
+- Independent **Codex PASS + Claude PASS at `8608d8f`** for the caption/verbal/review-prefill corrections.
+- Builder visual CSS applied the navy/gold/cream palette to account, cases and legal pages as presentation-only changes; independent browser execution remains blocked by verifier browser launch policy.
+- Live end-to-end journey remains unverified until the saved persona tools are added. No provider session was started.

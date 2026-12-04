@@ -171,3 +171,12 @@ No real records, provider charges, push, merge or deployment.
 - Independent **Codex PASS + Claude PASS at `5ad3b7b`** after restoring the eligibility/deadline/outcome disclaimer and separating tablet narration/attribution. Builder landing browser checks **3/3**; full UI unit **1391/1391** and browser **55/55**.
 - Final owner-review screenshots: `docs/presentation/design/LANDING-REFINEMENT-DESKTOP-2026-12-04.png`; `...-MOBILE-...`; `...-TABLET-...`; evidence `docs/evidence/LANDING-REFINEMENT-2026-12-04.md`.
 - Owner visual acceptance of the refined landing remains pending. Independent Chromium execution is still blocked by the verifier sandbox; no test weakening.
+
+## Owner actions and completed expansion — 2026-12-04
+
+- Completed: landing refinement (OD-64, independently reviewed), controlled live-action bridge with verbal confirmation/cancellation/correction, review-field assisted prefill, exact Anam saved-persona tool owner instructions, EXP-05/OD-61 reconciliation proposal, browser-verifier options, and presentation-only palette updates for account/cases/legal.
+- Independent Codex/Claude PASS at `5ad3b7b` (landing) and `8608d8f` (assisted actions/caption safety). Saved-persona live tools remain unconfigured/unverified; no live session started.
+- Required owner actions are consolidated in `docs/planning/OWNER-ACTIONS-REQUIRED-2026-12-04.md`.
+- Six separate account seeding is being paced through the normal registration limit; no rate-limit bypass or auth weakening.
+- EXP-05 remains OPEN/HIGH; the OD-61 reconciliation proposal lists decisions D1–D5 and authorizes no implementation.
+- Remaining estimates: live verification after owner tool setup **1–2 hours**; six-account seed completion **minutes after rate window**; remaining visual/a11y/security work **3–6 working days**; OCR/deletion dependent on safety gates.
