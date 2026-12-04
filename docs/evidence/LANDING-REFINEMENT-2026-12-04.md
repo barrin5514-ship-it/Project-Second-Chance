@@ -48,3 +48,29 @@ Builder evidence:
 - Browser verification in the independent BGLAD sandbox remains blocked at Chromium launch (separate evidence).
 - `About` links to the existing `/legal` information page because no separate About route exists.
 - Full visual consistency across account/cases/legal pages remains a separate master-directive workstream.
+
+## 2026-12-04 correction — owner did not grant visual acceptance
+
+**The prior simplified implementation was not accepted. This section controls the current landing direction; earlier screenshot hashes above are historical.**
+
+- Owner required restoration of the original navy/gold/cream layout character with depth, gradients, refined typography and decorative details, a significantly larger rounded gold-bordered Myra presentation area with integrated nameplate, concise copy, Get Started, four compact capabilities, and mandatory disclosures.
+- Header now restores **About / Resources / Privacy / Sign In** alongside the larger brand.
+- Myra is presented as a large local prerecorded video with gold frame, integrated nameplate, prominent play control, pause/replay/volume/captions/transcript, and no auto live/mic/provider.
+- Generic browser speech has been removed from the landing. The page serves the authentic saved-persona recording; details in `docs/evidence/MYRA-INTRO-VIDEO-2026-12-04.md`.
+- Direct Anam avatar-video export returned 403 for this API key; an authorized screen recording of the real saved-persona session was used instead. No other avatar/voice was substituted.
+- Owner visual/voice acceptance remains pending.
+
+### Current screenshots (owner review)
+
+- `docs/presentation/design/LANDING-REFINEMENT-DESKTOP-2026-12-04.png` — SHA-256 `A3C1ED0F8BF4B976F2CFD25278599D54EBA74B7A77B68D606F89CFB6B420A1E4`
+- `docs/presentation/design/LANDING-REFINEMENT-MOBILE-2026-12-04.png` — SHA-256 `E56AB193AE5C726DD1A3D7482E06E3B9A316F5E87260535894BD68DC07EE2405`
+- `docs/presentation/design/LANDING-REFINEMENT-TABLET-2026-12-04.png` — SHA-256 `F76182389CFDBC3740942DF9FC6618650234DFC700BB6AB8FC81BF3E8B0C31CA`
+- Playback demonstration: `docs/presentation/design/MYRA-INTRO-PLAYBACK-DEMO-2026-12-04.mp4` — SHA-256 `877D630B726B247371F03946B7F432588BF75AEB4B87C7CE056530BAFA4893F9`
+- Authentic introduction MP4: `apps/web/public/myra-intro.mp4` — SHA-256 `094C785304B81E5F340310971D80A504629506FB0F8D4CF188809DD727F10377`
+
+### Current verification
+
+- Landing unit tests 9/9; landing browser tests 3/3 (provider absence, large video/tablet controls, 320px form-free and no overflow).
+- Full builder suites must be rerun after the video/layout change; record actual results separately.
+- Actual video playback was observed (`currentTime` advanced, not paused); pause/replay/volume/captions/transcript controls present.
+- Owner must review the actual voice/expressivity; independent browser remains blocked by verifier sandbox.
