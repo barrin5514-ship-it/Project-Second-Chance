@@ -200,3 +200,11 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - **Scheduling:** preserve the current classroom-ready checkpoint and complete the Dec 4 classroom presentation first. Visual improvements are scheduled **after** the classroom presentation and must not interrupt Myra's live integration. They are not classroom-scope changes.
 - **Anam persona:** the owner supplied the Anam persona ID for the configured Mina/Dana Myra and authorized applying it plus free-tier live testing and privacy/consent corrections. The persona is configured server-side; the API key remains server-side. A saved persona does not accept the provider-enforced 150-second field, so the client 150-second timer and the provider free-tier 3-minute cap are the remaining controls; no paid overage is authorized.
 - **Earlier "live avatar/voice remains unactivated" notes are historical.** They are superseded only for this bounded owner-authorized free-tier Anam classroom integration; they do not authorize paid upgrades, other providers, production use or real records.
+
+## Clarifying note — 2026-12-04 (owner-approved Demo Day visual reference image)
+
+- The owner approved the dashboard concept image as the official Demo Day visual reference: `docs/presentation/design/OWNER-APPROVED-DASHBOARD-REFERENCE-2026-12-04.png`, SHA-256 `24fe43dfb09757f944a574da2322c4e097acb1c3eef2173e33bad158016c4f0a`.
+- Approved direction: preserve layout/navigation/functionality/architecture; rich navy, metallic gold and warm cream; gradients, dimensional buttons, layered surfaces, refined typography, subtle lighting and smooth animations; professional legal identity, welcoming and accessible; consistent across the application; desktop/mobile/readable/intuitive.
+- Preserve the actual interactive Myra avatar using Mina and Dana. Do not replace it with the illustrated avatar in the reference.
+- Implementation begins after the December 4 classroom presentation and requires owner visual review. No visual redesign is part of the current classroom checkpoint.
+- See `docs/evidence/OWNER-APPROVED-VISUAL-DIRECTION-2026-12-04.md`.
