@@ -111,3 +111,76 @@ Mark each item:
 - Defects requiring correction:
 - Classroom MVP decision: accept / return for correction
 - Notes:
+
+## 8. Final demo integration addendum — UI `1bc6d89` with sitewide simulated Myra (2026-12-03)
+
+This is a dated addition; the earlier accepted-baseline instructions remain historically accurate. The new candidate is **not merged**, **not owner-accepted** and **not production-ready**. It is a synthetic classroom demonstration candidate only.
+
+### Candidate pair
+
+- **UI:** `1bc6d89` on `feature/myra-l2-dashboard-ui` (refreshed dashboard plus sitewide simulated Myra). Parent: `70f2865`.
+- **Backend:** `8661ec9` on `feature/myra-l2-persistence` (existing Myra consent/session routes; isolated runtime). Do not use owner runtime data.
+- **Accepted fallback baseline:** backend `4c60089`, UI `4843b34`.
+- **Frozen fallback:** `e6a4316` UI-only dashboard.
+
+### Start the candidate
+
+Window A (backend, persistence worktree):
+
+```powershell
+$backend = '<persistence-worktree>'
+$runtime = Join-Path $env:TEMP ('psc-final-demo-' + [guid]::NewGuid().ToString('N'))
+$env:PSC_RUNTIME_DIR = $runtime
+$env:PSC_E2E_NO_KEY = '1'
+$env:PSC_EXTRACTION_ENABLED = '1'
+$env:PORT = '3001'
+Push-Location $backend
+npm.cmd run dev:api
+```
+
+Window B (UI, UI worktree):
+
+```powershell
+$ui = '<ui-worktree>'
+Push-Location $ui
+npm.cmd run dev:web
+```
+
+Open `http://127.0.0.1:5173/`. Both servers are loopback-only. No provider, external vendor, court system or real record is contacted.
+
+### Suggested classroom demo sequence (about 5 minutes)
+
+1. **Landing** — show the app banner and the local **Ask Myra** helper. Open it, read the simulated/local notice, close it. State clearly: no live avatar, microphone or AI provider is connected.
+2. **Account** — `/account` → create a fictional `@example.test` account → sign in.
+3. **Synthetic case and PDF** — `/cases` → create a case → upload the synthetic employment notice. Confirm the encrypted-upload message.
+4. **Document review** — `/dashboard/live` → select the case/document → run the local review. Show page provenance, confirm/correct one detail, and the “Provided by you” manual detail path if demonstrated.
+5. **Myra page** — `/myra` → show permission is OFF and revocable. Choose **Conversation preview (simulated)**, ask “What does a notice usually say?”, and show the scripted reply plus the synthetic-source label. Ask “Am I eligible?” and show the safe fallback.
+6. **Dashboard** — `/dashboard` → show the refreshed dashboard, open **Ask Myra**, ask a question, then navigate between dashboard views while the assistant panel state remains on the same page. Show the limitation that a full page reload/route outside the dashboard starts a new local session.
+7. **Legal information** — `/legal` → run a synthetic Georgia query and show provenance, uncertainty and the SYNTHETIC DEMONSTRATION SOURCE label.
+8. **Accessibility** — keyboard-only open/close of the assistants, visible focus, Escape, no horizontal overflow at a narrow width, reduced-motion handling.
+
+### What to say about Myra (and what not to say)
+
+- Say: “Myra is available as a local text guide throughout these pages. In this demonstration her replies are pre-scripted on this device, and she is not connected to a live AI or avatar.”
+- Do **not** say: live avatar, live Anam voice, live AI, document-aware chat, or that Myra read the PDF. The current simulated chat does not read case or document context.
+- The configured Anam avatar/voice remains **BLOCKED** pending owner spending limits and explicit testing authorization. No live provider session is implemented in this candidate.
+
+### Verification attached to this candidate (builder-executed unless stated)
+
+- Full maintained suite on clean `1bc6d89`: **84 files, 1345/1345 passed**, exit 0.
+- Typecheck: exit 0. Production build: exit 0.
+- Dashboard/Myra browser suite: **37/37 passed**, exit 0.
+- Publication/secret checks: publication PASS; publication tests 12/12; secret scan PASS.
+- Integrated rehearsal with `8661ec9` backend and `1bc6d89` UI: account, case, synthetic PDF upload, `/myra` consent + simulated conversation, dashboard assistant conversation, and live local review all loaded and responded in a synthetic account.
+- Independent Codex/Claude verification: see the separate verification record when available; do not claim it before it exists.
+
+### Failure/flexibility
+
+- If the candidate UI or backend fails, stop only your own processes and use the frozen `e6a4316` dashboard with `npm.cmd run dev:web`; it needs no API or provider.
+- If `/myra` fails, the dashboard’s **Ask Myra** dock and the sitewide helper still provide local pre-written/simulated text.
+- If the backend fails, the UI-only dashboard preview (`/dashboard`) remains usable without an API.
+- Do not switch to live provider functionality as a workaround.
+
+### Stop/cleanup
+
+Stop both servers; verify ports 3001 and 5173 are free; remove the isolated temporary runtime. Preserve the accepted baseline and all evidence. No push, merge, deploy or provider activation was performed.

@@ -75,3 +75,29 @@ Screen: classroom MVP status and boundaries. Voiceover: “Stable classroom prot
 - **Draft specs:** 1280×720 VP9 WebM, exactly **2:00**, **1 fps**, **763,635 bytes**, generated from the approved storyboard frames; **no audio/narration**.
 - **Status:** **draft silent storyboard only** — not the final video and not presentation acceptance. The final narrated/screen-recorded 2-minute video remains **pending owner/demo capture**. The bundled media tool lacks mp4/concat muxers; **no external installs** were performed.
 - Other external materials: feedback form, evaluation scenario and synthetic PDF remain outside the repository. Committed presentation deck is `f503c7c` (7 slides, 16:9). Owner environment PIDs 31692/42844 on 3001/5173 are healthy and awaiting Step 1 feedback; no runtime/design changes; OD-57 conditional acceptance retained; final owner/teacher acceptance pending; production EXP-05/PDF containment OPEN.
+
+## Addendum — late 2026-12-03 final demo integration (UI `1bc6d89`)
+
+This is a dated addition to the approved-style draft, not a replacement for the earlier script or deck.
+
+### What changed for the classroom demo
+
+- The approved dashboard concept was visually refreshed (navy/cream/gold, pastel cards, inline icons) using the owner-supplied images as styling references only. No layout redesign, no new product claims.
+- Myra is now available as a clearly labelled **local text guide** on the dashboard (interactive simulated chat), on `/myra` (existing simulated conversation and consent page) and through a small **Ask Myra** launcher on the account, private-case, legal and landing pages.
+- The simulated assistant makes no AI-provider request, reads no case/document context and does not activate a microphone. It explicitly says replies are pre-scripted on the device and nothing typed leaves the page.
+- The Myra page container/form styling was corrected so its content is readable and consistent with the refreshed app.
+
+### Adjusted live demonstration emphasis
+
+1. Show the refreshed dashboard and open **Ask Myra** from the dashboard; ask “What does a notice usually say?” and show the simulated reply and local-only notice.
+2. Show `/myra`, consent OFF/ON and the safe fallback for an eligibility question. Say plainly that the conversation preview is simulated.
+3. If time allows, show the **Ask Myra** launcher on `/account` or `/legal` and close it with Escape.
+4. Keep the document review, copy-only employment draft, fictional court lookup and synthetic legal-information segments from the earlier script.
+5. Do not claim a live avatar, voice, Anam session, document-aware chat or live AI. The configured Anam avatar/voice remains **BLOCKED** pending owner spending limits and explicit testing authorization.
+
+### Updated builder evidence (exact commits)
+
+- UI `1bc6d89`, parent `70f2865`; full maintained suite **1345/1345** (84 files), typecheck 0, production build 0, dashboard/Myra browser suite **37/37**, publication/share checks PASS.
+- Integrated synthetic rehearsal: persistence backend `8661ec9` + UI `1bc6d89`; account, case, synthetic PDF upload, `/myra` consent/conversation, dashboard assistant and live document review all exercised successfully with an isolated runtime.
+- Independent Codex/Claude verification is recorded separately once it exists; do not cite it before then.
+- Earlier evidence in the body remains historical and accurate for its own checkpoints. The accepted baseline `4c60089`/`4843b34` and frozen fallback `e6a4316` remain preserved.
