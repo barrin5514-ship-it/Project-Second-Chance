@@ -191,3 +191,10 @@ Stop both servers; verify ports 3001 and 5173 are free; remove the isolated temp
 - **Claude Code** independently reviewed the same checkpoint and returned **PASS**: no security/privacy defect found; local-only simulation, session-change clearing and viewport-bounded dock confirmed by source and tests. Claude did not run tests or visually review the CSS refresh.
 - Residual, nonblocking notes: no original RED/test-first evidence for the F1 correction/regressions (disclosed); browser teardown reliability in unattended verification; BroadcastChannel required for same-page session clearing; sitewide dock submit-level no-network test is optional coverage.
 - This verification does **not** grant owner/teacher acceptance, live avatar/provider authorization or production readiness. The candidate UI remains `0bf618a` with evidence docs at `c9ba9f5`; backend code remains `8661ec9` (docs addenda follow).
+
+## Fallback readiness re-check — frozen `e6a4316` (2026-12-04 early morning)
+
+- Builder check: created a clean detached worktree at `e6a4316`, started the frozen Vite UI on port 5183 while the candidate stayed on 5173, and loaded `/dashboard` successfully (HTTP 200).
+- The frozen UI-only dashboard rendered the older interface, Myra introduction and safety boundaries; no API, provider, real record or live avatar was used. Screenshot (external, synthetic only) SHA-256 `12066a436e1e58e003ff6d4fccf35e0d69242dcf5fca818115ed5c4f23c982f4`.
+- Only the fallback server on 5183 was stopped after the check; the candidate on 5173/API 3001 continued running.
+- If the candidate fails during the classroom, stop only your own servers, start the fallback worktree with `npm.cmd run dev:web`, open `/dashboard`, and describe it as the **frozen older UI-only fallback** — not the refreshed final candidate. Full record: `docs/evidence/CLASSROOM-FALLBACK-e6a4316-2026-12-04.md` in the UI worktree.
