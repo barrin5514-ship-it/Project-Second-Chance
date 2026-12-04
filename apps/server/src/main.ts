@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
 import { loadAvatarConfig, readApiKey } from './config';
+import { loadAnamConfig, readAnamApiKey } from './anam/anamConfig';
+import { createAnamService } from './anam/anamService';
 import { createApp, LOCAL_ORIGINS } from './app';
 import { AttemptRegistry } from './avatar/attemptRegistry';
 import { createAuth } from './auth/auth';
@@ -52,6 +54,16 @@ const LOOPBACK_HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT ?? 3001);
 
 const config = loadAvatarConfig();
+// Anam is a separate, owner-authorized live provider. The API key is read
+// server-side only (ANAM_API_KEY or ANAM_ENV_PATH) and held inside the service
+// closure; it is never logged or sent to the browser.
+const anamConfig = loadAnamConfig();
+const anamService = createAnamService({
+  config: anamConfig,
+  apiKey: readAnamApiKey(),
+  fetchImpl: globalThis.fetch,
+  timeoutMs: 12_000,
+});
 
 // E2E runs against the real HTTP server but must never contact the provider or
 // spend a credit, so the key is forced absent regardless of the local .env.
@@ -382,6 +394,7 @@ const app = createApp({
   fetchImpl: globalThis.fetch,
   registry: new AttemptRegistry({ clock: { now: () => Date.now() }, tokenTtlMs: 60_000 }),
   clock: { now: () => Date.now() },
+  anam: { available: anamService.available, mint: (endUserId) => anamService.mint(endUserId) },
   auth,
   privateDocuments: { router: privateRouter },
   ...(extractionRouter === null ? {} : { extraction: { router: extractionRouter } }),

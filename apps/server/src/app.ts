@@ -10,6 +10,7 @@ import { AttemptRegistry, type Clock } from './avatar/attemptRegistry';
 import type { AuthDependencies } from './auth/auth';
 import { mountHealthRoute, mountReadinessRoute } from './health/health.routes';
 import { mintSessionToken, type FetchLike } from './avatar/nuanceGateway';
+import type { AnamMintResult } from './anam/anamGateway';
 import {
   CSRF_HEADER,
   SESSION_COOKIE,
@@ -49,6 +50,14 @@ export interface AppDependencies {
   accountLifecycle?: { router?: RequestHandler; activeGuard?: RequestHandler };
   /** Optional readiness signal; absent means no readiness route. */
   privateReady?: () => boolean;
+  /**
+   * Optional live Anam service. The key is held inside the service closure and
+   * is never exposed to this app dependency object.
+   */
+  anam?: {
+    readonly available: boolean;
+    mint(endUserId: string): Promise<AnamMintResult>;
+  };
 }
 
 interface SessionRecord {
@@ -211,6 +220,30 @@ export function createApp(deps: AppDependencies): Express {
   });
 
   /**
+   * Live Anam session-token route. It reuses the same loopback bootstrap,
+   * Origin, CSRF and one-attempt registry as the Nuance prototype so a browser
+   * session cannot mint concurrent or duplicate billable sessions. It never
+   * returns the API key or provider error body.
+   */
+  app.all('/api/anam/session-token', (req: Request, res: Response) => {
+    if (req.method !== 'POST') {
+      res.status(405).json(GENERIC.method);
+      return;
+    }
+
+    const authorized = authorizePost(req, res);
+    if (authorized === null) return;
+    const { sessionId } = authorized;
+
+    if (deps.anam === undefined || !deps.anam.available) {
+      res.status(503).json(GENERIC.unavailable);
+      return;
+    }
+
+    void handleAnamMint(req, res, deps, sessionId);
+  });
+
+  /**
    * Browser-reported attempt lifecycle for the one identity that browser session
    * holds. Auth-guarded exactly like the token route; never contacts the provider.
    *
@@ -353,6 +386,56 @@ async function handleMint(
     timeoutMs: deps.providerTimeoutMs ?? 8_000,
   });
 
+  res.setHeader('Cache-Control', 'no-store');
+
+  if (!result.ok) {
+    deps.registry.close(attemptId, sessionId, 'failed');
+    if (result.requestTimedOut) {
+      res.status(504).json(GENERIC.timeout);
+      return;
+    }
+    res.status(502).json(result.reason === 'provider-malformed' ? GENERIC.malformed : GENERIC.provider);
+    return;
+  }
+
+  res.status(200).json({ token: result.token, attemptId });
+}
+
+async function handleAnamMint(
+  req: Request,
+  res: Response,
+  deps: AppDependencies,
+  sessionId: string,
+): Promise<void> {
+  const anam = deps.anam;
+  if (anam === undefined) {
+    res.status(503).json(GENERIC.unavailable);
+    return;
+  }
+  const requestedAttempt = readString(req.body, 'attemptId');
+
+  let attemptId: string;
+  if (requestedAttempt === null) {
+    const begun = deps.registry.begin(sessionId);
+    if (!begun.ok) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(409).json(GENERIC.tooMany);
+      return;
+    }
+    attemptId = begun.attempt.id;
+  } else {
+    attemptId = requestedAttempt;
+  }
+
+  // The one-attempt registry is intentionally shared with the Nuance
+  // prototype: at most one live avatar identity per browser session.
+  if (!deps.registry.consume(attemptId, sessionId)) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(409).json(GENERIC.tooMany);
+    return;
+  }
+
+  const result = await anam.mint(`local-anam:${sessionId.slice(0, 12)}`);
   res.setHeader('Cache-Control', 'no-store');
 
   if (!result.ok) {

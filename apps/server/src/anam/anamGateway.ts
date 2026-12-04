@@ -1,0 +1,107 @@
+import type { FetchLike } from '../avatar/nuanceGateway';
+import type { AnamPersonaSettings } from './anamConfig';
+
+export type AnamMintResult =
+  | { readonly ok: true; readonly token: string }
+  | {
+      readonly ok: false;
+      readonly reason: 'provider-unavailable' | 'provider-error' | 'provider-malformed';
+      readonly requestTimedOut: boolean;
+    };
+
+const ENDPOINT = 'https://api.anam.ai/v1/auth/session-token';
+
+export interface AnamSessionRequestBody {
+  readonly clientLabel: string;
+  readonly expiresInSeconds: number;
+  readonly maxSessions: number;
+  readonly personaConfig: Record<string, unknown>;
+  readonly sessionOptions: {
+    readonly showAIAvatarDisclosure: true;
+    readonly dataRetention: { readonly recording: false; readonly transcripts: false };
+  };
+}
+
+/** Built separately so tests can assert the fixed request contract. */
+export function buildAnamSessionRequestBody(persona: AnamPersonaSettings): AnamSessionRequestBody {
+  const personaConfig =
+    persona.mode === 'persona' && persona.personaId !== null
+      ? { personaId: persona.personaId }
+      : {
+          name: persona.name,
+          avatarId: persona.avatarId,
+          avatarModel: persona.avatarModel,
+          voiceId: persona.voiceId,
+          llmId: persona.llmId,
+          systemPrompt: persona.systemPrompt,
+          maxSessionLengthSeconds: persona.maxSessionLengthSeconds,
+          initialMessage: persona.initialMessage,
+          skipGreeting: false,
+        };
+
+  return {
+    clientLabel: 'project-second-chance-classroom',
+    expiresInSeconds: 300,
+    // The SDK starts the session once. One token start prevents duplicate
+    // billable sessions; no retry is attempted by our client.
+    maxSessions: 1,
+    personaConfig,
+    sessionOptions: {
+      showAIAvatarDisclosure: true,
+      dataRetention: { recording: false, transcripts: false },
+    },
+  };
+}
+
+/**
+ * Server-side only. The API key is passed straight to fetch and is never
+ * returned, logged, serialised or included in error text.
+ */
+export async function mintAnamSessionToken(options: {
+  apiKey: string;
+  persona: AnamPersonaSettings;
+  fetchImpl?: FetchLike;
+  timeoutMs?: number;
+}): Promise<AnamMintResult> {
+  const fetchImpl = options.fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
+  const timeoutMs = options.timeoutMs ?? 12_000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl(ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${options.apiKey}`,
+      },
+      body: JSON.stringify(buildAnamSessionRequestBody(options.persona)),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      // Drain without reading content into any log or response.
+      await response.text().catch(() => undefined);
+      return { ok: false, reason: 'provider-error', requestTimedOut: false };
+    }
+
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      return { ok: false, reason: 'provider-malformed', requestTimedOut: false };
+    }
+    const token = typeof body === 'object' && body !== null ? (body as { sessionToken?: unknown }).sessionToken : undefined;
+    if (typeof token !== 'string' || token.length < 20 || token.length > 8192) {
+      return { ok: false, reason: 'provider-malformed', requestTimedOut: false };
+    }
+    return { ok: true, token };
+  } catch {
+    return {
+      ok: false,
+      reason: controller.signal.aborted ? 'provider-unavailable' : 'provider-error',
+      requestTimedOut: controller.signal.aborted,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
