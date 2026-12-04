@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { announceSessionChange } from '../session/sessionSignal';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -60,6 +61,14 @@ import AnamMyraPanel from './AnamMyraPanel';
 
 const GRANT = { token: 'st_' + 'a'.repeat(40), attemptId: 'att_live_1', csrf: 'csrf_live_1' };
 
+async function enableConsent(): Promise<void> {
+  await userEvent.click(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i }));
+}
+
+function enableConsentSync(): void {
+  fireEvent.click(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i }));
+}
+
 beforeEach(() => {
   sdk.client.reset();
   sdk.createClient.mockReset();
@@ -78,8 +87,46 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(sdk.createClient).not.toHaveBeenCalled();
   });
 
+  it('requires explicit consent before allowing a live start', async () => {
+    render(<AnamMyraPanel />);
+    const start = screen.getByRole('button', { name: 'Start live conversation' });
+    expect(start).toBeDisabled();
+    await userEvent.click(start);
+    expect(anam.requestAnamToken).not.toHaveBeenCalled();
+
+    await enableConsent();
+    expect(start).toBeEnabled();
+  });
+
+  it('ends the live session and clears the transcript on a sign-in session change', async () => {
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { role: 'persona', content: 'Session-private live transcript' },
+      ]);
+    });
+    expect(await screen.findByText('Session-private live transcript')).toBeInTheDocument();
+
+    act(() => announceSessionChange());
+
+    await waitFor(() => expect(sdk.client.stopStreaming).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText(/Live session ended/i)).toBeInTheDocument());
+    expect(anam.reportAnamAttempt).toHaveBeenCalledWith({
+      attemptId: GRANT.attemptId,
+      action: 'stop',
+      csrf: GRANT.csrf,
+    });
+    expect(screen.queryByText('Session-private live transcript')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i })).not.toBeChecked();
+  });
+
   it('stays connecting until the connection event, then shows live and releases on End', async () => {
     render(<AnamMyraPanel />);
+    await enableConsent();
     await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
 
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
@@ -107,6 +154,7 @@ describe('AnamMyraPanel live lifecycle', () => {
       }),
     );
     const { unmount } = render(<AnamMyraPanel />);
+    await enableConsent();
     await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
 
@@ -130,6 +178,7 @@ describe('AnamMyraPanel live lifecycle', () => {
         }),
     );
     const { unmount } = render(<AnamMyraPanel />);
+    await enableConsent();
     await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
 
@@ -146,6 +195,7 @@ describe('AnamMyraPanel live lifecycle', () => {
 
   it('does not claim Live before the SDK connection event', async () => {
     render(<AnamMyraPanel />);
+    await enableConsent();
     await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
@@ -157,6 +207,7 @@ describe('AnamMyraPanel live lifecycle', () => {
 
   it('renders transcript messages from the live session', async () => {
     render(<AnamMyraPanel />);
+    await enableConsent();
     await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
@@ -179,6 +230,7 @@ describe('AnamMyraPanel live lifecycle', () => {
           }),
       );
       render(<AnamMyraPanel />);
+      enableConsentSync();
       fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
       await act(async () => {
         await Promise.resolve();
@@ -209,6 +261,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('keeps the attempt guard when live teardown rejects', async () => {
     sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'));
     render(<AnamMyraPanel />);
+    await enableConsent();
     await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
@@ -229,6 +282,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     try {
       sdk.client.stopStreaming.mockImplementation(() => new Promise<void>(() => undefined));
       render(<AnamMyraPanel />);
+      enableConsentSync();
       fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
       await act(async () => {
         await Promise.resolve();
@@ -256,6 +310,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     vi.useFakeTimers();
     try {
       render(<AnamMyraPanel />);
+      enableConsentSync();
       fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
       await act(async () => {
         await Promise.resolve();
@@ -277,3 +332,5 @@ describe('AnamMyraPanel live lifecycle', () => {
     }
   });
 });
+
+

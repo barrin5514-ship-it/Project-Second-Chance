@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AnamEvent, createClient, type AnamClient } from '@anam-ai/js-sdk';
+import { subscribeSessionChange } from '../session/sessionSignal';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
 import './anamTheme.css';
 
@@ -29,6 +30,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   const [remaining, setRemaining] = useState(MAX_SESSION_SECONDS);
   const [text, setText] = useState('');
   const [captions, setCaptions] = useState<Caption[]>([]);
+  const [consented, setConsented] = useState(false);
   const [guardHeld, setGuardHeld] = useState(false);
   const clientRef = useRef<AnamClient | null>(null);
   const attemptRef = useRef<{ id: string; csrf: string } | null>(null);
@@ -121,6 +123,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       }
       if (mountedRef.current) {
         setGuardHeld(false);
+        setConsented(false);
         if (next === 'error') {
           setError('The live avatar did not start. The text guide below still works.');
         }
@@ -148,6 +151,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       if (mountedRef.current) {
         setPhase('stopping');
         setMuted(false);
+        setConsented(false);
         setGuardHeld(true);
       }
       startupWatchdogRef.current = window.setTimeout(() => {
@@ -164,6 +168,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
     if (mountedRef.current) {
       setPhase('stopping');
       setMuted(false);
+      setConsented(false);
     }
     let cleanupFailed = false;
     if (client !== null) {
@@ -190,6 +195,24 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
     }
     stoppingRef.current = false;
   }, [clearTimers, releaseAttempt, stopStreamingBounded]);
+
+  // Authentication/session changes are a privacy boundary: never leave a live
+  // Anam session or its transcript attached to a different sign-in state.
+  useEffect(
+    () =>
+      subscribeSessionChange(() => {
+        setConsented(false);
+        setCaptions([]);
+        setText('');
+        if (clientRef.current !== null || attemptRef.current !== null || startupPromiseRef.current !== null) {
+          void stopInternal('stopped');
+        } else {
+          setPhase('idle');
+          setError(null);
+        }
+      }),
+    [stopInternal],
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -227,6 +250,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   const start = useCallback(async () => {
     if (stoppingRef.current) return;
     if (phase === 'connecting' || phase === 'live' || phase === 'stopping') return;
+    if (!consented) return;
     if (attemptRef.current !== null || guardHeld) {
       setError('The previous live session is still closing. Reload the page before starting another one.');
       return;
@@ -295,6 +319,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         if (mountedRef.current) {
           setPhase('stopped');
           setMuted(false);
+          setConsented(false);
           setGuardHeld(false);
         }
       });
@@ -341,7 +366,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         await stopInternal('error');
       }
     }
-  }, [clearTimers, guardHeld, phase, settleAfterStartup, stopInternal, videoId]);
+  }, [clearTimers, consented, guardHeld, phase, settleAfterStartup, stopInternal, videoId]);
 
   const toggleMute = () => {
     const client = clientRef.current;
@@ -401,6 +426,22 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
 
       {error !== null ? <p role="alert" className="anam-live-error">{error}</p> : null}
 
+      {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
+        <div className="anam-live-consent">
+          <input
+            id={`${videoId}-consent`}
+            type="checkbox"
+            checked={consented}
+            onChange={(event) => setConsented(event.target.checked)}
+          />
+          <label htmlFor={`${videoId}-consent`}>
+            I consent to a live AI avatar session. I understand the microphone is used after I press Start, that
+            Anam processes the session under its own privacy terms, that this is a synthetic demonstration, and that I
+            must not enter real personal or legal information.
+          </label>
+        </div>
+      ) : null}
+
       <div className="anam-live-controls">
         {phase === 'live' ? (
           <>
@@ -415,7 +456,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
           <button
             type="button"
             onClick={() => void start()}
-            disabled={phase === 'connecting' || phase === 'stopping' || guardHeld}
+            disabled={!consented || phase === 'connecting' || phase === 'stopping' || guardHeld}
           >
             {phase === 'connecting'
               ? 'Connecting…'
@@ -446,14 +487,21 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       ) : null}
 
       {captions.length > 0 ? (
-        <div className="anam-live-captions" aria-live="polite" aria-label="Live Myra captions">
-          {captions.map((caption, index) => (
-            <p key={`${caption.role}-${index}`} className={caption.role === 'user' ? 'anam-live-caption-user' : 'anam-live-caption-myra'}>
-              <span className="visually-hidden">{caption.role === 'user' ? 'You: ' : 'Myra: '}</span>
-              {caption.text}
-            </p>
-          ))}
-        </div>
+        <>
+          <div className="anam-live-captions" aria-live="polite" aria-label="Live Myra captions">
+            {captions.map((caption, index) => (
+              <p key={`${caption.role}-${index}`} className={caption.role === 'user' ? 'anam-live-caption-user' : 'anam-live-caption-myra'}>
+                <span className="visually-hidden">{caption.role === 'user' ? 'You: ' : 'Myra: '}</span>
+                {caption.text}
+              </p>
+            ))}
+          </div>
+          {phase !== 'live' ? (
+            <button type="button" className="button-quiet" onClick={() => setCaptions([])}>
+              Clear live transcript
+            </button>
+          ) : null}
+        </>
       ) : null}
 
       <p className="anam-live-limits">
