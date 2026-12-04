@@ -180,3 +180,13 @@ No real records, provider charges, push, merge or deployment.
 - Six separate account seeding is being paced through the normal registration limit; no rate-limit bypass or auth weakening.
 - EXP-05 remains OPEN/HIGH; the OD-61 reconciliation proposal lists decisions D1–D5 and authorizes no implementation.
 - Remaining estimates: live verification after owner tool setup **1–2 hours**; six-account seed completion **minutes after rate window**; remaining visual/a11y/security work **3–6 working days**; OCR/deletion dependent on safety gates.
+
+## Concurrent workstream update — 2026-12-04
+
+- **Saved-persona tools investigation:** confirmed the supported saved-persona path can attach client tools only through persona `toolIds` (which replaces all associations) or the Lab person editor; saved session tokens cannot carry inline tools. Exact owner steps and schemas are in `docs/planning/ANAM-SAVED-PERSONA-TOOLS-OWNER-STEPS-2026-12-04.md`. No persona/avatar/voice/prompt change was made.
+- **Verbal safety / assisted entry:** implemented and independently PASSed at `8608d8f`; spoken confirm never executes, cancel/correction dismisses safely, caption identity survives >30 messages and revisions, and the third tool prefills only an editable review field.
+- **Visual upgrade:** landing refinement independently PASSed at `5ad3b7b`; navy/gold/cream presentation-only styling applied to account, cases and legal pages. Full builder suites: **1401/1401 unit** and **55/55 browser**.
+- **Synthetic accounts:** five separate synthetic accounts with one case/3 PDFs each are seeded (15 docs) through normal auth. The sixth hit the normal registration limiter; no bypass was attempted. A delayed rerun after the rate window will produce six accounts/18 docs.
+- **EXP-05:** reconciliation proposal created with decisions D1–D5; EXP-05 remains OPEN/HIGH; no implementation, backup, restore or pruning was performed.
+- **Independent browser:** installed Chromium works from the verifier worktree, but BGLAD Codex browser launch remains sandbox-blocked; options are recorded in `docs/planning/INDEPENDENT-BROWSER-ENVIRONMENT-OPTIONS-2026-12-04.md`. No sandbox weakening.
+- **Owner actions:** consolidated in `docs/planning/OWNER-ACTIONS-REQUIRED-2026-12-04.md`. Remaining live journey estimate 1–2 hours after tools are added; sixth account completes after the normal limiter window; other visual/a11y/security work remains 3–6 working days.
