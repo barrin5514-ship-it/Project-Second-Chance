@@ -412,22 +412,37 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const onQueryChange = (value: string) =>
     setQuery(mode === 'conversation' ? toSingleLineQuestion(value) : value);
 
-  if (state.kind === 'loading') return <p role="status">Loading Myra…</p>;
+  if (state.kind === 'loading') {
+    return (
+      <main className="myra-auth-page">
+        <section className="myra-auth-card">
+          <p role="status">Loading Myra…</p>
+        </section>
+      </main>
+    );
+  }
   if (state.kind === 'signed-out') {
     return (
-      <main className="dash-card">
-        <h1>Sign in to talk with Myra</h1>
-        <p>Myra uses only synthetic account and document information in this local demonstration.</p>
-        <a href="/account">Go to sign in</a>
+      <main className="myra-auth-page">
+        <section className="myra-auth-card">
+          <p className="myra-auth-kicker">Your guide · local synthetic demonstration</p>
+          <h1>Sign in to talk with Myra</h1>
+          <p>Myra uses only synthetic account and document information in this local demonstration.</p>
+          <a className="myra-auth-link" href="/account">Go to sign in</a>
+          <a className="myra-auth-secondary" href="/">Back to the foundation page</a>
+        </section>
       </main>
     );
   }
   if (state.kind === 'error') {
     return (
-      <main className="dash-card">
-        <h1>Myra is unavailable</h1>
-        <p role="alert">The local guidance service could not be checked. This conversation was cleared. This text request was not sent to an external AI provider.</p>
-        <a href="/dashboard">Open the dashboard preview</a>
+      <main className="myra-auth-page">
+        <section className="myra-auth-card">
+          <p className="myra-auth-kicker">Local demonstration</p>
+          <h1>Myra is unavailable</h1>
+          <p role="alert">The local guidance service could not be checked. This conversation was cleared. This text request was not sent to an external AI provider.</p>
+          <a className="myra-auth-link" href="/dashboard">Open the dashboard preview</a>
+        </section>
       </main>
     );
   }

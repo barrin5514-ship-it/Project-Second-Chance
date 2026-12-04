@@ -1413,3 +1413,82 @@
     0 1px 2px rgba(15, 36, 64, 0.05),
     0 18px 36px -30px rgba(15, 36, 64, 0.55);
 }
+
+/* /myra signed-out, loading and error shells: same navy/gold/cream identity as
+   the public landing page and account page. No provider or microphone code is
+   involved in these states. */
+.myra-auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem;
+  background:
+    radial-gradient(48rem 26rem at 82% -10%, rgba(43, 100, 145, 0.32), transparent 64%),
+    linear-gradient(155deg, #06172a 0%, #0b2542 52%, #071c33 100%);
+  color: var(--dash-cream, #fbf6ea);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+.myra-auth-card {
+  width: min(100%, 42rem);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid rgba(240, 210, 140, 0.62);
+  border-top: 5px solid var(--psc-gold, #b8893f);
+  border-radius: 1.1rem;
+  background:
+    linear-gradient(145deg, rgba(255, 253, 248, 0.08), rgba(255, 253, 248, 0.02)),
+    #0b2340;
+  box-shadow: 0 26px 60px -30px rgba(0, 0, 0, 0.8);
+}
+
+.myra-auth-card h1 {
+  margin: 0.2rem 0 0.8rem;
+  color: var(--dash-cream, #fbf6ea);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.08;
+}
+
+.myra-auth-card p {
+  margin: 0 0 0.8rem;
+  color: var(--dash-cream-soft, #dbe4ee);
+  line-height: 1.6;
+}
+
+.myra-auth-kicker {
+  color: var(--psc-gold-soft, #f0d28c) !important;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.myra-auth-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.8rem;
+  margin-top: 0.35rem;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid #f0d9a7;
+  border-radius: 0.6rem;
+  background: linear-gradient(150deg, #f4dc9c, #d9ab50);
+  color: #102237 !important;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.myra-auth-link:hover {
+  filter: brightness(1.05);
+}
+
+.myra-auth-secondary {
+  display: inline-block;
+  margin-left: 0.9rem;
+  color: var(--psc-gold-soft, #f0d28c) !important;
+  font-size: 0.9rem;
+}
+
+.myra-auth-sidebar-note {
+  color: var(--dash-cream-soft, #dbe4ee);
+}
