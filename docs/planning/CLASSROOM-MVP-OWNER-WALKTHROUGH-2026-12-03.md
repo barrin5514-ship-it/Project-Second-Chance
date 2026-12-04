@@ -198,3 +198,16 @@ Stop both servers; verify ports 3001 and 5173 are free; remove the isolated temp
 - The frozen UI-only dashboard rendered the older interface, Myra introduction and safety boundaries; no API, provider, real record or live avatar was used. Screenshot (external, synthetic only) SHA-256 `12066a436e1e58e003ff6d4fccf35e0d69242dcf5fca818115ed5c4f23c982f4`.
 - Only the fallback server on 5183 was stopped after the check; the candidate on 5173/API 3001 continued running.
 - If the candidate fails during the classroom, stop only your own servers, start the fallback worktree with `npm.cmd run dev:web`, open `/dashboard`, and describe it as the **frozen older UI-only fallback** — not the refreshed final candidate. Full record: `docs/evidence/CLASSROOM-FALLBACK-e6a4316-2026-12-04.md` in the UI worktree.
+
+## Live Anam Myra addendum — owner-authorized free-tier testing (2026-12-04)
+
+- **Live implementation commits:** backend `692fa21`, UI `3ea964b`. Evidence: `docs/evidence/MYRA-LIVE-ANAM-2026-12-04.md`.
+- **Startup change:** the API now reads `ANAM_API_KEY` server-side. Because the persistence worktree has no `.env`, start it with `ANAM_ENV_PATH` pointing at the owner's ignored `.env`:
+  ```powershell
+  $env:ANAM_ENV_PATH = '<owner-.env>'
+  ```
+  Keep the existing `PSC_RUNTIME_DIR`, `PSC_E2E_NO_KEY=1`, `PSC_EXTRACTION_ENABLED=1` and port settings. The key is never printed, returned to the browser or committed.
+- **Dashboard test:** open `/dashboard` → **Ask Myra** → **Start live conversation**. Allow microphone if prompted. Use **Mute microphone**, **Unmute microphone**, the text box, and **End live conversation**. The live panel is also on `/myra` and in the sitewide Myra helper on the other pages.
+- **Free-tier boundaries:** the app caps a live session at **150 seconds**, mints one token for one start, permits one active attempt per browser session, disables SDK retries and never auto-starts. Do not repeatedly start/stop; preserve minutes for the classroom. The authoritative remaining-minutes display is the **Anam Lab Billing and usage page**; the API key cannot read billing/session data.
+- **Exact Mina/Dana configuration is still missing:** the current live connection uses a temporary stock avatar/voice because the API key has no persona/avatar/voice read permission and no IDs are stored. Add `ANAM_PERSONA_ID` (preferred) or `ANAM_AVATAR_ID` + `ANAM_VOICE_ID` + `ANAM_LLM_ID` to the owner `.env` and restart the API to use the configured Myra persona. Alternatively grant read access to the key. This is configuration, not additional live-test authorization.
+- **Known limits:** real-microphone user-turn behavior and a full text response round trip were not captured in the automated test; do one short real-mic test. Conversation continuity holds across internal dashboard view changes, but full-page navigation to separate app roots ends the live session. If the avatar fails, the local text guide remains available.
