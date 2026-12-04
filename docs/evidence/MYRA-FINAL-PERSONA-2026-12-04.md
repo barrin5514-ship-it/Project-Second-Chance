@@ -35,3 +35,16 @@
 - Full backend suite before this environment-only change: **1226/1226 passed**, exit 0.
 - Independent Codex and Claude config verification is running in parallel; results are appended below when available.
 - No live session or conversation minutes used in this check.
+
+## Independent verification results — final persona (2026-12-04)
+
+- **Codex PASS** at clean checkpoint `e224aec`: focused Anam/app-route/registry tests, typecheck and publication check passed. Its synthetic probe with the exact new IDs confirmed `mode=persona`, `personaConfig` exactly `{personaId}`, missing-persona fail-closed behavior and startup mode logging.
+- **Claude PASS** at the same clean checkpoint (BGLAD reviewer): HEAD/branch/clean status confirmed; no application/test code changed after `5bd02ed` (only documentation). Traced source confirms the exact new persona ID, persona-only request body, fail-closed guard, E2E no-file-read and key isolation; no security/privacy defect found.
+- **Parallel independent review:** a direct Claude Code review was run concurrently with the BGLAD Codex verification. It also returned **PASS** on the same checkpoint. Its tool permissions blocked command execution, so its test evidence relies on Codex; it independently confirmed the source-level configuration and persona-only request.
+- **Builder-run evidence:** full backend suite **1226/1226 passed** before the environment-only change; running API logs saved-persona mode; server token mint returned 200 with JWT `personaId = e2e06a71-3bef-40c6-abe3-629c212c01e8` (exact match). No engine/live session was started, so no live conversation minutes were consumed.
+- **Low/informational review notes:** the `ANAM_AVATAR_ID` env value alone does not prove the saved Lab persona uses that avatar; the saved persona's Dana voice, facial expressivity and prompt remain Lab-side and unreadable with this API key (403). Existing persona-mode tests use the earlier ID, though the code is ID-agnostic. These are why owner hands-on confirmation is still required.
+- **Not verified independently:** external Anam Lab saved-persona avatar/voice/expressivity/prompt fields and the live interaction. Those are explicitly outside the verifier's credential access.
+
+## Final owner test requested
+
+The configuration evidence is complete and verified. The next step is one short owner hands-on test to confirm Mina, Dana, facial expressivity and the approved prompt; no further code correction is outstanding for the current configuration.

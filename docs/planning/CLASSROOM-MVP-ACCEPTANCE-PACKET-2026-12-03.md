@@ -145,3 +145,9 @@ Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BG
 - Backend restarted in saved-persona mode. A session token was minted without a live session; its JWT `personaId` exactly matches the new ID. `personaConfig` contains only `personaId` (no stock overrides).
 - No live conversation minutes consumed. Full backend suite before the environment-only change: 1226/1226.
 - Dana voice, facial expressivity and the approved prompt remain Lab-side and cannot be read with this API key (403); final owner hands-on confirmation is still required. Independent Codex/Claude config verification is running in parallel.
+
+## Final persona verification closure — 2026-12-04
+
+- Final owner-selected persona `e2e06a71-3bef-40c6-abe3-629c212c01e8` / avatar `e9d42cb2-cfb1-479e-ada5-2b45150d024e` configured; backend saved-persona mode; token JWT personaId exact; no stock overrides; no live minutes.
+- Independent **Codex PASS** and **Claude PASS** at `e224aec`, plus a parallel direct Claude review PASS. Full backend suite 1226/1226. Low notes: Lab-side Dana/expressivity/prompt cannot be read with the API key; owner hands-on test remains required.
+- Evidence: `docs/evidence/MYRA-FINAL-PERSONA-2026-12-04.md`. Avatar integration is still not marked complete pending owner confirmation.
