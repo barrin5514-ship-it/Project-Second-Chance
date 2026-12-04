@@ -58,6 +58,7 @@ const STEPS: readonly GuidanceStep[] = [
 export default function GuidanceAssistant({ currentView, navigate }: GuidanceAssistantProps): JSX.Element {
   const [mode, setMode] = useState<'unset' | 'guided' | 'independent'>('unset');
   const [stepIndex, setStepIndex] = useState(0);
+  const [completed, setCompleted] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const step = STEPS[stepIndex] ?? STEPS[0]!;
@@ -89,7 +90,10 @@ export default function GuidanceAssistant({ currentView, navigate }: GuidanceAss
   const choose = (next: 'guided' | 'independent') => {
     stopSpeech();
     setMode(next);
-    if (next === 'guided') setStepIndex(0);
+    if (next === 'guided') {
+      setStepIndex(0);
+      setCompleted(false);
+    }
   };
 
   if (mode === 'unset') {
@@ -128,6 +132,35 @@ export default function GuidanceAssistant({ currentView, navigate }: GuidanceAss
     );
   }
 
+  if (completed) {
+    return (
+      <section className="guided-panel guided-complete" aria-labelledby="guided-complete-heading">
+        <div className="guided-complete-mark" aria-hidden="true">
+          <DashIcon name="plan" size={30} />
+        </div>
+        <div>
+          <p className="guidance-kicker">Guided tour complete</p>
+          <h2 id="guided-complete-heading">You worked through the guided steps.</h2>
+          <p className="guided-panel-copy">
+            Nothing was submitted, filed or sent, and no live avatar session was started. You can restart the tour,
+            explore on your own, or open the live Myra avatar separately when you are ready.
+          </p>
+          <div className="guided-panel-actions">
+            <button type="button" className="dash-button guidance-primary" onClick={() => choose('guided')}>
+              Restart guided tour
+            </button>
+            <button type="button" className="dash-button guidance-secondary" onClick={() => choose('independent')}>
+              Explore on my own
+            </button>
+            <a className="guided-complete-link" href="/myra">
+              Open live Myra <DashIcon name="arrow" size={16} />
+            </a>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const isAtStepView = currentView === step.view;
   return (
     <section className="guided-panel" aria-labelledby="guided-panel-heading">
@@ -138,7 +171,7 @@ export default function GuidanceAssistant({ currentView, navigate }: GuidanceAss
       <div className="guided-panel-body">
         <div className="guided-panel-topline">
           <p className="guidance-kicker">
-            Step {stepIndex + 1} of {STEPS.length} · Local browser narration
+            Step {stepIndex + 1} of {STEPS.length} &middot; Local browser narration
           </p>
           <button type="button" className="guided-switch" onClick={() => choose('independent')}>
             Explore on my own
@@ -172,10 +205,16 @@ export default function GuidanceAssistant({ currentView, navigate }: GuidanceAss
           <button
             type="button"
             className="dash-button guidance-next"
-            onClick={() => setStepIndex((index) => Math.min(STEPS.length - 1, index + 1))}
-            disabled={stepIndex === STEPS.length - 1}
+            onClick={() => {
+              if (stepIndex === STEPS.length - 1) {
+                stopSpeech();
+                setCompleted(true);
+              } else {
+                setStepIndex((index) => Math.min(STEPS.length - 1, index + 1));
+              }
+            }}
           >
-            {stepIndex === STEPS.length - 1 ? 'Last step' : 'Next step'}
+            {stepIndex === STEPS.length - 1 ? 'Finish guided tour' : 'Next step'}
           </button>
         </div>
         <p className="guided-note" role="note">

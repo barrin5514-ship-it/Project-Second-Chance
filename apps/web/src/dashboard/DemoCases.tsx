@@ -62,7 +62,7 @@ export default function DemoCases(): JSX.Element {
         <div className="demo-detail-head">
           <div>
             <p className="demo-detail-kicker">
-              {selected.person} Â· {selected.situation}
+              {selected.person} &middot; {selected.situation}
             </p>
             <h3>{selected.title}</h3>
             <p>{selected.nextStep}</p>
@@ -89,7 +89,7 @@ export default function DemoCases(): JSX.Element {
             <ul className="demo-task-list">
               {selected.tasks.map((task) => (
                 <li key={task.label}>
-                  <span aria-hidden="true">{task.done ? 'âœ“' : 'â—‹'}</span>
+                  <span aria-hidden="true">{task.done ? '\u2713' : '\u25cb'}</span>
                   <span>{task.label}</span>
                   <span className="visually-hidden">{task.done ? 'Completed' : 'Not completed'}</span>
                 </li>

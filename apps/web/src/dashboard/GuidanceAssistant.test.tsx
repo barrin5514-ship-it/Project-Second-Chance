@@ -35,6 +35,19 @@ describe('universal guidance choice', () => {
     expect(screen.getByRole('button', { name: /guide me step by step/i })).toBeInTheDocument();
   });
 
+  it('finishes a complete guided tour without submitting or starting a live session', async () => {
+    render(<GuidanceAssistant currentView="review" navigate={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
+    for (let i = 0; i < 4; i += 1) {
+      await userEvent.click(screen.getByRole('button', { name: /next step/i }));
+    }
+    await userEvent.click(screen.getByRole('button', { name: /finish guided tour/i }));
+    expect(screen.getByRole('heading', { name: /you worked through the guided steps/i })).toBeInTheDocument();
+    expect(screen.getByText(/nothing was submitted, filed or sent/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /restart guided tour/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
+  });
+
   it('keeps a local narration option and does not start a live session', async () => {
     render(<GuidanceAssistant currentView="review" navigate={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));

@@ -306,3 +306,47 @@
     transition: none;
   }
 }
+
+/* Guided completion */
+.guided-complete {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.guided-complete-mark {
+  display: grid;
+  place-items: center;
+  width: 4.2rem;
+  height: 4.2rem;
+  border: 1px solid rgba(240, 210, 140, 0.65);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #f5de9f, #b98532);
+  color: #102237;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.guided-complete h2 {
+  margin: 0.2rem 0 0.45rem;
+}
+
+.guided-complete-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #f0d28c;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+@media (max-width: 760px) {
+  .guided-complete {
+    grid-template-columns: 1fr;
+  }
+
+  .guided-complete-mark {
+    width: 3.2rem;
+    height: 3.2rem;
+  }
+}

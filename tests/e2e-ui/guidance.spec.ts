@@ -12,7 +12,7 @@ test.describe('universal guidance', () => {
     await page.getByRole('button', { name: /open document review/i }).click();
     await expect(page).toHaveURL(/\/dashboard\/review$/);
     await expect(page.getByRole('heading', { name: /start with the fictional notice/i })).toBeVisible();
-    await page.getByRole('button', { name: /next step/i }).click();
+    await page.getByRole('button', { name: 'Next step', exact: true }).click();
     await expect(page.getByRole('heading', { name: /check what the review found/i })).toBeVisible();
     await page.getByRole('button', { name: /explore on my own/i }).click();
     await expect(page.getByText(/guidance is available whenever you want it/i)).toBeVisible();
@@ -28,6 +28,23 @@ test.describe('universal guidance', () => {
     await page.goto('/dashboard', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /guide me step by step/i }).click();
     await expect(page.getByText(/does not start the live avatar/i)).toBeVisible();
+    expect(liveRequests).toEqual([]);
+  });
+
+  test('completes the local guided tour without submitting or starting live Myra', async ({ page }) => {
+    const liveRequests: string[] = [];
+    page.on('request', (request) => {
+      if (/\/api\/anam\/session-token/.test(request.url())) liveRequests.push(request.url());
+    });
+    await page.goto('/dashboard', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /guide me step by step/i }).click();
+    for (let i = 0; i < 4; i += 1) {
+      await page.getByRole('button', { name: 'Next step', exact: true }).click();
+    }
+    await page.getByRole('button', { name: /finish guided tour/i }).click();
+    await expect(page.getByRole('heading', { name: /you worked through the guided steps/i })).toBeVisible();
+    await expect(page.getByText(/nothing was submitted, filed or sent/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
     expect(liveRequests).toEqual([]);
   });
 

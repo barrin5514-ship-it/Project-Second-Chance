@@ -74,6 +74,7 @@ export const DEMO_CASES: readonly DemoCase[] = [
     documents: [
       { name: 'Fictional record summary', kind: 'PDF', state: 'Reviewed and confirmed' },
       { name: 'Illustrative expungement application', kind: 'PDF', state: 'Not yet reviewed' },
+      { name: 'Legal-aid eligibility questions', kind: 'Screenshot', state: 'Not yet reviewed' },
     ],
     tasks: [
       { label: 'Gather the record summary', done: true },
@@ -135,6 +136,7 @@ export const DEMO_CASES: readonly DemoCase[] = [
     documents: [
       { name: 'Supervision instructions', kind: 'PDF', state: 'Reviewed and confirmed' },
       { name: 'Appointment notice', kind: 'Screenshot', state: 'Reviewed and confirmed' },
+      { name: 'Questions about supervision conditions', kind: 'PDF', state: 'Not yet reviewed' },
     ],
     tasks: [
       { label: 'Review supervision instructions', done: true },

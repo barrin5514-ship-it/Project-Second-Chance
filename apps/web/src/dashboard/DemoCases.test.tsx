@@ -8,6 +8,10 @@ describe('fictional demo cases', () => {
     render(<DemoCases />);
     const list = screen.getByRole('list', { name: /fictional demo cases/i });
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+    const demoDocumentCount = within(list)
+      .getAllByRole('listitem')
+      .reduce((total, item) => total + Number(item.textContent?.match(/(\d+) fictional documents/)?.[1] ?? 0), 0);
+    expect(demoDocumentCount).toBe(16);
     for (const person of ['Jordan', 'Marcus', 'Taylor', 'Alex', 'Morgan', 'Cameron']) {
       expect(within(list).getByText(person)).toBeInTheDocument();
     }
