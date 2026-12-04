@@ -55,3 +55,11 @@ The running local API was started from a separate extraction worktree, so the sc
 - The running APIâ€™s code checkout differs from the authoritative backend branch; reconcile before final acceptance.
 
 No real records, provider calls or paid resources were used.
+
+## Six-account seeding update — 2026-12-04
+
+- `scripts/seed-six-demo-accounts.mjs` was added. It logs in or registers each synthetic account through the normal `/api/auth` routes, resets the primary demo account’s cases, creates one isolated fictional case and three synthetic PDFs per account, and verifies each document count.
+- Successful first phase: **5 separate accounts** (`classroom.demo`, `marcus.demo`, `taylor.demo`, `alex.demo`, `morgan.demo`), each with one case/3 PDFs = **15 documents**.
+- The sixth registration (`cameron.demo`) hit the normal registration limiter (5 per hour per IP). **No bypass was attempted.** A delayed rerun is scheduled after the normal rate window; it will reset/reseed all six and register the sixth.
+- The initial single-account gallery is no longer the current state; the production-facing account is now one of the six.
+- Credentials are synthetic and stored outside the repository; never reuse for a real service.
