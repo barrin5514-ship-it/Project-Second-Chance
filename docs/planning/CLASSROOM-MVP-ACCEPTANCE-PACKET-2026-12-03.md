@@ -138,3 +138,10 @@ Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BG
 - Backend `5bd02ed` independently PASSED Codex and Claude: if an owner `ANAM_ENV_PATH` deployment has no saved persona, live Anam is unavailable/503 instead of silently falling back to stock. Tests cover env-file loading, precedence, E2E no-file-read, persona-only request and missing-persona unavailability.
 - Running API logs saved-persona mode; owner config check has no configuration error. Low verifier notes: test hermeticity around a root `.env` and the saved-persona session-cap limitation are recorded, not blockers.
 - Avatar acceptance remains pending the owner’s hands-on Mina/Dana/prompt confirmation.
+
+## Final Myra persona selection — 2026-12-04
+
+- New owner-selected persona `e2e06a71-3bef-40c6-abe3-629c212c01e8` and avatar `e9d42cb2-cfb1-479e-ada5-2b45150d024e` are configured in the existing `.env`; API key preserved.
+- Backend restarted in saved-persona mode. A session token was minted without a live session; its JWT `personaId` exactly matches the new ID. `personaConfig` contains only `personaId` (no stock overrides).
+- No live conversation minutes consumed. Full backend suite before the environment-only change: 1226/1226.
+- Dana voice, facial expressivity and the approved prompt remain Lab-side and cannot be read with this API key (403); final owner hands-on confirmation is still required. Independent Codex/Claude config verification is running in parallel.

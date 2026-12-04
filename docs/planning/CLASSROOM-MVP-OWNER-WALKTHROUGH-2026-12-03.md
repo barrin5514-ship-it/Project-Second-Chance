@@ -250,3 +250,10 @@ In saved-persona mode the Anam dashboard owns Myra's system prompt and guardrail
 - Evidence without live minutes: runtime mode `saved persona`, owner persona ID matches, running server token JWT contains exact persona ID. Backend focused Codex 57 tests/typecheck/publication PASS; Claude PASS. No live session or conversation minutes used.
 - Still unverified: saved Lab persona's Mina avatar, Dana voice and updated prompt. The API key has no persona/avatar read permission (403). **Owner hands-on confirmation is required before acceptance**; optionally grant persona/avatar read access or provide the Dana voice ID for pre-live inspection. No completion claim.
 - Details: `docs/evidence/MYRA-AVATAR-ROOT-CAUSE-2026-12-04.md`.
+
+## Final Myra persona configuration — 2026-12-04
+
+- Updated `.env` to the owner-selected persona/avatar IDs; key preserved; backend restarted.
+- Verified saved-persona mode, exact new persona in the session-token JWT, persona-only request body and no stock overrides. No live minutes consumed.
+- Dana voice/expressivity/prompt remain saved-persona Lab fields; owner hands-on confirmation required.
+- Evidence: `docs/evidence/MYRA-FINAL-PERSONA-2026-12-04.md`.
