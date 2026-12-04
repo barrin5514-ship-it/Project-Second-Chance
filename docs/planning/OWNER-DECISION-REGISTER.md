@@ -621,3 +621,16 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - **Reference:** `docs/presentation/design/OWNER-REFINED-LANDING-REFERENCE-2026-12-04.png` — SHA-256 `BC9DBEEF54BB177410C8E74D65D0A4954ECB289D702F35A36D42196AD8B1AB05` (owner-supplied approval image).
 - **Implementation evidence:** `docs/presentation/design/LANDING-REFINEMENT-DESKTOP-2026-12-04.png`; `docs/presentation/design/LANDING-REFINEMENT-MOBILE-2026-12-04.png`; detailed record in `docs/evidence/LANDING-REFINEMENT-2026-12-04.md`.
 - **Boundaries:** actual owner-approved Myra portrait stays in use, not the mockup illustration; no real records; no automatic live/mic/provider request; no unsupported legal/privacy claims. This decision does not relax any master-directive or feature-lock boundary.
+
+### OD-64 addendum — owner landing-page correction (2026-12-04)
+
+**Visual acceptance was not granted for the prior simplified landing implementation.** The owner approved a correction, not a new unrelated design:
+
+- restore the original navy/metallic-gold/cream depth, gradients, typography and decorative character while retaining concise copy and the four compact capabilities;
+- make Myra significantly larger and more prominent, with the rounded gold-bordered presentation area and integrated nameplate;
+- replace generic browser narration with an actual animated Myra introduction using the approved Mia avatar, intended Dana voice and approved script;
+- direct Anam avatar-video export must be attempted; if unavailable, an authorized screen recording may be used; no other avatar/voice or additional charges without approval;
+- expose play/pause/replay/volume/captions/transcript, support click/tap/keyboard and permitted hover playback, prevent overlapping playback, and never start a live session or microphone from the landing page;
+- capture desktop/tablet/mobile screenshots and a short playback recording; run regression/accessibility checks; obtain independent review; owner accepts before claiming completion.
+
+**Status:** builder correction implemented with authentic recorded Myra video; owner visual/voice acceptance is pending. Evidence: `docs/evidence/MYRA-INTRO-VIDEO-2026-12-04.md`, `docs/evidence/LANDING-REFINEMENT-2026-12-04.md`, `docs/presentation/design/LANDING-REFINEMENT-*.png`, `docs/presentation/design/MYRA-INTRO-PLAYBACK-DEMO-2026-12-04.mp4`.

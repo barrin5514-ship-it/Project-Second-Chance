@@ -199,3 +199,12 @@ No real records, provider charges, push, merge or deployment.
 - Landing refinement, owner decision OD-64, Anam saved-persona tool steps, EXP-05/OD-61 reconciliation and browser-verifier options are recorded in their respective documents.
 - The live journey remains blocked on the owner adding the client tools to the saved persona; no live session was started.
 - Remaining estimates: sixth account **after the normal rate window**; live tool setup **15–25 minutes + 1–2 hours verification**; remaining visual/accessibility/security work **3–6 working days**; OCR/deletion remain gate-dependent.
+
+### Authentic video correction — 2026-12-04
+
+- Owner visual acceptance of the prior simplified page was not granted. OD-64 addendum records the required original-layout restoration and authentic Myra introduction.
+- The landing again uses the navy/gold/cream depth, original navigation and large rounded gold-bordered Myra presentation with integrated nameplate, while retaining concise copy and compact capabilities.
+- Direct Anam avatar-video export was attempted and returned 403 (“API key does not have write access to avatar videos”); no render or charge was created.
+- Authorized fallback: one real saved-persona session was recorded, `disableInputAudio`, exact approved script via SDK `talk()`, combined video/audio tracks captured locally, trimmed to 39.2s MP4. The public page serves this local MP4 and never starts live/mic/provider calls.
+- Evidence: `docs/evidence/MYRA-INTRO-VIDEO-2026-12-04.md`; playback demo `docs/presentation/design/MYRA-INTRO-PLAYBACK-DEMO-2026-12-04.mp4`; updated screenshots.
+- Owner must review the actual video/voice and grant visual acceptance; no acceptance is claimed. Direct export would require an owner key with avatar-video write permission.
