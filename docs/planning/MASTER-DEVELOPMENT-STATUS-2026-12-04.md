@@ -1,4 +1,4 @@
-# Master development status ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 2026-12-04
+# Master development status ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â 2026-12-04
 
 ## Repository and branch status
 
@@ -6,7 +6,7 @@
 |---|---|---|---|
 | UI/frontend (UI repository) | `feature/myra-l2-dashboard-ui` | `bfff525` (landing/guidance/demo gallery + Legal Support Center; independently verified checkpoints `041b5ad`/`4b2252b`) | Clean |
 | Backend (backend repository) | `feature/myra-l2-persistence` | `fcc10f3` docs on code `5bd02ed` (Anam env-file fix, fail-closed persona guard) | Clean before new documentation |
-| Accepted classroom baseline | ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â | backend `4c60089`, UI `4843b34`, frozen fallback `e6a4316` | Preserved |
+| Accepted classroom baseline | ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â | backend `4c60089`, UI `4843b34`, frozen fallback `e6a4316` | Preserved |
 
 Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved-persona mode). The local services may be stopped between sessions; restart with the documented owner walkthrough.
 
@@ -29,15 +29,15 @@ Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved
    - Responsive desktop/mobile and form-free public page.
 2. **Actual Myra avatar** replaces the old illustrative SVG in dashboard/assistant portraits.
 3. **Universal guidance choice** on the dashboard:
-   - Every user is offered ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œGuide me step by stepÃƒÂ¢Ã¢â€šÂ¬Ã‚Â or ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œIÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ll explore on my ownÃƒÂ¢Ã¢â€šÂ¬Ã‚Â without disclosing literacy/education.
-   - Local narrated guided walkthrough with five supported steps, read-aloud, previous/next, ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œtake me thereÃƒÂ¢Ã¢â€šÂ¬Ã‚Â navigation, and non-destructive switch to independent exploration.
-   - It does **not** start the live avatar or microphone. It is local browser narration, not DanaÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s live voice. A complete live Myra voice-guided action journey remains outstanding.
+   - Every user is offered ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“Guide me step by stepÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â or ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“IÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ll explore on my ownÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â without disclosing literacy/education.
+   - Local narrated guided walkthrough with five supported steps, read-aloud, previous/next, ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“take me thereÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â navigation, and non-destructive switch to independent exploration.
+   - It does **not** start the live avatar or microphone. It is local browser narration, not DanaÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s live voice. A complete live Myra voice-guided action journey remains outstanding.
 4. **Visual refinement** of dashboard navigation/cards/typography toward the approved direction.\n5. **Six fictional demo cases gallery** (frontend-only): Jordan, Marcus, Taylor, Alex, Morgan and Cameron, with 16 clearly labelled fictional documents/states, next steps, resources and activity; locally selectable and resettable. This is a UI demonstration gallery, not isolated backend account data yet; the full synthetic seed/isolation/reset workstream remains outstanding.
 
 ## Outstanding / not yet implemented
 
 - Live Anam voice-guided journey that actually performs allowlisted application actions with read-back/confirmation; at least one complete independently verified journey is required before Dec 10.
-- Six isolated synthetic cases (Jordan, Marcus, Taylor, Alex, Morgan, Cameron) with 15ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“20 synthetic documents, reviewed/unreviewed states, conversations, resources, notifications, progress and reset. No new backend seed exists yet.
+- Six isolated synthetic cases (Jordan, Marcus, Taylor, Alex, Morgan, Cameron) with 15ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ20 synthetic documents, reviewed/unreviewed states, conversations, resources, notifications, progress and reset. No new backend seed exists yet.
 - Legal Support Center expansion (verified attorney/legal-aid/public-defender/clinic/referral directory, consultation preparation, saved resources).
 - Document Center enhancements (photo/camera/screenshot/scan/OCR/read-aloud) beyond existing PDF workflow; must pass security/containment review.
 - Seven-day deletion Option B implementation across documents/conversations/accounts/derived data; EXP-05/backup/recovery design remains open. Do not claim compliance.
@@ -74,13 +74,13 @@ Ports when last verified: Vite 5173; API 3001 (health 200, fictional-demo, saved
 
 Synthetic-only; no real records/uploads; no production keys; no provider upgrades/charges; no unauthorized push/merge/deploy/publication; no test weakening; no unsupported deletion/retention/security claims; EXP-05, PDF containment, recovery/backups, publication history and full independent security verification remain separate and OPEN.
 
-## Legal Support Center â€” 2026-12-04
+## Legal Support Center Ã¢â‚¬â€ 2026-12-04
 
 - UI `4b2252b` adds six official legal-support directories (LSC, LawHelp.org, USAGov, ABA Free Legal Answers, ABA lawyer referral, NLADA) with limitations, civil/criminal distinctions, consultation preparation and local read-aloud; no automatic provider sharing or guarantee.
 - Independent Codex/Claude PASS at `4b2252b`; follow-up CSS-only gold button fix `bfff525`. Builder legal browser checks 2/2.
 - External directory hours/availability and local jurisdiction/provider discovery remain unverified/outstanding; directory listing is not eligibility or representation.
 
-## Final builder verification update â€” 2026-12-04
+## Final builder verification update Ã¢â‚¬â€ 2026-12-04
 
 - Full UI unit suite after landing/guidance/demo changes (before the Legal Support Center addition): **1373/1373 passed**, 87 files.
 - Full UI browser suite after the Legal Support Center addition: **52/52 passed**, including landing, guidance completion, demo cases, Legal Support Center and existing dashboard/Myra/sitewide checks.
@@ -88,7 +88,7 @@ Synthetic-only; no real records/uploads; no production keys; no provider upgrade
 - Landing/guidance/demo gallery: independent Codex **PASS** and Claude **PASS** at `041b5ad`; follow-up focus/CSS test-only `ef573af`.
 - No live session, provider spend, real records, push, merge or deployment.
 
-## Final full-suite confirmation — 2026-12-04
+## Final full-suite confirmation â€” 2026-12-04
 
 - Full UI unit suite after landing, guidance, demo-case and Legal Support Center work: **1375/1375 passed**, 88 files, exit 0.
 - Full UI browser suite: **52/52 passed**.
