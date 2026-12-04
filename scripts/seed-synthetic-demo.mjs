@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Seed a clearly fictional classroom demo environment through the local API.
  * It never accesses the database or provider directly and refuses non-loopback URLs.
