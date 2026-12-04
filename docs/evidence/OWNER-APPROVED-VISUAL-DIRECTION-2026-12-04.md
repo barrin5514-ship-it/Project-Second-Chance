@@ -32,3 +32,11 @@ This is a **style reference**, not a replacement screen and not a source of appl
 ## Status
 
 **Recorded, not implemented.** No visual redesign has been applied to the application as part of this instruction. This document is the current authoritative visual-direction record; historical design notes remain append-only.
+
+## Six-screen UI collage approval — 2026-12-04
+
+- Owner supplied the six-screen landing/dashboard/Myra/document/legal/privacy collage as the approved coordinated visual direction for Demo Day.
+- Stored reference: `docs/presentation/design/OWNER-APPROVED-UI-COLLAGE-2026-12-04.png`; SHA-256 `E8B22689C458510FF5D5ABD99A1F96282FAD49D4C292B4013EB4FC3C42328657`.
+- Approved direction: rich midnight navy, metallic gold, warm ivory/cream surfaces, dimensional buttons, layered cards, refined typography, balanced gradients/shadows, subtle purposeful animation, professional legal-technology identity; consistent across all screens; accessible/responsive; preserve architecture/navigation/functionality; replace illustrative avatars with the owner-selected Myra avatar.
+- Implementation status: public landing page, actual selected Myra avatar, dashboard visual refinement and a local universal-guidance journey are implemented as builder work. The full application-wide visual system, live voice-guided actions, six backend synthetic cases, legal-center expansion, document/OCR enhancements and seven-day deletion remain outstanding. This is not owner visual acceptance.
+- The approved public landing uses a local browser-narrated introduction with transcript as an honest alternative because no prerecorded Anam/Dana introduction video was produced within the authorized resources. The live avatar remains optional and separately consent-gated.
