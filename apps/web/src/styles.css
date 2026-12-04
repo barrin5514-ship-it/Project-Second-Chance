@@ -269,3 +269,50 @@ footer {
 .legal-form button:hover {
   background: linear-gradient(150deg, #ffe9b2, #e5ba63);
 }
+
+/* Approved navy/gold/cream header band for private-cases and legal pages.
+   Page content stays cream and functional; only the identity treatment changes. */
+.cases-page > header,
+.legal-page > header {
+  padding: clamp(1.15rem, 2.4vw, 1.6rem);
+  margin-bottom: 1.15rem;
+  border: 1px solid rgba(240, 210, 140, 0.52);
+  border-radius: 1rem;
+  background:
+    radial-gradient(34rem 16rem at 88% -30%, rgba(43, 100, 145, 0.3), transparent 62%),
+    linear-gradient(145deg, #071a2f, #0b2340 58%, #0a203a);
+  box-shadow: 0 18px 36px -28px rgba(7, 26, 47, 0.75);
+  color: #fbf6ea;
+}
+
+.cases-page > header h1,
+.legal-page > header h1 {
+  color: #fbf6ea;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  letter-spacing: -0.015em;
+}
+
+.cases-page > header p,
+.legal-page > header p {
+  color: #dbe4ee;
+}
+
+.cases-page > header a,
+.legal-page > header a {
+  color: #f0d28c;
+  font-weight: 650;
+}
+
+.cases-page > header .cases-banner {
+  color: #102237;
+  background: linear-gradient(150deg, #f4dc9c, #d9ab50);
+  border-color: #f0d9a7;
+}
+
+.legal-page > header .legal-boundary {
+  margin: 0.65rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid #d9ab50;
+  background: rgba(255, 253, 248, 0.08);
+  color: #fbf6ea;
+}
