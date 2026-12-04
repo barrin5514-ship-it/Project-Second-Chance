@@ -73,3 +73,12 @@ The persona prompt should also state, in spoken-word style: use `navigate_to_sec
 - A live journey must not be reported as complete until an authorized live session demonstrates the exact expected tool names, confirmation flow, navigation and field population with the owner-approved persona.
 
 No security, privacy, synthetic-only or spending restriction is bypassed by this implementation.
+
+## Correction checkpoint — 2026-12-04
+
+- Traceable correction commit `4d84279` after independent review of `4e3a61a`:
+  - restored user-facing UTF-8 punctuation in the employment journey and added exact-text regression tests;
+  - added tests for tool-handler cleanup, late tool calls, blank/oversized draft rejection and pending-action replacement refusal;
+  - added a pending-action ref guard so a second tool call cannot replace a proposal already on screen.
+- Builder: affected live action/employment/dashboard tests pass; Codex verified 91 affected tests, typecheck, build and publication at `4d84279`; Claude review of this correction is pending the focused unit task.
+- Browser verification in the BGLAD Codex sandbox is blocked at Chromium launch (all 15 focused specs hit setup failures). A direct run from the same verifier worktree passed **2/2 landing** specs with an explicit `PLAYWRIGHT_BROWSERS_PATH`, proving the browser installation exists but the sandbox policy blocks independent launch. No test was weakened. This remains a verifier-environment blocker, not an application claim.
