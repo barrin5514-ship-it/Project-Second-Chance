@@ -35,6 +35,9 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   const sessionTimerRef = useRef<number | null>(null);
   const startupTimerRef = useRef<number | null>(null);
   const stopTimeoutRef = useRef<number | null>(null);
+  const startupPromiseRef = useRef<Promise<void> | null>(null);
+  const startupWatchdogRef = useRef<number | null>(null);
+  const cancelPhaseRef = useRef<'stopped' | 'error'>('stopped');
   const stoppingRef = useRef(false);
   const generationRef = useRef(0);
   const mountedRef = useRef(true);
@@ -53,6 +56,10 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       window.clearTimeout(stopTimeoutRef.current);
       stopTimeoutRef.current = null;
     }
+    if (startupWatchdogRef.current !== null) {
+      window.clearTimeout(startupWatchdogRef.current);
+      startupWatchdogRef.current = null;
+    }
   }, []);
 
   /**
@@ -68,37 +75,99 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
     }
   }, []);
 
-  const stopInternal = useCallback(async (next: Phase, message?: string) => {
+  const stopStreamingBounded = useCallback(async (client: AnamClient): Promise<boolean> => {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const timer = window.setTimeout(() => reject(new Error('stop-timeout')), STOP_TIMEOUT_MS);
+        stopTimeoutRef.current = timer;
+        void client.stopStreaming().then(
+          () => {
+            window.clearTimeout(timer);
+            resolve();
+          },
+          () => {
+            window.clearTimeout(timer);
+            reject(new Error('stop-failed'));
+          },
+        );
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  /**
+   * Finish a cancelled startup only after the SDK's pending start settles. The
+   * SDK can resolve stopStreaming() before its internal streaming client exists,
+   * so the attempt guard must stay held until this late teardown actually ends.
+   */
+  const settleAfterStartup = useCallback(async (
+    client: AnamClient,
+    attempt: { id: string; csrf: string } | null,
+    next: 'stopped' | 'error',
+  ) => {
     if (stoppingRef.current) return;
     stoppingRef.current = true;
+    if (startupWatchdogRef.current !== null) {
+      window.clearTimeout(startupWatchdogRef.current);
+      startupWatchdogRef.current = null;
+    }
+    const cleaned = await stopStreamingBounded(client);
+    if (cleaned) {
+      if (attempt !== null && attemptRef.current?.id === attempt.id) {
+        attemptRef.current = null;
+        await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
+      }
+      if (mountedRef.current) {
+        setGuardHeld(false);
+        if (next === 'error') {
+          setError('The live avatar did not start. The text guide below still works.');
+        }
+        setPhase(next);
+      }
+    } else if (mountedRef.current) {
+      setGuardHeld(true);
+      setError('The live session may still be closing. Reload the page before starting another live session.');
+      setPhase('error');
+    }
+    stoppingRef.current = false;
+  }, [stopStreamingBounded]);
+
+  const stopInternal = useCallback(async (next: Phase, message?: string) => {
     generationRef.current += 1;
     clearTimers();
     const client = clientRef.current;
     const attempt = attemptRef.current;
+
+    // The SDK can still be creating its internal streaming client. Stopping it
+    // now may resolve without ending that pending start, so keep the attempt
+    // guard and wait for start() to settle before tearing down and releasing.
+    if (startupPromiseRef.current !== null) {
+      cancelPhaseRef.current = next === 'error' ? 'error' : 'stopped';
+      if (mountedRef.current) {
+        setPhase('stopping');
+        setMuted(false);
+        setGuardHeld(true);
+      }
+      startupWatchdogRef.current = window.setTimeout(() => {
+        if (!mountedRef.current) return;
+        setGuardHeld(true);
+        setError('The live session may still be closing. Reload the page before starting another live session.');
+        setPhase('error');
+      }, 30_000);
+      return;
+    }
+
+    if (stoppingRef.current) return;
+    stoppingRef.current = true;
     if (mountedRef.current) {
       setPhase('stopping');
       setMuted(false);
     }
     let cleanupFailed = false;
     if (client !== null) {
-      try {
-        await new Promise<void>((resolve, reject) => {
-          const timer = window.setTimeout(() => reject(new Error('stop-timeout')), STOP_TIMEOUT_MS);
-          stopTimeoutRef.current = timer;
-          void client.stopStreaming().then(
-            () => {
-              window.clearTimeout(timer);
-              resolve();
-            },
-            () => {
-              window.clearTimeout(timer);
-              reject(new Error('stop-failed'));
-            },
-          );
-        });
-      } catch {
-        cleanupFailed = true;
-      }
+      cleanupFailed = !(await stopStreamingBounded(client));
     }
     clientRef.current = null;
     if (!cleanupFailed) {
@@ -120,7 +189,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       setPhase('error');
     }
     stoppingRef.current = false;
-  }, [clearTimers, releaseAttempt]);
+  }, [clearTimers, releaseAttempt, stopStreamingBounded]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -129,15 +198,31 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       generationRef.current += 1;
       clearTimers();
       const client = clientRef.current;
-      clientRef.current = null;
-      if (client !== null) void client.stopStreaming().catch(() => undefined);
       const attempt = attemptRef.current;
+      const startup = startupPromiseRef.current;
+      clientRef.current = null;
       attemptRef.current = null;
-      if (attempt !== null) {
-        void reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
-      }
+      // Do not report the attempt stopped until any pending SDK startup has
+      // settled and teardown has actually completed. If teardown fails or never
+      // settles, keep the server-side attempt guard; it expires server-side.
+      void (async () => {
+        if (startup !== null) {
+          try {
+            await startup;
+          } catch {
+            // A failed startup still needs a teardown attempt below.
+          }
+        }
+        if (client !== null) {
+          const cleaned = await stopStreamingBounded(client);
+          if (!cleaned) return;
+        }
+        if (attempt !== null) {
+          await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
+        }
+      })();
     };
-  }, [clearTimers]);
+  }, [clearTimers, stopStreamingBounded]);
 
   const start = useCallback(async () => {
     if (stoppingRef.current) return;
@@ -184,6 +269,11 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
           window.clearTimeout(startupTimerRef.current);
           startupTimerRef.current = null;
         }
+        if (startupWatchdogRef.current !== null) {
+          window.clearTimeout(startupWatchdogRef.current);
+          startupWatchdogRef.current = null;
+        }
+        startupPromiseRef.current = null;
         setPhase('live');
         void reportAnamAttempt({ attemptId: grant.attemptId, action: 'started', csrf: grant.csrf });
         const deadline = Date.now() + MAX_SESSION_SECONDS * 1000;
@@ -197,6 +287,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         if (generation !== generationRef.current) return;
         generationRef.current += 1;
         clearTimers();
+        startupPromiseRef.current = null;
         clientRef.current = null;
         attemptRef.current = null;
         const attempt = { id: grant.attemptId, csrf: grant.csrf };
@@ -226,13 +317,31 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
 
       // This only initiates the connection. The panel does not claim "live"
       // until CONNECTION_ESTABLISHED fires; the startup timer above bounds it.
-      await client.streamToVideoElement(videoId);
+      const streamPromise = client.streamToVideoElement(videoId);
+      startupPromiseRef.current = streamPromise;
+      let streamFailed = false;
+      try {
+        await streamPromise;
+      } catch {
+        streamFailed = true;
+      }
+      if (startupPromiseRef.current === streamPromise) startupPromiseRef.current = null;
+
+      if (generation !== generationRef.current) {
+        if (mountedRef.current) {
+          // Cancellation happened while the SDK was creating its session. Do
+          // not release the attempt until this late startup is torn down.
+          await settleAfterStartup(client, attemptRef.current, cancelPhaseRef.current);
+        }
+        return;
+      }
+      if (streamFailed) await stopInternal('error');
     } catch {
       if (generation === generationRef.current) {
         await stopInternal('error');
       }
     }
-  }, [clearTimers, guardHeld, phase, stopInternal, videoId]);
+  }, [clearTimers, guardHeld, phase, settleAfterStartup, stopInternal, videoId]);
 
   const toggleMute = () => {
     const client = clientRef.current;

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -134,12 +134,14 @@ describe('AnamMyraPanel live lifecycle', () => {
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
 
     unmount();
-    await waitFor(() => expect(sdk.client.stopStreaming).toHaveBeenCalled());
-    expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: GRANT.attemptId, action: 'stop', csrf: GRANT.csrf });
-
+    // The SDK's start is still pending; teardown must wait for it to settle
+    // before stopping and releasing the server-side attempt guard.
+    expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
     await act(async () => {
       resolveStream?.();
     });
+    await waitFor(() => expect(sdk.client.stopStreaming).toHaveBeenCalled());
+    expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: GRANT.attemptId, action: 'stop', csrf: GRANT.csrf });
   });
 
   it('does not claim Live before the SDK connection event', async () => {
@@ -164,5 +166,43 @@ describe('AnamMyraPanel live lifecycle', () => {
       ]);
     });
     expect(await screen.findByText('Hello from live Myra')).toBeInTheDocument();
+  });
+
+  it('times out a startup that never establishes, then tears it down and releases the attempt', async () => {
+    vi.useFakeTimers();
+    try {
+      let resolveStream: (() => void) | undefined;
+      sdk.client.streamToVideoElement.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveStream = resolve;
+          }),
+      );
+      render(<AnamMyraPanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.getByText(/Connecting the live avatar/i)).toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(25_000);
+      });
+      expect(screen.getByText(/Ending the live session/i)).toBeInTheDocument();
+
+      await act(async () => {
+        resolveStream?.();
+        await Promise.resolve();
+      });
+      expect(sdk.client.stopStreaming).toHaveBeenCalled();
+      expect(anam.reportAnamAttempt).toHaveBeenCalledWith({
+        attemptId: GRANT.attemptId,
+        action: 'stop',
+        csrf: GRANT.csrf,
+      });
+      expect(screen.getByText(/did not start/i)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
