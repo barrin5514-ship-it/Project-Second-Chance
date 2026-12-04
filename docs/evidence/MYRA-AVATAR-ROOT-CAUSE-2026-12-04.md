@@ -62,3 +62,14 @@ Owner confirmation is also requested for the saved persona's session-length limi
 ## Owner acceptance
 
 **Not complete.** The corrected configuration and independent code verification are ready, but the owner has not yet confirmed Mina/Dana and the updated prompt through hands-on testing. Do not mark the avatar integration complete until that confirmation.
+
+## Addendum — fail-closed persona guard (2026-12-04)
+
+- Additional backend commit `5bd02ed` hardens the root-cause fix:
+  - When `ANAM_ENV_PATH` identifies an owner deployment but no saved persona is loaded, `loadAnamConfig` reports `configurationError: 'missing-saved-persona'`.
+  - `createAnamService` marks live Anam unavailable and refuses to mint, so the app cannot silently fall back to the stock avatar/persona.
+  - Startup logs a clear error instead of a mode line in this failure case.
+  - Non-owner development/E2E ephemeral mode remains available when no `ANAM_ENV_PATH` is set.
+- Tests cover missing-owner-persona, service-unavailable behavior, env-file loading, precedence and E2E no-file-read.
+- Running API after this change still logs `[api] Anam live avatar mode: saved persona`; owner config check shows `configurationError: null`.
+- Independent Codex/Claude verification of `5bd02ed` is running; final result appended below when complete.
