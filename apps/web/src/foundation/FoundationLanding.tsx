@@ -71,6 +71,8 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
   const [hasInteracted, setHasInteracted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reduceMotionRef = useRef(false);
+  const userPausedRef = useRef(false);
+  const hoverTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -92,7 +94,13 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       reduceMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
+    const markInteracted = () => setHasInteracted(true);
+    window.addEventListener('pointerdown', markInteracted, { once: true });
+    window.addEventListener('keydown', markInteracted, { once: true });
     return () => {
+      window.removeEventListener('pointerdown', markInteracted);
+      window.removeEventListener('keydown', markInteracted);
+      if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
       videoRef.current?.pause();
     };
   }, []);
@@ -111,6 +119,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
   const startPlayback = async (): Promise<void> => {
     const video = videoRef.current;
     if (video === null) return;
+    userPausedRef.current = false;
     setHasInteracted(true);
     if (video.ended) video.currentTime = 0;
     try {
@@ -121,25 +130,59 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
     }
   };
 
+  const clearHoverTimer = () => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  };
+
   const togglePlayback = () => {
     const video = videoRef.current;
     if (video === null) return;
+    clearHoverTimer();
     if (video.paused) void startPlayback();
-    else video.pause();
+    else {
+      userPausedRef.current = true;
+      video.pause();
+    }
   };
 
   const replay = async (): Promise<void> => {
     const video = videoRef.current;
     if (video === null) return;
+    clearHoverTimer();
     video.pause();
     video.currentTime = 0;
     await startPlayback();
   };
 
-  const hoverPlayback = () => {
+  /**
+   * Deliberate hover support: only after the visitor has interacted, never on
+   * keyboard focus, never after an explicit pause, and only after a short dwell
+   * so moving the pointer to the play control does not start and then toggle
+   * playback. This avoids surprising audio and preserves pause control.
+   */
+  const scheduleHoverPlayback = () => {
     const video = videoRef.current;
-    if (video === null || !hasInteracted || reduceMotionRef.current || !video.paused) return;
-    void startPlayback();
+    clearHoverTimer();
+    if (
+      video === null ||
+      !hasInteracted ||
+      userPausedRef.current ||
+      reduceMotionRef.current ||
+      !video.paused ||
+      video.ended
+    ) {
+      return;
+    }
+    hoverTimerRef.current = window.setTimeout(() => {
+      hoverTimerRef.current = null;
+      const current = videoRef.current;
+      if (current !== null && current.paused && !userPausedRef.current && !current.ended) {
+        void startPlayback();
+      }
+    }, 700);
   };
 
   return (
@@ -187,8 +230,8 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
         <section className="landing-myra" id="myra-introduction" aria-labelledby="landing-myra-heading">
           <div
             className="landing-video-frame"
-            onMouseEnter={hoverPlayback}
-            onFocus={hoverPlayback}
+            onMouseEnter={scheduleHoverPlayback}
+            onMouseLeave={clearHoverTimer}
             data-playing={playing ? 'true' : 'false'}
           >
             <video
@@ -201,6 +244,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
               onPause={() => setPlaying(false)}
               onEnded={() => {
                 setPlaying(false);
+                userPausedRef.current = true;
                 setCaptionText('');
               }}
               onTimeUpdate={(event) => {
@@ -218,6 +262,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
               type="button"
               className="landing-video-play"
               onClick={togglePlayback}
+              onMouseEnter={clearHoverTimer}
               aria-label={playing ? 'Pause Myra introduction' : 'Play Myra introduction'}
             >
               <span aria-hidden="true">{playing ? String.fromCharCode(10074, 10074) : String.fromCharCode(9654)}</span>
@@ -235,7 +280,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
             </div>
           ) : null}
 
-          <p className="landing-attribution">Powered by Anam AI &middot; prerecorded with the approved Mia avatar and Dana voice.</p>
+          <p className="landing-attribution">Powered by Anam AI &middot; prerecorded with the saved Myra persona.</p>
 
           <div className="landing-video-controls" role="group" aria-label="Introduction playback controls">
             <button type="button" onClick={togglePlayback}>
