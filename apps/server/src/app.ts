@@ -175,6 +175,12 @@ export function createApp(deps: AppDependencies): Express {
 
   /** Origin, session cookie and double-submit CSRF, in one place for both POST routes. */
   function authorizePost(req: Request, res: Response): { sessionId: string } | null {
+    // The server binds loopback, but still reject a forged Host header before
+    // any billable provider route can be reached.
+    if (!isLoopbackHost(req.headers.host)) {
+      res.status(403).json(GENERIC.forbidden);
+      return null;
+    }
     if (!originAllowedForPost(req.headers.origin, allowedOrigins)) {
       res.status(403).json(GENERIC.forbidden);
       return null;

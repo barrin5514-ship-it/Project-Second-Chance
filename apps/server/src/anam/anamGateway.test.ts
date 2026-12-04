@@ -21,7 +21,6 @@ describe('Anam configuration', () => {
   it('uses the Myra ephemeral defaults and privacy-preserving session options', () => {
     const config = loadAnamConfig({ env: {} });
     expect(config.hasApiKey).toBe(false);
-    expect(config.persona.mode).toBe('ephemeral');
     expect(config.persona.name).toBe('Myra');
     expect(config.persona.systemPrompt).toBe(MYRA_ANAM_SYSTEM_PROMPT);
     expect(config.persona.maxSessionLengthSeconds).toBe(150);
@@ -34,14 +33,34 @@ describe('Anam configuration', () => {
     expect(body.personaConfig['name']).toBe('Myra');
   });
 
-  it('uses a configured persona id when supplied, otherwise stock avatar/voice ids', () => {
-    const config = loadAnamConfig({ env: { ANAM_PERSONA_ID: 'persona-123' } });
-    expect(config.persona.mode).toBe('persona');
-    expect(buildAnamSessionRequestBody(config.persona).personaConfig).toEqual({ personaId: 'persona-123' });
+  it('clamps the session cap to 150 seconds even when configured higher', () => {
+    const config = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '180' } });
+    expect(config.persona.maxSessionLengthSeconds).toBe(150);
+    expect(buildAnamSessionRequestBody(config.persona).personaConfig['maxSessionLengthSeconds']).toBe(150);
+  });
 
-    const custom = loadAnamConfig({ env: { ANAM_AVATAR_ID: 'avatar-123', ANAM_VOICE_ID: 'voice-123' } });
+  it('does not read the key when E2E no-provider mode disables credential loading', () => {
+    const config = loadAnamConfig({ env: { ANAM_API_KEY: KEY }, allowKeyRead: false });
+    expect(config.hasApiKey).toBe(false);
+    expect(config.keySource).toBe('none');
+  });
+
+  it('rejects a saved persona because its cap cannot be enforced', () => {
+    expect(() => loadAnamConfig({ env: { ANAM_PERSONA_ID: 'persona-123' } })).toThrow(/ANAM_PERSONA_ID/);
+  });
+
+  it('uses configured stock avatar/voice/LLM ids for the ephemeral persona', () => {
+    const custom = loadAnamConfig({
+      env: {
+        ANAM_AVATAR_ID: 'avatar-123',
+        ANAM_VOICE_ID: 'voice-123',
+        ANAM_LLM_ID: 'llm-123',
+      },
+    });
     expect(custom.persona.avatarId).toBe('avatar-123');
     expect(custom.persona.voiceId).toBe('voice-123');
+    expect(custom.persona.llmId).toBe('llm-123');
+    expect(buildAnamSessionRequestBody(custom.persona).personaConfig['name']).toBe('Myra');
   });
 });
 

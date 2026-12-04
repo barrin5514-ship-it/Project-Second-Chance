@@ -9,19 +9,28 @@ const FAKE_TOKEN = 'st_' + 'a'.repeat(40);
 function harness(options: {
   available?: boolean;
   mint?: () => Promise<AnamMintResult>;
-} = {}) {
-  const clock = { now: () => Date.UTC(2026, 11, 4, 0, 0, 0) };
-  return createApp({
+} = {}): ReturnType<typeof createApp> & { testClock: { advance(ms: number): void } } {
+  let now = Date.UTC(2026, 11, 4, 0, 0, 0);
+  const clock = {
+    now: () => now,
+    advance: (ms: number) => {
+      now += ms;
+    },
+  };
+  const app = createApp({
     hasApiKey: false,
     readApiKey: () => null,
     fetchImpl: async () => new Response('{}'),
-    registry: new AttemptRegistry({ clock, tokenTtlMs: 60_000 }),
+    // Matches the production token-start ownership window (Anam tokens are
+    // valid for up to 300 seconds).
+    registry: new AttemptRegistry({ clock, tokenTtlMs: 300_000 }),
     clock,
     anam: {
       available: options.available ?? true,
       mint: options.mint ?? (async () => ({ ok: true, token: FAKE_TOKEN })),
     },
   });
+  return Object.assign(app, { testClock: clock });
 }
 
 async function bootstrap(app: ReturnType<typeof createApp>) {
@@ -85,5 +94,29 @@ describe('POST /api/anam/session-token', () => {
       .set('Cookie', auth.cookie)
       .send({});
     expect(res.status).toBe(403);
+  });
+
+  it('rejects a forged non-loopback Host before minting', async () => {
+    const app = harness();
+    const auth = await bootstrap(app);
+    const res = await request(app)
+      .post('/api/anam/session-token')
+      .set('Host', 'evil.example')
+      .set('Origin', LOCAL_ORIGINS[0])
+      .set('Cookie', auth.cookie)
+      .set('x-psc-csrf', auth.csrf)
+      .send({});
+    expect(res.status).toBe(403);
+  });
+
+  it('keeps the one-attempt slot longer than the 60-second window after a token is issued', async () => {
+    const app = harness();
+    const auth = await bootstrap(app);
+    const first = await post(app, auth, {});
+    expect(first.status).toBe(200);
+
+    app.testClock.advance(60_001);
+    const second = await post(app, auth, {});
+    expect(second.status).toBe(409);
   });
 });

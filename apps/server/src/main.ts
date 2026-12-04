@@ -54,20 +54,22 @@ const LOOPBACK_HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT ?? 3001);
 
 const config = loadAvatarConfig();
+// E2E runs against the real HTTP server but must never contact the provider or
+// spend a credit. Compute this before any provider credential/config is read.
+const e2eNoKey = process.env.PSC_E2E_NO_KEY === '1';
+
 // Anam is a separate, owner-authorized live provider. The API key is read
 // server-side only (ANAM_API_KEY or ANAM_ENV_PATH) and held inside the service
-// closure; it is never logged or sent to the browser.
-const anamConfig = loadAnamConfig();
+// closure; it is never logged or sent to the browser. E2E no-provider mode must
+// not read the credential at all.
+const anamConfig = loadAnamConfig({ allowKeyRead: !e2eNoKey });
 const anamService = createAnamService({
   config: anamConfig,
-  apiKey: readAnamApiKey(),
+  apiKey: e2eNoKey ? null : readAnamApiKey(),
   fetchImpl: globalThis.fetch,
   timeoutMs: 12_000,
 });
 
-// E2E runs against the real HTTP server but must never contact the provider or
-// spend a credit, so the key is forced absent regardless of the local .env.
-const e2eNoKey = process.env.PSC_E2E_NO_KEY === '1';
 const hasApiKey = e2eNoKey ? false : config.hasApiKey;
 if (!hasApiKey) {
   console.warn('[api] No usable NUANCE_API_KEY. Start will answer 503.');
@@ -392,7 +394,10 @@ const app = createApp({
   hasApiKey,
   readApiKey: () => (e2eNoKey ? null : readApiKey()),
   fetchImpl: globalThis.fetch,
-  registry: new AttemptRegistry({ clock: { now: () => Date.now() }, tokenTtlMs: 60_000 }),
+  // Token-start ownership must outlive the issued session token's validity.
+  // Anam tokens are valid for up to 300 seconds, so keep the one-attempt slot
+  // at least that long instead of the previous 60-second deadline.
+  registry: new AttemptRegistry({ clock: { now: () => Date.now() }, tokenTtlMs: 300_000 }),
   clock: { now: () => Date.now() },
   anam: { available: anamService.available, mint: (endUserId) => anamService.mint(endUserId) },
   auth,

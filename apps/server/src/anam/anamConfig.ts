@@ -5,8 +5,6 @@ import { PROJECT_ROOT } from '../config';
 
 /** Fixed, non-secret Anam persona configuration for the classroom demo. */
 export interface AnamPersonaSettings {
-  readonly mode: 'persona' | 'ephemeral';
-  readonly personaId: string | null;
   readonly name: string;
   readonly avatarId: string;
   readonly avatarModel: string;
@@ -88,25 +86,33 @@ export function readAnamApiKey(options: {
 export function loadAnamConfig(options: {
   env?: NodeJS.ProcessEnv;
   rootDir?: string;
+  /** PSC_E2E_NO_KEY must prevent credential loading, not only provider use. */
+  allowKeyRead?: boolean;
 } = {}): AnamConfig {
   const env = options.env ?? process.env;
   const rootDir = options.rootDir ?? PROJECT_ROOT;
-  const keyFromEnvironment = nonEmpty(env[KEY_NAME], 4096) !== null;
-  const key = readAnamApiKey({ env, rootDir });
+  const allowKeyRead = options.allowKeyRead ?? true;
+  if (envValue(env, 'ANAM_PERSONA_ID', 200) !== null) {
+    // A saved persona does not accept maxSessionLengthSeconds on the session-token
+    // request. The free-tier/classroom 150-second cap therefore cannot be
+    // enforced for that mode, so reject it instead of silently exceeding the cap.
+    throw new Error(
+      'ANAM_PERSONA_ID is not supported: use ANAM_AVATAR_ID, ANAM_VOICE_ID and ANAM_LLM_ID with the ephemeral persona so maxSessionLengthSeconds can be enforced.',
+    );
+  }
+  const keyFromEnvironment = allowKeyRead && nonEmpty(env[KEY_NAME], 4096) !== null;
+  const key = allowKeyRead ? readAnamApiKey({ env, rootDir }) : null;
   const envPath = envValue(env, 'ANAM_ENV_PATH', 2048);
 
-  const personaId = envValue(env, 'ANAM_PERSONA_ID', 200);
   const maxSessionRaw = Number.parseInt(env.ANAM_MAX_SESSION_SECONDS ?? '150', 10);
   const maxSessionLengthSeconds = Number.isSafeInteger(maxSessionRaw)
-    ? Math.min(180, Math.max(30, maxSessionRaw))
+    ? Math.min(150, Math.max(30, maxSessionRaw))
     : 150;
 
   return Object.freeze({
     hasApiKey: key !== null,
     keySource: key === null ? 'none' : keyFromEnvironment ? 'environment' : envPath !== null ? 'env-file' : 'none',
     persona: Object.freeze({
-      mode: personaId === null ? 'ephemeral' : 'persona',
-      personaId,
       name: 'Myra',
       avatarId: envValue(env, 'ANAM_AVATAR_ID', 200) ?? DEFAULTS.avatarId,
       avatarModel: envValue(env, 'ANAM_AVATAR_MODEL', 60) ?? DEFAULTS.avatarModel,
