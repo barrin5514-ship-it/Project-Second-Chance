@@ -81,3 +81,12 @@ Builder evidence:
 - Verified: clean checkpoint; landing unit 14/14, typecheck, build and publication check; original navy/gold/cream depth, header navigation, large gold-bordered integrated Myra video/nameplate, concise copy, Get Started, four capabilities, consolidated disclosures; local MP4/poster/VTT/transcript; no generic browser speech; no live/mic/provider call; keyboard/tap/click playback, pause/replay/volume/captions; explicit-pause/focus/ended hover guards and pending-hover cancellation.
 - Claude low-severity test-hygiene note (prototype restoration) and an unverified touch-device hover hypothesis are recorded in the BGLAD run; neither is a confirmed product defect. Owner visual/voice acceptance remains pending and was not claimed by either reviewer.
 - The reviewers could not listen to the video or confirm the voice; owner review of the MP4/playback is required.
+
+## Final authentic-video landing verification — 2026-12-04
+
+- Independent Codex **PASS** and Claude **PASS** at `4106e49eff05fc69caa5a95e16231c5b37d5b08c`.
+- Full builder suites after the hover/test additions: **1406/1406 unit** and **55/55 browser**.
+- Landing suite: **14/14**, including focus-before-pause, pending-hover cancellation by the play control, ended-state suppression, explicit-pause hover suppression, local media, no autoplay and no provider/live/mic integration.
+- Actual local MP4: `apps/web/public/myra-intro.mp4`; poster/captions/transcript included. Screen recording and desktop/tablet/mobile evidence are in the presentation design folder.
+- Owner visual and voice acceptance remains pending. Reviewers could not listen to the video; the owner must confirm the saved-persona avatar/voice and visual result before acceptance.
+- Direct Anam avatar-video export remains unavailable (403) for the current API key; no additional-charge claim is made beyond the free-tier session used for the authorized recording.

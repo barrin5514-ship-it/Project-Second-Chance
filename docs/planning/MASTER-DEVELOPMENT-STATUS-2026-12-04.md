@@ -214,3 +214,11 @@ No real records, provider charges, push, merge or deployment.
 - Independent review found that hover playback could resume after an explicit pause and could interfere with the in-frame Play control/focus semantics.
 - Hover is now delayed (700 ms), runs only after real interaction, is cancelled by the in-frame Play control, never starts on keyboard focus, and is suppressed after explicit pause or video completion. Behavioral coverage is 14/14 in the landing suite.
 - Owner visual/voice acceptance remains pending.
+
+### Final authentic landing checkpoint — 2026-12-04
+
+- Independent Codex and Claude PASS at UI `4106e49`.
+- Full suites: **1406/1406 unit**, **55/55 browser**.
+- Owner-review media: desktop/tablet/mobile screenshots and a short playback recording, plus the authentic 39.2-second local MP4.
+- Owner visual/voice acceptance is **pending**; no acceptance or completion claim is made.
+- The sixth synthetic account remains scheduled after the normal registration-rate window.
