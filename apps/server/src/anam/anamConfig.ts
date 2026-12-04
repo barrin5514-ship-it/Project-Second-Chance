@@ -25,6 +25,12 @@ export interface AnamConfig {
   /** Presence only. The API key is never returned, logged or serialised. */
   readonly hasApiKey: boolean;
   readonly persona: AnamPersonaSettings;
+  /**
+   * True when ANAM_ENV_PATH identifies an owner deployment. In that mode a
+   * missing saved persona is an error, not permission to silently use stock.
+   */
+  readonly requiresSavedPersona: boolean;
+  readonly configurationError: 'missing-saved-persona' | null;
   /** Where the key was found, for operator diagnostics only. Never the key. */
   readonly keySource: 'environment' | 'env-file' | 'none';
 }
@@ -127,6 +133,8 @@ export function loadAnamConfig(options: {
   const personaId = setting('ANAM_PERSONA_ID', 200);
   const keyFromEnvironment = allowKeyRead && nonEmpty(env[KEY_NAME], 4096) !== null;
   const key = allowKeyRead ? readAnamApiKey({ env, rootDir }) : null;
+  const requiresSavedPersona = envValue(env, 'ANAM_ENV_PATH', 2048) !== null;
+  const configurationError = requiresSavedPersona && personaId === null ? 'missing-saved-persona' : null;
 
   const maxSessionRaw = Number.parseInt(setting('ANAM_MAX_SESSION_SECONDS', 20) ?? '150', 10);
   const maxSessionLengthSeconds = Number.isSafeInteger(maxSessionRaw)
@@ -135,6 +143,8 @@ export function loadAnamConfig(options: {
 
   return Object.freeze({
     hasApiKey: key !== null,
+    requiresSavedPersona,
+    configurationError,
     keySource: key === null ? 'none' : keyFromEnvironment ? 'environment' : 'env-file',
     persona: Object.freeze({
       mode: personaId === null ? 'ephemeral' : 'persona',

@@ -18,10 +18,11 @@ export function createAnamService(options: {
   timeoutMs?: number;
 }): AnamService {
   const key = options.apiKey;
+  const available = key !== null && options.config.hasApiKey && options.config.configurationError === null;
   return {
-    available: key !== null && options.config.hasApiKey,
+    available,
     mint: async (endUserId: string) => {
-      if (key === null) {
+      if (key === null || !available) {
         return { ok: false, reason: 'provider-unavailable', requestTimedOut: false };
       }
       // endUserId is reserved for provider-side correlation; the current

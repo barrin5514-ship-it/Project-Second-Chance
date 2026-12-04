@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadAnamConfig, readAnamApiKey, MYRA_ANAM_SYSTEM_PROMPT } from './anamConfig';
 import { buildAnamSessionRequestBody, mintAnamSessionToken } from './anamGateway';
+import { createAnamService } from './anamService';
 
 const TOKEN = 'st_' + 'a'.repeat(40);
 const KEY = 'anam_test_key_do_not_print';
@@ -119,6 +120,30 @@ describe('Anam configuration', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('fails closed instead of silently using stock when an owner env file has no persona', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'psc-anam-config-'));
+    const envPath = join(dir, 'owner.env');
+    try {
+      writeFileSync(envPath, 'ANAM_API_KEY=anam_test_file_key\nANAM_AVATAR_ID=65bdc796-f739-47fe-9a48-1134dc3ddae4\n');
+      const config = loadAnamConfig({ env: { ANAM_ENV_PATH: envPath }, rootDir: dir });
+      expect(config.requiresSavedPersona).toBe(true);
+      expect(config.configurationError).toBe('missing-saved-persona');
+      expect(config.persona.mode).toBe('ephemeral');
+      const service = createAnamService({ config, apiKey: 'anam_test_file_key' });
+      expect(service.available).toBe(false);
+      await expect(service.mint('test')).resolves.toMatchObject({ ok: false, reason: 'provider-unavailable' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not require a saved persona for non-owner/ephemeral development mode', () => {
+    const config = loadAnamConfig({ env: { ANAM_API_KEY: 'anam_test_key' } });
+    expect(config.requiresSavedPersona).toBe(false);
+    expect(config.configurationError).toBeNull();
+    expect(config.persona.mode).toBe('ephemeral');
   });
 
   it('uses configured stock avatar/voice/LLM ids for the ephemeral persona', () => {

@@ -73,13 +73,19 @@ const anamService = createAnamService({
 // Personal identifiers are not needed here; persona/avatar truth is checked by
 // the Anam token's personaId and the owner's Anam Lab configuration.
 if (!e2eNoKey) {
-  console.info(
-    `[api] Anam live avatar mode: ${
-      anamConfig.persona.mode === 'persona'
-        ? 'saved persona'
-        : 'EPHEMERAL STOCK FALLBACK (not Mina/Dana)'
-    }`,
-  );
+  if (anamConfig.configurationError === 'missing-saved-persona') {
+    console.error(
+      '[api] Anam owner env file is configured but no saved persona was loaded. Stock fallback is disabled; live Myra will answer 503.',
+    );
+  } else {
+    console.info(
+      `[api] Anam live avatar mode: ${
+        anamConfig.persona.mode === 'persona'
+          ? 'saved persona'
+          : 'EPHEMERAL STOCK FALLBACK (not Mina/Dana)'
+      }`,
+    );
+  }
 }
 
 const hasNuanceApiKey = e2eNoKey ? false : config.hasApiKey;
