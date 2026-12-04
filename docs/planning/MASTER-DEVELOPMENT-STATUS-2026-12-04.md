@@ -100,3 +100,8 @@ Synthetic-only; no real records/uploads; no production keys; no provider upgrade
 - Added `docs/presentation/Project-Second-Chance-MASTER-DEMO-2026-12-04.pptx` (10 slides, 16:9) and `docs/presentation/MASTER-DEMO-DECK-NOTES-2026-12-04.md` (5–6 minute flow, two-minute recording plan, honest limitations).
 - Deck distinguishes implemented/verified work from planned work; it does not claim live voice-guided completion, backend demo isolation, OCR, deletion compliance, WCAG certification or owner acceptance.
 - The two-minute demo video is not yet recorded; owner avatar/voice confirmation and minute authorization remain prerequisites for any live-avatar segment.
+
+## App-wide page guidance — 2026-12-04
+
+- UI `1f484c1` adds page-aware local guidance to the sitewide Myra dock on account/cases/legal: guide/independent choice, page-specific steps, read-aloud, explicit completion, no password request, no auto live/mic/provider.
+- This broadens universal guidance beyond the dashboard; it remains local narration/navigation, not a completed live voice-guided task.

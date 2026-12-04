@@ -51,3 +51,11 @@
 - Builder tests: LegalSupportCenter unit tests and DashboardApp navigation pass; legal-support browser specs **2/2** (links/limitations/no-provider requests and 320px overflow).
 - **Independent Codex PASS and Claude PASS** at clean checkpoint `4b2252b`; a follow-up CSS-only gold treatment for the read-aloud button was committed as `bfff525`.
 - **Limitations:** external directory availability/hours/eligibility were identified from official pages/search results but cannot be continuously verified from this sandbox; a national directory is not a local provider guarantee. Full local jurisdiction/provider discovery and live contact verification remain outstanding.
+
+## App-wide page guidance — 2026-12-04
+
+- UI commit `1f484c1` adds local page-aware guidance to the sitewide Myra dock on `/account`, `/cases` and `/legal`.
+- Each page offers “Guide me on this page” or independent exploration, shows a short page-specific step list, supports previous/next, read-aloud where the browser supports it, and ends with an explicit completion state.
+- It never asks for a password, never starts the live avatar or microphone, makes no provider request and does not claim to see private case data.
+- Builder affected unit tests **4/4 sitewide/page-guidance**; browser sitewide spec **4/4**. Independent focused verification was requested at `1f484c1`.
+- The guide is local browser narration/navigation, not Dana’s live Anam voice; form entry/assisted data entry remains outstanding.
