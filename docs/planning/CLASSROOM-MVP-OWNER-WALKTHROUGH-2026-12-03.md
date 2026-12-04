@@ -228,3 +228,7 @@ Stop both servers; verify ports 3001 and 5173 are free; remove the isolated temp
 - Live voice turn verified with synthetic microphone speech: transcription appeared and Myra replied.
 - UI now requires explicit consent before Start, stops/clears on session change, and offers Clear live transcript. Builder full suite 1361/1361 and browser 41/41 passed.
 - Independent focused verification of these final commits was running at the time of this note.
+
+## Owner confirmation needed — saved persona guardrails
+
+In saved-persona mode the Anam dashboard owns Myra's system prompt and guardrails; the repository no longer sends `MYRA_ANAM_SYSTEM_PROMPT`. Before classroom use, please confirm the dashboard persona prompt is equivalent to the repository rules: no eligibility/deadline/outcome decisions, no invented citations, no requests for real personal data, legal information not legal advice, No False Hope. The 150-second cap is client-enforced in this mode (provider free tier caps at 3 minutes); no paid overage is authorized.

@@ -105,3 +105,11 @@ The API key cannot read session/billing data, so exact remaining minutes could n
 - Builder full UI suite after consent changes: **1361/1361 passed**; browser suite **41/41 passed**.
 - Independent focused Codex+Claude verification of the persona backend and consent UI is running; this addendum will be updated with the verdicts.
 - Approximate live free-tier use observed in this work: under ~2 minutes total; exact remaining minutes are still only visible in the Anam Lab Billing and usage page.
+
+## Saved-persona guardrail disclosure (Claude review follow-up) — 2026-12-04
+
+- **Backend saved-persona verification PASSED:** Codex and Claude both passed clean `3fc4231` (focused tests/typecheck/publication; saved-persona request contains only the configured `personaId` plus fixed privacy options; key isolation and duplicate-start controls intact).
+- Claude raised a **MEDIUM disclosure/governance** point that needs owner confirmation, not a code fix: in saved-persona mode the repository does **not** send `MYRA_ANAM_SYSTEM_PROMPT` or the initial message. The saved persona's prompt and guardrails therefore live in the Anam dashboard and cannot be verified by repository tests. **Owner confirmation required before classroom use:** the dashboard persona should encode the same rules as `MYRA_ANAM_SYSTEM_PROMPT` — no eligibility, deadline or outcome decisions; no invented citations; no requests for real personal data; legal information, not legal advice; No False Hope. Until the owner confirms, treat this as a disclosure/governance gap.
+- Claude's LOW cap-disclosure point is already recorded above: saved-persona mode has no provider-enforced `maxSessionLengthSeconds` from the token request; only the client 150-second timer and the provider free-tier 3-minute cap remain. Paid overage stays unauthorized.
+- Claude's LOW test-coverage suggestion (assert the complete saved-persona body) is an optional later hardening, not a current defect.
+- UI consent verification found one real race: a session change while the token was still being fetched could still create a late client. Fixed at `6cc2ce6` by always incrementing the generation and clearing timers on every session change, plus a regression test asserting no client creation/streaming and late-attempt release. Focused Codex/Claude re-verification is in progress.
