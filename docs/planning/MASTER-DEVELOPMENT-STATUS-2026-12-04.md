@@ -163,3 +163,11 @@ No real records, provider charges, push, merge or deployment.
 - Final builder unit suite **1391/1391** and browser suite **54/54**.
 - Synthetic demo seed verified with six fictional cases and 18 PDFs under one account; six separate accounts and backend review-state/conversation seeding remain outstanding.
 - The saved Anam persona's client-tool configuration is still unproven; no live journey is claimed.
+
+## Landing refinement checkpoint — 2026-12-04
+
+- Owner approved simplified landing direction as **OD-64**; reference stored at `docs/presentation/design/OWNER-REFINED-LANDING-REFERENCE-2026-12-04.png` (SHA-256 `BC9DBEEF54BB177410C8E74D65D0A4954ECB289D702F35A36D42196AD8B1AB05`).
+- UI refinement at `bc08605`, corrected at `5ad3b7b`: shorter hero, concise audience copy, Myra/portrait beside the headline, immediate Get Started, header Sign In, compact four capability strip, consolidated footer, preserved intro script/transcript/narration, no landing form/live/mic/provider.
+- Independent **Codex PASS + Claude PASS at `5ad3b7b`** after restoring the eligibility/deadline/outcome disclaimer and separating tablet narration/attribution. Builder landing browser checks **3/3**; full UI unit **1391/1391** and browser **55/55**.
+- Final owner-review screenshots: `docs/presentation/design/LANDING-REFINEMENT-DESKTOP-2026-12-04.png`; `...-MOBILE-...`; `...-TABLET-...`; evidence `docs/evidence/LANDING-REFINEMENT-2026-12-04.md`.
+- Owner visual acceptance of the refined landing remains pending. Independent Chromium execution is still blocked by the verifier sandbox; no test weakening.
