@@ -146,3 +146,12 @@ Synthetic-only; no real records/uploads; no production keys; no provider upgrade
 - Owner/teacher acceptance and final rehearsal remain outstanding.
 
 No real records, provider charges, push, merge or deployment.
+
+## Final suite and demo seed checkpoint — 2026-12-04
+
+- Full UI unit suite after the live-action bridge and corrections: **1391/1391 passed**, 90 files.
+- Full UI browser suite: **54/54 passed** (builder execution; independent Codex Chromium launch remains blocked by sandbox policy).
+- **Independent Codex PASS + Claude PASS at `4d84279`** for the live-action corrections (91 affected tests, typecheck, build, publication, source inspection).
+- Synthetic demo seed verified: **6 fictional cases / 18 PDFs**, `--reset` deletes and recreates; one synthetic account holds the six cases. Six separate backend accounts remain outstanding.
+- The authoritative backend script/docs are committed (`b173641`, `5591e0c` lineage); the running API is a separate extraction-worktree checkout and must be reconciled before acceptance.
+- No live Anam session, provider charge, real records, push, merge or deployment.
