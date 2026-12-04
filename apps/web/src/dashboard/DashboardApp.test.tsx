@@ -57,6 +57,7 @@ describe('DashboardApp shell', () => {
       expect.stringMatching(/employment notice/i),
       expect.stringMatching(/action plan/i),
       expect.stringMatching(/court records/i),
+      expect.stringMatching(/legal support/i),
       expect.stringMatching(/privacy/i),
       expect.stringMatching(/myra/i),
     ]);

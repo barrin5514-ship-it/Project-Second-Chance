@@ -21,6 +21,7 @@ import {
 import type { ExtractionLoad, UpgradeInvalidationNotice } from './extractionTypes';
 import DemoCases from './DemoCases';
 import GuidanceAssistant from './GuidanceAssistant';
+import LegalSupportCenter from './LegalSupportCenter';
 import './dashboard.css';
 
 export type DashboardView =
@@ -29,6 +30,7 @@ export type DashboardView =
   | 'employment'
   | 'action-plan'
   | 'court-records'
+  | 'legal-support'
   | 'privacy'
   | 'assistant';
 
@@ -45,6 +47,7 @@ const NAV: readonly NavItem[] = [
   { view: 'employment', path: '/dashboard/employment-notice', label: 'Employment notice', icon: 'briefcase' },
   { view: 'action-plan', path: '/dashboard/action-plan', label: 'Action plan', icon: 'plan' },
   { view: 'court-records', path: '/dashboard/court-records', label: 'Court records help', icon: 'court' },
+  { view: 'legal-support', path: '/dashboard/legal-support', label: 'Legal support', icon: 'shield' },
   { view: 'privacy', path: '/dashboard/privacy', label: 'Privacy', icon: 'privacy' },
   { view: 'assistant', path: '/dashboard/assistant', label: 'Myra assistant', icon: 'sparkle' },
 ];
@@ -55,6 +58,7 @@ const TITLES: Record<DashboardView, string> = {
   employment: 'Employment notice walkthrough',
   'action-plan': 'Your action plan',
   'court-records': 'Finding court records',
+  'legal-support': 'Legal Support Center',
   privacy: 'Privacy and your data',
   assistant: 'Myra, your guide',
 };
@@ -549,6 +553,7 @@ export default function DashboardApp({
           />
         ) : null}
         {view === 'court-records' ? <CourtResources /> : null}
+        {view === 'legal-support' ? <LegalSupportCenter /> : null}
         {view === 'privacy' ? (
           <PrivacyControls
             onClearPreview={canClear ? () => setGeneration((n) => n + 1) : undefined}
