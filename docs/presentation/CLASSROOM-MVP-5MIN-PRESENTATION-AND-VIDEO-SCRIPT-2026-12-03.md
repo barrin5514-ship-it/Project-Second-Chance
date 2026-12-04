@@ -117,3 +117,9 @@ This is a dated addition to the approved-style draft, not a replacement for the 
 - **Recording setup:** signed-in state was prepared outside the recording so the synthetic password is never shown. The recording used the running verified UI `0bf618a` and persistence backend `8661ec9`, synthetic data only, no provider or live avatar.
 - **Status:** silent draft — no narration, captions, title card or final edit. It is a base for the owner to narrate/caption or for a final capture; it is not the final two-minute video and does not replace the existing 2:00 silent storyboard draft. No external package install, paid media service or publication was used.
 - **Caveat:** the video is 1:55, not exactly 2:00. Do not describe it as the final video. The earlier 2:00 silent storyboard remains a separate draft.
+
+### Draft caption sidecar (external, not committed)
+
+- A WebVTT sidecar accompanies the silent screen-capture draft: `Project-Second-Chance-final-demo-screen-DRAFT-captions-2026-12-04.vtt` in the owner-evaluation folder.
+- It provides approximate descriptive captions/narration for the 1:55 draft. Because the video is silent, the captions are not burned in and must be loaded by the player or used as the basis for the final narrated edit.
+- The captions are a draft and have not been checked against spoken audio (there is none). They reinforce the synthetic-only, no-provider, not-legal-advice and not-production-ready boundaries.
