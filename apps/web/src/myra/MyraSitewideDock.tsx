@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import AssistantPanel from '../dashboard/AssistantPanel';
 import MyraPortrait from '../dashboard/MyraPortrait';
 import AnamMyraPanel from './AnamMyraPanel';
+import PageGuidance from './PageGuidance';
 import '../dashboard/dashboard.css';
 import './myraSitewideDock.css';
 
@@ -71,9 +72,10 @@ export default function MyraSitewideDock(): JSX.Element {
           </div>
           <p className="myra-site-dock-note">
             The live avatar is optional. It uses your microphone only after you tick consent and press Start, and Anam
-            receives that audio. Your camera stays off. The short text guide uses pre-written answers and a local
-            simulation only; it cannot see your case or documents. The synthetic demonstration uses no real records.
+            receives that audio. Your camera stays off. Page guidance and the short text guide are local: they use
+            pre-written steps or a simulation, cannot see your case or documents, and do not start the live avatar.
           </p>
+          <PageGuidance />
           <div className="dash myra-site-dock-scope">
             <AnamMyraPanel compact />
             <AssistantPanel compact />

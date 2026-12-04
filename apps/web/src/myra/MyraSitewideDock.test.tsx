@@ -17,7 +17,7 @@ describe('sitewide Myra dock', () => {
 
     await userEvent.click(opener);
     const dialog = screen.getByRole('dialog', { name: /ask myra/i });
-    expect(within(dialog).getByText(/pre-written answers and a local simulation only/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/pre-written steps or a simulation/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /close/i })).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');

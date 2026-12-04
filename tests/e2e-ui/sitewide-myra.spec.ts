@@ -27,4 +27,24 @@ test.describe('sitewide simulated Myra helper', () => {
       await expect(opener).toBeFocused();
     });
   }
+
+  test('offers page-aware guidance on account pages without starting live Myra', async ({ page }) => {
+    const tokenRequests: string[] = [];
+    page.on('request', (request) => {
+      if (/session-token|anam\.ai/i.test(request.url())) tokenRequests.push(request.url());
+    });
+    await page.goto('/account', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Ask Myra' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Ask Myra' });
+    await expect(dialog.getByRole('heading', { name: /create an account or sign in/i })).toBeVisible();
+    await dialog.getByRole('button', { name: /guide me on this page/i }).click();
+    await expect(dialog.getByText(/step 1 of 5/i)).toBeVisible();
+    await expect(dialog.getByText(/password is never sent to myra/i)).toBeVisible();
+    for (let i = 0; i < 4; i += 1) {
+      await dialog.getByRole('button', { name: /next step/i }).click();
+    }
+    await dialog.getByRole('button', { name: /finish page guide/i }).click();
+    await expect(dialog.getByRole('heading', { name: /you finished this page guide/i })).toBeVisible();
+    expect(tokenRequests).toEqual([]);
+  });
 });

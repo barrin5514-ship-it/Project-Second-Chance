@@ -1,0 +1,135 @@
+.page-guidance {
+  margin: 0.55rem 0 0.7rem;
+  padding: 0.65rem;
+  border: 1px solid rgba(15, 36, 64, 0.16);
+  border-top: 3px solid var(--dash-gold, #b8893f);
+  border-radius: 0.55rem;
+  background: #fffdf8;
+  color: var(--psc-ink, #14243b);
+}
+
+.page-guidance h3 {
+  margin: 0.12rem 0 0.35rem;
+  color: var(--dash-navy, #0f2440);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.05rem;
+}
+
+.page-guidance p {
+  margin: 0 0 0.45rem;
+  color: #4b5a6e;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.page-guidance-kicker {
+  color: #8a6322 !important;
+  font-size: 0.66rem !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page-guidance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.page-guidance-button {
+  border: 1px solid #b8893f;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #f5db9b, #c99745);
+  color: #102237;
+  padding: 0.45rem 0.72rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.page-guidance-button:hover {
+  filter: brightness(1.03);
+}
+
+.page-guidance-button:focus-visible,
+.page-guidance-link:focus-visible {
+  outline: 3px solid #1b5fd1;
+  outline-offset: 2px;
+}
+
+.page-guidance-link {
+  border: 1px solid rgba(15, 36, 64, 0.25);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: var(--dash-navy, #0f2440);
+  padding: 0.38rem 0.65rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.page-guidance-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.page-guidance-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.page-guidance-steps {
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+  color: #5a6a7d;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.page-guidance-steps li {
+  margin-bottom: 0.18rem;
+}
+
+.page-guidance-steps li.is-current {
+  color: #1f3f33;
+  font-weight: 700;
+}
+
+.page-guidance-current {
+  border-left: 3px solid rgba(184, 137, 63, 0.65);
+  padding-left: 0.5rem;
+  color: #3f5063 !important;
+}
+
+.page-guidance-complete {
+  background: #f3f7ef;
+}
+
+.page-guidance-independent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.page-guidance-independent p {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .page-guidance-actions {
+    align-items: stretch;
+  }
+
+  .page-guidance-button,
+  .page-guidance-link {
+    flex: 1 1 auto;
+  }
+}
