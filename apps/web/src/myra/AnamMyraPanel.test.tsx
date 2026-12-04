@@ -98,8 +98,39 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(start).toBeEnabled();
   });
 
-  it('ends the live session and clears the transcript on a sign-in session change', async () => {
+  it('invalidates a pending token request on a sign-in session change', async () => {
+    let resolveToken: ((grant: typeof GRANT) => void) | undefined;
+    anam.requestAnamToken.mockReturnValue(
+      new Promise((resolve) => {
+        resolveToken = resolve;
+      }),
+    );
     render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+
+    act(() => announceSessionChange());
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i })).not.toBeChecked(),
+    );
+    await act(async () => {
+      resolveToken?.(GRANT);
+    });
+
+    await waitFor(() =>
+      expect(anam.reportAnamAttempt).toHaveBeenCalledWith({
+        attemptId: GRANT.attemptId,
+        action: 'stop',
+        csrf: GRANT.csrf,
+      }),
+    );
+    expect(sdk.createClient).not.toHaveBeenCalled();
+    expect(screen.getByText(/Live Myra is not connected/i)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /I consent to a live AI avatar session/i })).not.toBeChecked();
+  });
+
+  it('ends the live session and clears the transcript on a sign-in session change', async () => {    render(<AnamMyraPanel />);
     await enableConsent();
     await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));

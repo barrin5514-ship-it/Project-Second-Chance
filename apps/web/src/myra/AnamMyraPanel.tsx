@@ -197,10 +197,15 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   }, [clearTimers, releaseAttempt, stopStreamingBounded]);
 
   // Authentication/session changes are a privacy boundary: never leave a live
-  // Anam session or its transcript attached to a different sign-in state.
+  // Anam session, a pending token request or its transcript attached to a
+  // different sign-in state.
   useEffect(
     () =>
       subscribeSessionChange(() => {
+        // Always invalidate the generation, including the window before the
+        // token response has created any client/attempt/startup reference.
+        generationRef.current += 1;
+        clearTimers();
         setConsented(false);
         setCaptions([]);
         setText('');
@@ -211,7 +216,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
           setError(null);
         }
       }),
-    [stopInternal],
+    [clearTimers, stopInternal],
   );
 
   useEffect(() => {
