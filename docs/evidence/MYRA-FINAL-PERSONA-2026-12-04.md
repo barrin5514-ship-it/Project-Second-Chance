@@ -79,3 +79,9 @@ The configuration evidence is complete and verified. The next step is one short 
   - SHA-256: `3ED9FA34FB80C835CBAD608820A755E04BA2F7A1C21F939E1FB6D6830C4A5EAD`
 - This does **not** verify Dana’s voice, the updated prompt, or facial expressivity. Those remain Lab-side and require the owner’s final hands-on test.
 - No engine/live session was started and no conversation minutes were consumed.
+
+## Full-suite confirmation after test hardening
+
+- Full backend suite after the final persona-ID and test-isolation changes: **1226/1226 passed**, 88 files, exit 0.
+- No live session, credentials or conversation minutes were used.
+- Avatar acceptance remains pending the owner’s hands-on confirmation of Dana voice, the updated prompt and facial expressivity.
