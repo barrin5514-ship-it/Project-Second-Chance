@@ -59,3 +59,11 @@
 - It never asks for a password, never starts the live avatar or microphone, makes no provider request and does not claim to see private case data.
 - Builder affected unit tests **4/4 sitewide/page-guidance**; browser sitewide spec **4/4**. Independent focused verification was requested at `1f484c1`.
 - The guide is local browser narration/navigation, not Dana’s live Anam voice; form entry/assisted data entry remains outstanding.
+
+## App-wide page guidance verification — 2026-12-04
+
+- UI commits `1f484c1`, `baf67e7`, `ad903c9`, `6cbd068` add and correct local page-aware guidance in the sitewide Myra dock for `/account`, `/cases` and `/legal`.
+- Guidance offers a guide/independent choice, page-specific steps, read-aloud, explicit completion, accurate destination links (Document review, Legal Support Center) and focus management. It never requests a password, starts a live avatar/microphone or calls a provider.
+- The dashboard guided walkthrough now correctly targets the actual Legal Support Center (`legal-support`) for human-support help; court records remain a separate lookup page.
+- **Independent Codex PASS and Claude PASS at `6cbd068`** after two traceable corrective commits; Codex and Claude tested the affected unit/typecheck/build/publication checks. Builder browser evidence: 5/5 guidance and 4/4 sitewide specs.
+- Independent browser execution remains unavailable because the verifier lacks Chromium.

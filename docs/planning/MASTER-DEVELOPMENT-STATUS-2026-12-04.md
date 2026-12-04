@@ -105,3 +105,9 @@ Synthetic-only; no real records/uploads; no production keys; no provider upgrade
 
 - UI `1f484c1` adds page-aware local guidance to the sitewide Myra dock on account/cases/legal: guide/independent choice, page-specific steps, read-aloud, explicit completion, no password request, no auto live/mic/provider.
 - This broadens universal guidance beyond the dashboard; it remains local narration/navigation, not a completed live voice-guided task.
+
+## App-wide guidance verification — 2026-12-04
+
+- Page-aware guidance added to sitewide docks on account/cases/legal; dashboard human-support step now targets the real Legal Support Center.
+- Independent Codex/Claude PASS at `6cbd068` after corrective commits for page-instruction accuracy, destination routing and focus transitions; builder browser checks 5/5 guidance, 4/4 sitewide.
+- Remaining: live voice-guided action completion and assisted data entry.
