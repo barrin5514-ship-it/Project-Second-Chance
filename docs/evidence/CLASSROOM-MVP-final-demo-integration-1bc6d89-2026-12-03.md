@@ -88,3 +88,52 @@ Screenshots were captured for visual review and presentation use (owner-evaluati
 - The accepted classroom baseline remains `4c60089` (backend) / `4843b34` (UI).
 - The frozen UI-only fallback remains `e6a4316`.
 - No merge, push, deploy or provider activation occurred.
+
+## Contrast spot-check (builder calculation, 2026-12-03)
+
+WCAG relative-luminance calculations for the refreshed palette (normal text target 4.5:1):
+
+| Pair | Ratio |
+|---|---|
+| body `#14243b` on canvas `#f5f0e6` | 13.74:1 |
+| body `#14243b` on surface `#fffdf8` | 15.36:1 |
+| heading `#0f2440` on canvas | 13.73:1 |
+| muted `#4b5a6e` on canvas | 6.19:1 |
+| top-bar `#f8f4ea` on navy `#0f2440` | 14.20:1 |
+| tagline `#c8d4e4` on navy | 10.39:1 |
+| sidebar note `#b7c5d8` on navy | 8.90:1 |
+| hero eyebrow `#e3bd78` on hero `#102946` | 8.28:1 |
+| hero body `#e4ecf6` on hero | 12.35:1 |
+| hero note `#b9c9dc` on hero | 8.72:1 |
+| gold pill text `#6b4b12` on `#fdf1d8` | 7.10:1 |
+| Myra note `#5a4315` on `#fdf1d8` | 8.34:1 |
+| assistant note `#24453d` on `#eef6f2` | 9.58:1 |
+| button label white on teal `#1f6a5a` | 6.43:1 |
+
+These are calculations for declared colour pairs, not a full rendered-page audit. The existing browser checks still cover focus visibility, overlap, responsive overflow and reduced motion; no screen-reader or full WCAG claim is made.
+
+## Independent Codex finding and correction — `444d5b9` (2026-12-03)
+
+The BGLAD coordinator ran Codex against exact `1bc6d89` in an isolated worktree. Codex returned **CHANGES_REQUIRED** with:
+
+- **F1 (medium):** typed questions/history could survive a same-page account change because the sitewide helper is mounted as a persistent sibling of the account page and did not subscribe to session-change signals.
+- **F2 (medium):** the open sitewide panel could exceed a 320px viewport because the outer panel lacked `border-box` sizing while using `width: 100%` plus padding/border on mobile.
+- **F3 (blocking, setup):** Codex could not run unit/build/browser checks because its sandbox denied writes through the shared `node_modules` junction (`EPERM` for Vite's `.vite-temp`); typecheck and publication checks passed, but no unit or browser assertions ran.
+
+Corrections are committed as **`444d5b9ffd796e4c7fac429ef1e938170c2f5ee5`**:
+
+- `AssistantPanel` now subscribes to the existing session-change signal, clears draft/topics/history/error and refuses an in-flight local reply when the sign-in session changes. Regression test added.
+- The sitewide dock now applies `border-box` sizing to itself and its contents. A new Playwright test opens the dock on `/`, `/account`, `/cases` and `/legal` at 320px, checks viewport bounds, no horizontal overflow, Close focus and Escape/focus restoration.
+- The verification environment was rebuilt with a real local `node_modules` directory containing package junctions, so Vite's temp files are written inside the isolated workspace instead of through an out-of-workspace junction. This is a verification-environment correction, not application code.
+
+### Re-verification evidence at `444d5b9`
+
+| Check | Result |
+|---|---|
+| `npm test -- --reporter=dot` | **84 files, 1346/1346 passed**, exit 0 (154.87 s) |
+| `npm run typecheck` | exit 0 |
+| `npm run build` | exit 0 |
+| `npx playwright test -c playwright.ui.config.ts` | **41/41 passed**, exit 0 (49.5 s), including the four new 320px dock route checks |
+| `npm run check:publication` / secrets | pending re-run in final re-verification |
+
+Codex/Claude re-verification of the corrected checkpoint is required before this finding is recorded as closed. The earlier `1bc6d89` checkpoint remains historical and is superseded by `444d5b9` for the corrected candidate.
