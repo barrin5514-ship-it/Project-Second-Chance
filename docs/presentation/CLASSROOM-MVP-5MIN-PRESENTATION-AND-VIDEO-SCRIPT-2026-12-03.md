@@ -108,3 +108,12 @@ This is a dated addition to the approved-style draft, not a replacement for the 
 - It uses the post-refresh dashboard screenshot and states: local simulated Myra across the app; no live avatar/voice/provider/microphone; Codex PASS (1,349 unit tests, 41/41 browser checks, typecheck, build, publication); Claude Code PASS; Anam/avatar blocked pending owner budget and authorization; synthetic-only and owner/teacher acceptance pending.
 - Slide 6 remains the earlier historical evidence table for the prior checkpoints. Do not present its older figures as the final-candidate results; slide 8 is the current update.
 - The deck is 8 slides; the five-to-six-minute narration above remains the primary script. The additional slide can replace part of the “verified facts” discussion rather than extend the running time.
+
+## Two-minute video — silent screen-capture draft (2026-12-04)
+
+- **File (external, not committed):** `Project-Second-Chance-final-demo-screen-DRAFT-2min-2026-12-04.webm` in the owner-evaluation folder.
+- **Technical:** VP9, 1280×720, 25 fps, **1:55.24**, 14,019,750 bytes, SHA-256 `22a54af136e23d58e33ea41310f3b3f03d77de5cdf37f1f1c1da1d2dfa63a0db`.
+- **Content sequence:** landing page with sitewide Ask Myra helper → refreshed dashboard and simulated dashboard assistant → employment-notice, action-plan, court-records and privacy views → `/myra` simulated conversation with a notice question and eligibility safe fallback → synthetic case with uploaded PDF → live local document review and a confirmation action → closing dashboard view.
+- **Recording setup:** signed-in state was prepared outside the recording so the synthetic password is never shown. The recording used the running verified UI `0bf618a` and persistence backend `8661ec9`, synthetic data only, no provider or live avatar.
+- **Status:** silent draft — no narration, captions, title card or final edit. It is a base for the owner to narrate/caption or for a final capture; it is not the final two-minute video and does not replace the existing 2:00 silent storyboard draft. No external package install, paid media service or publication was used.
+- **Caveat:** the video is 1:55, not exactly 2:00. Do not describe it as the final video. The earlier 2:00 silent storyboard remains a separate draft.
