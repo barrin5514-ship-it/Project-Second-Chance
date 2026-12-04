@@ -30,6 +30,11 @@ test.describe('public landing page', () => {
       '/dashboard/action-plan',
     );
     await expect(page.getByRole('heading', { name: /meet myra/i })).toBeVisible();
+    const video = page.locator('video');
+    await expect(video).toHaveAttribute('poster', '/myra-intro-poster.jpg');
+    await expect(video.locator('source')).toHaveAttribute('src', '/myra-intro.mp4');
+    await expect(page.getByRole('button', { name: /play myra introduction/i })).toBeVisible();
+    expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
     await expect(page.getByRole('link', { name: /^get started/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /sign in/i })).toBeVisible();
     await page.getByText(/read introduction transcript/i).click();
@@ -44,19 +49,20 @@ test.describe('public landing page', () => {
     expect(overflow).toBe(false);
   });
 
-  test('keeps Myra narration and attribution separate at tablet width', async ({ page }) => {
+  test('keeps the large Myra video and controls usable at tablet width', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });
-    const play = await page.getByRole('button', { name: /play introduction/i }).boundingBox();
-    const attribution = await page.getByText('Powered by Anam AI', { exact: true }).boundingBox();
-    expect(play).not.toBeNull();
-    expect(attribution).not.toBeNull();
-    const overlap =
-      play!.x < attribution!.x + attribution!.width &&
-      play!.x + play!.width > attribution!.x &&
-      play!.y < attribution!.y + attribution!.height &&
-      play!.y + play!.height > attribution!.y;
-    expect(overlap).toBe(false);
+    const video = page.locator('video');
+    await expect(video).toBeVisible();
+    const box = await video.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThan(620);
+    await expect(page.getByRole('button', { name: /play myra introduction/i })).toBeVisible();
+    await expect(page.getByRole('group', { name: /introduction playback controls/i })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    );
+    expect(overflow).toBe(false);
   });
 
   test('remains usable at a 320px viewport and keeps the landing form-free', async ({ page }) => {
@@ -68,6 +74,6 @@ test.describe('public landing page', () => {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     );
     expect(overflow).toBe(false);
-    await expect(page.getByRole('button', { name: /play introduction/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /play myra introduction/i })).toBeVisible();
   });
 });

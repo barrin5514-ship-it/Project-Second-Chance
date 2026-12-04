@@ -33,7 +33,7 @@ describe('foundation landing', () => {
     expect(screen.getByRole('main')).toHaveTextContent(/no false hope/i);
     expect(screen.getByRole('main')).toHaveTextContent(/does not decide eligibility, deadlines or outcomes/i);
     // The landing stays form-free; account forms live on /account.
-    expect(container.querySelector('form, input, textarea, select')).toBeNull();
+    expect(container.querySelector('form, input:not([type="range"]), textarea, select')).toBeNull();
     expect(screen.getByRole('link', { name: /get started/i })).toHaveAttribute('href', '/account');
     expect(screen.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
     expect(screen.getByRole('main')).toHaveTextContent(/Anam AI/i);
@@ -49,19 +49,29 @@ describe('foundation landing', () => {
     expect(screen.getByRole('link', { name: /create an action plan/i })).toHaveAttribute('href', '/dashboard/action-plan');
   });
 
-  it('shows the Myra introduction transcript without auto-starting audio or a live session', async () => {
-    Object.defineProperty(window, 'speechSynthesis', {
-      configurable: true,
-      value: { speak: vi.fn(), cancel: vi.fn(), pause: vi.fn(), resume: vi.fn() },
-    });
+  it('serves the prerecorded Myra introduction locally with transcript and no autoplay', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
     const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
-    render(<FoundationLanding loadHealth={loadHealth} />);
+    const { container } = render(<FoundationLanding loadHealth={loadHealth} />);
+    const video = container.querySelector('video');
+    expect(video).not.toBeNull();
+    expect(video).toHaveAttribute('poster', '/myra-intro-poster.jpg');
+    expect(video?.querySelector('source')).toHaveAttribute('src', '/myra-intro.mp4');
+    expect(video?.querySelector('track')).toHaveAttribute('src', '/myra-intro.vtt');
+    expect(play).not.toHaveBeenCalled();
     await userEvent.click(screen.getByText(/read introduction transcript/i));
     const transcript = screen.getByLabelText(/myra introduction transcript/i);
     expect(transcript).toHaveTextContent(/hello, i'm myra/i);
     expect(transcript).toHaveTextContent(/not an attorney/i);
-    expect(screen.getByRole('button', { name: /play introduction/i })).toBeEnabled();
+    const playButton = screen.getByRole('button', { name: /play myra introduction/i });
+    expect(playButton).toBeEnabled();
+    await userEvent.click(playButton);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(pause).not.toHaveBeenCalled();
     expect(screen.getByRole('main')).not.toHaveTextContent(/microphone is on/i);
+    play.mockRestore();
+    pause.mockRestore();
   });
 
   it('reports that the local API check is in progress', () => {

@@ -16,7 +16,7 @@ test.describe('foundation landing', () => {
     await expect(page.getByText(/fictional classroom demonstration/i).first()).toBeVisible();
     await expect(page.getByRole('main')).toContainText(/legal information, not legal advice/i);
     await expect(page.getByRole('main')).toContainText(/does not decide eligibility/i);
-    await expect(page.locator('form, input, textarea, select')).toHaveCount(0);
+    await expect(page.locator('form, input:not([type="range"]), textarea, select')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /sign in/i })).toHaveAttribute(
       'href',
       '/account',
