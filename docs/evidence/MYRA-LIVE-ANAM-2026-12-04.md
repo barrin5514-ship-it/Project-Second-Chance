@@ -129,3 +129,8 @@ The API key cannot read session/billing data, so exact remaining minutes could n
 - **Live voice turn:** synthetic microphone speech was transcribed, displayed in captions, and Myra began a spoken reply in the configured saved persona. Video 576×384 playing; explicit consent required; 150-second client cap; one attempt; no paid overage.
 - **Environment:** UI `6cc2ce6`, API `3fc4231`, saved persona configured, API health 200. The owner can now test hands-on.
 - **Owner confirmations still requested (not approval to proceed):** (1) confirm the Anam dashboard persona prompt carries the repository guardrails; (2) check remaining free-tier minutes in Anam Lab Billing/usage; (3) keep the approved visual refresh scheduled after the classroom presentation. Exact remaining minutes are not readable by this API key.
+
+## Addendum — final persona supersedes earlier avatar configuration (2026-12-04)
+
+- This document’s earlier persona ID `902c2ef8-…`/avatar `65bdc796-…` entry is historical. The owner subsequently selected the final persona `e2e06a71-3bef-40c6-abe3-629c212c01e8` and avatar `e9d42cb2-cfb1-479e-ada5-2b45150d024e`; the `.env` was updated and the backend restarted in saved-persona mode.
+- Final configuration/token verification is in `MYRA-FINAL-PERSONA-2026-12-04.md`. No live session or conversation minutes were consumed for these configuration checks.

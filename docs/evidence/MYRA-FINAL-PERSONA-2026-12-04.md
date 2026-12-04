@@ -62,7 +62,7 @@ The configuration evidence is complete and verified. The next step is one short 
 
 - Requested a short-lived Anam token with the owner-supplied avatar ID `e9d42cb2-cfb1-479e-ada5-2b45150d024e` in an ephemeral validation configuration (30-second cap, synthetic prompt, no live connection).
 - Anam returned **200 TOKEN_OK**, confirming the avatar ID is a recognized asset for this account.
-- This does **not** prove that the saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8` references that avatar; persona/avatar reads remain 403. The owner’s hands-on test is still the required confirmation.
+- At the time of this ephemeral-token check, direct persona/avatar reads were 403. The later widget-display check below provides the saved-persona/avatar association evidence.
 - No engine/live session was started; no conversation minutes were consumed.
 
 ## Saved-persona avatar association verified (no live session)
