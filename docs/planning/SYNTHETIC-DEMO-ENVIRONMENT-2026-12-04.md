@@ -1,4 +1,4 @@
-# Synthetic demo environment — seed and reset (2026-12-04)
+# Synthetic demo environment â€” seed and reset (2026-12-04)
 
 ## What exists
 
@@ -6,14 +6,14 @@ A local synthetic account contains six isolated fictional cases and **18 clearly
 
 | Case | Jurisdiction | Documents |
 |---|---|---|
-| Fictional employment denial — Jordan | Georgia | 3 |
-| Fictional court notice — Marcus | Georgia | 3 |
-| Fictional expungement inquiry — Taylor | Nebraska | 3 |
-| Fictional reentry plan — Alex | Georgia | 3 |
-| Fictional housing denial — Morgan | Nebraska | 3 |
-| Fictional supervision requirements — Cameron | Georgia | 3 |
+| Fictional employment denial â€” Jordan | Georgia | 3 |
+| Fictional court notice â€” Marcus | Georgia | 3 |
+| Fictional expungement inquiry â€” Taylor | Nebraska | 3 |
+| Fictional reentry plan â€” Alex | Georgia | 3 |
+| Fictional housing denial â€” Morgan | Nebraska | 3 |
+| Fictional supervision requirements â€” Cameron | Georgia | 3 |
 
-Every PDF prints `PROJECT SECOND CHANCE - FICTIONAL SYNTHETIC DOCUMENT`, a case-specific synthetic description and the boundary “No real person, case, provider or outcome is represented.”
+Every PDF prints `PROJECT SECOND CHANCE - FICTIONAL SYNTHETIC DOCUMENT`, a case-specific synthetic description and the boundary â€œNo real person, case, provider or outcome is represented.â€
 
 The account is a single synthetic classroom account with six separately owned cases. **Six separate backend user accounts are not yet seeded**; the current auth registration limit is five accounts per IP per hour, and creating six accounts safely needs a dedicated demo-seed path or a staged run. Case-level ownership and access isolation are enforced by the existing API.
 
@@ -41,7 +41,7 @@ Seeded and verified 6 isolated fictional cases and 18 synthetic PDF documents fo
 
 ## Local access
 
-The seeded credentials are stored outside the repository at `%PUBLIC%\PSC-L2-UI\SYNTHETIC-DEMO-CREDENTIALS-2026-12-04.txt` so they are not committed or published. They are fictional and must never be reused for a real account.
+The seeded credentials are stored outside the repository outside the repository in the owner workspace, in `SYNTHETIC-DEMO-CREDENTIALS-2026-12-04.txt` so they are not committed or published. They are fictional and must never be reused for a real account.
 
 The running local API was started from a separate extraction worktree, so the script targeted its loopback API rather than assuming a runtime database path. The authoritative backend repository contains the script and documentation but was not restarted.
 
@@ -52,6 +52,6 @@ The running local API was started from a separate extraction worktree, so the sc
 - Real screenshot/scan image documents (the seeded files are valid synthetic PDFs).
 - A classroom reset control exposed in the UI (current reset is a local script).
 - Independent verification of the seed/reset path against a disposable API instance; the successful run above is builder evidence.
-- The running API’s code checkout differs from the authoritative backend branch; reconcile before final acceptance.
+- The running APIâ€™s code checkout differs from the authoritative backend branch; reconcile before final acceptance.
 
 No real records, provider calls or paid resources were used.
