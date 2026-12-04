@@ -4,54 +4,60 @@
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
   overflow-wrap: break-word;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   line-height: 1.55;
-  color: #10231f;
-  background: #f7faf8;
+  color: var(--psc-ink, #14243b);
+  background: transparent;
 }
 
 .foundation-page h1 {
-  font-size: 1.75rem;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
   line-height: 1.2;
   margin: 0.35rem 0 0.5rem;
+  color: var(--psc-navy, #0f2440);
 }
 
 .foundation-page h2 {
   font-size: 1.1rem;
   margin: 0 0 0.5rem;
+  color: var(--psc-navy, #0f2440);
 }
 
 .foundation-banner {
   display: inline-block;
   margin: 0;
-  padding: 0.3rem 0.6rem;
-  border-radius: 0.35rem;
-  background: #fff3cd;
-  border: 1px solid #d9b44a;
-  color: #4a3a00;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--psc-gold-soft, #fdf1d8);
+  border: 1px solid #dfc08a;
+  color: #6b4b12;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
 }
 
 .foundation-subtitle {
   margin: 0 0 1.25rem;
   font-weight: 600;
-  color: #29443d;
+  color: var(--psc-muted, #4b5a6e);
 }
 
 .foundation-panel {
-  background: #fff;
-  border: 1px solid #cfe0d9;
-  border-radius: 0.6rem;
+  background: var(--psc-surface, #fffdf8);
+  border: 1px solid var(--psc-line, #ddd3c2);
+  border-top: 3px solid var(--psc-gold, #b8893f);
+  border-radius: var(--psc-radius, 1rem);
   padding: 1rem;
   margin-bottom: 1rem;
+  box-shadow: 0 1px 2px rgba(15, 36, 64, 0.05), 0 14px 30px -26px rgba(15, 36, 64, 0.45);
 }
 
 .foundation-status {
   margin: 0;
   padding: 0.6rem 0.75rem;
-  background: #eef6f2;
-  border-left: 4px solid #2f7d63;
+  background: #edf6f0;
+  border-left: 4px solid var(--psc-teal, #1f6a5a);
   border-radius: 0.25rem;
 }
 
@@ -60,20 +66,20 @@
   font: inherit;
   font-weight: 600;
   padding: 0.7rem 1.1rem;
-  border-radius: 0.4rem;
-  border: 1px solid #266b56;
-  background: #2f7d63;
+  border-radius: 0.55rem;
+  border: 1px solid var(--psc-teal, #1f6a5a);
+  background: var(--psc-teal, #1f6a5a);
   color: #fff;
   cursor: pointer;
 }
 
 .foundation-retry:hover {
-  background: #266b56;
+  background: var(--psc-teal-dark, #154c41);
 }
 
 .foundation-retry:focus-visible,
 .foundation-page a:focus-visible {
-  outline: 3px solid #17618c;
+  outline: 3px solid #1b5fd1;
   outline-offset: 2px;
 }
 
@@ -82,10 +88,10 @@
 }
 
 .foundation-footer {
-  border-top: 1px solid #cfe0d9;
+  border-top: 1px solid var(--psc-line, #ddd3c2);
   padding-top: 0.75rem;
   font-size: 0.9rem;
-  color: #40584f;
+  color: var(--psc-muted, #4b5a6e);
 }
 
 @media (max-width: 420px) {

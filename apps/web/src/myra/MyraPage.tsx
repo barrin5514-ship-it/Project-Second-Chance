@@ -436,7 +436,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     <main className="myra-page">
       <header className="dash-card">
         <h1>Myra guidance</h1>
-        <p role="note" className="dash-boundary">
+        <p role="note" className="myra-note">
           Local synthetic demonstration · no external AI provider · legal information, not legal advice
         </p>
         <p>
@@ -536,7 +536,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         ) : null}
         {mode === 'conversation' ? (
           <>
-            <p role="note" aria-label="Simulated conversation" className="dash-boundary">
+            <p role="note" aria-label="Simulated conversation" className="myra-note">
               Simulated conversation preview: Myra&rsquo;s replies here are pre-scripted on this device. The conversation
               service is not connected, no AI provider is used, and your messages are not sent anywhere.
             </p>

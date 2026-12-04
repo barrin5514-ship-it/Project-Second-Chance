@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  createSimulatedConversationClient,
+  SIMULATED_PROVIDER_ID,
+  type MyraConversationClient,
+  type MyraConversationTurn,
+} from '../myra/myraConversationClient';
 
 interface Topic {
   id: string;
@@ -34,25 +40,102 @@ export const ASSISTANT_TOPICS: readonly Topic[] = [
   },
 ];
 
-interface AssistantPanelProps {
+interface ChatEntry {
+  readonly role: 'you' | 'myra';
+  readonly text: string;
+}
+
+const MAX_QUESTION = 200;
+const MAX_HISTORY = 8;
+
+export interface AssistantPanelProps {
   /** Heading level used by the surrounding page. */
   compact?: boolean;
+  /** Injected by tests; defaults to the deterministic local simulation. */
+  conversation?: MyraConversationClient;
 }
 
 /**
  * Myra's guidance panel, shared by the dedicated assistant page and the
- * floating assistant. Answers are pre-written; nothing leaves the browser.
+ * floating assistant. The quick answers are pre-written. The optional chat is
+ * a deterministic, local simulation: it makes no request and never contacts an
+ * AI provider.
  */
-export default function AssistantPanel({ compact = false }: AssistantPanelProps): JSX.Element {
+export default function AssistantPanel({ compact = false, conversation }: AssistantPanelProps): JSX.Element {
   const [asked, setAsked] = useState<string[]>([]);
+  const [chat, setChat] = useState<ChatEntry[]>([]);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputId = useId();
+  const chatHintId = useId();
+  const simulated = useMemo(
+    () => conversation ?? createSimulatedConversationClient({ delayMs: 350 }),
+    [conversation],
+  );
 
   const ask = (id: string) => setAsked((prev) => [...prev.filter((x) => x !== id), id]);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const question = query.trim();
+    if (busy || question.length < 2 || question.length > MAX_QUESTION) return;
+    const history: MyraConversationTurn[] = chat
+      .slice(-MAX_HISTORY)
+      .map((entry) => ({ role: entry.role === 'you' ? 'user' : 'assistant', content: entry.text }));
+
+    setChat((current) => [...current, { role: 'you', text: question }]);
+    setQuery('');
+    setError(null);
+    setBusy(true);
+    try {
+      const reply = await simulated.converse({ question, history, jurisdiction: 'GA' });
+      if (reply === null) {
+        setChat((current) => [
+          ...current,
+          {
+            role: 'myra',
+            text: `Myra could not produce a simulated reply. Nothing was sent anywhere. Please try a shorter question, or choose one of the questions above.`,
+          },
+        ]);
+        setError('The simulated reply was unavailable. Your question stayed on this page.');
+      } else if (reply.providerId !== SIMULATED_PROVIDER_ID || reply.simulated !== true) {
+        // Defensive: a real provider result must never be displayed from a
+        // panel labelled as a local simulation without a separate disclosure.
+        setChat((current) => [
+          ...current,
+          {
+            role: 'myra',
+            text: 'This panel only shows simulated replies. No provider answer was displayed.',
+          },
+        ]);
+        setError('A non-simulated reply was refused by the local preview.');
+      } else {
+        setChat((current) => [...current, { role: 'myra', text: reply.text }]);
+      }
+    } catch {
+      setChat((current) => [
+        ...current,
+        {
+          role: 'myra',
+          text: 'Myra could not produce a simulated reply. Nothing was sent anywhere. Please try again.',
+        },
+      ]);
+      setError('The simulated reply was unavailable. Your question stayed on this page.');
+    } finally {
+      setBusy(false);
+      inputRef.current?.focus();
+    }
+  };
+
+  const empty = asked.length === 0 && chat.length === 0;
 
   return (
     <div className={`assistant-panel${compact ? ' is-compact' : ''}`}>
       <p className="assistant-boundary">
-        I&rsquo;m an AI guide. My answers here are pre-written: I&rsquo;m not connected to an AI service on this page,
-        and I can&rsquo;t give legal advice.
+        I&rsquo;m an AI guide. My quick answers here are pre-written: I&rsquo;m not connected to an AI service on
+        this page, and I can&rsquo;t give legal advice. The optional chat below is also a local simulation.
       </p>
       <div className="assistant-topics" role="group" aria-label="Questions you can ask">
         {ASSISTANT_TOPICS.map((topic) => (
@@ -62,8 +145,8 @@ export default function AssistantPanel({ compact = false }: AssistantPanelProps)
         ))}
       </div>
       <div role="log" aria-live="polite" aria-label="Conversation with Myra" className="assistant-log">
-        {asked.length === 0 ? (
-          <p className="assistant-empty">Choose a question above and I&rsquo;ll answer here.</p>
+        {empty ? (
+          <p className="assistant-empty">Choose a question above, or type a question below, and I&rsquo;ll answer here.</p>
         ) : (
           asked.map((id) => {
             const topic = ASSISTANT_TOPICS.find((t) => t.id === id)!;
@@ -81,7 +164,44 @@ export default function AssistantPanel({ compact = false }: AssistantPanelProps)
             );
           })
         )}
+        {chat.map((entry, index) => (
+          <div key={`chat-${index}`} className="assistant-exchange">
+            <p className={entry.role === 'you' ? 'assistant-question' : 'assistant-answer'}>
+              <span className="visually-hidden">{entry.role === 'you' ? 'You asked: ' : 'Myra: '}</span>
+              {entry.text}
+            </p>
+          </div>
+        ))}
       </div>
+
+      <form className="assistant-chat" aria-label="Ask Myra a simulated question" onSubmit={(event) => void submit(event)}>
+        <label htmlFor={inputId}>Type a question for the simulated Myra</label>
+        <div className="assistant-chat-row">
+          <input
+            ref={inputRef}
+            id={inputId}
+            value={query}
+            maxLength={MAX_QUESTION}
+            autoComplete="off"
+            placeholder="For example: what does a notice usually say?"
+            aria-describedby={chatHintId}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <button type="submit" disabled={busy || query.trim().length < 2}>
+            {busy ? 'Myra is replying…' : 'Send'}
+          </button>
+        </div>
+        <p id={chatHintId} className="assistant-chat-note">
+          Simulated chat: replies are pre-scripted on this device. No AI service is connected, and nothing you type
+          leaves this page.
+        </p>
+        {error !== null ? (
+          <p role="alert" className="assistant-chat-error">
+            {error}
+          </p>
+        ) : null}
+      </form>
+
       <p className="assistant-boundary">
         <a href="/myra">Open full Myra guidance</a> for local synthetic legal sources and, with your explicit
         permission, details from one of your cases. Nothing is sent to an AI service.

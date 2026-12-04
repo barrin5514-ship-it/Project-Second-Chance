@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEve
 import ActionPlan from './ActionPlan';
 import AssistantPanel from './AssistantPanel';
 import CourtResources from './CourtResources';
+import DashIcon, { type DashIconName } from './DashIcon';
 import DocumentReview from './DocumentReview';
 import EmploymentJourney from './EmploymentJourney';
 import ManualEntry from './ManualEntry';
@@ -32,17 +33,17 @@ interface NavItem {
   view: DashboardView;
   path: string;
   label: string;
-  icon: string;
+  icon: DashIconName;
 }
 
 const NAV: readonly NavItem[] = [
-  { view: 'home', path: '/dashboard', label: 'Dashboard', icon: '⌂' },
-  { view: 'review', path: '/dashboard/review', label: 'Document review', icon: '▤' },
-  { view: 'employment', path: '/dashboard/employment-notice', label: 'Employment notice', icon: '✎' },
-  { view: 'action-plan', path: '/dashboard/action-plan', label: 'Action plan', icon: '☑' },
-  { view: 'court-records', path: '/dashboard/court-records', label: 'Court records help', icon: '⚖' },
-  { view: 'privacy', path: '/dashboard/privacy', label: 'Privacy', icon: '◈' },
-  { view: 'assistant', path: '/dashboard/assistant', label: 'Myra assistant', icon: '✦' },
+  { view: 'home', path: '/dashboard', label: 'Dashboard', icon: 'home' },
+  { view: 'review', path: '/dashboard/review', label: 'Document review', icon: 'document' },
+  { view: 'employment', path: '/dashboard/employment-notice', label: 'Employment notice', icon: 'briefcase' },
+  { view: 'action-plan', path: '/dashboard/action-plan', label: 'Action plan', icon: 'plan' },
+  { view: 'court-records', path: '/dashboard/court-records', label: 'Court records help', icon: 'court' },
+  { view: 'privacy', path: '/dashboard/privacy', label: 'Privacy', icon: 'privacy' },
+  { view: 'assistant', path: '/dashboard/assistant', label: 'Myra assistant', icon: 'sparkle' },
 ];
 
 const TITLES: Record<DashboardView, string> = {
@@ -249,29 +250,55 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
   return (
     <>
       <section className="dash-hero" aria-labelledby="dash-hero-heading">
-        <MyraPortrait size={112} className="dash-hero-portrait" />
-        <div>
+        <div className="dash-hero-copy">
+          <p className="dash-eyebrow">
+            <span className="dash-eyebrow-dot" aria-hidden="true" />
+            Myra · your AI guide · simulated preview
+          </p>
           <h2 id="dash-hero-heading">Hi, I'm Myra.</h2>
           <p>
             I&rsquo;m an AI guide. I can help you look through a notice, point to where each detail came from and keep
             track of what you have checked. I don&rsquo;t give legal advice or make decisions about your situation.
           </p>
-          <a className="button-link" href={pathFor('employment')} onClick={go('employment')}>
-            Start the employment notice walkthrough
-          </a>
+          <div className="dash-hero-actions">
+            <a className="button-link dash-hero-cta" href={pathFor('employment')} onClick={go('employment')}>
+              Start the employment notice walkthrough
+              <DashIcon name="arrow" size={18} />
+            </a>
+            <a className="dash-hero-secondary" href={pathFor('assistant')} onClick={go('assistant')}>
+              Talk with Myra
+            </a>
+          </div>
+          <p className="dash-hero-note">
+            Text-only simulated guide. No live avatar, microphone or AI provider is connected in this preview.
+          </p>
+        </div>
+        <div className="dash-hero-art">
+          <MyraPortrait size={132} className="dash-hero-portrait" />
+          <span className="dash-hero-badge">Simulated</span>
         </div>
       </section>
 
       <div className="dash-grid">
-        <section className="dash-card" aria-labelledby="dash-card-review">
-          <h2 id="dash-card-review">Document review</h2>
+        <section className="dash-card dash-card--blue" aria-labelledby="dash-card-review">
+          <h2 id="dash-card-review">
+            <span className="dash-card-icon" aria-hidden="true">
+              <DashIcon name="document" size={22} />
+            </span>
+            Document review
+          </h2>
           <p>See what was found in the fictional sample notice, page by page, and confirm or correct it.</p>
-          <a href={pathFor('review')} onClick={go('review')}>
-            Open document review
+          <a className="dash-card-link" href={pathFor('review')} onClick={go('review')}>
+            Open document review <DashIcon name="arrow" size={16} />
           </a>
         </section>
-        <section className="dash-card" aria-labelledby="dash-card-steps">
-          <h2 id="dash-card-steps">How the walkthrough works</h2>
+        <section className="dash-card dash-card--lavender" aria-labelledby="dash-card-steps">
+          <h2 id="dash-card-steps">
+            <span className="dash-card-icon" aria-hidden="true">
+              <DashIcon name="plan" size={22} />
+            </span>
+            How the walkthrough works
+          </h2>
           <ol className="dash-steps">
             <li>Add the fictional notice</li>
             <li>Myra reads it on this device</li>
@@ -280,8 +307,25 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
             <li>See a summary and possible next steps</li>
           </ol>
         </section>
-        <section className="dash-card" aria-labelledby="dash-card-limits">
-          <h2 id="dash-card-limits">What this preview does not do</h2>
+        <section className="dash-card dash-card--green" aria-labelledby="dash-card-assistant">
+          <h2 id="dash-card-assistant">
+            <span className="dash-card-icon" aria-hidden="true">
+              <DashIcon name="sparkle" size={22} />
+            </span>
+            Ask Myra
+          </h2>
+          <p>Ask a general question, or choose a pre-written answer about the review, dates and privacy.</p>
+          <a className="dash-card-link" href={pathFor('assistant')} onClick={go('assistant')}>
+            Open the assistant <DashIcon name="arrow" size={16} />
+          </a>
+        </section>
+        <section className="dash-card dash-card--peach" aria-labelledby="dash-card-limits">
+          <h2 id="dash-card-limits">
+            <span className="dash-card-icon" aria-hidden="true">
+              <DashIcon name="shield" size={22} />
+            </span>
+            What this preview does not do
+          </h2>
           <ul>
             <li>No real records or uploads</li>
             <li>No legal advice, eligibility decisions or deadlines</li>
@@ -342,8 +386,9 @@ function AssistantDock(): JSX.Element {
           }}
         >
           <div className="assistant-dock-header">
-            <MyraPortrait size={40} decorative />
+            <MyraPortrait size={44} decorative />
             <h2 id={titleId}>Ask Myra</h2>
+            <span className="dash-status-pill">Simulated</span>
             <button ref={closeRef} type="button" className="button-quiet" onClick={close}>
               Close
             </button>
@@ -424,7 +469,13 @@ export default function DashboardApp({
           <span aria-hidden="true">☰</span> Menu
         </button>
         <span className="dash-brand">
-          <MyraPortrait size={28} decorative /> Project Second Chance
+          <span className="dash-brand-mark" aria-hidden="true">
+            <DashIcon name="court" size={30} />
+          </span>
+          <span className="dash-brand-copy">
+            <span className="dash-brand-name">Project Second Chance</span>
+            <span className="dash-brand-tagline">Legal information · local synthetic preview</span>
+          </span>
         </span>
         <span className="dash-boundary">
           {reviewClient.mode === 'api' ? 'Synthetic data only · local API' : 'Fictional data only · UI-only preview'}
@@ -441,7 +492,7 @@ export default function DashboardApp({
                 onClick={go(item.view)}
               >
                 <span className="dash-nav-icon" aria-hidden="true">
-                  {item.icon}
+                  <DashIcon name={item.icon} size={20} />
                 </span>
                 {item.label}
               </a>

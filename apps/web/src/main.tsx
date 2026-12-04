@@ -1,9 +1,10 @@
-import { StrictMode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import FoundationLanding from './foundation/FoundationLanding';
 import AccountPage from './account/AccountPage';
 import CasesPage from './cases/CasesPage';
 import LegalPage from './legal/LegalPage';
+import MyraSitewideDock from './myra/MyraSitewideDock';
 import './styles.css';
 
 const container = document.getElementById('root');
@@ -12,22 +13,36 @@ if (container === null) throw new Error('Missing #root');
 const root = createRoot(container);
 const path = window.location.pathname.replace(/\/+$/, '');
 
+/**
+ * Pages outside the dashboard get the shared local Myra helper. The dashboard
+ * and the full /myra page already have their own assistant controls, so they
+ * are not wrapped (one visible Myra control per page).
+ */
+function withMyra(page: ReactNode): JSX.Element {
+  return (
+    <>
+      {page}
+      <MyraSitewideDock />
+    </>
+  );
+}
+
 if (path === '/account') {
   root.render(
     <StrictMode>
-      <AccountPage />
+      {withMyra(<AccountPage />)}
     </StrictMode>,
   );
 } else if (path === '/legal') {
   root.render(
     <StrictMode>
-      <LegalPage />
+      {withMyra(<LegalPage />)}
     </StrictMode>,
   );
 } else if (path === '/cases') {
   root.render(
     <StrictMode>
-      <CasesPage />
+      {withMyra(<CasesPage />)}
     </StrictMode>,
   );
 } else if (path === '/myra') {
@@ -130,7 +145,7 @@ if (path === '/account') {
 } else {
   root.render(
     <StrictMode>
-      <FoundationLanding />
+      {withMyra(<FoundationLanding />)}
     </StrictMode>,
   );
 }
