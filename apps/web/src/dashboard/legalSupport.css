@@ -38,7 +38,7 @@
   line-height: 1.6;
 }
 
-.legal-read {
+.dash-button.legal-read {
   border: 1px solid rgba(15, 36, 64, 0.22);
   background: #fffdf8;
   color: var(--dash-navy, #0f2440);
