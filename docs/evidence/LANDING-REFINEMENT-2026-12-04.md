@@ -17,10 +17,10 @@ The owner approved refining the existing landing page rather than rebuilding it,
   - actual owner-selected Myra portrait alongside the headline;
   - **Meet Myra**, role line, usable local narration controls, Anam attribution and collapsed transcript for accessibility.
 - Four compact capabilities with icons and labels only:
-  - Understand documents → `/dashboard/review`
-  - Find employment → `/dashboard/employment-notice`
-  - Access legal support → `/dashboard/legal-support`
-  - Create an action plan → `/dashboard/action-plan`
+  - Understand documents â†’ `/dashboard/review`
+  - Find employment â†’ `/dashboard/employment-notice`
+  - Access legal support â†’ `/dashboard/legal-support`
+  - Create an action plan â†’ `/dashboard/action-plan`
 - Removed the long about, trust, separate-introduction and explanatory sections that duplicated the hero/footer.
 - Footer consolidates Privacy, About/Legal information, the “not legal advice” limitation, fictional/no-real-records boundary, No False Hope, Anam attribution and the local health status/retry.
 - The approved Myra introduction script is unchanged; browser narration remains explicit and the transcript is available through an accessible disclosure.
@@ -29,14 +29,15 @@ The owner approved refining the existing landing page rather than rebuilding it,
 
 ## Screenshots for owner review
 
-- `docs/presentation/design/LANDING-REFINEMENT-DESKTOP-2026-12-04.png` (1440px, SHA-256 `9ED835152D22A51C7F1792FEAB4229BDE985551EED875D59C70FC3FF523FF893`)
-- `docs/presentation/design/LANDING-REFINEMENT-MOBILE-2026-12-04.png` (390px, SHA-256 `767318A56C2010BB55F7338DD9531595CC8CF73A9B5A5BBE79E2192469CD86F1`)
+- `docs/presentation/design/LANDING-REFINEMENT-DESKTOP-2026-12-04.png` (1440px, SHA-256 `01E6BA974499DD2FA7B163562FFA3C3988FEC200E46924FEA1364B483F16659F`)
+- `docs/presentation/design/LANDING-REFINEMENT-MOBILE-2026-12-04.png` (390px, SHA-256 `2E73C3B188D823BB4DC3AF6AF165BA0759052B028458C2E21AF98BFA9743C70A`)
+- `docs/presentation/design/LANDING-REFINEMENT-TABLET-2026-12-04.png` (900px, SHA-256 `D6401F066E7BF5760AE6E19B54C0C97C0A39A555FC9A5DE5825195C8AEFA796A`)
 
 ## Verification
 
 Builder evidence:
 - Landing unit tests: 9/9.
-- Landing browser tests: 2/2 (including provider-request absence and 320px form-free/overflow checks).
+- Landing browser tests: **3/3** (provider-request absence, tablet control/attribution separation, and 320px form-free/overflow checks).
 - Full UI suites after the previous workstream remained green; rerun after this change is required and recorded separately.
 - Accessibility checks in the implemented page include semantic header/nav/main/footer, one h1, labelled audio controls, accessible transcript disclosure, keyboard-focus styles, reduced-motion rule, and no auto audio.
 
