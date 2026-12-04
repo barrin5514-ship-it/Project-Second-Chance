@@ -1,0 +1,308 @@
+/* Universal guidance choice and local narrated walkthrough. */
+.guidance-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) auto;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid rgba(16, 39, 65, 0.16);
+  border-left: 4px solid var(--psc-gold, #b8893f);
+  border-radius: 0.8rem;
+  background:
+    radial-gradient(24rem 10rem at 100% 0%, rgba(240, 210, 140, 0.22), transparent 65%),
+    var(--psc-surface, #fffdf8);
+  box-shadow: 0 12px 28px -24px rgba(15, 36, 64, 0.45);
+}
+
+.guidance-choice-copy h2 {
+  margin: 0.1rem 0 0.35rem;
+  color: var(--psc-navy, #0f2440);
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  line-height: 1.3;
+}
+
+.guidance-choice-copy p {
+  margin: 0;
+  color: var(--psc-muted, #4b5a6e);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.guidance-kicker {
+  margin: 0 0 0.2rem;
+  color: #8a6322;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.guidance-choice-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 12.5rem;
+}
+
+.dash-button,
+.dash-link-button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.dash-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.7rem;
+  padding: 0.62rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.dash-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.dash-button:disabled,
+.dash-link-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dash-button.guidance-primary,
+.dash-button.guidance-next {
+  border: 1px solid #d9b669;
+  background: linear-gradient(180deg, #f5db9b, #c99745);
+  color: #102237;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 7px 16px -10px rgba(80, 55, 14, 0.5);
+}
+
+.dash-button.guidance-secondary {
+  border: 1px solid rgba(15, 36, 64, 0.25);
+  background: transparent;
+  color: var(--psc-navy, #0f2440);
+}
+
+.dash-button:focus-visible,
+.dash-link-button:focus-visible,
+.guided-switch:focus-visible {
+  outline: 3px solid #1b5fd1;
+  outline-offset: 2px;
+}
+
+.guidance-reopen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(16, 39, 65, 0.12);
+  border-radius: 0.5rem;
+  background: rgba(255, 253, 247, 0.65);
+  color: #3d5066;
+  font-size: 0.84rem;
+}
+
+.guidance-reopen p {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.dash-link-button {
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0;
+  color: #1d5c8a;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Guided panel */
+.guided-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  gap: 1rem 1.25rem;
+  overflow: hidden;
+  margin: 0 0 1.4rem;
+  padding: 1.1rem;
+  border: 1px solid rgba(240, 210, 140, 0.48);
+  border-radius: 0.9rem;
+  color: #f8f2e6;
+  background:
+    radial-gradient(25rem 14rem at 100% 0%, rgba(225, 188, 111, 0.2), transparent 65%),
+    linear-gradient(125deg, #071a2f, #0c2a49 60%, #103653);
+  box-shadow: 0 22px 44px -32px rgba(4, 18, 33, 0.8);
+}
+
+.guided-panel::before {
+  content: "";
+  position: absolute;
+  top: -5rem;
+  right: -4rem;
+  width: 14rem;
+  height: 14rem;
+  border: 1px solid rgba(240, 210, 140, 0.25);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.guided-panel-media {
+  position: relative;
+  align-self: start;
+}
+
+.guided-panel-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border: 1px solid rgba(240, 210, 140, 0.62);
+  border-radius: 0.65rem;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28);
+}
+
+.guided-panel-badge {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  left: 0.45rem;
+  padding: 0.28rem 0.4rem;
+  border: 1px solid rgba(240, 210, 140, 0.55);
+  border-radius: 0.3rem;
+  background: rgba(5, 22, 39, 0.84);
+  color: #f2d89a;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.guided-panel-body {
+  position: relative;
+  min-width: 0;
+}
+
+.guided-panel-topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.guided-panel-topline .guidance-kicker {
+  color: #e8cb8b;
+}
+
+.guided-switch {
+  border: 0;
+  background: transparent;
+  color: #d8e3ec;
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.guided-panel-body h2 {
+  margin: 0.35rem 0 0.5rem;
+  color: #fffdf7;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+  line-height: 1.15;
+}
+
+.guided-panel-copy {
+  max-width: 62ch;
+  margin: 0 0 0.9rem;
+  color: #d9e1e8;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.guided-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.guided-panel-actions .dash-button.guidance-secondary {
+  border-color: rgba(232, 218, 190, 0.45);
+  color: #f5eedf;
+}
+
+.guided-hint {
+  color: #aebdc9;
+  font-size: 0.76rem;
+}
+
+.guided-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(240, 210, 140, 0.2);
+}
+
+.guided-panel-footer .dash-link-button {
+  color: #e6d5b1;
+}
+
+.guided-note {
+  margin: 0.8rem 0 0;
+  color: #a9bac7;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.guided-note a {
+  color: #f0d28c;
+}
+
+@media (max-width: 760px) {
+  .guidance-choice {
+    grid-template-columns: 1fr;
+  }
+
+  .guidance-choice-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .guidance-choice-actions .dash-button {
+    flex: 1 1 12rem;
+  }
+
+  .guided-panel {
+    grid-template-columns: 1fr;
+    padding: 0.9rem;
+  }
+
+  .guided-panel-media {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-button {
+    transition: none;
+  }
+}

@@ -123,7 +123,7 @@ if (path === '/account') {
 } else {
   root.render(
     <StrictMode>
-      {withMyra(<FoundationLanding />)}
+      <FoundationLanding />
     </StrictMode>,
   );
 }

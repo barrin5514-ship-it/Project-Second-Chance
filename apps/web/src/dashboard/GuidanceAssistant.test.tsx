@@ -1,0 +1,45 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import GuidanceAssistant from './GuidanceAssistant';
+
+describe('universal guidance choice', () => {
+  it('offers guided or independent navigation without requiring personal disclosure', () => {
+    render(<GuidanceAssistant currentView="home" navigate={vi.fn()} />);
+    expect(
+      screen.getByRole('heading', { name: /would you like me to guide you through this/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /guide me step by step/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /explore on my own/i })).toBeEnabled();
+  });
+
+  it('starts the guided walkthrough and navigates to the supported step', async () => {
+    const navigate = vi.fn();
+    render(<GuidanceAssistant currentView="home" navigate={navigate} />);
+    await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
+    expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /open document review/i }));
+    expect(navigate).toHaveBeenCalledWith('review');
+  });
+
+  it('moves forward and back through steps and can switch back to independent exploration', async () => {
+    render(<GuidanceAssistant currentView="review" navigate={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
+    await userEvent.click(screen.getByRole('button', { name: /next step/i }));
+    expect(screen.getByRole('heading', { name: /check what the review found/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /previous step/i }));
+    expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /explore on my own/i }));
+    expect(screen.getByText(/guidance is available whenever you want it/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /show guidance choices/i }));
+    expect(screen.getByRole('button', { name: /guide me step by step/i })).toBeInTheDocument();
+  });
+
+  it('keeps a local narration option and does not start a live session', async () => {
+    render(<GuidanceAssistant currentView="review" navigate={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
+    const read = screen.getByRole('button', { name: /read this step aloud/i });
+    expect(read).toBeInTheDocument();
+    expect(screen.getByText(/does not start the live avatar/i)).toBeInTheDocument();
+  });
+});

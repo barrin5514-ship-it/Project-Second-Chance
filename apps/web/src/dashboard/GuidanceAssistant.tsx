@@ -1,0 +1,188 @@
+import { useEffect, useRef, useState } from 'react';
+import DashIcon from './DashIcon';
+import type { DashboardView } from './DashboardApp';
+import './guidance.css';
+
+interface GuidanceAssistantProps {
+  currentView: DashboardView;
+  navigate: (view: DashboardView) => void;
+}
+
+interface GuidanceStep {
+  readonly title: string;
+  readonly body: string;
+  readonly view: DashboardView;
+  readonly action: string;
+}
+
+const STEPS: readonly GuidanceStep[] = [
+  {
+    title: 'Start with the fictional notice',
+    body: 'We will use the fictional employment notice in this preview. Open the document review when you are ready. You stay in control and can switch to exploring on your own at any time.',
+    view: 'review',
+    action: 'Open document review',
+  },
+  {
+    title: 'Check what the review found',
+    body: 'Each detail shows the page it came from. You can confirm it, correct it, or say it is not there. Nothing is sent or filed.',
+    view: 'review',
+    action: 'Take me to the review',
+  },
+  {
+    title: 'Turn the review into next steps',
+    body: 'When you have checked the details, open the action plan. It shows practical steps and where qualified human help may be appropriate. It never promises an outcome.',
+    view: 'action-plan',
+    action: 'Open the action plan',
+  },
+  {
+    title: 'Find qualified human support',
+    body: 'The legal support section explains official court information and where to look for legal aid, public defenders and other qualified help. A name match or a resource is not proof of eligibility.',
+    view: 'court-records',
+    action: 'Open legal support',
+  },
+  {
+    title: 'Review your privacy choices',
+    body: 'This page separates the local text guide from the optional live Anam avatar, explains consent and shows what you control. You can stop at any time.',
+    view: 'privacy',
+    action: 'Open privacy and my data',
+  },
+];
+
+/**
+ * Universal guidance choice and local guided walkthrough.
+ *
+ * This deliberately does not start a live avatar, request the microphone or
+ * contact an AI provider. Narration uses the browser's local speech synthesis;
+ * the live Anam Myra remains optional and separately consent-gated.
+ */
+export default function GuidanceAssistant({ currentView, navigate }: GuidanceAssistantProps): JSX.Element {
+  const [mode, setMode] = useState<'unset' | 'guided' | 'independent'>('unset');
+  const [stepIndex, setStepIndex] = useState(0);
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const step = STEPS[stepIndex] ?? STEPS[0]!;
+
+  useEffect(() => {
+    setSpeechSupported(typeof window !== 'undefined' && 'speechSynthesis' in window);
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+  }, []);
+
+  const stopSpeech = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    utteranceRef.current = null;
+  };
+
+  const readStep = () => {
+    if (!speechSupported) return;
+    stopSpeech();
+    const utterance = new SpeechSynthesisUtterance(`${step.title}. ${step.body}`);
+    utterance.rate = 0.94;
+    utterance.onend = () => {
+      utteranceRef.current = null;
+    };
+    utteranceRef.current = utterance;
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const choose = (next: 'guided' | 'independent') => {
+    stopSpeech();
+    setMode(next);
+    if (next === 'guided') setStepIndex(0);
+  };
+
+  if (mode === 'unset') {
+    return (
+      <section className="guidance-choice" aria-labelledby="guidance-choice-heading">
+        <div className="guidance-choice-copy">
+          <p className="guidance-kicker">Your choice</p>
+          <h2 id="guidance-choice-heading">Would you like me to guide you through this, or would you prefer to do it yourself?</h2>
+          <p>
+            Either way, you can change your mind later. No one needs to tell us anything about how you prefer to read,
+            write, type or use technology.
+          </p>
+        </div>
+        <div className="guidance-choice-actions">
+          <button type="button" className="dash-button guidance-primary" onClick={() => choose('guided')}>
+            Guide me step by step
+          </button>
+          <button type="button" className="dash-button guidance-secondary" onClick={() => choose('independent')}>
+            I&rsquo;ll explore on my own
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (mode === 'independent') {
+    return (
+      <aside className="guidance-reopen" aria-label="Guidance available">
+        <p>
+          <DashIcon name="sparkle" size={18} /> Guidance is available whenever you want it.
+        </p>
+        <button type="button" className="dash-link-button" onClick={() => setMode('unset')}>
+          Show guidance choices
+        </button>
+      </aside>
+    );
+  }
+
+  const isAtStepView = currentView === step.view;
+  return (
+    <section className="guided-panel" aria-labelledby="guided-panel-heading">
+      <div className="guided-panel-media">
+        <img src="/myra-avatar.png" alt="" width="160" height="160" className="guided-panel-portrait" />
+        <span className="guided-panel-badge">Guided help</span>
+      </div>
+      <div className="guided-panel-body">
+        <div className="guided-panel-topline">
+          <p className="guidance-kicker">
+            Step {stepIndex + 1} of {STEPS.length} · Local browser narration
+          </p>
+          <button type="button" className="guided-switch" onClick={() => choose('independent')}>
+            Explore on my own
+          </button>
+        </div>
+        <h2 id="guided-panel-heading">{step.title}</h2>
+        <p className="guided-panel-copy">{step.body}</p>
+        <div className="guided-panel-actions">
+          <button type="button" className="dash-button guidance-primary" onClick={() => navigate(step.view)}>
+            {step.action}
+          </button>
+          <button
+            type="button"
+            className="dash-button guidance-secondary"
+            onClick={readStep}
+            disabled={!speechSupported}
+          >
+            Read this step aloud
+          </button>
+          {!isAtStepView ? <span className="guided-hint">You are not on this step&rsquo;s page yet.</span> : null}
+        </div>
+        <div className="guided-panel-footer">
+          <button
+            type="button"
+            className="dash-link-button"
+            onClick={() => setStepIndex((index) => Math.max(0, index - 1))}
+            disabled={stepIndex === 0}
+          >
+            Previous step
+          </button>
+          <button
+            type="button"
+            className="dash-button guidance-next"
+            onClick={() => setStepIndex((index) => Math.min(STEPS.length - 1, index + 1))}
+            disabled={stepIndex === STEPS.length - 1}
+          >
+            {stepIndex === STEPS.length - 1 ? 'Last step' : 'Next step'}
+          </button>
+        </div>
+        <p className="guided-note" role="note">
+          This guided walkthrough uses local browser narration and does not start the live avatar. For Myra&rsquo;s live
+          Anam voice and avatar, use <a href="/myra">the separate consent-gated Myra page</a>.
+        </p>
+      </div>
+    </section>
+  );
+}

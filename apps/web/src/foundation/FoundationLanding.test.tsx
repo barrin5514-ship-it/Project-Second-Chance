@@ -22,42 +22,45 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reje
 }
 
 describe('foundation landing', () => {
-  it('states the project, fictional-data boundary and incomplete foundation without any active form', () => {
+  it('presents the approved public landing, fictional boundary and no active form', () => {
     const loadHealth = vi.fn(() => new Promise<HealthResponse>(() => {}));
     const { container } = render(<FoundationLanding loadHealth={loadHealth} />);
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Project Second Chance');
-    expect(screen.getByText('Fictional data only')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Local fictional-data foundation — demo accounts are available; protected uploads are not.',
-      ),
-    ).toBeInTheDocument();
-    // No False Hope: information, not advice and not eligibility decisions.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/navigate life/i);
+    expect(screen.getByRole('link', { name: /project second chance home/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('main')).toHaveTextContent(/fictional classroom preview/i);
     expect(screen.getByRole('main')).toHaveTextContent(/legal information, not legal advice/i);
-    expect(screen.getByRole('main')).toHaveTextContent(/does not decide eligibility/i);
+    expect(screen.getByRole('main')).toHaveTextContent(/no false hope/i);
     // The landing stays form-free; account forms live on /account.
     expect(container.querySelector('form, input, textarea, select')).toBeNull();
-    expect(screen.getByRole('link', { name: /create a fictional account/i })).toHaveAttribute(
-      'href',
-      '/account',
-    );
-    // The current Myra live avatar uses Anam and stays on its own explicit page.
-    expect(screen.getByRole('link', { name: /open myra and the live anam avatar/i })).toHaveAttribute(
-      'href',
-      '/myra',
-    );
-    expect(screen.getByRole('main')).toHaveTextContent(/Anam AI Ltd/i);
+    expect(screen.getByRole('link', { name: /get started/i })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: /create an account/i })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
+    expect(screen.getByRole('main')).toHaveTextContent(/Anam AI/i);
     expect(screen.getByRole('main')).not.toHaveTextContent(/Nuance/i);
   });
 
-  it('links to the UI-only Myra dashboard preview', () => {
+  it('shows the four principal capabilities and their preview destinations', () => {
     const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
     render(<FoundationLanding loadHealth={loadHealth} />);
-    expect(screen.getByRole('link', { name: /myra dashboard preview \(ui-only, fictional\)/i })).toHaveAttribute(
-      'href',
-      '/dashboard',
-    );
+    expect(screen.getByRole('link', { name: /understand documents/i })).toHaveAttribute('href', '/dashboard/review');
+    expect(screen.getByRole('link', { name: /find employment/i })).toHaveAttribute('href', '/dashboard/employment-notice');
+    expect(screen.getByRole('link', { name: /access legal support/i })).toHaveAttribute('href', '/dashboard/court-records');
+    expect(screen.getByRole('link', { name: /create an action plan/i })).toHaveAttribute('href', '/dashboard/action-plan');
+  });
+
+  it('shows the Myra introduction transcript without auto-starting audio or a live session', () => {
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { speak: vi.fn(), cancel: vi.fn(), pause: vi.fn(), resume: vi.fn() },
+    });
+    const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
+    render(<FoundationLanding loadHealth={loadHealth} />);
+    const transcript = screen.getByLabelText(/myra introduction transcript/i);
+    expect(transcript).toHaveTextContent(/hello, i'm myra/i);
+    expect(transcript).toHaveTextContent(/not an attorney/i);
+    expect(screen.getByRole('button', { name: /play introduction/i })).toBeEnabled();
+    expect(screen.getByRole('main')).not.toHaveTextContent(/microphone is on/i);
   });
 
   it('reports that the local API check is in progress', () => {
@@ -65,7 +68,7 @@ describe('foundation landing', () => {
     render(<FoundationLanding loadHealth={loadHealth} />);
 
     const status = screen.getByRole('status');
-    expect(status).toHaveTextContent(/checking the local api/i);
+    expect(status).toHaveTextContent(/checking the local demo service/i);
     expect(status).toHaveAttribute('aria-live', 'polite');
     expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
   });
@@ -74,9 +77,9 @@ describe('foundation landing', () => {
     render(<FoundationLanding loadHealth={async () => HEALTHY} />);
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/local api is available/i),
+      expect(screen.getByRole('status')).toHaveTextContent(/local demo service available/i),
     );
-    expect(screen.getByRole('status')).toHaveTextContent(/fictional-demo/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/fictional-data/i);
     expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
   });
 
@@ -86,7 +89,7 @@ describe('foundation landing', () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/local api is unavailable/i),
+      expect(screen.getByRole('status')).toHaveTextContent(/local demo service is unavailable/i),
     );
     expect(screen.getByRole('button', { name: /retry/i })).toBeEnabled();
     // Failure must not imply the app is ready.
@@ -105,7 +108,7 @@ describe('foundation landing', () => {
     await user.click(retry);
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/local api is available/i),
+      expect(screen.getByRole('status')).toHaveTextContent(/local demo service available/i),
     );
     expect(loadHealth).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
@@ -125,7 +128,7 @@ describe('foundation landing', () => {
     await user.keyboard('{Enter}');
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/local api is available/i),
+      expect(screen.getByRole('status')).toHaveTextContent(/local demo service available/i),
     );
   });
 
@@ -145,14 +148,14 @@ describe('foundation landing', () => {
     );
 
     render(<FoundationLanding />);
-    expect(screen.getByRole('status')).toHaveTextContent(/checking the local api/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/checking the local demo service/i);
 
     // No injected loader: this exercises the production fetchHealth timeout.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15_000);
     });
 
-    expect(screen.getByRole('status')).toHaveTextContent(/local api is unavailable/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/local demo service is unavailable/i);
     expect(screen.getByRole('button', { name: /retry/i })).toBeEnabled();
   });
 });

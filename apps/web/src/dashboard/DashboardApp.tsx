@@ -19,6 +19,7 @@ import {
   type SyntheticScenario,
 } from './extractionClient';
 import type { ExtractionLoad, UpgradeInvalidationNotice } from './extractionTypes';
+import GuidanceAssistant from './GuidanceAssistant';
 import './dashboard.css';
 
 export type DashboardView =
@@ -444,16 +445,20 @@ export default function DashboardApp({
     headingRef.current?.focus();
   }, [view]);
 
+  const navigate = useCallback((next: DashboardView) => {
+    if (window.location.pathname !== pathFor(next)) window.history.pushState(null, '', pathFor(next));
+    setView(next);
+    setMenuOpen(false);
+  }, []);
+
   const go = useCallback(
     (next: DashboardView) => (event: MouseEvent<HTMLAnchorElement>) => {
       // Let modified clicks open a new tab as usual.
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
       event.preventDefault();
-      if (window.location.pathname !== pathFor(next)) window.history.pushState(null, '', pathFor(next));
-      setView(next);
-      setMenuOpen(false);
+      navigate(next);
     },
-    [],
+    [navigate],
   );
 
   return (
@@ -516,6 +521,7 @@ export default function DashboardApp({
         <h1 ref={headingRef} tabIndex={-1}>
           {TITLES[view]}
         </h1>
+        <GuidanceAssistant currentView={view} navigate={navigate} />
         {view === 'home' ? <HomeView go={go} /> : null}
         {view === 'review' ? (
           <ReviewView

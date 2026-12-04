@@ -1,0 +1,54 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('public landing page', () => {
+  test('presents the approved landing, four capabilities and the Myra transcript without live/provider requests', async ({
+    page,
+  }) => {
+    const providerRequests: string[] = [];
+    page.on('request', (request) => {
+      const url = request.url();
+      if (/anam\.ai|nuance|openai|anthropic/i.test(url)) providerRequests.push(url);
+    });
+
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/navigate life/i);
+    await expect(page.getByRole('link', { name: /project second chance home/i })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('link', { name: /understand documents/i })).toHaveAttribute(
+      'href',
+      '/dashboard/review',
+    );
+    await expect(page.getByRole('link', { name: /find employment/i })).toHaveAttribute(
+      'href',
+      '/dashboard/employment-notice',
+    );
+    await expect(page.getByRole('link', { name: /access legal support/i })).toHaveAttribute(
+      'href',
+      '/dashboard/court-records',
+    );
+    await expect(page.getByRole('link', { name: /create an action plan/i })).toHaveAttribute(
+      'href',
+      '/dashboard/action-plan',
+    );
+    await expect(page.getByLabel(/myra introduction transcript/i)).toContainText(/hello, i'm myra/i);
+    await expect(page.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
+    await expect(page.getByText(/avatar technology powered by anam ai/i).first()).toBeVisible();
+    expect(providerRequests).toEqual([]);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    );
+    expect(overflow).toBe(false);
+  });
+
+  test('remains usable at a 320px viewport and keeps the landing form-free', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('form')).toHaveCount(0);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    );
+    expect(overflow).toBe(false);
+    await expect(page.getByRole('button', { name: /play introduction/i })).toBeVisible();
+  });
+});

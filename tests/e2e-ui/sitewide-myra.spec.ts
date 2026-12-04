@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const ROUTES = ['/', '/account', '/cases', '/legal'] as const;
+const ROUTES = ['/account', '/cases', '/legal'] as const;
 
 test.describe('sitewide simulated Myra helper', () => {
   for (const route of ROUTES) {
