@@ -57,3 +57,10 @@ The configuration evidence is complete and verified. The next step is one short 
 - No engine or live session was started; no conversation minutes consumed.
 - The API was immediately restarted to clear the pending attempt. Startup again logged `[api] Anam live avatar mode: saved persona`; health 200.
 - This confirms the **running server**, not only a local config script, mints tokens for the new persona ID.
+
+## Avatar asset validation (no live session)
+
+- Requested a short-lived Anam token with the owner-supplied avatar ID `e9d42cb2-cfb1-479e-ada5-2b45150d024e` in an ephemeral validation configuration (30-second cap, synthetic prompt, no live connection).
+- Anam returned **200 TOKEN_OK**, confirming the avatar ID is a recognized asset for this account.
+- This does **not** prove that the saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8` references that avatar; persona/avatar reads remain 403. The owner’s hands-on test is still the required confirmation.
+- No engine/live session was started; no conversation minutes were consumed.
