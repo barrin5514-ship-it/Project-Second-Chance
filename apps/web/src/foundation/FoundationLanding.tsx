@@ -26,37 +26,17 @@ const MYRA_INTRO = [
 ].join(' ');
 
 const CAPABILITIES = [
-  {
-    title: 'Understand documents',
-    copy: 'Upload a notice or letter and review a plain-language explanation, page by page.',
-    href: '/dashboard/review',
-    icon: 'document' as const,
-  },
-  {
-    title: 'Find employment',
-    copy: 'Explore employment resources and prepare a practical next-step plan.',
-    href: '/dashboard/employment-notice',
-    icon: 'briefcase' as const,
-  },
-  {
-    title: 'Access legal support',
-    copy: 'Find official legal-aid, public-defender and court-resource pathways.',
-    href: '/dashboard/court-records',
-    icon: 'court' as const,
-  },
-  {
-    title: 'Create an action plan',
-    copy: 'Turn what you have checked into clear, user-confirmed next steps.',
-    href: '/dashboard/action-plan',
-    icon: 'plan' as const,
-  },
+  { title: 'Understand documents', href: '/dashboard/review', icon: 'document' as const },
+  { title: 'Find employment', href: '/dashboard/employment-notice', icon: 'briefcase' as const },
+  { title: 'Access legal support', href: '/dashboard/legal-support', icon: 'court' as const },
+  { title: 'Create an action plan', href: '/dashboard/action-plan', icon: 'plan' as const },
 ] as const;
 
 /**
- * Public landing page. It introduces Myra and the four principal capabilities
- * without starting a live session, requesting the microphone or contacting an
- * AI provider. The spoken introduction uses the browser's local speech
- * synthesis and always shows a transcript; it is not the live Anam voice.
+ * Public landing page. It introduces Myra and the four capabilities without
+ * starting a live session, requesting the microphone or contacting a provider.
+ * Narration uses the browser's local speech synthesis and always offers a
+ * transcript; it is not the live Anam voice.
  */
 export default function FoundationLanding({ loadHealth = fetchHealth }: FoundationLandingProps): JSX.Element {
   const [status, setStatus] = useState<HealthStatus>('checking');
@@ -128,235 +108,126 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
       <header className="landing-header">
         <a className="landing-brand" href="/" aria-label="Project Second Chance home">
           <span className="landing-brand-mark" aria-hidden="true">
-            <DashIcon name="court" size={26} />
+            <DashIcon name="court" size={34} />
           </span>
-          <span className="landing-brand-text">
+          <span className="landing-brand-copy">
             <span className="landing-brand-title">Project Second Chance</span>
-            <span className="landing-brand-subtitle">Clarity · Support · Next Steps</span>
+            <span className="landing-brand-subtitle">Clarity · Guidance · Next Steps</span>
           </span>
         </a>
-        <nav className="landing-nav" aria-label="Main">
-          <a href="#about">About</a>
-          <a href="#capabilities">Resources</a>
-          <a href="/dashboard/privacy">Privacy</a>
-          <a className="landing-nav-signin" href="/account">Sign In</a>
-        </nav>
+        <a className="landing-signin" href="/account">
+          Sign In
+        </a>
       </header>
 
       <section className="landing-hero" aria-labelledby="landing-hero-heading">
         <div className="landing-hero-copy">
-          <p className="landing-eyebrow">Your next chapter starts here</p>
-          <h1 id="landing-hero-heading">Navigate life&rsquo;s next steps with clarity and support.</h1>
+          <h1 id="landing-hero-heading">Navigate life’s next steps with clarity and support.</h1>
           <p className="landing-hero-lead">
-            A free, accessible legal-information and guidance platform for people rebuilding their lives after
-            incarceration, navigating a record, facing employment or housing barriers, or supporting someone who is.
+            Helping people affected by the criminal justice system understand their options and move forward.
           </p>
-          <p className="landing-hero-audience">
-            You do not need legal training or technology confidence to begin. Myra can guide you one step at a time,
-            or you can explore on your own.
-          </p>
-          <div className="landing-hero-actions">
-            <a className="landing-button landing-button-primary" href="/account">
-              Get Started
-              <DashIcon name="arrow" size={18} />
-            </a>
-            <a className="landing-button landing-button-secondary" href="#myra-introduction">
-              Meet Myra
-            </a>
-          </div>
-          <p className="landing-hero-note">
-            Fictional classroom preview · No real records · Legal information, not legal advice
-          </p>
+          <a className="landing-get-started" href="/account">
+            Get Started
+            <DashIcon name="arrow" size={20} />
+          </a>
         </div>
 
-        <div className="landing-hero-media">
-          <div className="landing-portrait-frame">
-            <img
-              className="landing-portrait"
-              src="/myra-avatar.png"
-              alt="Myra, the Project Second Chance AI guide"
-              width="1152"
-              height="768"
-            />
-            <div className="landing-portrait-caption">
-              <span className="landing-portrait-name">Myra</span>
-              <span>Your AI guidance assistant</span>
-            </div>
-          </div>
-          <p className="landing-attribution">Avatar technology powered by Anam AI.</p>
+        <div className="landing-hero-portrait">
+          <img
+            className="landing-portrait"
+            src="/myra-avatar.png"
+            alt="Myra, the Project Second Chance AI guide"
+            width="1152"
+            height="768"
+          />
         </div>
-      </section>
 
-      <section className="landing-about" id="about" aria-labelledby="landing-about-heading">
-        <div className="landing-section-heading">
-          <p className="landing-eyebrow landing-eyebrow-dark">A fairer starting point</p>
-          <h2 id="landing-about-heading">Clear information. Real choices. No false hope.</h2>
-        </div>
-        <p>
-          Project Second Chance helps people understand unfamiliar legal information, organize what they know, find
-          qualified human support and identify practical next steps. It is designed for people who may be navigating
-          the justice system, rebuilding after incarceration, facing a background record, or helping a loved one.
-        </p>
-        <p>
-          We do not decide eligibility, predict outcomes, invent deadlines or replace a lawyer. We keep uncertainty
-          visible and point toward verified human resources when the next step needs one.
-        </p>
-      </section>
+        <section className="landing-myra" id="myra-introduction" aria-labelledby="landing-myra-heading">
+          <h2 id="landing-myra-heading">Meet Myra</h2>
+          <p className="landing-myra-role">Your AI guidance assistant.</p>
 
-      <section className="landing-capabilities" id="capabilities" aria-labelledby="landing-capabilities-heading">
-        <div className="landing-section-heading">
-          <p className="landing-eyebrow landing-eyebrow-dark">Start with what you need</p>
-          <h2 id="landing-capabilities-heading">Four ways Project Second Chance can help</h2>
-        </div>
-        <div className="landing-capability-grid">
-          {CAPABILITIES.map((item) => (
-            <a className="landing-capability-card" href={item.href} key={item.title}>
-              <span className="landing-capability-icon" aria-hidden="true">
-                <DashIcon name={item.icon} size={28} />
-              </span>
-              <h3>{item.title}</h3>
-              <p>{item.copy}</p>
-              <span className="landing-card-link">
-                Explore this section <DashIcon name="arrow" size={16} />
-              </span>
-            </a>
-          ))}
-        </div>
-        <p className="landing-preview-note">
-          These links open the current fictional-data preview. Capabilities shown are implemented to the extent
-          described in the application; they are not claims of legal representation or guaranteed outcomes.
-        </p>
-      </section>
-
-      <section className="landing-intro" id="myra-introduction" aria-labelledby="landing-intro-heading">
-        <div className="landing-intro-inner">
-          <div className="landing-intro-heading">
-            <p className="landing-eyebrow">Meet Myra</p>
-            <h2 id="landing-intro-heading">A calm guide, on your terms.</h2>
-            <p>
-              Myra can explain information aloud, ask one question at a time and help you move through supported
-              steps. The live avatar and voice are optional; text and manual controls always remain available.
-            </p>
-          </div>
-
-          <div className="landing-intro-card">
-            <div className="landing-intro-card-heading">
-              <span className="landing-wave-icon" aria-hidden="true">
-                <DashIcon name="sparkle" size={24} />
-              </span>
-              <div>
-                <h3>Myra&rsquo;s introduction</h3>
-                <p>Narrated by your browser&rsquo;s local voice. Always available as text below.</p>
-              </div>
-            </div>
-
-            <div className="landing-audio-controls" role="group" aria-label="Introduction audio controls">
-              {introState === 'playing' ? (
-                <>
-                  <button type="button" className="landing-button landing-button-gold" onClick={pauseIntro}>
-                    Pause
-                  </button>
-                  <button type="button" className="landing-button landing-button-quiet" onClick={stopSpeech}>
-                    Stop
-                  </button>
-                </>
-              ) : introState === 'paused' ? (
-                <>
-                  <button type="button" className="landing-button landing-button-gold" onClick={resumeIntro}>
-                    Resume
-                  </button>
-                  <button type="button" className="landing-button landing-button-quiet" onClick={stopSpeech}>
-                    Stop
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="landing-button landing-button-gold"
-                  onClick={playIntro}
-                  disabled={!speechSupported}
-                >
-                  Play introduction
+          <div className="landing-audio-controls" role="group" aria-label="Introduction audio controls">
+            {introState === 'playing' ? (
+              <>
+                <button type="button" className="landing-play" onClick={pauseIntro}>
+                  Pause introduction
                 </button>
-              )}
-              <a className="landing-intro-live-link" href="/myra">
-                Open live Myra <DashIcon name="arrow" size={16} />
-              </a>
-            </div>
-
-            {!speechSupported ? (
-              <p className="landing-audio-note" role="note">
-                Audio narration is not available in this browser. The full transcript is below and Myra&rsquo;s live
-                avatar can be opened separately.
-              </p>
+                <button type="button" className="landing-audio-quiet" onClick={stopSpeech}>
+                  Stop
+                </button>
+              </>
+            ) : introState === 'paused' ? (
+              <>
+                <button type="button" className="landing-play" onClick={resumeIntro}>
+                  Resume introduction
+                </button>
+                <button type="button" className="landing-audio-quiet" onClick={stopSpeech}>
+                  Stop
+                </button>
+              </>
             ) : (
-              <p className="landing-audio-note" role="note">
-                Browser narration is not the live Anam voice. The live Myra avatar uses the owner-selected Anam persona
-                and voice with consent and session limits.
-              </p>
+              <button
+                type="button"
+                className="landing-play"
+                onClick={playIntro}
+                disabled={!speechSupported}
+              >
+                <span aria-hidden="true">▶</span> Play Introduction
+              </button>
             )}
+          </div>
 
+          <p className="landing-attribution">Powered by Anam AI</p>
+          <p className="landing-audio-note" role="note">
+            {speechSupported
+              ? 'Browser narration is local and is not the live Anam voice.'
+              : 'Audio is unavailable in this browser. The transcript is available below.'}
+          </p>
+
+          <details className="landing-transcript-details">
+            <summary>Read introduction transcript</summary>
             <div className="landing-transcript" aria-label="Myra introduction transcript">
-              <p className="landing-transcript-label">Transcript</p>
               <p>{MYRA_INTRO}</p>
             </div>
-          </div>
-        </div>
+          </details>
+          <a className="landing-live-link" href="/myra">
+            Open live Myra <DashIcon name="arrow" size={15} />
+          </a>
+        </section>
       </section>
 
-      <section className="landing-trust" aria-labelledby="landing-trust-heading">
-        <div>
-          <p className="landing-eyebrow landing-eyebrow-dark">Privacy and boundaries</p>
-          <h2 id="landing-trust-heading">You stay in control.</h2>
-        </div>
-        <div className="landing-trust-grid">
-          <article>
-            <h3>Your choices</h3>
-            <p>
-              Text and manual navigation always work. You choose whether to use voice or the live avatar, and you can
-              end a session at any time.
-            </p>
-          </article>
-          <article>
-            <h3>Privacy first</h3>
-            <p>
-              This classroom build uses fictional data only. Read the{' '}
-              <a href="/dashboard/privacy">Privacy and My Data page</a> for how local text guidance and Anam live
-              sessions differ.
-            </p>
-          </article>
-          <article>
-            <h3>No false hope</h3>
-            <p>
-              Myra gives general legal information, not legal advice. It does not decide eligibility, deadlines or
-              outcomes, and it helps you find qualified human support.
-            </p>
-          </article>
-        </div>
+      <section className="landing-capabilities" aria-labelledby="landing-capabilities-heading">
+        <h2 id="landing-capabilities-heading" className="visually-hidden">
+          Ways Project Second Chance can help
+        </h2>
+        {CAPABILITIES.map((item) => (
+          <a className="landing-capability" href={item.href} key={item.title}>
+            <span className="landing-capability-icon" aria-hidden="true">
+              <DashIcon name={item.icon} size={30} />
+            </span>
+            <span className="landing-capability-label">{item.title}</span>
+          </a>
+        ))}
       </section>
 
       <footer className="landing-footer">
-        <div className="landing-footer-brand">
-          <DashIcon name="court" size={22} />
-          <span>Project Second Chance</span>
-        </div>
-        <p>
-          Local fictional-data classroom demonstration. No hosting, deployment, real records or legal decisions. Not
-          legal advice. Avatar technology powered by Anam AI.
-        </p>
+        <nav aria-label="Footer">
+          <a href="/dashboard/privacy">Privacy</a>
+          <span aria-hidden="true">|</span>
+          <a href="/legal">About</a>
+          <span aria-hidden="true">|</span>
+          <a href="/legal">Legal information, not legal advice</a>
+        </nav>
+        <p>Fictional classroom demonstration · No real records · No false hope</p>
+        <p className="landing-attribution">Avatar technology powered by Anam AI.</p>
         <p role="status" aria-live="polite" aria-atomic="true" className="landing-health">
           {STATUS_COPY[status]}
         </p>
         {status === 'unavailable' ? (
-          <button type="button" className="landing-button landing-button-quiet" onClick={() => setAttempt((n) => n + 1)}>
+          <button type="button" className="landing-audio-quiet" onClick={() => setAttempt((n) => n + 1)}>
             Retry the local demo check
           </button>
         ) : null}
-        <nav aria-label="Footer">
-          <a href="/legal">Legal information</a>
-          <a href="/dashboard/privacy">Privacy and My Data</a>
-          <a href="/account">Create an account</a>
-        </nav>
       </footer>
     </main>
   );

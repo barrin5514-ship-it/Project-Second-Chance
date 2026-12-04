@@ -28,13 +28,12 @@ describe('foundation landing', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/navigate life/i);
     expect(screen.getByRole('link', { name: /project second chance home/i })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('main')).toHaveTextContent(/fictional classroom preview/i);
+    expect(screen.getByRole('main')).toHaveTextContent(/fictional classroom demonstration/i);
     expect(screen.getByRole('main')).toHaveTextContent(/legal information, not legal advice/i);
     expect(screen.getByRole('main')).toHaveTextContent(/no false hope/i);
     // The landing stays form-free; account forms live on /account.
     expect(container.querySelector('form, input, textarea, select')).toBeNull();
     expect(screen.getByRole('link', { name: /get started/i })).toHaveAttribute('href', '/account');
-    expect(screen.getByRole('link', { name: /create an account/i })).toHaveAttribute('href', '/account');
     expect(screen.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
     expect(screen.getByRole('main')).toHaveTextContent(/Anam AI/i);
     expect(screen.getByRole('main')).not.toHaveTextContent(/Nuance/i);
@@ -45,17 +44,18 @@ describe('foundation landing', () => {
     render(<FoundationLanding loadHealth={loadHealth} />);
     expect(screen.getByRole('link', { name: /understand documents/i })).toHaveAttribute('href', '/dashboard/review');
     expect(screen.getByRole('link', { name: /find employment/i })).toHaveAttribute('href', '/dashboard/employment-notice');
-    expect(screen.getByRole('link', { name: /access legal support/i })).toHaveAttribute('href', '/dashboard/court-records');
+    expect(screen.getByRole('link', { name: /access legal support/i })).toHaveAttribute('href', '/dashboard/legal-support');
     expect(screen.getByRole('link', { name: /create an action plan/i })).toHaveAttribute('href', '/dashboard/action-plan');
   });
 
-  it('shows the Myra introduction transcript without auto-starting audio or a live session', () => {
+  it('shows the Myra introduction transcript without auto-starting audio or a live session', async () => {
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
       value: { speak: vi.fn(), cancel: vi.fn(), pause: vi.fn(), resume: vi.fn() },
     });
     const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
     render(<FoundationLanding loadHealth={loadHealth} />);
+    await userEvent.click(screen.getByText(/read introduction transcript/i));
     const transcript = screen.getByLabelText(/myra introduction transcript/i);
     expect(transcript).toHaveTextContent(/hello, i'm myra/i);
     expect(transcript).toHaveTextContent(/not an attorney/i);

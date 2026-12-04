@@ -23,12 +23,16 @@ test.describe('public landing page', () => {
     );
     await expect(page.getByRole('link', { name: /access legal support/i })).toHaveAttribute(
       'href',
-      '/dashboard/court-records',
+      '/dashboard/legal-support',
     );
     await expect(page.getByRole('link', { name: /create an action plan/i })).toHaveAttribute(
       'href',
       '/dashboard/action-plan',
     );
+    await expect(page.getByRole('heading', { name: /meet myra/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^get started/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /sign in/i })).toBeVisible();
+    await page.getByText(/read introduction transcript/i).click();
     await expect(page.getByLabel(/myra introduction transcript/i)).toContainText(/hello, i'm myra/i);
     await expect(page.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
     await expect(page.getByText(/avatar technology powered by anam ai/i).first()).toBeVisible();

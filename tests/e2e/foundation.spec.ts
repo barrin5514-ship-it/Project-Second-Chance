@@ -13,11 +13,11 @@ test.describe('foundation landing', () => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/navigate life/i);
-    await expect(page.getByText(/fictional classroom preview/i).first()).toBeVisible();
+    await expect(page.getByText(/fictional classroom demonstration/i).first()).toBeVisible();
     await expect(page.getByRole('main')).toContainText(/legal information, not legal advice/i);
     await expect(page.getByRole('main')).toContainText(/does not decide eligibility/i);
     await expect(page.locator('form, input, textarea, select')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: /create an account/i })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: /sign in/i })).toHaveAttribute(
       'href',
       '/account',
     );
@@ -99,7 +99,7 @@ test.describe('foundation landing', () => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByText(/fictional classroom preview/i).first()).toBeInViewport();
+    await expect(page.getByText(/fictional classroom demonstration/i).first()).toBeInViewport();
     const overflows = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
