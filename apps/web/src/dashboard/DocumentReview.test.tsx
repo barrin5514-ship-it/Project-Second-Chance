@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import DocumentReview from './DocumentReview';
@@ -10,6 +10,7 @@ import {
   type ExtractionReviewClient,
 } from './extractionClient';
 import type { ExtractionLoad } from './extractionTypes';
+import { dispatchLiveAction } from '../myra/liveJourneyActions';
 
 async function loadedClient(): Promise<{ client: ExtractionReviewClient; load: ExtractionLoad }> {
   const client = createSyntheticExtractionClient();
@@ -239,5 +240,29 @@ describe('DocumentReview', () => {
     await userEvent.click(within(org).getByRole('button', { name: /this is correct/i }));
     expect(await within(org).findByText(/you confirmed this/i)).toBeInTheDocument();
     await waitFor(() => expect(within(org).getByRole('button', { name: /correct this/i })).toHaveFocus());
+  });
+
+  it('prefills a supported review correction only after the app dispatches a confirmed proposal', async () => {
+    const { client, load } = await loadedClient();
+    renderReview(client, load);
+    const org = screen.getByRole('group', { name: /organization name/i });
+    act(() => {
+      expect(
+        dispatchLiveAction({
+          action: {
+            type: 'prefill-review-correction',
+            field: 'organization-name',
+            text: 'Proposed fictional organization name',
+          },
+          description: 'Open a document-review field with this proposed correction',
+        }),
+      ).toBe(true);
+    });
+    const input = within(org).getByLabelText(/corrected organization name/i);
+    expect(input).toHaveValue('Proposed fictional organization name');
+    expect(within(org).getByText(/found on page 1/i)).toBeInTheDocument();
+    await userEvent.click(within(org).getByRole('button', { name: /save correction/i }));
+    expect(await within(org).findByText(/you corrected this/i)).toBeInTheDocument();
+    expect(within(org).getByText('Proposed fictional organization name')).toBeInTheDocument();
   });
 });

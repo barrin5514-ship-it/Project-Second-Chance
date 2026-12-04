@@ -407,6 +407,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
     await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
     expect(sdk.client.hasTool('propose_draft_response')).toBe(true);
+    expect(sdk.client.hasTool('propose_review_correction')).toBe(true);
   });
 
   it('queues a navigation tool call and only applies it after explicit confirmation', async () => {

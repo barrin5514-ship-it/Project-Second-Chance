@@ -26,7 +26,11 @@ describe('live guided actions', () => {
 
   it('publishes client tool definitions with constrained parameters', () => {
     const tools = liveJourneyTools();
-    expect(tools.map((tool) => tool.name)).toEqual(['navigate_to_section', 'propose_draft_response']);
+    expect(tools.map((tool) => tool.name)).toEqual([
+      'navigate_to_section',
+      'propose_draft_response',
+      'propose_review_correction',
+    ]);
     const navigate = tools[0] as { parameters: { properties: { section: { enum: string[] } } } };
     expect(navigate.parameters.properties.section.enum).toContain('legal_support');
     const draft = tools[1] as { parameters: { properties: { text: { maxLength: number } } } };

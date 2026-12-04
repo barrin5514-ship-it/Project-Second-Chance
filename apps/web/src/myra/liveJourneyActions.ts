@@ -15,7 +15,14 @@ export type LiveSection = keyof typeof LIVE_SECTIONS;
 
 export type LiveAction =
   | { readonly type: 'navigate'; readonly section: LiveSection }
-  | { readonly type: 'fill-draft-response'; readonly text: string };
+  | { readonly type: 'fill-draft-response'; readonly text: string }
+  | {
+      readonly type: 'prefill-review-correction';
+      readonly field: 'organization-name' | 'case-number' | 'court-name';
+      readonly text: string;
+    };
+
+export const REVIEW_CORRECTION_FIELDS = ['organization-name', 'case-number', 'court-name'] as const;
 
 export interface LiveActionRequest {
   readonly action: LiveAction;
@@ -92,10 +99,33 @@ export function liveJourneyTools(): readonly Record<string, unknown>[] {
         required: ['text'],
       },
     },
+    {
+      type: 'client',
+      name: 'propose_review_correction',
+      description:
+        'Propose a corrected value for one supported document-review field after the user has told you what the document says. Only use it for the organization name, case or reference number, or court name. The app will ask the user to confirm, open the editable field with the proposed text, and require the user to save the correction. Never use it for extracted legal conclusions, eligibility or deadlines.',
+      parameters: {
+        type: 'object',
+        properties: {
+          field: {
+            type: 'string',
+            enum: ['organization-name', 'case-number', 'court-name'],
+            description: 'The supported review field to prefill.',
+          },
+          text: {
+            type: 'string',
+            description: 'Plain text the user provided for this field.',
+            maxLength: 2000,
+          },
+        },
+        required: ['field', 'text'],
+      },
+    },
   ];
 }
 
 export function describeLiveAction(action: LiveAction): string {
   if (action.type === 'navigate') return `Open ${LIVE_SECTIONS[action.section]?.label ?? 'an unsupported section'}`;
+  if (action.type === 'prefill-review-correction') return 'Open a document-review field with this proposed correction';
   return 'Put this text into the draft response field';
 }

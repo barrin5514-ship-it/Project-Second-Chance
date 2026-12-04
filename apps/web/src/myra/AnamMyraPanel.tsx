@@ -13,6 +13,7 @@ import {
   describeLiveAction,
   dispatchLiveAction,
   isAllowedSection,
+  REVIEW_CORRECTION_FIELDS,
   type LiveActionRequest,
 } from './liveJourneyActions';
 import { describeVerbalIntent, detectVerbalIntent } from './myraVerbalIntent';
@@ -387,6 +388,29 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
                 : JSON.stringify({ status: 'rejected', reason: 'action_not_available' });
             },
           }),
+          client.registerToolCallHandler('propose_review_correction', {
+            onStart: async (payload) => {
+              const field = payload.arguments?.field;
+              const text = payload.arguments?.text;
+              if (
+                !REVIEW_CORRECTION_FIELDS.includes(field as (typeof REVIEW_CORRECTION_FIELDS)[number]) ||
+                typeof text !== 'string' ||
+                text.trim().length === 0 ||
+                text.length > 2000
+              ) {
+                return JSON.stringify({ status: 'rejected', reason: 'invalid_correction' });
+              }
+              const action = {
+                type: 'prefill-review-correction' as const,
+                field: field as (typeof REVIEW_CORRECTION_FIELDS)[number],
+                text: text.trim(),
+              };
+              const accepted = queueAction({ action, description: describeLiveAction(action) });
+              return accepted
+                ? JSON.stringify({ status: 'awaiting_user_confirmation' })
+                : JSON.stringify({ status: 'rejected', reason: 'action_not_available' });
+            },
+          }),
         );
       }
 
@@ -706,6 +730,9 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
           <h3 id="anam-live-action-heading">Myra is asking to make a change</h3>
           <p>{pendingAction.description}.</p>
           {pendingAction.action.type === 'fill-draft-response' ? (
+            <blockquote className="anam-live-action-preview">{pendingAction.action.text}</blockquote>
+          ) : null}
+          {pendingAction.action.type === 'prefill-review-correction' ? (
             <blockquote className="anam-live-action-preview">{pendingAction.action.text}</blockquote>
           ) : null}
           <p className="anam-live-action-note">

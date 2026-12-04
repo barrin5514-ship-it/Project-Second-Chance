@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { ExtractionReviewClient } from './extractionClient';
+import { subscribeLiveAction } from '../myra/liveJourneyActions';
 import {
   MAX_CORRECTION_CHARS,
   type ExtractionLoad,
@@ -111,9 +112,16 @@ interface FieldCardProps {
   field: FieldView;
   busy: boolean;
   onChange: (field: FieldView, change: FieldChange) => Promise<boolean>;
+  prefill?: ReviewPrefill | null;
 }
 
-function FieldCard({ field, busy, onChange }: FieldCardProps): JSX.Element {
+interface ReviewPrefill {
+  field: 'organization-name' | 'case-number' | 'court-name';
+  text: string;
+  nonce: number;
+}
+
+function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): JSX.Element {
   const label = FIELD_LABELS[field.key];
   const inputId = useId();
   const errorId = useId();
@@ -121,6 +129,15 @@ function FieldCard({ field, busy, onChange }: FieldCardProps): JSX.Element {
   const [draft, setDraft] = useState('');
   const [draftError, setDraftError] = useState<string | null>(null);
   const editButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (prefill === null || prefill.field !== field.key) return;
+    setDraft(prefill.text);
+    setDraftError(null);
+    setEditing(true);
+    // The nonce makes a repeated proposal for the same field reopen/refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.nonce]);
   // After a save, cancel or state change the button the user pressed may be
   // gone or disabled; return focus to this field's edit button once the card
   // has re-rendered and is no longer busy, so focus is never dropped.
@@ -290,7 +307,29 @@ function ReadyView({
   const [busy, setBusy] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const [prefill, setPrefill] = useState<ReviewPrefill | null>(null);
   const noticeHeadingId = useId();
+
+  useEffect(
+    () =>
+      subscribeLiveAction((request) => {
+        const action = request.action;
+        if (action.type !== 'prefill-review-correction') return false;
+        const target = extraction.fields.find((field) => field.key === action.field);
+        if (target === undefined) return false;
+        setPrefill({
+          field: action.field,
+          text: action.text,
+          nonce: Date.now(),
+        });
+        setAnnouncement(
+          `Myra proposed text for ${FIELD_LABELS[action.field]}. Review it and choose Save correction only if it is right.`,
+        );
+        return true;
+      }),
+    [extraction.fields],
+  );
+
   const withheld = extraction.pages.filter((p) => p.state !== 'text' && p.state !== 'blank');
   const otherWarnings = extraction.warnings
     .filter((w) => w.code !== 'pages-not-extracted' && w.code !== 'no-usable-text')
@@ -371,7 +410,7 @@ function ReadyView({
 
       <div className="field-list">
         {extraction.fields.map((field) => (
-          <FieldCard key={field.id} field={field} busy={busy} onChange={change} />
+          <FieldCard key={field.id} field={field} busy={busy} onChange={change} prefill={prefill} />
         ))}
       </div>
     </>
