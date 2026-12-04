@@ -249,3 +249,23 @@ footer {
     flex-direction: column;
   }
 }
+
+/* Owner-approved navy, gold and cream application shell for legal information. */
+.legal-page {
+  border-top: 6px solid var(--psc-gold, #b8893f);
+}
+
+.legal-page h1 {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  color: var(--psc-navy, #0f2440);
+}
+
+.legal-form button {
+  border-color: var(--psc-gold, #b8893f);
+  background: linear-gradient(150deg, #f4dc9c, #d9ab50);
+  color: #102237;
+}
+
+.legal-form button:hover {
+  background: linear-gradient(150deg, #ffe9b2, #e5ba63);
+}

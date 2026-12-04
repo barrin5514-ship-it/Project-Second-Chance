@@ -137,3 +137,44 @@
     justify-self: stretch;
   }
 }
+
+/* Owner-approved navy, gold and cream application shell for account pages. */
+.account-header {
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--psc-radius, 1rem);
+  border-bottom: 2px solid var(--psc-gold, #b8893f);
+  background:
+    radial-gradient(28rem 12rem at 88% 0%, rgba(56, 111, 153, 0.32), transparent 65%),
+    linear-gradient(145deg, #071a2f, #0c2849);
+  color: var(--psc-cream, #f5f0e6);
+}
+
+.account-header h1 {
+  color: var(--psc-cream, #f5f0e6);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.account-header a {
+  color: var(--psc-gold-soft, #fdf1d8);
+  text-underline-offset: 0.15em;
+}
+
+.account-header .account-banner {
+  border-color: rgba(240, 210, 140, 0.55);
+  background: rgba(253, 241, 216, 0.12);
+  color: var(--psc-gold-soft, #fdf1d8);
+}
+
+.account-panel h2 {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.account-panel button {
+  border-color: var(--psc-gold, #b8893f);
+  background: linear-gradient(150deg, #f4dc9c, #d9ab50);
+  color: #102237;
+}
+
+.account-panel button:hover {
+  background: linear-gradient(150deg, #ffe9b2, #e5ba63);
+}

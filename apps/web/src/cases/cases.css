@@ -174,3 +174,27 @@
     align-items: stretch;
   }
 }
+
+/* Owner-approved navy, gold and cream application shell for cases. */
+.cases-page {
+  border-top: 6px solid var(--psc-gold, #b8893f);
+}
+
+.cases-page h1 {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.cases-panel h2,
+.cases-panel h3 {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.cases-panel button {
+  border-color: var(--psc-gold, #b8893f);
+  background: linear-gradient(150deg, #f4dc9c, #d9ab50);
+  color: #102237;
+}
+
+.cases-panel button:hover {
+  background: linear-gradient(150deg, #ffe9b2, #e5ba63);
+}
