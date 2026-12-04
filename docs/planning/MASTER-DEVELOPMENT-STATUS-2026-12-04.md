@@ -119,3 +119,30 @@ Synthetic-only; no real records/uploads; no production keys; no provider upgrade
 - Independent **Codex PASS + Claude PASS** at `6cbd068` for app-wide page guidance and the corrected Legal Support Center destination, after traceable corrective commits.
 - Master deck updated to these counts; two-minute demo video still not recorded.
 - No live session/minutes, provider charges, real records, push, merge or deployment.
+
+## Live guided actions, demo environment and blockers — 2026-12-04
+
+### Completed and independently verified
+
+- UI `4e3a61a` implemented the controlled live-Myra action bridge; correction `4d84279` restored UTF-8 user-facing copy and hardened lifecycle/validation. **Independent Codex PASS + Claude PASS at `4d84279`** for 91 affected unit tests, typecheck, build, publication and source inspection.
+- The bridge supports only allowlisted same-origin navigation and the single editable draft-response field. Every live tool call queues a visible confirmation; confirm/cancel is required. Late calls, blank/oversized drafts and replacement of a pending proposal are refused. Tool handlers are cleaned up on stop, connection close, session change and unmount.
+- Synthetic backend seed script `scripts/seed-synthetic-demo.mjs` seeded **six isolated fictional cases and 18 synthetic PDF documents** through the local API, then verified case/document counts. `--reset` deleted and recreated them successfully. Run evidence is recorded in `docs/planning/SYNTHETIC-DEMO-ENVIRONMENT-2026-12-04.md`.
+
+### Genuine blockers
+
+1. **Live end-to-end journey:** the owner-approved saved-persona session path only accepts a saved `personaId`; inline client tools require an ephemeral persona configuration, which would not preserve the exact saved persona ID/prompt/voice/expressivity. The saved Anam persona is not proven to expose `navigate_to_section` or `propose_draft_response`. No live session was started this round. This is a **provider configuration decision**, not missing application code: after the owner adds the two tools to the saved persona (or explicitly authorizes an ephemeral guided persona), expected live verification is **1–2 hours**.
+2. **Six separate backend accounts:** the running local auth limit is five registrations per IP per hour. The seed currently proves six isolated cases under one synthetic account; six separate accounts need a controlled demo-seed path or staged registrations. Estimated **2–4 hours** once the auth/demo-seed approach is chosen; case-level isolation already works.
+3. **Independent Chromium verification:** the browser is installed and a direct run from the verifier worktree passed landing 2/2 with an explicit `PLAYWRIGHT_BROWSERS_PATH`, but the BGLAD Codex sandbox blocks Chromium launch (15 focused specs all failed at setup). No test was weakened. Resolution requires a verifier sandbox/browser harness change or an approved independent browser runner outside Codex; current builder browser evidence remains 54/54.
+4. **Reviewed/unreviewed states and conversations/resources/notifications/tasks/progress:** the backend seed stores cases and PDFs; these richer states remain represented only in the frontend fictional gallery. Add backend extraction/review seeds and UI reset control, estimated **1–2 days** if prioritized.
+5. **Running API checkout differs from the authoritative backend branch:** the port-3001 API is started from a separate extraction worktree. Reconcile before final acceptance; this also means seed verification is against the running local API, not the authoritative branch runtime.
+
+### Remaining feature-lock risks
+
+- Live persona tool configuration/live verification and six-account isolation.
+- Full visual consistency across all remaining screens; WCAG 2.2 AA audit not certified.
+- Seven-day deletion implementation reconciled with EXP-05/recovery/backups.
+- Document camera/photo/OCR work not started; must not be claimed.
+- Two-minute video not recorded; owner avatar/voice confirmation still pending.
+- Owner/teacher acceptance and final rehearsal remain outstanding.
+
+No real records, provider charges, push, merge or deployment.
