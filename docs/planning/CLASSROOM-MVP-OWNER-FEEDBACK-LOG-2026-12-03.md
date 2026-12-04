@@ -37,3 +37,20 @@ Status: awaiting owner Step 1 feedback. Synthetic-only evaluation. No design cha
 4. Do not grant final classroom acceptance on the owner's behalf.
 5. Preserve accepted baseline; any optional-preview issue must remain isolated from the baseline until verified.
 6. After evaluation, stop only owned demo processes, verify PIDs/ports, and preserve evidence.
+
+## Final integration environment (late 2026-12-03, builder-run)
+
+- Application: `http://127.0.0.1:5173/`; API health: `http://127.0.0.1:3001/api/health` (200, fictional-demo).
+- UI code checkpoint: `0bf618a` (independent Codex + Claude PASS; docs `c9ba9f5`); persistence backend code `8661ec9` (docs `1c60eac`); isolated synthetic runtime.
+- Demo account: `demo.owner.2026@example.test` (fictional); case: “Final Demo Synthetic Case”; uploaded synthetic PDF. No real data.
+- Frozen fallback remains `e6a4316`; accepted baseline `4c60089`/`4843b34` preserved.
+- No live provider/Anam/avatar/voice session; Myra is local simulated text. No owner feedback has been received at the time of this record.
+
+## Builder-observed usability note (not owner-confirmed)
+
+| ID | Step/area | Type | Observation | Owner-confirmed? | Disposition |
+|---|---|---|---|---|---|
+| B-01 | Sitewide Myra helper, mobile (390px) | usability improvement | With the helper panel open, the round **Ask Myra** launcher remains visible above the panel and can cover the top explanatory text; the Close control stretches full-width. The panel remains closable by keyboard/mouse and the 320px Playwright bounds/overlap checks pass. | No | Recorded for post-demo refinement (e.g., hide the launcher while open and keep Close compact on narrow screens). Not changed before 2026-12-04 to preserve the independently verified `0bf618a` checkpoint. |
+
+- Desktop dashboard assistant opens in-flow and pushes content down; this is intentional to avoid covering text and is covered by existing overlap tests.
+- The `/myra` page conversation form and container are now styled; the earlier narrow-textarea observation remains historical/preliminary, not owner-confirmed.
