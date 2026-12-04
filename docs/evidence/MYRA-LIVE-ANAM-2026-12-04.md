@@ -1,0 +1,56 @@
+# Myra live Anam integration — owner-authorized first connection (2026-12-04)
+
+**Status:** live Anam free-tier integration implemented and connected in a real Chromium session. This is a builder-exercised connection, **not** independent verification, owner acceptance, classroom acceptance or production readiness.
+
+## Authorization and boundaries
+
+- Owner explicitly authorized live Anam API integration and free-tier testing on 2026-12-04, superseding the earlier no-live-call restriction for this free tier.
+- No paid upgrade, purchase, deposit or overage was made. Free-tier limits: 30 minutes/month, 3 minutes/session, one concurrent session.
+- API key was not read into assistant context, printed, logged, returned to the browser or committed. The server reads it from `ANAM_API_KEY` or from the owner `.env` via `ANAM_ENV_PATH`, holds it in a service closure, and only returns short-lived session tokens.
+- Synthetic data only. Session privacy options request **no recording and no transcript retention**, and the AI-avatar disclosure is enabled.
+
+## Implementation
+
+- **Backend commit `692fa21`** (`feature/myra-l2-persistence`):
+  - `apps/server/src/anam/anamConfig.ts` — key presence/env-file loading (never serialises the key), stock fallback persona, optional `ANAM_PERSONA_ID` / `ANAM_AVATAR_ID` / `ANAM_VOICE_ID` / `ANAM_LLM_ID` overrides, 150-second cap.
+  - `apps/server/src/anam/anamGateway.ts` — server-side `POST https://api.anam.ai/v1/auth/session-token`; `maxSessions:1`, 300-second token, no client retry, generic errors.
+  - `apps/server/src/anam/anamService.ts` — API key stays in closure.
+  - `POST /api/anam/session-token` in `app.ts` — reuses loopback host check, bootstrap cookie, Origin/CSRF checks and the existing one-attempt registry; no concurrent/duplicate mint; provider errors sanitised.
+  - 10 focused Anam backend tests pass; typecheck passes.
+- **UI commit `3ea964b`** (`feature/myra-l2-dashboard-ui`):
+  - Installed `@anam-ai/js-sdk@4.30.1` exactly.
+  - Live Myra panel: explicit Start, live video, mic mute/unmute, End, text input, captions, 150-second countdown, no automatic microphone or reconnect.
+  - Mounted in the dashboard Ask Myra panel, the sitewide Myra helper and the full `/myra` page; the simulated text guide remains below as fallback.
+  - SDK retry disabled (`maxAttempts:1`); one token start; no auto-start.
+  - Typecheck and production build pass; existing 41/41 dashboard/Myra browser tests still pass.
+
+## Live connection exercised
+
+- The browser obtained a token from `/api/anam/session-token` (200) and Anam created an engine session (`POST /v1/engine/session` 200), returned a signalling endpoint and SDP answer (201).
+- The UI reached the **live** state; the video element reported `readyState:4`, **576×384**, `paused:false`, and an advancing currentTime. Myra's initial greeting appeared in the captions.
+- The session was ended explicitly with the UI End control; the app reported the live session ended.
+- A second mint for the same attempt returned 409 in a direct route probe, confirming duplicate-session prevention.
+
+## Known configuration gap: exact Mina/Dana identifiers
+
+The owner-stated avatar **Mina** and voice **Dana** are not discoverable with the current API key:
+
+- The key has **no read access** to personas, avatars, voices, LLMs, or sessions (`403` from each endpoint; the Lab API-key permissions would need updating).
+- The repository and process environment contain **no Anam persona/avatar/voice ID**; the main `.env` has only `ANAM_API_KEY` and a Nuance persona ID.
+- The public Anam galleries do not contain Mina or Dana; they appear to be custom/Lab resources.
+- Therefore this first live connection uses a **temporary stock fallback** (Mia avatar and voice, public IDs) with the Myra name and prompt. It is a working live avatar, but **not the owner's configured Mina/Dana persona**.
+
+To use the exact persona, the owner can add **`ANAM_PERSONA_ID`** to the ignored `.env` (preferred), or add `ANAM_AVATAR_ID` + `ANAM_VOICE_ID` + `ANAM_LLM_ID`, and restart the API. Alternatively grant the API key read access and the IDs can be discovered. No further owner *authorization* is required for the live free tier; this is missing configuration.
+
+## Remaining free-tier allowance
+
+The API key cannot read session/billing data, so exact remaining minutes could not be verified through the API. The Anam Lab **Billing and usage** page is the authoritative source. Observed live use in these tests was approximately one minute across a few short starts/stops; no continuous demo-length session was run. Preserve the remaining allowance for the classroom; the app caps sessions at 150 seconds and one active session.
+
+## Known limitations
+
+- User-spoken turn-taking and audio output were not independently verified in a real microphone conversation; the browser test used a fake microphone and the greeting/video stream. The owner should perform one short real-mic test.
+- Text submission to the live avatar was sent in test, but a complete user-turn response was not captured within the test window. The local text guide remains available.
+- Conversation continuity is preserved across internal dashboard view changes because the assistant dock stays mounted hidden; full-page navigation to other app roots ends the session (the page architecture has separate roots).
+- No full accessibility/mobile audit of the live video panel; existing browser tests pass with the panel idle.
+- No independent Codex/Claude verification of these live commits yet.
+- No production readiness claim; EXP-05, PDF containment, recovery/backups, publication history and full security verification remain separate/open.
