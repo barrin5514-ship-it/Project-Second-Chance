@@ -3,7 +3,7 @@ import { AnamEvent, createClient, type AnamClient } from '@anam-ai/js-sdk';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
 import './anamTheme.css';
 
-type Phase = 'idle' | 'connecting' | 'live' | 'stopped' | 'error';
+type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
 
 interface Caption {
   readonly role: 'user' | 'myra';
@@ -11,12 +11,16 @@ interface Caption {
 }
 
 const MAX_SESSION_SECONDS = 150;
+const STARTUP_TIMEOUT_MS = 25_000;
+const STOP_TIMEOUT_MS = 10_000;
 
 /**
  * Live Myra avatar panel. It does not start, connect or use the microphone
  * until the user explicitly presses Start. The API key stays on the server;
  * this component only receives a short-lived token. Free-tier limits are
- * respected by a 150-second cap, single session and no automatic retries.
+ * respected by a 150-second cap, single session and no automatic session-start
+ * retries. The SDK may restore a dropped WebRTC transport inside the same
+ * session; that does not mint another token or start another billable session.
  */
 export default function AnamMyraPanel({ compact = false }: { compact?: boolean }): JSX.Element {
   const [phase, setPhase] = useState<Phase>('idle');
@@ -25,119 +29,210 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   const [remaining, setRemaining] = useState(MAX_SESSION_SECONDS);
   const [text, setText] = useState('');
   const [captions, setCaptions] = useState<Caption[]>([]);
+  const [guardHeld, setGuardHeld] = useState(false);
   const clientRef = useRef<AnamClient | null>(null);
   const attemptRef = useRef<{ id: string; csrf: string } | null>(null);
-  const timerRef = useRef<number | null>(null);
+  const sessionTimerRef = useRef<number | null>(null);
+  const startupTimerRef = useRef<number | null>(null);
+  const stopTimeoutRef = useRef<number | null>(null);
+  const stoppingRef = useRef(false);
+  const generationRef = useRef(0);
   const mountedRef = useRef(true);
   const videoId = `anam-myra-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const clearTimer = useCallback(() => {
-    if (timerRef.current !== null) {
-      window.clearInterval(timerRef.current);
-      timerRef.current = null;
+  const clearTimers = useCallback(() => {
+    if (sessionTimerRef.current !== null) {
+      window.clearInterval(sessionTimerRef.current);
+      sessionTimerRef.current = null;
+    }
+    if (startupTimerRef.current !== null) {
+      window.clearTimeout(startupTimerRef.current);
+      startupTimerRef.current = null;
+    }
+    if (stopTimeoutRef.current !== null) {
+      window.clearTimeout(stopTimeoutRef.current);
+      stopTimeoutRef.current = null;
     }
   }, []);
 
-  const markStopped = useCallback(() => {
+  /**
+   * Release the one-attempt slot only after teardown has actually completed.
+   * Keeping the guarded slot on a failed teardown prevents a second live
+   * session from starting while the first may still be alive.
+   */
+  const releaseAttempt = useCallback(async () => {
     const attempt = attemptRef.current;
     attemptRef.current = null;
-    if (attempt !== null) void reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
+    if (attempt !== null) {
+      await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
+    }
   }, []);
 
-  const stop = useCallback(async (next: Phase = 'stopped') => {
-    clearTimer();
+  const stopInternal = useCallback(async (next: Phase, message?: string) => {
+    if (stoppingRef.current) return;
+    stoppingRef.current = true;
+    generationRef.current += 1;
+    clearTimers();
     const client = clientRef.current;
-    clientRef.current = null;
-    markStopped();
+    const attempt = attemptRef.current;
     if (mountedRef.current) {
-      setPhase(next);
+      setPhase('stopping');
       setMuted(false);
     }
+    let cleanupFailed = false;
     if (client !== null) {
       try {
-        await client.stopStreaming();
+        await new Promise<void>((resolve, reject) => {
+          const timer = window.setTimeout(() => reject(new Error('stop-timeout')), STOP_TIMEOUT_MS);
+          stopTimeoutRef.current = timer;
+          void client.stopStreaming().then(
+            () => {
+              window.clearTimeout(timer);
+              resolve();
+            },
+            () => {
+              window.clearTimeout(timer);
+              reject(new Error('stop-failed'));
+            },
+          );
+        });
       } catch {
-        // The connection may already be gone; local state is still released.
+        cleanupFailed = true;
       }
     }
-  }, [clearTimer, markStopped]);
+    clientRef.current = null;
+    if (!cleanupFailed) {
+      if (attempt !== null) await releaseAttempt();
+      if (mountedRef.current) {
+        setGuardHeld(false);
+        if (next === 'error') {
+          setError(message ?? 'The live avatar is unavailable right now. The text guide below still works.');
+          setPhase('error');
+        } else {
+          setPhase(next);
+        }
+      }
+    } else if (mountedRef.current) {
+      // Do not release the guard or claim a clean stop: the provider may still
+      // have an active session. A page reload is required before another start.
+      setGuardHeld(true);
+      setError('The live session may still be closing. Reload the page before starting another live session.');
+      setPhase('error');
+    }
+    stoppingRef.current = false;
+  }, [clearTimers, releaseAttempt]);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      clearTimer();
+      generationRef.current += 1;
+      clearTimers();
       const client = clientRef.current;
       clientRef.current = null;
       if (client !== null) void client.stopStreaming().catch(() => undefined);
-      markStopped();
+      const attempt = attemptRef.current;
+      attemptRef.current = null;
+      if (attempt !== null) {
+        void reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
+      }
     };
-  }, [clearTimer, markStopped]);
+  }, [clearTimers]);
 
   const start = useCallback(async () => {
-    if (phase === 'connecting' || phase === 'live') return;
+    if (stoppingRef.current) return;
+    if (phase === 'connecting' || phase === 'live' || phase === 'stopping') return;
+    if (attemptRef.current !== null || guardHeld) {
+      setError('The previous live session is still closing. Reload the page before starting another one.');
+      return;
+    }
+
+    const generation = generationRef.current + 1;
+    generationRef.current = generation;
     setPhase('connecting');
     setError(null);
     setMuted(false);
     setCaptions([]);
     setRemaining(MAX_SESSION_SECONDS);
+
+    startupTimerRef.current = window.setTimeout(() => {
+      if (generation !== generationRef.current) return;
+      void stopInternal('error', 'The live avatar did not connect in time. The text guide below still works.');
+    }, STARTUP_TIMEOUT_MS);
+
     try {
       const grant = await requestAnamToken();
+      if (generation !== generationRef.current || !mountedRef.current) {
+        // The user closed/stopped while the token was in flight. Never create a
+        // late client; release the minted attempt immediately.
+        void reportAnamAttempt({ attemptId: grant.attemptId, action: 'stop', csrf: grant.csrf });
+        return;
+      }
       attemptRef.current = { id: grant.attemptId, csrf: grant.csrf };
       const client = createClient(grant.token, {
+        // Session-start HTTP retry is disabled. Transport reconnection by the
+        // SDK stays inside the same already-started session; it does not mint a
+        // new token or create another billable session.
         api: { retry: { maxAttempts: 1 } },
         metrics: { disableClientMetrics: true },
       });
       clientRef.current = client;
 
       client.addListener(AnamEvent.CONNECTION_ESTABLISHED, () => {
-        if (!mountedRef.current) return;
+        if (generation !== generationRef.current || !mountedRef.current) return;
+        if (startupTimerRef.current !== null) {
+          window.clearTimeout(startupTimerRef.current);
+          startupTimerRef.current = null;
+        }
         setPhase('live');
         void reportAnamAttempt({ attemptId: grant.attemptId, action: 'started', csrf: grant.csrf });
         const deadline = Date.now() + MAX_SESSION_SECONDS * 1000;
-        clearTimer();
-        timerRef.current = window.setInterval(() => {
+        sessionTimerRef.current = window.setInterval(() => {
           const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
           if (mountedRef.current) setRemaining(seconds);
-          if (seconds <= 0) void stop('stopped');
+          if (seconds <= 0) void stopInternal('stopped');
         }, 1000);
       });
       client.addListener(AnamEvent.CONNECTION_CLOSED, () => {
-        clearTimer();
-        if (!mountedRef.current) return;
-        setPhase('stopped');
-        setMuted(false);
-        markStopped();
+        if (generation !== generationRef.current) return;
+        generationRef.current += 1;
+        clearTimers();
+        clientRef.current = null;
+        attemptRef.current = null;
+        const attempt = { id: grant.attemptId, csrf: grant.csrf };
+        void reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
+        if (mountedRef.current) {
+          setPhase('stopped');
+          setMuted(false);
+          setGuardHeld(false);
+        }
       });
       client.addListener(AnamEvent.MIC_PERMISSION_DENIED, () => {
-        if (!mountedRef.current) return;
-        setError('Microphone permission was denied. You can still use the text guide below.');
-        setPhase('error');
-        void stop('error');
+        if (generation !== generationRef.current) return;
+        void stopInternal('error', 'Microphone permission was denied. You can still use the text guide below.');
       });
       client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, (messages) => {
-        if (!mountedRef.current) return;
+        if (generation !== generationRef.current || !mountedRef.current) return;
         setCaptions(
           messages
             .filter((message) => typeof message.content === 'string' && message.content.trim().length > 0)
             .slice(-30)
             .map((message) => ({
-              role: message.role === 'user' ? 'user' : 'myra',
+              role: message.role === 'user' ? ('user' as const) : ('myra' as const),
               text: message.content.trim().slice(0, 2000),
             })),
         );
       });
 
+      // This only initiates the connection. The panel does not claim "live"
+      // until CONNECTION_ESTABLISHED fires; the startup timer above bounds it.
       await client.streamToVideoElement(videoId);
-      if (mountedRef.current) setPhase((current) => (current === 'connecting' ? 'live' : current));
     } catch {
-      await stop('error');
-      if (mountedRef.current) {
-        setError('The live avatar is unavailable right now. The text guide below still works.');
+      if (generation === generationRef.current) {
+        await stopInternal('error');
       }
     }
-  }, [clearTimer, markStopped, phase, stop, videoId]);
+  }, [clearTimers, guardHeld, phase, stopInternal, videoId]);
 
   const toggleMute = () => {
     const client = clientRef.current;
@@ -169,16 +264,19 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
 
       <div className="anam-live-stage">
         <video
-          ref={videoRef}
-          id={videoId}
           className="anam-live-video"
+          id={videoId}
           autoPlay
           playsInline
           aria-label="Myra, a live AI avatar"
         />
         {phase !== 'live' ? (
           <div className="anam-live-placeholder" aria-hidden="true">
-            <span>{phase === 'connecting' ? 'Connecting live Myra…' : 'Live Myra is not connected'}</span>
+            <span>
+              {phase === 'connecting' && 'Connecting live Myra…'}
+              {phase === 'stopping' && 'Ending live conversation…'}
+              {(phase === 'idle' || phase === 'stopped' || phase === 'error') && 'Live Myra is not connected'}
+            </span>
           </div>
         ) : null}
       </div>
@@ -187,8 +285,9 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         {phase === 'idle' && 'Not connected. Starting is your choice.'}
         {phase === 'connecting' && 'Connecting the live avatar and requesting microphone permission…'}
         {phase === 'live' && `Live. ${muted ? 'Microphone muted.' : 'Microphone on.'} ${remaining}s remaining.`}
+        {phase === 'stopping' && 'Ending the live session and releasing the connection…'}
         {phase === 'stopped' && 'Live session ended. The text guide below remains available.'}
-        {phase === 'error' && 'Live avatar unavailable. The text guide below remains available.'}
+        {phase === 'error' && (guardHeld ? 'Live session may still be closing. Reload before starting again.' : 'Live avatar unavailable. The text guide below remains available.')}
       </p>
 
       {error !== null ? <p role="alert" className="anam-live-error">{error}</p> : null}
@@ -199,13 +298,23 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
             <button type="button" className="button-secondary" onClick={toggleMute}>
               {muted ? 'Unmute microphone' : 'Mute microphone'}
             </button>
-            <button type="button" onClick={() => void stop()}>
+            <button type="button" onClick={() => void stopInternal('stopped')}>
               End live conversation
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => void start()} disabled={phase === 'connecting'}>
-            {phase === 'connecting' ? 'Connecting…' : phase === 'error' || phase === 'stopped' ? 'Start a new live session' : 'Start live conversation'}
+          <button
+            type="button"
+            onClick={() => void start()}
+            disabled={phase === 'connecting' || phase === 'stopping' || guardHeld}
+          >
+            {phase === 'connecting'
+              ? 'Connecting…'
+              : phase === 'stopping'
+                ? 'Ending…'
+                : phase === 'error' || phase === 'stopped'
+                  ? 'Start a new live session'
+                  : 'Start live conversation'}
           </button>
         )}
       </div>

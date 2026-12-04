@@ -1,0 +1,168 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const sdk = vi.hoisted(() => {
+  const listeners = new Map<string, ((arg?: unknown) => void)[]>();
+  const client = {
+    addListener: vi.fn((event: string, callback: (arg?: unknown) => void) => {
+      const entries = listeners.get(event) ?? [];
+      entries.push(callback);
+      listeners.set(event, entries);
+    }),
+    removeListener: vi.fn(),
+    streamToVideoElement: vi.fn(async (): Promise<void> => undefined),
+    stopStreaming: vi.fn(async () => undefined),
+    sendUserMessage: vi.fn(),
+    muteInputAudio: vi.fn(() => ({ isMuted: true })),
+    unmuteInputAudio: vi.fn(() => ({ isMuted: false })),
+    emit(event: string, arg?: unknown) {
+      for (const callback of listeners.get(event) ?? []) callback(arg);
+    },
+    reset() {
+      listeners.clear();
+      client.streamToVideoElement.mockReset();
+      client.streamToVideoElement.mockImplementation(async (): Promise<void> => undefined);
+      client.stopStreaming.mockReset();
+      client.stopStreaming.mockImplementation(async () => undefined);
+      client.sendUserMessage.mockReset();
+      client.addListener.mockClear();
+    },
+  };
+  return {
+    client,
+    createClient: vi.fn((_token?: string, _options?: unknown) => client),
+    AnamEvent: {
+      CONNECTION_ESTABLISHED: 'CONNECTION_ESTABLISHED',
+      CONNECTION_CLOSED: 'CONNECTION_CLOSED',
+      MIC_PERMISSION_DENIED: 'MIC_PERMISSION_DENIED',
+      MESSAGE_HISTORY_UPDATED: 'MESSAGE_HISTORY_UPDATED',
+    },
+  };
+});
+
+const anam = vi.hoisted(() => ({
+  requestAnamToken: vi.fn(),
+  reportAnamAttempt: vi.fn(async () => true),
+}));
+
+vi.mock('@anam-ai/js-sdk', () => ({
+  createClient: sdk.createClient,
+  AnamEvent: sdk.AnamEvent,
+}));
+
+vi.mock('./anamClient', () => ({
+  requestAnamToken: anam.requestAnamToken,
+  reportAnamAttempt: anam.reportAnamAttempt,
+}));
+
+import AnamMyraPanel from './AnamMyraPanel';
+
+const GRANT = { token: 'st_' + 'a'.repeat(40), attemptId: 'att_live_1', csrf: 'csrf_live_1' };
+
+beforeEach(() => {
+  sdk.client.reset();
+  sdk.createClient.mockReset();
+  sdk.createClient.mockReturnValue(sdk.client);
+  anam.requestAnamToken.mockReset();
+  anam.requestAnamToken.mockResolvedValue(GRANT);
+  anam.reportAnamAttempt.mockReset();
+  anam.reportAnamAttempt.mockResolvedValue(true);
+});
+
+describe('AnamMyraPanel live lifecycle', () => {
+  it('does not connect or request a token before the user presses Start', () => {
+    render(<AnamMyraPanel />);
+    expect(screen.getByText(/Live Myra is not connected/i)).toBeInTheDocument();
+    expect(anam.requestAnamToken).not.toHaveBeenCalled();
+    expect(sdk.createClient).not.toHaveBeenCalled();
+  });
+
+  it('stays connecting until the connection event, then shows live and releases on End', async () => {
+    render(<AnamMyraPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    expect(sdk.createClient.mock.calls[0]?.[1]).toMatchObject({ api: { retry: { maxAttempts: 1 } } });
+    expect(screen.getByText(/Connecting the live avatar/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^Live\./)).not.toBeInTheDocument();
+
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+    await waitFor(() => expect(screen.getByText(/^Live\./)).toBeInTheDocument());
+    expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: GRANT.attemptId, action: 'started', csrf: GRANT.csrf });
+
+    await userEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+    await waitFor(() => expect(screen.getByText(/Live session ended/i)).toBeInTheDocument());
+    expect(sdk.client.stopStreaming).toHaveBeenCalled();
+    expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: GRANT.attemptId, action: 'stop', csrf: GRANT.csrf });
+  });
+
+  it('cancels a late token when the panel unmounts before the client is created', async () => {
+    let resolveToken: ((grant: typeof GRANT) => void) | undefined;
+    anam.requestAnamToken.mockReturnValue(
+      new Promise((resolve) => {
+        resolveToken = resolve;
+      }),
+    );
+    const { unmount } = render(<AnamMyraPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+
+    unmount();
+    await act(async () => {
+      resolveToken?.(GRANT);
+    });
+
+    await waitFor(() =>
+      expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: GRANT.attemptId, action: 'stop', csrf: GRANT.csrf }),
+    );
+    expect(sdk.createClient).not.toHaveBeenCalled();
+  });
+
+  it('stops a client created during a pending start when the panel unmounts', async () => {
+    let resolveStream: (() => void) | undefined;
+    sdk.client.streamToVideoElement.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveStream = resolve;
+        }),
+    );
+    const { unmount } = render(<AnamMyraPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+
+    unmount();
+    await waitFor(() => expect(sdk.client.stopStreaming).toHaveBeenCalled());
+    expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: GRANT.attemptId, action: 'stop', csrf: GRANT.csrf });
+
+    await act(async () => {
+      resolveStream?.();
+    });
+  });
+
+  it('does not claim Live before the SDK connection event', async () => {
+    render(<AnamMyraPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(/^Live\./)).not.toBeInTheDocument();
+    expect(screen.getByText(/Connecting the live avatar/i)).toBeInTheDocument();
+  });
+
+  it('renders transcript messages from the live session', async () => {
+    render(<AnamMyraPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { role: 'persona', content: 'Hello from live Myra' },
+      ]);
+    });
+    expect(await screen.findByText('Hello from live Myra')).toBeInTheDocument();
+  });
+});
