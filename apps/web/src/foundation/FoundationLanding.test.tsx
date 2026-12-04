@@ -144,6 +144,80 @@ describe('foundation landing', () => {
     if (originalPaused) Object.defineProperty(HTMLMediaElement.prototype, 'paused', originalPaused);
   });
 
+  it('never starts playback from keyboard focus on the in-frame control', async () => {
+    const originalPaused = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'paused');
+    let paused = true;
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
+      configurable: true,
+      get: () => paused,
+    });
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+      paused = false;
+      return Promise.resolve();
+    });
+    const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
+    render(<FoundationLanding loadHealth={loadHealth} />);
+    const introButton = screen.getByRole('button', { name: /play myra introduction/i });
+    fireEvent.focus(introButton);
+    expect(play).not.toHaveBeenCalled();
+    play.mockRestore();
+    if (originalPaused) Object.defineProperty(HTMLMediaElement.prototype, 'paused', originalPaused);
+  });
+
+  it('cancels a pending hover start when the pointer moves onto the play control', async () => {
+    const originalPaused = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'paused');
+    let paused = true;
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
+      configurable: true,
+      get: () => paused,
+    });
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+      paused = false;
+      return Promise.resolve();
+    });
+    const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
+    const { container } = render(<FoundationLanding loadHealth={loadHealth} />);
+    const frame = container.querySelector('.landing-video-frame') as Element;
+    const introButton = screen.getByRole('button', { name: /play myra introduction/i });
+    fireEvent.pointerDown(document.body);
+    await userEvent.hover(frame);
+    await userEvent.hover(introButton);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    });
+    expect(play).not.toHaveBeenCalled();
+    await userEvent.click(introButton);
+    expect(play).toHaveBeenCalledTimes(1);
+    play.mockRestore();
+    if (originalPaused) Object.defineProperty(HTMLMediaElement.prototype, 'paused', originalPaused);
+  });
+
+  it('does not restart hover playback after the introduction ends', async () => {
+    const originalPaused = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'paused');
+    let paused = true;
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
+      configurable: true,
+      get: () => paused,
+    });
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+      paused = false;
+      return Promise.resolve();
+    });
+    const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
+    const { container } = render(<FoundationLanding loadHealth={loadHealth} />);
+    const video = container.querySelector('video') as HTMLVideoElement;
+    const frame = container.querySelector('.landing-video-frame') as Element;
+    fireEvent.ended(video);
+    fireEvent.pointerDown(document.body);
+    await userEvent.hover(frame);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    });
+    expect(play).not.toHaveBeenCalled();
+    play.mockRestore();
+    if (originalPaused) Object.defineProperty(HTMLMediaElement.prototype, 'paused', originalPaused);
+  });
+
   it('reports that the local API check is in progress', () => {
     const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
     render(<FoundationLanding loadHealth={loadHealth} />);
