@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { loadAnamConfig, readAnamApiKey, MYRA_ANAM_SYSTEM_PROMPT } from './anamConfig';
 import { buildAnamSessionRequestBody, mintAnamSessionToken } from './anamGateway';
 
@@ -52,6 +55,70 @@ describe('Anam configuration', () => {
     expect(buildAnamSessionRequestBody(config.persona).personaConfig).toEqual({
       personaId: '902c2ef8-5ce2-422d-be19-370b12b40e9e',
     });
+  });
+
+  it('reads persona and avatar settings from ANAM_ENV_PATH, not only the key', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'psc-anam-config-'));
+    const envPath = join(dir, 'owner.env');
+    try {
+      writeFileSync(
+        envPath,
+        [
+          'ANAM_API_KEY=anam_test_file_key',
+          'ANAM_PERSONA_ID=902c2ef8-5ce2-422d-be19-370b12b40e9e',
+          'ANAM_AVATAR_ID=65bdc796-f739-47fe-9a48-1134dc3ddae4',
+          'ANAM_VOICE_ID=voice-dana-test',
+          'ANAM_LLM_ID=llm-test',
+          'ANAM_MAX_SESSION_SECONDS=180',
+        ].join('\n'),
+      );
+      const config = loadAnamConfig({ env: { ANAM_ENV_PATH: envPath }, rootDir: dir });
+      expect(config.persona.mode).toBe('persona');
+      expect(config.persona.personaId).toBe('902c2ef8-5ce2-422d-be19-370b12b40e9e');
+      expect(config.persona.avatarId).toBe('65bdc796-f739-47fe-9a48-1134dc3ddae4');
+      expect(config.persona.voiceId).toBe('voice-dana-test');
+      expect(config.persona.llmId).toBe('llm-test');
+      expect(config.persona.maxSessionLengthSeconds).toBe(150);
+      expect(JSON.stringify(config)).not.toContain('anam_test_file_key');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('lets the process environment win over env-file persona settings', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'psc-anam-config-'));
+    const envPath = join(dir, 'owner.env');
+    try {
+      writeFileSync(envPath, 'ANAM_PERSONA_ID=file-persona\n');
+      const config = loadAnamConfig({
+        env: { ANAM_ENV_PATH: envPath, ANAM_PERSONA_ID: 'env-persona' },
+        rootDir: dir,
+      });
+      expect(config.persona.personaId).toBe('env-persona');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not read env-file provider settings when credential loading is disabled', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'psc-anam-config-'));
+    const envPath = join(dir, 'owner.env');
+    try {
+      writeFileSync(
+        envPath,
+        'ANAM_API_KEY=anam_test_file_key\nANAM_PERSONA_ID=902c2ef8-5ce2-422d-be19-370b12b40e9e\n',
+      );
+      const config = loadAnamConfig({
+        env: { ANAM_ENV_PATH: envPath },
+        rootDir: dir,
+        allowKeyRead: false,
+      });
+      expect(config.hasApiKey).toBe(false);
+      expect(config.persona.mode).toBe('ephemeral');
+      expect(config.persona.personaId).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('uses configured stock avatar/voice/LLM ids for the ephemeral persona', () => {

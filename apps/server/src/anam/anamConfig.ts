@@ -66,6 +66,29 @@ function envValue(env: NodeJS.ProcessEnv, name: string, max: number): string | n
 }
 
 /**
+ * Reads the non-secret Anam settings from the same ignored env file used for
+ * the API key. Without this, ANAM_ENV_PATH only supplied the key and the
+ * process silently stayed in ephemeral/stock mode even when the owner had
+ * configured ANAM_PERSONA_ID. Process environment values win over file values.
+ * The file is not read at all when credential loading is disabled.
+ */
+function readAnamEnvSettings(
+  env: NodeJS.ProcessEnv,
+  rootDir: string,
+  allowFileRead: boolean,
+): Record<string, string> {
+  if (!allowFileRead) return {};
+  const envPath = envValue(env, 'ANAM_ENV_PATH', 2048);
+  const candidate = envPath ?? join(rootDir, '.env');
+  if (!existsSync(candidate)) return {};
+  try {
+    return parse(readFileSync(candidate));
+  } catch {
+    return {};
+  }
+}
+
+/**
  * Reads only ANAM_API_KEY. The process environment wins; otherwise
  * ANAM_ENV_PATH may point at the owner's ignored .env. The value is never
  * returned from loadAnamConfig() and never logged.
@@ -98,27 +121,29 @@ export function loadAnamConfig(options: {
   const env = options.env ?? process.env;
   const rootDir = options.rootDir ?? PROJECT_ROOT;
   const allowKeyRead = options.allowKeyRead ?? true;
-  const personaId = envValue(env, 'ANAM_PERSONA_ID', 200);
+  const fileSettings = readAnamEnvSettings(env, rootDir, allowKeyRead);
+  const setting = (name: string, max: number): string | null =>
+    envValue(env, name, max) ?? nonEmpty(fileSettings[name], max);
+  const personaId = setting('ANAM_PERSONA_ID', 200);
   const keyFromEnvironment = allowKeyRead && nonEmpty(env[KEY_NAME], 4096) !== null;
   const key = allowKeyRead ? readAnamApiKey({ env, rootDir }) : null;
-  const envPath = envValue(env, 'ANAM_ENV_PATH', 2048);
 
-  const maxSessionRaw = Number.parseInt(env.ANAM_MAX_SESSION_SECONDS ?? '150', 10);
+  const maxSessionRaw = Number.parseInt(setting('ANAM_MAX_SESSION_SECONDS', 20) ?? '150', 10);
   const maxSessionLengthSeconds = Number.isSafeInteger(maxSessionRaw)
     ? Math.min(150, Math.max(30, maxSessionRaw))
     : 150;
 
   return Object.freeze({
     hasApiKey: key !== null,
-    keySource: key === null ? 'none' : keyFromEnvironment ? 'environment' : envPath !== null ? 'env-file' : 'none',
+    keySource: key === null ? 'none' : keyFromEnvironment ? 'environment' : 'env-file',
     persona: Object.freeze({
       mode: personaId === null ? 'ephemeral' : 'persona',
       personaId,
       name: 'Myra',
-      avatarId: envValue(env, 'ANAM_AVATAR_ID', 200) ?? DEFAULTS.avatarId,
-      avatarModel: envValue(env, 'ANAM_AVATAR_MODEL', 60) ?? DEFAULTS.avatarModel,
-      voiceId: envValue(env, 'ANAM_VOICE_ID', 200) ?? DEFAULTS.voiceId,
-      llmId: envValue(env, 'ANAM_LLM_ID', 200) ?? DEFAULTS.llmId,
+      avatarId: setting('ANAM_AVATAR_ID', 200) ?? DEFAULTS.avatarId,
+      avatarModel: setting('ANAM_AVATAR_MODEL', 60) ?? DEFAULTS.avatarModel,
+      voiceId: setting('ANAM_VOICE_ID', 200) ?? DEFAULTS.voiceId,
+      llmId: setting('ANAM_LLM_ID', 200) ?? DEFAULTS.llmId,
       systemPrompt: MYRA_ANAM_SYSTEM_PROMPT,
       initialMessage: MYRA_ANAM_INITIAL_MESSAGE,
       maxSessionLengthSeconds,

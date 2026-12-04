@@ -69,6 +69,18 @@ const anamService = createAnamService({
   fetchImpl: globalThis.fetch,
   timeoutMs: 12_000,
 });
+// Trace which provider mode is actually active without logging the API key.
+// Personal identifiers are not needed here; persona/avatar truth is checked by
+// the Anam token's personaId and the owner's Anam Lab configuration.
+if (!e2eNoKey) {
+  console.info(
+    `[api] Anam live avatar mode: ${
+      anamConfig.persona.mode === 'persona'
+        ? 'saved persona'
+        : 'EPHEMERAL STOCK FALLBACK (not Mina/Dana)'
+    }`,
+  );
+}
 
 const hasNuanceApiKey = e2eNoKey ? false : config.hasApiKey;
 if (!e2eNoKey && !anamConfig.hasApiKey) {
