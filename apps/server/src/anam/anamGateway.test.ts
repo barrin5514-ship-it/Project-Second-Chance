@@ -45,8 +45,13 @@ describe('Anam configuration', () => {
     expect(config.keySource).toBe('none');
   });
 
-  it('rejects a saved persona because its cap cannot be enforced', () => {
-    expect(() => loadAnamConfig({ env: { ANAM_PERSONA_ID: 'persona-123' } })).toThrow(/ANAM_PERSONA_ID/);
+  it('uses the owner-supplied saved persona for the configured Mina/Dana Myra', () => {
+    const config = loadAnamConfig({ env: { ANAM_PERSONA_ID: '902c2ef8-5ce2-422d-be19-370b12b40e9e' } });
+    expect(config.persona.mode).toBe('persona');
+    expect(config.persona.personaId).toBe('902c2ef8-5ce2-422d-be19-370b12b40e9e');
+    expect(buildAnamSessionRequestBody(config.persona).personaConfig).toEqual({
+      personaId: '902c2ef8-5ce2-422d-be19-370b12b40e9e',
+    });
   });
 
   it('uses configured stock avatar/voice/LLM ids for the ephemeral persona', () => {

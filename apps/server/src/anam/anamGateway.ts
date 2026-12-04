@@ -27,23 +27,27 @@ export interface AnamSessionRequestBody {
 
 /** Built separately so tests can assert the fixed request contract. */
 export function buildAnamSessionRequestBody(persona: AnamPersonaSettings): AnamSessionRequestBody {
+  const personaConfig =
+    persona.mode === 'persona' && persona.personaId !== null
+      ? { personaId: persona.personaId }
+      : {
+          name: persona.name,
+          avatarId: persona.avatarId,
+          avatarModel: persona.avatarModel,
+          voiceId: persona.voiceId,
+          llmId: persona.llmId,
+          systemPrompt: persona.systemPrompt,
+          maxSessionLengthSeconds: persona.maxSessionLengthSeconds,
+          initialMessage: persona.initialMessage,
+          skipGreeting: false,
+        };
   return {
     clientLabel: 'project-second-chance-classroom',
     expiresInSeconds: ANAM_TOKEN_TTL_SECONDS,
     // The SDK starts the session once. One token start prevents duplicate
     // billable sessions; no retry is attempted by our client.
     maxSessions: 1,
-    personaConfig: {
-      name: persona.name,
-      avatarId: persona.avatarId,
-      avatarModel: persona.avatarModel,
-      voiceId: persona.voiceId,
-      llmId: persona.llmId,
-      systemPrompt: persona.systemPrompt,
-      maxSessionLengthSeconds: persona.maxSessionLengthSeconds,
-      initialMessage: persona.initialMessage,
-      skipGreeting: false,
-    },
+    personaConfig,
     sessionOptions: {
       showAIAvatarDisclosure: true,
       dataRetention: { recording: false, transcripts: false },
