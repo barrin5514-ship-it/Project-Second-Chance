@@ -12,7 +12,7 @@ const sdk = vi.hoisted(() => {
     }),
     removeListener: vi.fn(),
     streamToVideoElement: vi.fn(async (): Promise<void> => undefined),
-    stopStreaming: vi.fn(async () => undefined),
+    stopStreaming: vi.fn((): Promise<void> => Promise.resolve()),
     sendUserMessage: vi.fn(),
     muteInputAudio: vi.fn(() => ({ isMuted: true })),
     unmuteInputAudio: vi.fn(() => ({ isMuted: false })),
@@ -24,7 +24,7 @@ const sdk = vi.hoisted(() => {
       client.streamToVideoElement.mockReset();
       client.streamToVideoElement.mockImplementation(async (): Promise<void> => undefined);
       client.stopStreaming.mockReset();
-      client.stopStreaming.mockImplementation(async () => undefined);
+      client.stopStreaming.mockImplementation((): Promise<void> => Promise.resolve());
       client.sendUserMessage.mockReset();
       client.addListener.mockClear();
     },
@@ -201,6 +201,77 @@ describe('AnamMyraPanel live lifecycle', () => {
         csrf: GRANT.csrf,
       });
       expect(screen.getByText(/did not start/i)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the attempt guard when live teardown rejects', async () => {
+    sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'));
+    render(<AnamMyraPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/may still be closing/i);
+    expect(screen.getByRole('button', { name: 'Start a new live session' })).toBeDisabled();
+    expect(anam.reportAnamAttempt).not.toHaveBeenCalledWith({
+      attemptId: GRANT.attemptId,
+      action: 'stop',
+      csrf: GRANT.csrf,
+    });
+  });
+
+  it('keeps the attempt guard when live teardown times out', async () => {
+    vi.useFakeTimers();
+    try {
+      sdk.client.stopStreaming.mockImplementation(() => new Promise<void>(() => undefined));
+      render(<AnamMyraPanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_001);
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent(/may still be closing/i);
+      expect(screen.getByRole('button', { name: 'Start a new live session' })).toBeDisabled();
+      expect(anam.reportAnamAttempt).not.toHaveBeenCalledWith({
+        attemptId: GRANT.attemptId,
+        action: 'stop',
+        csrf: GRANT.csrf,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends the live session at the 150-second cap', async () => {
+    vi.useFakeTimers();
+    try {
+      render(<AnamMyraPanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(150_000);
+      });
+      expect(sdk.client.stopStreaming).toHaveBeenCalled();
+      expect(anam.reportAnamAttempt).toHaveBeenCalledWith({
+        attemptId: GRANT.attemptId,
+        action: 'stop',
+        csrf: GRANT.csrf,
+      });
     } finally {
       vi.useRealTimers();
     }
