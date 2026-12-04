@@ -89,3 +89,7 @@ No merge/deployment/publication; all work is local feature branches.
 - **Evidence:** `docs/evidence/CLASSROOM-MVP-final-demo-integration-1bc6d89-2026-12-03.md` in the UI worktree; owner walkthrough and presentation script have dated addenda. Independent Codex/Claude verification is recorded separately when available.
 - **Limitations:** live Anam avatar/voice remains **BLOCKED** (no spending/session authorization); Myra conversation is local pre-scripted text, not AI and not document-aware; no full WCAG/screen-reader audit; new UI tests lack original RED test-first evidence (disclosed); owner/teacher/final classroom acceptance pending.
 - **Recommendation:** use the candidate as the primary classroom demonstration only after the actual demonstration environment rehearsal; keep the accepted baseline `4c60089`/`4843b34` and frozen fallback `e6a4316` ready. Do not claim live avatar, production readiness or final acceptance.
+
+## Independent verification result — UI `0bf618a` (2026-12-03)
+
+Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BGLAD: 1349/1349 unit tests, typecheck, build, 41/41 Chromium tests at 320px on all four sitewide routes, publication check; low teardown-setup caveat recorded. Claude Code independently reviewed the same checkpoint and returned **PASS** with no blocking security/privacy finding (source review; did not run tests). The correction loop for F1/F2/F3 is closed for the synthetic UI. No owner/teacher acceptance, live provider/avatar authorization or production readiness is granted.

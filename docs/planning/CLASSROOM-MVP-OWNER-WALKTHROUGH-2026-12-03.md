@@ -184,3 +184,10 @@ Open `http://127.0.0.1:5173/`. Both servers are loopback-only. No provider, exte
 ### Stop/cleanup
 
 Stop both servers; verify ports 3001 and 5173 are free; remove the isolated temporary runtime. Preserve the accepted baseline and all evidence. No push, merge, deploy or provider activation was performed.
+
+## Verification result addendum — UI `0bf618a` (late 2026-12-03)
+
+- The corrected UI checkpoint **`0bf618af29d33d4a56d9e692b091e83d4bd983ef`** passed independent **Codex** verification via BGLAD: clean exact branch/HEAD, **1349/1349 unit tests**, typecheck, build, **41/41 Chromium tests** (including 320px dock bounds/Escape/focus on `/`, `/account`, `/cases`, `/legal`) and publication check. Codex noted a low setup caveat: the test-owned Vite teardown stalled and required PID-validated cleanup after all assertions passed.
+- **Claude Code** independently reviewed the same checkpoint and returned **PASS**: no security/privacy defect found; local-only simulation, session-change clearing and viewport-bounded dock confirmed by source and tests. Claude did not run tests or visually review the CSS refresh.
+- Residual, nonblocking notes: no original RED/test-first evidence for the F1 correction/regressions (disclosed); browser teardown reliability in unattended verification; BroadcastChannel required for same-page session clearing; sitewide dock submit-level no-network test is optional coverage.
+- This verification does **not** grant owner/teacher acceptance, live avatar/provider authorization or production readiness. The candidate UI remains `0bf618a` with evidence docs at `c9ba9f5`; backend code remains `8661ec9` (docs addenda follow).
