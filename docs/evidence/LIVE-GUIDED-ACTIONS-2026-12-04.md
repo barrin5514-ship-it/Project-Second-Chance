@@ -1,0 +1,75 @@
+# Live Myra guided actions — implementation and provider-configuration blocker (2026-12-04)
+
+## Implemented
+
+UI commit `4e3a61a` adds a controlled bridge for Myra-initiated actions:
+
+- **Allowlisted navigation** — only `dashboard`, `document_review`, `employment_notice`, `action_plan`, `legal_support`, `privacy` and `myra` map to fixed same-origin paths. Unknown sections are rejected.
+- **One supported form field** — the editable `draft_response` textarea in the employment journey. Myra can propose text; the field is only populated after explicit user confirmation, approval remains unchecked, and copying still requires the user’s existing review checkbox.
+- **No silent action** — a live tool call queues a confirmation panel showing the requested navigation or proposed text. Nothing changes until the user chooses **Confirm change**. Cancel sends context back to Myra that the user declined.
+- **Generation/session safeguards** — handlers are unregistered on stop, connection close, sign-in/session change and unmount; stale tool callbacks cannot mutate a later session or page.
+- **No credentials or secrets** — no password field is exposed to Myra, and the draft field is the only allowlisted form target.
+- Unit coverage includes allowlisted/unknown sections, tool definitions, dispatch semantics, confirmation/cancel, unsupported sections, draft proposal preview and confirmed draft population.
+- Browser/unit tests do not start a live provider session; they use the mocked SDK client.
+
+## Blocker to a complete live voice-guided journey
+
+The owner-approved **saved persona** session-token path accepts only the saved `personaId` (plus pronunciation options). Anam’s inline client-tool configuration is accepted only in an **ephemeral personaConfig**, which requires name/avatar/voice/LLM/prompt and does **not** preserve the saved persona ID. Replacing the saved persona with an ephemeral configuration would violate the master directive’s exact-persona/no-stock-substitution requirement and could alter the owner-approved prompt, Dana voice and expressivity.
+
+The saved persona has not been verified to include the client tools; the current API key returned 403 on persona reads, and no owner authorization exists to modify the Anam persona or create a parallel ephemeral persona.
+
+Therefore:
+
+- The handler/confirmation/field code is implemented and unit-verified, but **a live end-to-end guided journey cannot be claimed or independently verified yet**.
+- No live session or provider minutes were spent this round.
+- If the owner adds the two client tools below to the saved persona in Anam Lab (or explicitly authorizes an ephemeral guided persona), the remaining verification is expected to be approximately **1–2 hours of authorized live testing**, not further application development.
+
+## Exact client tools the saved persona needs
+
+The app registers handlers by exact name. Tool definitions are exported from `apps/web/src/myra/liveJourneyActions.ts` as `liveJourneyTools()`:
+
+```json
+[
+  {
+    "type": "client",
+    "name": "navigate_to_section",
+    "description": "Navigate the user to one supported application section after the user has explicitly asked to go there. Never use it without a user request. The app will ask the user to confirm before changing pages.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "section": {
+          "type": "string",
+          "enum": ["dashboard", "document_review", "employment_notice", "action_plan", "legal_support", "privacy", "myra"]
+        }
+      },
+      "required": ["section"]
+    }
+  },
+  {
+    "type": "client",
+    "name": "propose_draft_response",
+    "description": "Propose text for the supported draft-response field after the user has described what they want to say. The app will read the proposal back and ask the user to confirm or cancel before filling the field. Never include passwords, government identifiers or information the user has not provided.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Plain text to propose for the draft response. It must be based only on information the user supplied.",
+          "maxLength": 4000
+        }
+      },
+      "required": ["text"]
+    }
+  }
+]
+```
+
+The persona prompt should also state, in spoken-word style: use `navigate_to_section` only after a user request; use `propose_draft_response` only after the user provides the content; always ask for verbal confirmation and accept corrections; never invent facts, deadlines, eligibility or legal conclusions. The browser confirmation remains mandatory even if the model asks for verbal confirmation.
+
+## Verification boundary
+
+- Application unit tests can verify the bridge, allowlist, confirmation and field behavior with a mocked SDK.
+- They cannot prove that the Anam saved persona emits these tool calls or that Dana’s voice/prompt/expressivity meet owner acceptance.
+- A live journey must not be reported as complete until an authorized live session demonstrates the exact expected tool names, confirmation flow, navigation and field population with the owner-approved persona.
+
+No security, privacy, synthetic-only or spending restriction is bypassed by this implementation.
