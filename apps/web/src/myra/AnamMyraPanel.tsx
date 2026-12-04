@@ -22,6 +22,7 @@ import './anamTheme.css';
 type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
 
 interface Caption {
+  readonly id: string;
   readonly role: 'user' | 'myra';
   readonly text: string;
 }
@@ -51,8 +52,8 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   const pendingActionRef = useRef<LiveActionRequest | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const captionsRef = useRef<Caption[]>([]);
-  const captionsAtPendingRef = useRef(0);
-  const handledCaptionCountRef = useRef(0);
+  const historyRef = useRef<Caption[]>([]);
+  const processedVoiceRef = useRef<Map<string, string>>(new Map());
   const clientRef = useRef<AnamClient | null>(null);
   const attemptRef = useRef<{ id: string; csrf: string } | null>(null);
   const toolUnregisterRef = useRef<Array<() => void>>([]);
@@ -251,6 +252,8 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         setPendingAction(null);
         setConsented(false);
         setCaptions([]);
+        historyRef.current = [];
+        processedVoiceRef.current = new Map();
         setText('');
         if (clientRef.current !== null || attemptRef.current !== null || startupPromiseRef.current !== null) {
           void stopInternal('stopped');
@@ -312,6 +315,8 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
     setError(null);
     setMuted(false);
     setCaptions([]);
+    historyRef.current = [];
+    processedVoiceRef.current = new Map();
     setRemaining(MAX_SESSION_SECONDS);
 
     startupTimerRef.current = window.setTimeout(() => {
@@ -352,8 +357,9 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
           ) {
             return false;
           }
-          captionsAtPendingRef.current = captionsRef.current.length;
-          handledCaptionCountRef.current = captionsRef.current.length;
+          processedVoiceRef.current = new Map(
+            historyRef.current.filter((caption) => caption.role === 'user').map((caption) => [caption.id, caption.text]),
+          );
           setVoiceNotice(null);
           pendingActionRef.current = request;
           setPendingAction(request);
@@ -452,6 +458,8 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
           setMuted(false);
           setConsented(false);
           setGuardHeld(false);
+          historyRef.current = [];
+          processedVoiceRef.current = new Map();
         }
       });
       client.addListener(AnamEvent.MIC_PERMISSION_DENIED, () => {
@@ -462,13 +470,14 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         if (generation !== generationRef.current || !mountedRef.current) return;
         const next = messages
           .filter((message) => typeof message.content === 'string' && message.content.trim().length > 0)
-          .slice(-30)
-          .map((message) => ({
+          .map((message, index) => ({
+            id: typeof message.id === 'string' && message.id.length > 0 ? message.id : `message-${index}`,
             role: message.role === 'user' ? ('user' as const) : ('myra' as const),
             text: message.content.trim().slice(0, 2000),
           }));
-        captionsRef.current = next;
-        setCaptions(next);
+        historyRef.current = next;
+        captionsRef.current = next.slice(-30);
+        setCaptions(captionsRef.current);
       });
 
       // This only initiates the connection. The panel does not claim "live"
@@ -513,7 +522,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
     if (value.length === 0 || client === null || phase !== 'live') return;
     try {
       client.sendUserMessage(value);
-      setCaptions((current) => [...current, { role: 'user' as const, text: value }].slice(-30));
+      setCaptions((current) => [...current, { id: 'typed-' + String(Date.now()), role: 'user' as const, text: value }].slice(-30));
       setText('');
     } catch {
       setError('That text could not be sent to the live avatar. Try again or use the text guide below.');
@@ -522,28 +531,35 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
 
   useEffect(() => {
     if (pendingAction === null) return;
-    const newUserCaption = captions
-      .map((caption, index) => ({ caption, index }))
-      .filter(({ caption, index }) => caption.role === 'user' && index >= handledCaptionCountRef.current)
-      .at(-1);
-    if (!newUserCaption) return;
-    handledCaptionCountRef.current = newUserCaption.index + 1;
-    const intent = detectVerbalIntent(newUserCaption.caption.text);
-    if (intent === 'none') return;
-    if (intent === 'confirm') {
-      setVoiceNotice(describeVerbalIntent('confirm'));
+    const newUserCaptions = historyRef.current.filter(
+      (caption) => caption.role === 'user' && processedVoiceRef.current.get(caption.id) !== caption.text,
+    );
+    if (newUserCaptions.length === 0) return;
+    let terminalIntent: 'cancel' | 'correction' | null = null;
+    let confirmed = false;
+    for (const caption of newUserCaptions) {
+      processedVoiceRef.current.set(caption.id, caption.text);
+      const intent = detectVerbalIntent(caption.text);
+      if (intent === 'cancel' || intent === 'correction') {
+        terminalIntent = intent;
+        break;
+      }
+      if (intent === 'confirm') confirmed = true;
+    }
+    if (terminalIntent === null) {
+      if (confirmed) setVoiceNotice(describeVerbalIntent('confirm'));
       return;
     }
     // Cancellation/correction is safe to apply immediately because it changes
     // nothing. Myra is told what the user said so she can correct her proposal.
     pendingActionRef.current = null;
     setPendingAction(null);
-    setVoiceNotice(describeVerbalIntent(intent));
+    setVoiceNotice(describeVerbalIntent(terminalIntent));
     const client = clientRef.current;
     try {
       if (client !== null && typeof client.addContext === 'function') {
         client.addContext(
-          intent === 'cancel'
+          terminalIntent === 'cancel'
             ? 'The user cancelled the pending app action by voice. Nothing was changed.'
             : 'The user asked to correct the pending app action by voice. Nothing was applied. Offer a corrected proposal and ask again.',
         );
@@ -594,7 +610,7 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   return (
     <section className="anam-live" aria-label="Live Myra avatar" data-anam-phase={phase}>
       <p className="anam-live-disclosure">
-        <strong>Live Anam AI avatar</strong> Â· Myra&rsquo;s face and voice are generated by {ANAM_PROVIDER_NAME}. The
+        <strong>Live Anam AI avatar</strong> Ã‚Â· Myra&rsquo;s face and voice are generated by {ANAM_PROVIDER_NAME}. The
         microphone is used only after you press Start. Your camera stays off. Synthetic demonstration only; legal
         information, not legal advice. Free-tier session capped at 2:30.
       </p>
@@ -610,8 +626,8 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
         {phase !== 'live' ? (
           <div className="anam-live-placeholder" aria-hidden="true">
             <span>
-              {phase === 'connecting' && 'Connecting live Myraâ€¦'}
-              {phase === 'stopping' && 'Ending live conversationâ€¦'}
+              {phase === 'connecting' && 'Connecting live MyraÃ¢â‚¬Â¦'}
+              {phase === 'stopping' && 'Ending live conversationÃ¢â‚¬Â¦'}
               {(phase === 'idle' || phase === 'stopped' || phase === 'error') && 'Live Myra is not connected'}
             </span>
           </div>
@@ -620,9 +636,9 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
 
       <p className="anam-live-status" role="status" aria-live="polite">
         {phase === 'idle' && 'Not connected. Starting is your choice.'}
-        {phase === 'connecting' && 'Connecting the live avatar and requesting microphone permissionâ€¦'}
+        {phase === 'connecting' && 'Connecting the live avatar and requesting microphone permissionÃ¢â‚¬Â¦'}
         {phase === 'live' && `Live. ${muted ? 'Microphone muted.' : 'Microphone on.'} ${remaining}s remaining.`}
-        {phase === 'stopping' && 'Ending the live session and releasing the connectionâ€¦'}
+        {phase === 'stopping' && 'Ending the live session and releasing the connectionÃ¢â‚¬Â¦'}
         {phase === 'stopped' && 'Live session ended. The text guide below remains available.'}
         {phase === 'error' && (guardHeld ? 'Live session may still be closing. Reload before starting again.' : 'Live avatar unavailable. The text guide below remains available.')}
       </p>
@@ -699,9 +715,9 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
             disabled={!consented || phase === 'connecting' || phase === 'stopping' || guardHeld}
           >
             {phase === 'connecting'
-              ? 'Connectingâ€¦'
+              ? 'ConnectingÃ¢â‚¬Â¦'
               : phase === 'stopping'
-                ? 'Endingâ€¦'
+                ? 'EndingÃ¢â‚¬Â¦'
                 : phase === 'error' || phase === 'stopped'
                   ? 'Start a new live session'
                   : 'Start live conversation'}

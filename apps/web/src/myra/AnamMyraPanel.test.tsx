@@ -627,4 +627,75 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
     expect(screen.getByText(/cancelled by voice/i)).toBeInTheDocument();
   });
-});
+
+  it('processes a cancellation after the rolling caption window fills', async () => {
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+      const history = Array.from({ length: 30 }, (_, index) => ({
+        id: 'user-' + index,
+        role: 'user',
+        content: 'Maybe later',
+      }));
+      history.push({ id: 'user-cancel', role: 'user', content: 'No, cancel that' });
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, history);
+    });
+    expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/cancelled by voice/i)).toBeInTheDocument();
+  });
+
+  it('detects a revised caption and processes batched cancellation before ambiguity', async () => {
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { id: 'm1', role: 'user', content: 'Maybe later' },
+        { id: 'm2', role: 'user', content: 'No, cancel that' },
+        { id: 'm3', role: 'user', content: 'Maybe later' },
+      ]);
+    });
+    expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/cancelled by voice/i)).toBeInTheDocument();
+
+    await act(async () => {
+      await sdk.client.tool('propose_draft_response', { text: 'A draft' });
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { id: 'm1', role: 'user', content: 'Maybe later' },
+        { id: 'm2', role: 'user', content: 'No, cancel that' },
+        { id: 'm3', role: 'user', content: 'Maybe later' },
+        { id: 'm4', role: 'user', content: 'Actually, change it' },
+      ]);
+    });
+    expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/request to change this action/i)).toBeInTheDocument();
+  });
+
+  it('detects a revised caption for the same message id', async () => {
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { id: 'revised', role: 'user', content: 'Maybe later' },
+      ]);
+    });
+    expect(screen.getByRole('heading', { name: /myra is asking to make a change/i })).toBeInTheDocument();
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { id: 'revised', role: 'user', content: 'No, cancel that' },
+      ]);
+    });
+    expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/cancelled by voice/i)).toBeInTheDocument();
+  });});
