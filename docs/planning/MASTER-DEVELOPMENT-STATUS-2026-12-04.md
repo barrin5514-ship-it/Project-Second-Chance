@@ -155,3 +155,11 @@ No real records, provider charges, push, merge or deployment.
 - Synthetic demo seed verified: **6 fictional cases / 18 PDFs**, `--reset` deletes and recreates; one synthetic account holds the six cases. Six separate backend accounts remain outstanding.
 - The authoritative backend script/docs are committed (`b173641`, `5591e0c` lineage); the running API is a separate extraction-worktree checkout and must be reconciled before acceptance.
 - No live Anam session, provider charge, real records, push, merge or deployment.
+
+## Independent-browser and final checkpoint note — 2026-12-04
+
+- Chromium is installed and a direct run from the isolated verifier worktree passed landing **2/2**. BGLAD Codex still fails at browser launch under both default profile and workspace-write sandbox modes (15 focused specs, setup failure before assertions); no test was weakened and no `danger-full-access` escalation was used.
+- Independent browser verification therefore remains **open**; builder browser evidence is **54/54** full UI plus focused landing/guidance/demo/legal/sitewide specs. Details: `docs/evidence/INDEPENDENT-BROWSER-VERIFICATION-2026-12-04.md`.
+- Final builder unit suite **1391/1391** and browser suite **54/54**.
+- Synthetic demo seed verified with six fictional cases and 18 PDFs under one account; six separate accounts and backend review-state/conversation seeding remain outstanding.
+- The saved Anam persona's client-tool configuration is still unproven; no live journey is claimed.
