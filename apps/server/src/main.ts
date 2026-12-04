@@ -70,9 +70,12 @@ const anamService = createAnamService({
   timeoutMs: 12_000,
 });
 
-const hasApiKey = e2eNoKey ? false : config.hasApiKey;
-if (!hasApiKey) {
-  console.warn('[api] No usable NUANCE_API_KEY. Start will answer 503.');
+const hasNuanceApiKey = e2eNoKey ? false : config.hasApiKey;
+if (!e2eNoKey && !anamConfig.hasApiKey) {
+  console.warn('[api] No usable ANAM_API_KEY. Live Myra will answer 503 until configured.');
+}
+if (!hasNuanceApiKey) {
+  console.warn('[api] No usable NUANCE_API_KEY. The historical avatar route will answer 503.');
 }
 
 const authSettings = loadAuthSettings();
@@ -391,7 +394,7 @@ const recoveryExpiry =
     : null;
 
 const app = createApp({
-  hasApiKey,
+  hasApiKey: hasNuanceApiKey,
   readApiKey: () => (e2eNoKey ? null : readApiKey()),
   fetchImpl: globalThis.fetch,
   // Token-start ownership must outlive the issued session token's validity.
