@@ -1,0 +1,70 @@
+# Agent coordination record — 2026-12-05
+
+Concise, reusable state for future sessions. Keep this file short; append dated amendments rather than
+rewriting history.
+
+## Roles
+
+| Agent | Owns | Interface |
+| --- | --- | --- |
+| DeepSeek | Coordination, backend, integration | DSH session |
+| Claude | Frontend, UI/UX, accessibility | `claude -p --output-format json --permission-mode acceptEdits --allowedTools Read,Glob,Grep,Edit,Write,Bash` |
+| Codex | Independent testing, security review, verification | `codex exec --json --ephemeral -s workspace-write -` (prompt on stdin) |
+
+Both CLIs are installed and authenticated (Claude Code 2.1.312 via claude.ai; codex-cli 0.166.0 via
+ChatGPT). Pass long prompts on **stdin** with `-`; passing them as an argument splits on whitespace.
+
+## Worktrees (one owner each — never two agents in the same tree)
+
+| Path | Branch | Owner |
+| --- | --- | --- |
+| `%PUBLIC%\PSC-L2-Persistence\ProjectSecondChance` | `feature/myra-l2-persistence` | DeepSeek |
+| `%PUBLIC%\PSC-L2-UI\ProjectSecondChance` | `feature/myra-l2-dashboard-ui` | shared source of truth |
+| `%PUBLIC%\PSC-Claude-VoiceAttribution\ProjectSecondChance` | `feature/myra-l2-voice-attribution` | Claude |
+| `%PUBLIC%\PSC-Verify-OptionA-243c57e\ProjectSecondChance` | detached, moved per target | Codex |
+
+Codex verification needs a **real local `node_modules`**, not a junction outside its sandbox: Vite writes
+`node_modules/.vite-temp` and fails with `EPERM` through a junction. For the browser suite, copy
+`chromium_headless_shell-<rev>` into `.pw-browsers` inside the workspace, set `PLAYWRIGHT_BROWSERS_PATH`,
+and run the dev server yourself with `PSC_E2E_EXTERNAL_SERVER=1` on port 5183 — Playwright's own
+`webServer` shutdown can hang on Windows.
+
+## Checkpoints
+
+| Commit | Branch | Meaning | State |
+| --- | --- | --- | --- |
+| `4c60089` | detached | accepted baseline (backend) | protected |
+| `4843b34` | detached | accepted baseline (UI) | protected |
+| `e6a4316` | detached | frozen fallback | protected |
+| `64f0597` | `feature/v0-s2-myra-anam-integration` | isolated Anam gateway experiment in the Documents clone | protected, do not merge |
+| `243c57e` | `feature/myra-l2-dashboard-ui` | Option A: voice module restored, narration removed | superseded by `ff6d163` |
+| `ff6d163` | `feature/myra-l2-voice-attribution` | browser read-aloud never attributed to Myra, no overlap | candidate, verification in progress |
+| `732bc45` | `feature/myra-l2-persistence` | PDF worker lifecycle test gets its own wall-clock bound | candidate |
+| `bc015e0` | `feature/myra-l2-persistence` | avatar naming corrected to Mia | candidate |
+
+## Owner decisions in force
+
+- Assistant **Myra**, avatar **Mia** (`e9d42cb2-cfb1-479e-ada5-2b45150d024e`), voice **Dana**. Saved persona
+  `e2e06a71-3bef-40c6-abe3-629c212c01e8` is not to be changed. See
+  `docs/evidence/AVATAR-NAMING-CORRECTION-2026-12-05.md`.
+- Myra is the only assistant voice. Explicitly labelled, user-initiated local browser read-aloud may
+  exist, but its speech must never be attributed to Myra, and it must not overlap Myra speech.
+- Production `PDF_VALIDATION_TIMEOUT_MS = 3000` stays. Tests may state their own wider bound.
+- Still open: read-aloud scope beyond the six reviewed screens; whether on-demand page read-aloud
+  belongs to Myra or stays a labelled local feature.
+
+## Evidence rules that keep biting
+
+- Working-tree PASS is not committed-checkpoint PASS; verify the exact commit hash.
+- Test-first evidence must show a real behavioural failure first. New "control is absent" assertions are
+  regression guards, not RED evidence — label them as such.
+- Do not claim PASS for a check that did not execute. A stalled Playwright runner that printed 70 `ok`
+  lines but no exit code is **observed pass, uncertified**.
+- Historical evidence is append-only; correct it with a dated amendment.
+
+## Resume checklist
+
+1. `git -C <worktree> status --porcelain` and confirm HEAD and branch before touching anything.
+2. Preserve uncommitted work first: `git diff > <outside-repo>.patch` plus `git stash create`.
+3. Run builder checks, then hand the exact commit to Codex, then to Claude for review.
+4. Record results here with hashes, counts and any check that did not run.
