@@ -362,3 +362,9 @@ No real records, provider charges, push, merge or deployment.
 - 200% text and WCAG text-spacing checks pass at 320px across six routes.
 - Full browser **61/61**; unit **1413/1413**.
 - Owner acceptance remains pending.
+
+### Reduced-motion hover suppression — 2026-12-04
+
+- Browser-verified landing hover playback is suppressed when reduced motion is requested.
+- Full browser **62/62**; unit **1413/1413**.
+- Owner acceptance remains pending.

@@ -143,3 +143,9 @@ Hashes are SHA-256.
 - 200% text and WCAG text-spacing checks pass at 320px across landing, account, legal, dashboard, review and privacy.
 - No functional/provider/microphone change.
 - Owner acceptance remains pending.
+
+## Reduced-motion landing control — 2026-12-04
+
+- Added browser coverage for the landing page under `prefers-reduced-motion: reduce`: after a user interaction, hovering the video frame must not start playback.
+- Full browser suite: **62/62**; unit suite **1413/1413**.
+- No functional/provider/microphone change.
