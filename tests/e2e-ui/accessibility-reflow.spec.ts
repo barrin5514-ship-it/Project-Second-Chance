@@ -17,4 +17,20 @@ test.describe('text resize and reflow', () => {
       expect(overflow, `${route} should not scroll horizontally at 200% text size`).toBe(false);
     }
   });
+
+  test('stays within the viewport with WCAG text-spacing overrides on a 320px screen', async ({ page }) => {
+    for (const route of ROUTES) {
+      await page.setViewportSize({ width: 320, height: 700 });
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await page.addStyleTag({
+        content:
+          '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }',
+      });
+      await expect(page.getByRole('heading').first()).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      );
+      expect(overflow, `${route} should not scroll horizontally with WCAG text spacing`).toBe(false);
+    }
+  });
 });
