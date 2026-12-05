@@ -253,3 +253,11 @@ Hashes are SHA-256.
 - No microphone, provider call or live session is involved.
 - Full suites: **1414/1414 unit**, **65/65 browser**.
 - This remains local browser narration, not Myra's live Dana voice and not a hands-free/live guided journey claim.
+
+## Guided-tour read-aloud clean-checkout verification — 2026-12-04 23:10
+
+- Exact checkpoint UI `cd13eb5dcd3a4e37c961333cab6173aeac4902da` in the clean verifier worktree.
+- **1414/1414 unit tests** and **65/65 browser tests**, exit 0.
+- Guide read-aloud now has Stop reading and cancels on step changes/exit; local browser speech only, no microphone/provider/live session.
+- This is not the owner-gated live saved-persona guided journey.
+- Owner acceptance remains pending.
