@@ -135,3 +135,11 @@ Hashes are SHA-256.
 - No horizontal overflow on any route. This complements the 200% text-size reflow test.
 - Full browser suite: **61/61**; unit suite **1413/1413**.
 - No functional/provider/microphone change.
+
+## WCAG text-spacing clean-checkout verification — 2026-12-04 21:13
+
+- Exact checkpoint UI `5a6f40097486646cc271d9669593531053732cce` in the clean verifier worktree.
+- **1413/1413 unit tests** and **61/61 browser tests**, exit 0.
+- 200% text and WCAG text-spacing checks pass at 320px across landing, account, legal, dashboard, review and privacy.
+- No functional/provider/microphone change.
+- Owner acceptance remains pending.
