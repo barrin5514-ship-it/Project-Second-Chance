@@ -49,10 +49,10 @@ SHA-256: `08C9EDD390FEAE360C6E4984647D38F402CE41CC77E0D16742452D57F20690B9`
 ## Owner-review artifacts
 
 - Reference: `docs/presentation/design/OWNER-LANDING-REFERENCE-2026-12-04.png`
-- Side-by-side comparison: `docs/presentation/design/LANDING-REFERENCE-SIDE-BY-SIDE-2026-12-04.png` (SHA-256 `07641ECB...FDE230`)
-- Desktop screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-DESKTOP-2026-12-04.png` (SHA-256 `F85C2AB5...DA2BBD`)
-- Tablet screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-TABLET-2026-12-04.png` (SHA-256 `28016AB1...375508`)
-- Mobile screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-MOBILE-2026-12-04.png` (SHA-256 `98FB4133...1A2A5`)
+- Side-by-side comparison: `docs/presentation/design/LANDING-REFERENCE-SIDE-BY-SIDE-2026-12-04.png` (SHA-256 `8C60D6F3...378E18`)
+- Desktop screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-DESKTOP-2026-12-04.png` (SHA-256 `1A26F0D2...C9C52A`)
+- Tablet screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-TABLET-2026-12-04.png` (SHA-256 `D80D5322...E5EC281`)
+- Mobile screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-MOBILE-2026-12-04.png` (SHA-256 `551EBAE1...601E9D0`)
 
 ## Honest limitations
 
@@ -77,3 +77,11 @@ SHA-256: `08C9EDD390FEAE360C6E4984647D38F402CE41CC77E0D16742452D57F20690B9`
 - A compact local **Voice help** panel now appears below the landing intro controls. It starts collapsed and does not request a microphone until the visitor presses **Start voice help**, then **Start listening**.
 - The reference-matched layout, authentic Myra video and playback remain unchanged.
 - See `docs/evidence/VOICE-CONTROL-FOUNDATION-2026-12-04.md`.
+
+
+## Smile cover and microphone affordance — 2026-12-05
+
+- The cover now uses an authentic pre-speech frame from the existing recording; a 2-second silent hold shows it before the approved script begins. No provider session/charge or new narration was used.
+- A microphone icon on the frame opens and focuses local Voice help; it does not start the microphone. The icon gently glows during the authentic “You can simply talk to me…” line and respects reduced motion.
+- Pause/Resume guidance and cross-page pause/mode preferences were added.
+- Updated intro, poster, captions, screenshots and hashes: `docs/evidence/FINAL-LANDING-SMILE-VOICE-2026-12-05.md`.

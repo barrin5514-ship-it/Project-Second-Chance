@@ -36,6 +36,8 @@ Do not use `danger-full-access`, disable the Chromium sandbox, or weaken browser
 ## 4. Visual acceptance of the reference-matched landing page
 
 Review the definitive owner reference against the updated implementation:
+- Updated intro recording: `docs/presentation/design/MYRA-INTRO-SMILE-2026-12-05.mp4`
+- Updated smile poster: `docs/presentation/design/MYRA-INTRO-SMILE-POSTER-2026-12-05.jpg`
 - Reference: `docs/presentation/design/OWNER-LANDING-REFERENCE-2026-12-04.png`
 - Side-by-side comparison: `docs/presentation/design/LANDING-REFERENCE-SIDE-BY-SIDE-2026-12-04.png`
 - Desktop: `docs/presentation/design/LANDING-REFERENCE-MATCH-DESKTOP-2026-12-04.png`

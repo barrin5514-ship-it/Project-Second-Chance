@@ -480,3 +480,19 @@ No real records, provider charges, push, merge or deployment.
 - No password/sign-in/secret field uses dictation; no auto-submit.
 - Main unit suite **1433/1433**; browser **69/69**.
 - Full app-wide voice entry and authentic live Myra actions remain incomplete.
+
+
+## Final landing smile/voice refinement — 2026-12-05
+
+- Cover and intro now begin with a 2-second held authentic pre-speech frame; approved audio/script unchanged; no provider session or charge. Captions shifted 2 seconds.
+- New microphone icon over the intro opens/focuses Voice help and glows during the authentic “You can simply talk to me…” offer; microphone remains off until Start listening.
+- Voice help adds Pause guidance / Resume guidance and stores pause/mode preference across pages; reduced-motion respected.
+- Main suites **1437/1437 unit**, **70/70 browser** after a retry; one unrelated shutdown test flake passed alone.
+- Owner visual/voice/smile acceptance and explicit new verbal wording remain pending; new authentic wording would require approved re-record/charge.
+
+
+## Final landing refinement verified — 2026-12-05
+
+- New authentic smile-hold intro (41.2s), microphone affordance, pause/resume/preferences and reduced-motion/focus corrections are in UI `1f18fb3`.
+- Main suites **1437/1437 unit**, **70/70 browser**; focused BGLAD Codex + Claude PASS at `1f18fb3`.
+- Owner smile/voice/visual acceptance remains pending; explicit new verbal offer wording would need an approved authentic re-record.
