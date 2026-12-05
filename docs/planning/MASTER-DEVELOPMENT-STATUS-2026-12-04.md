@@ -338,3 +338,9 @@ No real records, provider charges, push, merge or deployment.
 - Clean verifier at UI `ef65f32`: **1412/1412 unit**, **59/59 browser**.
 - One-question-at-a-time manual entry browser-verified; no provider/microphone request.
 - Owner acceptance and live voice-guided journey remain pending.
+
+### Guided question read-aloud — 2026-12-04
+
+- Added local read-aloud for each guided manual-entry question and the review read-back.
+- Full suites: **1413/1413 unit**, **59/59 browser**.
+- No microphone/provider; owner acceptance pending.

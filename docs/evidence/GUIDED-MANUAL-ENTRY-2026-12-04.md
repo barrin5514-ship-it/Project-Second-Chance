@@ -60,3 +60,10 @@ See the current status/evidence log for the final suite counts after this change
 - **1412/1412 unit tests** and **59/59 browser tests**, exit 0.
 - Guided manual entry verified in a real browser through detail → page → text → read-back → Save as unconfirmed; no provider/microphone request.
 - Owner acceptance remains pending.
+
+## Guided question read-aloud — 2026-12-04
+
+- The guided manual-entry flow now has **Read this question aloud** for each step, using local browser speech synthesis. The review step reads back the detail, page and value.
+- Stop/cancel behavior follows the local browser speech APIs; no microphone or provider is used.
+- Full suites after the change: **1413/1413 unit**, **59/59 browser**.
+- Owner acceptance remains pending.
