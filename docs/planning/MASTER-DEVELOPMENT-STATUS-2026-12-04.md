@@ -439,3 +439,10 @@ No real records, provider charges, push, merge or deployment.
 
 - Added a synthetic classroom runbook with local startup, safe reset, two-minute and five-to-six-minute flows, live-avatar boundaries, failure fallbacks, privacy checklist, known operational risks and evidence links.
 - The runbook explicitly excludes real records, provider spend, unverified live-journey claims and EXP-05/deletion claims.
+
+### Guided-tour local read-aloud complete — 2026-12-04
+
+- Guided step narration now has Stop reading and cancels on step change/exit.
+- Local browser speech only; no microphone/provider/live session.
+- Full suites **1414/1414 unit**, **65/65 browser**.
+- Live saved-persona guided journey remains a separate owner-gated item.

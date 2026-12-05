@@ -245,3 +245,11 @@ Hashes are SHA-256.
 - Unit suite: **1413/1414** with the same pre-existing Windows native-containment flake; that file passed alone **18/18**. Main unit suite passes **1414/1414**.
 - Landing pointer targets and post-header skip targets are covered; no functional/provider/microphone change.
 - Owner acceptance remains pending.
+
+## Guided-tour read-aloud and stop — 2026-12-04
+
+- The universal guided tour now has explicit local **Read this step aloud** / **Stop reading** behavior.
+- Changing steps, switching to independent exploration, finishing or unmounting cancels local speech.
+- No microphone, provider call or live session is involved.
+- Full suites: **1414/1414 unit**, **65/65 browser**.
+- This remains local browser narration, not Myra's live Dana voice and not a hands-free/live guided journey claim.
