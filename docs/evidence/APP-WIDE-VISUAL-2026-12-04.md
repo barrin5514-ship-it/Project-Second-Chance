@@ -177,3 +177,11 @@ Hashes are SHA-256.
 - Browser-verified that the first keyboard Tab stop on `/account` and `/legal` is the skip link, and Enter moves focus to the page main landmark.
 - Full browser suite: **63/63**; unit suite **1414/1414**.
 - No functional/provider/microphone change.
+
+## Account/legal skip-link clean-checkout verification — 2026-12-04 21:41
+
+- Exact checkpoint UI `1cc642f03b27f7d41e4bbf29e951752bf555d907` in the clean verifier worktree.
+- **1414/1414 unit tests** and **63/63 browser tests**, exit 0.
+- Account and legal skip links are first keyboard stops and move focus to their main landmarks.
+- No functional/provider/microphone change.
+- Owner acceptance remains pending.
