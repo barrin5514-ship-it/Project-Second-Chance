@@ -143,7 +143,7 @@ Implemented locally, not yet owner-accepted or independently browser-verified:
 - Controlled virtual pointer and temporary highlights; no OS, browser or unrestricted mouse control.
 - Refusals for delete, submit, send, file, pay, passwords and invented legal definitions.
 - Guided/On-Demand events now open the existing local guided tour/page guide; guided voice requests also read a short page explanation. Automatic per-page announcements after SPA view changes are partially implemented for the mounted dashboard dock; cross-page persistence and the full guided experience remain to be completed.
-- Tests added: parser 5, voice component 6, guided-mode integration 2, voice-control browser 4. Full unit total was 1427 before the current full-suite environment timeout investigation.
+- Tests added: parser 5, voice component 6, guided-mode integration 2, allowlisted-history 5, voice-control browser 4. Full unit total is 1432. Voice-back containment was independently reviewed by Codex and Claude with overall PASS; Claude noted a low non-blocking component-test suggestion.
 
 Still missing/blocked:
 

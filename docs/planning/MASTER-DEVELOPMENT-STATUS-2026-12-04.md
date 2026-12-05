@@ -464,3 +464,11 @@ No real records, provider charges, push, merge or deployment.
 - Missing: voice-assisted form entry/confirmation, full page-audit/context persistence, authentic saved-persona tools, independent hands-free verification.
 - Claude implementation worker is not available; BGLAD Claude is review-only and process-blocked. Codex browser verification remains blocked by sandbox.
 - Evidence: `docs/evidence/VOICE-CONTROL-FOUNDATION-2026-12-04.md`; inventory/plan: `docs/planning/VOICE-CONTROL-INVENTORY-2026-12-04.md`.
+
+
+## Voice-back containment independent PASS — 2026-12-05
+
+- Finding VOICE-01 was corrected with an application-managed allowlisted voice history; no unrestricted browser back navigation remains.
+- BGLAD Codex + Claude focused review passed at UI `318de208d922ebfe00e0782b2d157fdded9c3e37`; Claude noted only a low non-blocking component-test suggestion.
+- Main unit suite: **1432/1432** (94 files); browser suite: **69/69**.
+- Browser/hands-free independent acceptance is still not claimed.

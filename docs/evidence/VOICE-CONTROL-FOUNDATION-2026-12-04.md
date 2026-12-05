@@ -40,8 +40,8 @@ Builder implementation and builder verification only. This is **not** the comple
 
 ## Builder verification
 
-- Full unit suite: **1427/1427 passed** (93 files) with dev servers stopped to avoid CPU contention.
-- Full browser suite: **69/69 passed**.
+- Full unit suite: **1432/1432 passed** (94 files) with dev servers stopped to avoid CPU contention.
+- Full browser suite: **69/69 passed** (voice browser checks included).
 - Voice-specific tests:
   - parser: 5/5
   - component: 6/6
@@ -81,5 +81,13 @@ Builder implementation and builder verification only. This is **not** the comple
 ## Clean-checkpoint caveat — 2026-12-04 23:37+ / 2026-12-05
 
 - Exact clean verifier at UI `5d1e7130066fbf6ef356d91d5c3389a1e6dfebce`: browser **69/69 passed**.
-- Clean-verifier full-unit runs did not complete reliably under current Windows load: PDF/PowerShell worker timeouts and forks-worker startup failures; affected files passed when rerun individually. Standard builder full-unit run passed **1427/1427** with dev servers stopped.
+- Clean-verifier full-unit runs did not complete reliably under Windows load earlier; the main suite completed 1432/1432: PDF/PowerShell worker timeouts and forks-worker startup failures; affected files passed when rerun individually. Standard builder full-unit run passed **1427/1427** with dev servers stopped.
 - No clean-unit PASS is claimed. This is an open verification/environment issue for independent acceptance, not evidence of a passing security or functionality test.
+
+
+## Independent focused voice review — 2026-12-05 00:51
+
+- BGLAD Codex + Claude completed at UI `318de208d922ebfe00e0782b2d157fdded9c3e37` with overall **PASS** for the focused voice-back containment review.
+- Codex verified: no `history.back` in the voice path; `voiceBackTarget` accepts only saved allowlisted routes or a same-origin allowlisted referrer; regression tests cover external/tampered entries; voice tests 16/16, typecheck, build and current publication passed.
+- Claude source review passed with one **low non-blocking test-coverage suggestion**: add a component-level test for the back handler (helper tests exist). No security/privacy defect found in the voice-back path.
+- Claude could not execute npm commands under its permission policy; Codex ran the commands. Neither reviewer claims browser, hands-free or owner acceptance.
