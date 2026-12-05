@@ -58,6 +58,21 @@ test.describe('public landing page', () => {
     await expect(page.locator('#landing-main')).toBeFocused();
   });
 
+  test('does not start Myra hover playback when reduced motion is requested', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.mouse.click(10, 10);
+    await page.locator('.landing-video-frame').hover();
+    await page.waitForTimeout(900);
+    const state = await page.locator('video').evaluate((video: HTMLVideoElement) => ({
+      paused: video.paused,
+      time: video.currentTime,
+    }));
+    expect(state.paused).toBe(true);
+    expect(state.time).toBe(0);
+  });
+
   test('keeps the large Myra video and controls usable at tablet width', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });
