@@ -74,7 +74,7 @@ Verified: **6 separate accounts, 6 isolated fictional cases, 18 synthetic PDFs**
 
 - [ ] Jordan/classroom, Marcus, Taylor, Alex, Morgan, Cameron accounts are usable.
 - [ ] Each account has one case and three synthetic PDFs.
-- [ ] No rate-limit bypass was used.\n- [ ] Cross-account isolation: 6/6 own-case reads allowed, 30/30 cross-account reads denied.
+- [ ] No rate-limit bypass was used.\n- [ ] Cross-account isolation: own metadata/list/download 18/18 allowed; 90/90 cross-account reads denied.
 - [ ] Fictional labels are clear.
 
 Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.

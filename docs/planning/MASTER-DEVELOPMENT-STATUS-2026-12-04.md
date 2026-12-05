@@ -428,3 +428,9 @@ No real records, provider charges, push, merge or deployment.
 - 36 total account/case checks passed.
 - Evidence: `docs/evidence/SIX-ACCOUNT-ISOLATION-2026-12-04.md`.
 - Focused verification only; not an exhaustive authorization audit, not production-security proof and not an EXP-05/deletion gate.
+
+### Expanded isolation verification — 2026-12-04
+
+- Six accounts: own case metadata, document list and document download each returned 200 (18 own checks).
+- 90 cross-account metadata/document/download reads were denied (403/404); no cross-account data observed.
+- Read-only, synthetic, focused endpoint check; no production-security or EXP-05 claim.
