@@ -33,10 +33,11 @@ test.describe('text resize and reflow', () => {
       expect(overflow, `${route} should not scroll horizontally with WCAG text spacing`).toBe(false);
     }
   });
-  test('provides keyboard skip links on account and legal pages', async ({ page }) => {
+  test('provides keyboard skip links on account, legal and cases pages', async ({ page }) => {
     const targets: Array<[string, string]> = [
       ['/account', '#account-main'],
       ['/legal', '#legal-main'],
+      ['/cases', '#cases-main'],
     ];
     for (const [route, target] of targets) {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
