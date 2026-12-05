@@ -300,3 +300,11 @@ No real records, provider charges, push, merge or deployment.
 - Keyboard skip links added to landing, account and legal pages; landing keyboard behavior browser-verified.
 - Full suites: **1411/1411 unit**, **57/57 browser**.
 - Owner visual acceptance remains pending.
+
+## Complete local guided journey — 2026-12-04 20:10
+
+- Added and passed a single browser journey covering guided onboarding preference, document review, local read-aloud, action plan, Legal Support Center, privacy and completion focus.
+- Full browser suite: **58/58**. Unit suite remains **1411/1411**. Typecheck/publication pass.
+- The test makes no live Myra, microphone or provider request; browser speech only.
+- This is a complete **local** guided journey, not the blocked live saved-persona voice-guided action journey.
+- Evidence: `docs/evidence/COMPLETE-LOCAL-GUIDED-JOURNEY-2026-12-04.md`.

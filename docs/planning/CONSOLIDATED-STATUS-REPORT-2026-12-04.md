@@ -108,3 +108,9 @@ See `docs/planning/OWNER-ACTIONS-REQUIRED-2026-12-04.md` for exact links and dec
 ## 8. Current completion statement
 
 The classroom MVP is **not complete or owner-accepted**. The landing correction, six-account environment, onboarding, assisted-entry foundations and presentation material are substantially advanced, but the live voice-guided journey, EXP-05/deletion, independent browser verification, final narrated video and owner acceptance remain open. The goal remains active.
+
+### Complete local guided journey — 2026-12-04
+
+- Browser-verified one complete local journey: guidance choice → document review → read-aloud → action plan → legal support → privacy → completion.
+- Browser suite **58/58**; unit **1411/1411**; no provider/microphone request.
+- Live saved-persona voice-guided action journey remains blocked on owner tool configuration.
