@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { FIELD_LABELS } from './DocumentReview';
 import type { ManualEntryClient } from './extractionClient';
 import {
@@ -49,6 +49,14 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPage, setEditPage] = useState('');
   const [editValue, setEditValue] = useState('');
+  const [guided, setGuided] = useState(false);
+  const [guidedStep, setGuidedStep] = useState(0);
+  const guidedHeadingId = useId();
+  const guidedHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    if (guided) guidedHeadingRef.current?.focus();
+  }, [guided, guidedStep]);
 
   useEffect(() => {
     let current = true;
@@ -64,6 +72,63 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
       current = false;
     };
   }, [client, caseId, documentId]);
+
+  const startGuided = () => {
+    setError(null);
+    setGuidedStep(0);
+    setGuided(true);
+  };
+
+  const cancelGuided = () => {
+    setGuided(false);
+    setGuidedStep(0);
+    setError(null);
+  };
+
+  const checkGuidedValues = (): { pageNumber: number; text: string } | null => {
+    const pageNumber = Number(page);
+    if (!/^\d{1,2}$/.test(page.trim()) || pageNumber < 1 || pageNumber > MAX_MANUAL_PAGE) {
+      setError(`Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`);
+      return null;
+    }
+    const text = value.trim();
+    if (text.length === 0) {
+      setError('Type what the document says.');
+      return null;
+    }
+    return { pageNumber, text };
+  };
+
+  const nextGuided = () => {
+    setError(null);
+    if (guidedStep === 1) {
+      const pageNumber = Number(page);
+      if (!/^\d{1,2}$/.test(page.trim()) || pageNumber < 1 || pageNumber > MAX_MANUAL_PAGE) {
+        setError(`Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`);
+        return;
+      }
+    }
+    if (guidedStep === 2 && value.trim().length === 0) {
+      setError('Type what the document says.');
+      return;
+    }
+    setGuidedStep((step) => Math.min(3, step + 1));
+  };
+
+  const saveGuided = () => {
+    const checked = checkGuidedValues();
+    if (checked === null) return;
+    void run(
+      () => client.create(caseId, documentId, { fieldId: field, page: checked.pageNumber, value: checked.text }),
+      (result) => {
+        if (result.assertion !== null) setPending((list) => [...list, result.assertion!]);
+        setGuided(false);
+        setGuidedStep(0);
+        setPage('');
+        setValue('');
+      },
+    );
+  };
 
   const run = async (action: () => Promise<ManualMutationResult>, onDone: (result: ManualMutationResult & { ok: true }) => void) => {
     setBusy(true);
@@ -172,6 +237,103 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
         anywhere until you confirm it.
       </p>
 
+      {!guided ? (
+        <div className="manual-entry-start">
+          <button type="button" className="button-quiet" onClick={startGuided}>
+            Guide me through one detail
+          </button>
+        </div>
+      ) : (
+        <section className="manual-entry-guided" aria-labelledby={guidedHeadingId}>
+          <h3 id={guidedHeadingId} ref={guidedHeadingRef} tabIndex={-1}>
+            {guidedStep === 3 ? 'Guided entry: review before saving' : `Guided entry: step ${guidedStep + 1} of 4`}
+          </h3>
+          {guidedStep === 0 ? (
+            <>
+              <p>Which detail do you want to add? Choose one.</p>
+              <label htmlFor={fieldId}>Detail</label>
+              <select id={fieldId} value={field} onChange={(event) => setField(event.target.value as FieldKey)}>
+                {FIELD_KEYS.map((key) => (
+                  <option key={key} value={key}>
+                    {FIELD_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : null}
+          {guidedStep === 1 ? (
+            <>
+              <p>Which page is it on? Enter a page number from 1 to {MAX_MANUAL_PAGE}.</p>
+              <label htmlFor={pageId}>Page it is on (1–{MAX_MANUAL_PAGE})</label>
+              <input
+                id={pageId}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_MANUAL_PAGE}
+                step={1}
+                value={page}
+                onChange={(event) => setPage(event.target.value)}
+              />
+            </>
+          ) : null}
+          {guidedStep === 2 ? (
+            <>
+              <p>What exactly does the document say? Type only what you see.</p>
+              <label htmlFor={valueId}>What the document says</label>
+              <textarea
+                id={valueId}
+                maxLength={MAX_MANUAL_VALUE_CHARS}
+                rows={2}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+              />
+            </>
+          ) : null}
+          {guidedStep === 3 ? (
+            <>
+              <p>Read this back. If it is right, save it as unconfirmed; you will confirm it separately below.</p>
+              <dl className="manual-entry-review">
+                <dt>Detail</dt>
+                <dd>{FIELD_LABELS[field]}</dd>
+                <dt>Page</dt>
+                <dd>{page}</dd>
+                <dt>What the document says</dt>
+                <dd>{value}</dd>
+              </dl>
+            </>
+          ) : null}
+          <div className="field-actions">
+            {guidedStep > 0 ? (
+              <button
+                type="button"
+                className="button-quiet"
+                disabled={busy}
+                onClick={() => {
+                  setError(null);
+                  setGuidedStep((step) => Math.max(0, step - 1));
+                }}
+              >
+                Previous question
+              </button>
+            ) : null}
+            {guidedStep < 3 ? (
+              <button type="button" disabled={busy} onClick={nextGuided}>
+                Next question
+              </button>
+            ) : (
+              <button type="button" disabled={busy} onClick={saveGuided}>
+                Save as unconfirmed
+              </button>
+            )}
+            <button type="button" className="button-quiet" disabled={busy} onClick={cancelGuided}>
+              Cancel guided entry
+            </button>
+          </div>
+        </section>
+      )}
+
+      {!guided ? (
       <form className="manual-entry-form" aria-label="Add a detail yourself" onSubmit={submit} noValidate>
         <label htmlFor={fieldId}>Detail</label>
         <select id={fieldId} value={field} onChange={(event) => setField(event.target.value as FieldKey)}>
@@ -206,6 +368,7 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
           </button>
         </div>
       </form>
+      ) : null}
 
       {error !== null ? (
         <p role="alert" className="review-alert">

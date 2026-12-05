@@ -39,6 +39,25 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     expect(region).toHaveTextContent(/not used anywhere until you confirm/i);
   });
 
+  it('guides one detail at a time, reads it back and saves only after confirmation of the fields', async () => {
+    renderEntry();
+    await userEvent.click(screen.getByRole('button', { name: /guide me through one detail/i }));
+    expect(screen.getByRole('heading', { name: /guided entry: step 1 of 4/i })).toHaveFocus();
+    await userEvent.selectOptions(screen.getByLabelText('Detail'), 'case-number');
+    await userEvent.click(screen.getByRole('button', { name: /next question/i }));
+    await userEvent.type(screen.getByLabelText(/page it is on/i), '2');
+    await userEvent.click(screen.getByRole('button', { name: /next question/i }));
+    await userEvent.type(screen.getByLabelText(/what the document says/i), 'FICT-0001 (fictional)');
+    await userEvent.click(screen.getByRole('button', { name: /next question/i }));
+    expect(screen.getByRole('heading', { name: /guided entry: review before saving/i })).toBeInTheDocument();
+    expect(screen.getByText(/case or reference number/i)).toBeInTheDocument();
+    expect(screen.getByText(/FICT-0001 \(fictional\)/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /save as unconfirmed/i }));
+    const pending = await screen.findByRole('list', { name: /waiting for you to confirm/i });
+    expect(within(pending).getByText(/FICT-0001 \(fictional\)/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /guided entry/i })).not.toBeInTheDocument();
+  });
+
   it('saves a detail as unconfirmed, then confirms it with the provenance label', async () => {
     renderEntry();
     await addDetail();
