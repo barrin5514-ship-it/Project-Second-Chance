@@ -75,4 +75,29 @@ test.describe('complete local guided journey', () => {
     await expect(completion).toBeFocused();
     expect(providerRequests).toEqual([]);
   });
+
+
+test('guides manual entry one question at a time and saves only as unconfirmed', async ({ page }) => {
+  const providerRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/anam\.ai|\/api\/anam|\/api\/myra\/(conversation|guidance)/.test(request.url())) providerRequests.push(request.url());
+  });
+  await page.goto('/dashboard/review', { waitUntil: 'networkidle' });
+  await page.getByRole('radio', { name: /no readable text/i }).check();
+  await page.getByRole('button', { name: /guide me through one detail/i }).click();
+  const heading = page.getByRole('heading', { name: /guided entry: step 1 of 4/i });
+  await expect(heading).toBeVisible();
+  await expect(heading).toBeFocused();
+  await page.getByRole('combobox', { name: /detail/i }).selectOption('case-number');
+  await page.getByRole('button', { name: /next question/i }).click();
+  await page.getByRole('spinbutton', { name: /page it is on/i }).fill('2');
+  await page.getByRole('button', { name: /next question/i }).click();
+  await page.getByRole('textbox', { name: /what the document says/i }).fill('FICT-0001 (fictional)');
+  await page.getByRole('button', { name: /next question/i }).click();
+  await expect(page.getByRole('heading', { name: /guided entry: review before saving/i })).toBeVisible();
+  await expect(page.getByText(/FICT-0001 \(fictional\)/)).toBeVisible();
+  await page.getByRole('button', { name: /save as unconfirmed/i }).click();
+  await expect(page.getByRole('list', { name: /waiting for you to confirm/i })).toContainText(/FICT-0001/);
+  expect(providerRequests).toEqual([]);
+});
 });
