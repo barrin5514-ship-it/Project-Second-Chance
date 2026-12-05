@@ -140,6 +140,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
   const [guidancePaused, setGuidancePaused] = useState(false);
   const guidedModeRef = useRef(false);
   const startButtonRef = useRef<HTMLButtonElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
   const previousPageLabelRef = useRef(pageLabel);
 
   useEffect(() => {
@@ -176,8 +177,10 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
       setError(false);
       setStatus('Voice help is open. Press Start listening when you are ready; the microphone is not on yet.');
       requestAnimationFrame(() => {
-        if (anchorId) document.getElementById(anchorId)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        startButtonRef.current?.focus();
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+        if (anchorId) document.getElementById(anchorId)?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+        if (startButtonRef.current && !startButtonRef.current.disabled) startButtonRef.current.focus();
+        else headingRef.current?.focus();
       });
     };
     window.addEventListener('psc-open-voice-help', onOpen);
@@ -476,7 +479,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
               <DashIcon name="mic" size={22} />
             </span>
             <div>
-              <h3 id={titleId}>Voice help</h3>
+              <h3 id={titleId} ref={headingRef} tabIndex={-1}>Voice help</h3>
               <p>Myra can help you navigate this page by voice. Start only when you choose; browser speech may be processed by the browser vendor. No Anam or live session.</p>
             </div>
           </div>
@@ -492,7 +495,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
           <DashIcon name="mic" size={22} />
         </span>
         <div>
-          <h3 id={titleId}>Voice help</h3>
+          <h3 id={titleId} ref={headingRef} tabIndex={-1}>Voice help</h3>
           <p>Browser speech service. Your browser vendor may process audio; no Anam or Project Second Chance provider session.</p>
         </div>
       </div>

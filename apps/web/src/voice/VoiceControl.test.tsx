@@ -90,15 +90,26 @@ describe('local voice control', () => {
     expect(screen.getByRole('button', { name: /start listening/i })).toBeEnabled();
   });
 
-  it('opens and focuses voice help from the landing microphone trigger without starting the microphone', () => {
+  it('opens and focuses voice help from the landing microphone trigger without starting the microphone', async () => {
     render(<VoiceControl startCollapsed listenForOpenSignal anchorId="voice-test-anchor" />);
     expect(screen.getByRole('button', { name: /start voice help/i })).toBeInTheDocument();
     act(() => {
       window.dispatchEvent(new CustomEvent('psc-open-voice-help'));
     });
-    expect(screen.getByRole('button', { name: /start listening/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /start listening/i })).toHaveFocus());
     expect(screen.getByRole('button', { name: /pause guidance/i })).toBeInTheDocument();
     expect(lastRecognition).toBeNull();
+  });
+
+  it('focuses the heading when speech recognition is unavailable', async () => {
+    delete (window as { SpeechRecognition?: unknown }).SpeechRecognition;
+    render(<VoiceControl startCollapsed listenForOpenSignal anchorId="voice-test-anchor" />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent('psc-open-voice-help'));
+    });
+    await waitFor(() => expect(screen.getByRole('heading', { name: /voice help/i })).toHaveFocus());
+    expect(screen.getByRole('button', { name: /start listening/i })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: /type a command/i })).toBeInTheDocument();
   });
 
   it('pauses and resumes guidance and remembers the pause preference', async () => {
@@ -109,6 +120,23 @@ describe('local voice control', () => {
     await userEvent.click(screen.getByRole('button', { name: /resume guidance/i }));
     expect(localStorage.getItem('psc.voice.paused')).toBeNull();
     expect(screen.getByRole('button', { name: /pause guidance/i })).toBeInTheDocument();
+  });
+
+  it('uses instant scrolling when reduced motion is requested', async () => {
+    const scroll = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll });
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn(() => ({ matches: true, media: '(prefers-reduced-motion: reduce)', onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() })),
+    });
+    render(<VoiceControl startCollapsed listenForOpenSignal anchorId="voice-test-anchor" />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent('psc-open-voice-help'));
+    });
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    expect(scroll.mock.calls[0]?.[0]).toMatchObject({ behavior: 'auto' });
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: originalMatchMedia });
   });
 
   it('starts and stops local recognition with a visible listening state', async () => {
