@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
   createSyntheticScenarioClient,
   SYNTHETIC_CASE_ID,
@@ -44,7 +44,21 @@ export default function ActionPlan({
   );
   const [load, setLoad] = useState<ExtractionLoad>({ kind: 'loading' });
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const previewName = useId();
+
+  useEffect(() => {
+    setSpeechSupported(
+      typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        typeof SpeechSynthesisUtterance === 'function',
+    );
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+  }, []);
 
   useEffect(() => {
     let current = true;
@@ -70,6 +84,29 @@ export default function ActionPlan({
       else next.add(id);
       return next;
     });
+
+  const stopReading = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    utteranceRef.current = null;
+    setSpeaking(false);
+  };
+
+  const readPlan = () => {
+    if (!speechSupported || steps.length === 0) return;
+    window.speechSynthesis.cancel();
+    const text = `Your action plan. ${steps
+      .map((step) => `${step.title}. ${step.detail}`)
+      .join(' ')} These are possible steps, not legal advice. Myra does not decide eligibility or work out deadlines, and nothing is sent or filed.`;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.94;
+    utterance.onend = () => {
+      utteranceRef.current = null;
+      setSpeaking(false);
+    };
+    utteranceRef.current = utterance;
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
 
   return (
     <>
@@ -97,6 +134,17 @@ export default function ActionPlan({
         These are possible steps, not legal advice. Myra does not decide eligibility or work out deadlines, and nothing
         is sent or filed.
       </p>
+
+      <div className="review-read-controls plan-read-controls">
+        <button type="button" onClick={readPlan} disabled={!speechSupported || load.kind === 'loading'}>
+          Read this action plan aloud
+        </button>
+        {speaking ? (
+          <button type="button" className="button-quiet" onClick={stopReading}>
+            Stop reading
+          </button>
+        ) : null}
+      </div>
 
       {load.kind === 'loading' ? (
         <p role="status">Loading…</p>
