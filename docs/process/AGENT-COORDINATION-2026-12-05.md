@@ -124,3 +124,27 @@ The 5 s timeout pattern therefore remains open. Three different tests in that fi
 (`:2101`, `:1785`, and the correction-rules case), always under concurrent load and never in a solo run
 (`1,229/1,229` uncontended). The next attempt must use per-test timeout arguments or a project-level
 `testTimeout`, and must be verified against this exact file before being kept.
+## Verification log — round 7 (final backend state)
+
+- **`f4a2ca3` — Codex VERIFIED.** Its own run: 89 files / **1,229 tests passed**, 383 s, typecheck 0,
+  publication clean, tree clean before and after. Server project only has `testTimeout: 20_000`; the web
+  project keeps the 5 s default. Diff contained no test or assertion change (30 insertions, 10 deletions,
+  all documentation plus the config). The 8 s engine limit and its explicit assertions are untouched.
+- **Documentation defects from round 6 are confirmed corrected** (authorized earlier live sessions
+  acknowledged; Lab-side confirmation still pending; guard PASS distinguished from the earlier regression
+  timeout).
+- **Known limitation recorded by the verifier:** `extractionRoutes.test.ts:269` calls `extractPdf` directly,
+  so that fixture call is not bounded by the engine's 8 s timer. The passing run supports the harness
+  accommodation; it does not prove the cause of every historical timeout.
+- **Bounded risk accepted:** the 20 s budget could hide a slowdown that previously failed between 5 and 20 s
+  in server tests without explicit timing assertions. A persistent async hang still fails at 20 s;
+  synchronous event-loop blocking could defeat timer enforcement.
+
+## Current verified tips
+
+| Area | Commit | Status |
+| --- | --- | --- |
+| UI (frontend, Myra voice attribution, speech gate) | `a842031` | Codex VERIFIED |
+| Backend (PDF guard, harness budget, docs) | `f4a2ca3` | Codex VERIFIED |
+
+Both tips are on unmerged feature branches. Nothing is pushed, merged or deployed.
