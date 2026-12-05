@@ -266,13 +266,19 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
     [clearTimers, stopInternal],
   );
 
-  // Myra may speak from the moment a live session starts connecting until it
-  // has closed. Browser read-aloud is cancelled and refused for that whole span.
+  // Myra may speak from the moment a live session starts connecting until its
+  // teardown is confirmed. Browser read-aloud is cancelled and refused for that
+  // whole span, including a failed or timed-out teardown (guardHeld), which may
+  // leave the session open. Unmount releases it only after teardown completes.
   const speechSourceId = useId();
+  const guardHeldRef = useRef(false);
   useEffect(() => {
-    setMyraSpeechActive(speechSourceId, phase === 'connecting' || phase === 'live' || phase === 'stopping');
-  }, [phase, speechSourceId]);
-  useEffect(() => () => setMyraSpeechActive(speechSourceId, false), [speechSourceId]);
+    guardHeldRef.current = guardHeld;
+    setMyraSpeechActive(
+      speechSourceId,
+      guardHeld || phase === 'connecting' || phase === 'live' || phase === 'stopping',
+    );
+  }, [guardHeld, phase, speechSourceId]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -287,9 +293,13 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       const startup = startupPromiseRef.current;
       clientRef.current = null;
       attemptRef.current = null;
-      // Do not report the attempt stopped until any pending SDK startup has
-      // settled and teardown has actually completed. If teardown fails or never
-      // settles, keep the server-side attempt guard; it expires server-side.
+      // An earlier teardown already failed or timed out and nothing is left to
+      // retry: the session may still be open, so browser speech stays blocked.
+      const teardownUnconfirmed = guardHeldRef.current && client === null && startup === null;
+      // Do not report the attempt stopped or release browser speech until any
+      // pending SDK startup has settled and teardown has actually completed. If
+      // teardown fails or never settles, keep the server-side attempt guard (it
+      // expires server-side) and keep browser speech blocked.
       void (async () => {
         if (startup !== null) {
           try {
@@ -302,12 +312,14 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
           const cleaned = await stopStreamingBounded(client);
           if (!cleaned) return;
         }
+        if (teardownUnconfirmed) return;
+        setMyraSpeechActive(speechSourceId, false);
         if (attempt !== null) {
           await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
         }
       })();
     };
-  }, [clearTimers, clearToolHandlers, stopStreamingBounded]);
+  }, [clearTimers, clearToolHandlers, speechSourceId, stopStreamingBounded]);
 
   const start = useCallback(async () => {
     if (stoppingRef.current) return;

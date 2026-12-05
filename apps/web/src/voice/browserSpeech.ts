@@ -64,6 +64,16 @@ export function setMyraSpeechActive(source: string, active: boolean): void {
   if (before !== myraSources.size > 0) notify();
 }
 
+/**
+ * Test-only: forget every Myra source and active utterance. A source whose
+ * teardown was never confirmed is intentionally held for the page lifetime,
+ * so tests reset this module state between cases.
+ */
+export function resetBrowserSpeechStateForTests(): void {
+  myraSources.clear();
+  activeUtterance = null;
+}
+
 /** Speak with the browser voice. Returns null when unsupported, empty or Myra is speaking. */
 export function speakInBrowser(text: string): SpeechSynthesisUtterance | null {
   if (!isBrowserSpeechSupported() || text.trim().length === 0 || isMyraSpeechActive()) return null;

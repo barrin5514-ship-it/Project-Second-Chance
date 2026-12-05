@@ -74,7 +74,7 @@ vi.mock('./anamClient', () => ({
 
 import AnamMyraPanel from './AnamMyraPanel';
 import { subscribeLiveAction } from './liveJourneyActions';
-import { isMyraSpeechActive, speakInBrowser } from '../voice/browserSpeech';
+import { isMyraSpeechActive, resetBrowserSpeechStateForTests, speakInBrowser } from '../voice/browserSpeech';
 import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
 
 const GRANT = { token: 'st_' + 'a'.repeat(40), attemptId: 'att_live_1', csrf: 'csrf_live_1' };
@@ -95,6 +95,7 @@ beforeEach(() => {
   anam.requestAnamToken.mockResolvedValue(GRANT);
   anam.reportAnamAttempt.mockReset();
   anam.reportAnamAttempt.mockResolvedValue(true);
+  resetBrowserSpeechStateForTests();
 });
 
 describe('AnamMyraPanel browser speech coordination', () => {
@@ -132,12 +133,130 @@ describe('AnamMyraPanel browser speech coordination', () => {
     }
   });
 
-  it('releases the Myra speech gate when the panel unmounts mid-session', async () => {
+  it('keeps browser speech blocked while live teardown is pending and releases it once teardown is confirmed', async () => {
+    const speech = installFakeSpeech();
+    try {
+      let confirmStop: (() => void) | undefined;
+      sdk.client.stopStreaming.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            confirmStop = resolve;
+          }),
+      );
+      render(<AnamMyraPanel />);
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+      await waitFor(() => expect(sdk.client.stopStreaming).toHaveBeenCalled());
+      expect(isMyraSpeechActive()).toBe(true);
+      expect(speakInBrowser('Overlap during teardown')).toBeNull();
+
+      await act(async () => {
+        confirmStop?.();
+      });
+      await waitFor(() => expect(screen.getByText(/Live session ended/i)).toBeInTheDocument());
+      expect(isMyraSpeechActive()).toBe(false);
+      expect(speech.speak).not.toHaveBeenCalled();
+    } finally {
+      speech.uninstall();
+    }
+  });
+
+  it('keeps browser speech blocked when live teardown rejects', async () => {
+    sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'));
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/may still be closing/i);
+    expect(isMyraSpeechActive()).toBe(true);
+  });
+
+  it('keeps browser speech blocked when live teardown times out', async () => {
+    vi.useFakeTimers();
+    try {
+      sdk.client.stopStreaming.mockImplementation(() => new Promise<void>(() => undefined));
+      render(<AnamMyraPanel />);
+      enableConsentSync();
+      fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_001);
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent(/may still be closing/i);
+      expect(isMyraSpeechActive()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps browser speech blocked after unmount until teardown is confirmed', async () => {
+    let confirmStop: (() => void) | undefined;
+    sdk.client.stopStreaming.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          confirmStop = resolve;
+        }),
+    );
     const { unmount } = render(<AnamMyraPanel />);
     await enableConsent();
     await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
     expect(isMyraSpeechActive()).toBe(true);
+
+    unmount();
+    await waitFor(() => expect(sdk.client.stopStreaming).toHaveBeenCalled());
+    expect(isMyraSpeechActive()).toBe(true);
+
+    await act(async () => {
+      confirmStop?.();
+    });
+    await waitFor(() => expect(isMyraSpeechActive()).toBe(false));
+  });
+
+  it('keeps browser speech blocked when teardown after unmount fails', async () => {
+    sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'));
+    const { unmount } = render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+    unmount();
+    await waitFor(() => expect(sdk.client.stopStreaming).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(isMyraSpeechActive()).toBe(true);
+    expect(anam.reportAnamAttempt).not.toHaveBeenCalledWith({
+      attemptId: GRANT.attemptId,
+      action: 'stop',
+      csrf: GRANT.csrf,
+    });
+  });
+
+  it('releases browser speech at once on unmount when no live session was started', () => {
+    const { unmount } = render(<AnamMyraPanel />);
+    expect(isMyraSpeechActive()).toBe(false);
     unmount();
     expect(isMyraSpeechActive()).toBe(false);
   });
