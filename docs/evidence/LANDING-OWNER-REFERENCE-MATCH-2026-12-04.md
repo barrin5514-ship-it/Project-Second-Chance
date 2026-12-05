@@ -61,3 +61,12 @@ SHA-256: `08C9EDD390FEAE360C6E4984647D38F402CE41CC77E0D16742452D57F20690B9`
 - The real introduction video is landscape; the portrait frame crops it rather than substituting an image.
 - Playback controls and transcript remain visible for accessibility, so the page is slightly taller than the reference crop.
 - No claim of pixel-perfect identity or owner approval is made.
+
+## Landing reference-match clean-checkout verification — 2026-12-04 23:37
+
+- Exact checkpoint UI `61adaa25029d2ca5761f913eca9f3161da7b0a6b` in the clean verifier worktree.
+- **1414/1414 unit tests** and **65/65 browser tests**, exit 0.
+- Landing unit 14/14; landing browser 6/6; accessibility reflow 4/4; typecheck pass.
+- Side-by-side comparison and desktop/tablet/mobile screenshots captured from this checkpoint.
+- The authentic local Myra MP4, captions, transcript, play/pause/replay/volume/captions, hover rules, skip link and no-autoplay/no-mic/no-provider safeguards remain.
+- Owner visual acceptance is still pending; no pixel-perfect or acceptance claim.
