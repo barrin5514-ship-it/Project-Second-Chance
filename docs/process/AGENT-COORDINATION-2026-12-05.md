@@ -179,3 +179,31 @@ Read this file first, then `docs/stories/E1-S3-seven-day-deletion.md`. Verified 
 backend `f4a2ca3`; the deletion branch sits on top of `e27d183`. Run one heavyweight suite at a time. Use
 `codex exec ... -` with the prompt on stdin, and give Codex a real workspace-local `node_modules` plus a
 workspace-local Chromium copy for browser runs.
+
+## Verification log — round 15/16 (OD-61 partial)
+
+- **`df951f3` — Codex CHANGES_REQUIRED.** Route-level refusal worked and every command passed, but recovery was
+  still reachable at the service layer and through `POST /api/account/recovery/verify`. My own story had
+  forbidden exactly that layer mismatch.
+- **`305bb94` — Codex VERIFIED (bounded).** Service refuses recovery before `beginDeletion`; recovery branches
+  removed; typecheck 0; account suite 53/53; full suite **1,229/1,229** (365 s); publication clean; no assertion
+  weakened. Codex explicitly recorded that **OD-61 is only partially satisfied**: the recovery-verify endpoint
+  remains mounted and can restore an eligible legacy pending account.
+- **`f0e1437`** corrects three inaccuracies Codex found in the story: recovery is not unreachable from the API,
+  branch references were stale, and synchronous completion does not establish seven-day compliance.
+
+### OD-61 remaining work (exact)
+
+1. Disable `POST /api/account/recovery/verify`; remove its deps and test deliberately, keeping its
+   authorization and rate-limit behaviour visible in the diff.
+2. Decide the fate of legacy `recovery_pending` accounts.
+3. Remove the unreachable `recovery_pending` result and ledger branch in `accountDeletionService.ts`.
+4. Bound backup retention against the seven-day promise, or disclose the limit honestly.
+5. Accessible visual and voice confirmation.
+6. Independent verification of seven-day completion before any compliance statement.
+
+### Lesson recorded
+
+A route-only restriction is not a policy change. Both times this was caught, it was caught by the independent
+verifier, not by the builder. Always restrict at the service layer and then enumerate every other callable
+entry point before describing a policy as enforced.
