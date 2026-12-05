@@ -350,3 +350,9 @@ No real records, provider charges, push, merge or deployment.
 - Clean verifier at UI `542ff0e`: browser **59/59**; main unit suite **1413/1413**.
 - Same pre-existing native-containment flake in the clean full-unit run; passed alone 18/18.
 - Owner acceptance remains pending.
+
+### 200% text reflow — 2026-12-04
+
+- Fixed 320px/200% text horizontal overflow on account and legal pages; browser regression added.
+- Full browser suite **60/60**; unit **1413/1413**.
+- Owner acceptance remains pending.

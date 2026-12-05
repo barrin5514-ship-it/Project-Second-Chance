@@ -113,3 +113,10 @@ Hashes are SHA-256.
 - **1411/1411 unit tests**, **57/57 browser tests**, exit 0.
 - Landing skip link is the first keyboard stop and moves focus into the main landmark; account/legal skip links use the same presentation.
 - No provider, microphone or functional change.
+
+## 200% text-resize reflow fix — 2026-12-04
+
+- At 320px with text size doubled, the account and legal pages previously scrolled horizontally because form controls kept intrinsic widths. Fixed with box-sizing/min-width/max-width constraints and full-width inputs.
+- Added a browser regression test across landing, account, legal, dashboard, review and privacy at 320px/200% text.
+- Full browser suite: **60/60**; unit suite unchanged at **1413/1413**; typecheck/publication pass.
+- No provider/microphone or functional change.
