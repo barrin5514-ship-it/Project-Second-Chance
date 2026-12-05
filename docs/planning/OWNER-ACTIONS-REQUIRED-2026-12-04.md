@@ -87,7 +87,7 @@ Screenshots and hashes for account, dashboard, legal, cases, Myra sign-in and My
 
 - Six separate synthetic accounts, six fictional cases and 18 PDFs verified (Jordan, Marcus, Taylor, Alex, Morgan, Cameron); no rate-limit bypass.
 - Authentic local Myra introduction video produced and served locally; generic browser narration removed.
-- App-wide navy/gold identity applied to legal, private cases, Myra sign-in and Myra guidance; clean-checkout suites pass 1406/1406 unit and 55/55 browser.
+- App-wide navy/gold identity applied to legal, private cases, Myra sign-in and Myra guidance; main suites pass **1414/1414 unit** and **65/65 browser**; clean verifier browser **65/65**.
 
 ### Onboarding owner-review items — 2026-12-04
 
@@ -95,6 +95,12 @@ Screenshots and hashes for account, dashboard, legal, cases, Myra sign-in and My
 - Confirm the post-sign-in guided/independent choice is acceptable.
 - Confirm the dashboard starts in the chosen mode and remains switchable.
 - Owner acceptance is pending; no live voice-guided journey is claimed.
+
+### Demo Day/classroom runbook — 2026-12-04
+
+- Classroom runbook: `docs/presentation/DEMO-DAY-RUNBOOK-2026-12-04.md`.
+- Five-to-six-minute script: `docs/presentation/FIVE-MINUTE-PRESENTATION-SCRIPT-2026-12-04.md`.
+- Deck PDF: `docs/presentation/Project-Second-Chance-MASTER-DEMO-2026-12-04.pdf`.
 
 ### Two-minute demo review — 2026-12-04
 
