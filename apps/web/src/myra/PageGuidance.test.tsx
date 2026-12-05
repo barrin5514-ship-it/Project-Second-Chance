@@ -30,6 +30,18 @@ describe('PageGuidance', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('tells account visitors that deletion is permanent, confirmed manually and never done by Myra or voice', async () => {
+    window.history.replaceState(null, '', '/account');
+    render(<PageGuidance />);
+    await userEvent.click(screen.getByRole('button', { name: /guide me on this page/i }));
+
+    const intro = screen.getByText(/delete this fictional account/i);
+    expect(intro).toHaveTextContent(/permanent/i);
+    expect(intro).toHaveTextContent(/no recovery/i);
+    expect(intro).toHaveTextContent(/typing DELETE/i);
+    expect(intro).toHaveTextContent(/Myra and voice commands cannot delete/i);
+  });
+
   it('describes cases controls that exist and links to document review', async () => {
     window.history.replaceState(null, '', '/cases');
     render(<PageGuidance />);

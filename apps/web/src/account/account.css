@@ -258,3 +258,127 @@
   color: #3f5063;
   font-size: 0.8rem;
 }
+
+/* OD-61 account deletion. Meaning is always carried by text, never colour alone. */
+.account-delete {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--psc-line, #ddd3c2);
+  padding-top: 1rem;
+}
+
+.account-delete h3 {
+  margin: 0 0 0.5rem;
+  color: var(--psc-navy, #0f2440);
+}
+
+.account-panel .account-delete-start,
+.account-panel .account-delete-confirm {
+  border-color: #8f1d1d;
+  background: #8f1d1d;
+}
+
+.account-panel .account-delete-start:hover,
+.account-panel .account-delete-confirm:hover {
+  background: #6b1414;
+}
+
+.account-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(15 36 64 / 0.6);
+}
+
+.account-dialog {
+  width: min(36rem, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+  border: 2px solid #8f1d1d;
+  border-radius: var(--psc-radius, 1rem);
+  background: var(--psc-surface, #fffdf8);
+  color: var(--psc-ink, #14243b);
+}
+
+.account-dialog h2 {
+  margin-top: 0;
+  color: var(--psc-navy, #0f2440);
+}
+
+.account-dialog form {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.account-delete-consequences {
+  padding-left: 1.25rem;
+  line-height: 1.5;
+}
+
+.account-delete-ack {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-top: 0.6rem;
+}
+
+.account-panel .account-delete-ack input {
+  min-height: auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+}
+
+.account-dialog input[aria-invalid='true'] {
+  border: 2px solid #8f1d1d;
+}
+
+.account-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.account-panel .account-dialog-actions button[type='button'] {
+  border-color: var(--psc-navy, #0f2440);
+  background: #fff;
+  color: var(--psc-navy, #0f2440);
+}
+
+.account-delete-voice {
+  margin-bottom: 0.75rem;
+}
+
+.account-delete-times {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+}
+
+.account-delete-times dt {
+  font-weight: 650;
+}
+
+.account-delete-times dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-delete-result h2:focus-visible,
+.account-dialog :focus-visible {
+  outline: 3px solid #1b5fd1;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-dialog-backdrop,
+  .account-dialog,
+  .account-delete button {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+}

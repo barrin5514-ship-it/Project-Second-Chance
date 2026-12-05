@@ -7,11 +7,19 @@ import {
   type AccountClient,
   type AccountUser,
 } from './accountClient';
+import {
+  accountDeletionClient,
+  type AccountDeletionClient,
+  type DeletionLifecycle,
+} from './accountDeletionClient';
+import AccountDeletionSection, { AccountDeletionResult } from './AccountDeletionSection';
 import './account.css';
 
 interface AccountPageProps {
   /** Injected by tests; production uses the validated same-origin client. */
   client?: AccountClient;
+  /** Injected by tests; production uses the same-origin OD-61 deletion client. */
+  deletionClient?: AccountDeletionClient;
 }
 
 type Busy = 'create' | 'signin' | 'logout' | null;
@@ -53,7 +61,10 @@ function needsAuthoritativeCheck(error: unknown): boolean {
  * same-origin API, never placed in URLs or browser storage. No email is sent,
  * no recovery exists, and signing in does not grant AI consent.
  */
-export default function AccountPage({ client = accountClient }: AccountPageProps): JSX.Element {
+export default function AccountPage({
+  client = accountClient,
+  deletionClient = accountDeletionClient,
+}: AccountPageProps): JSX.Element {
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
   const [user, setUser] = useState<AccountUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,6 +76,7 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
   const [createPassword, setCreatePassword] = useState('');
   const [signinEmail, setSigninEmail] = useState('');
   const [signinPassword, setSigninPassword] = useState('');
+  const [deletion, setDeletion] = useState<DeletionLifecycle | null>(null);
   const requestId = useRef(0);
   const onboardingHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const previousSignedInRef = useRef(false);
@@ -128,6 +140,16 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
     if (user !== null && !previousSignedInRef.current) onboardingHeadingRef.current?.focus();
     previousSignedInRef.current = user !== null;
   }, [user]);
+
+  function handleDeletionRequested(lifecycle: DeletionLifecycle): void {
+    // The server removed access when it accepted the request.
+    requestId.current += 1;
+    setDeletion(lifecycle);
+    setUser(null);
+    setCsrfToken(null);
+    setBusy(null);
+    setMessage(null);
+  }
 
   function readOnboardingChoice(): void {
     speech.speak(
@@ -373,10 +395,17 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
           <button type="button" onClick={() => void handleLogout()} disabled={busy !== null}>
             {busy === 'logout' ? 'Signing out…' : 'Sign out'}
           </button>
+          <AccountDeletionSection
+            client={deletionClient}
+            csrfToken={csrfToken}
+            onRequested={handleDeletionRequested}
+          />
         </section>
       ) : null}
 
-      {!loading && !loadError && user === null ? (
+      {deletion !== null ? <AccountDeletionResult lifecycle={deletion} /> : null}
+
+      {!loading && !loadError && user === null && deletion === null ? (
         <>
           <section className="account-panel" aria-labelledby="create-heading">
             <h2 id="create-heading">Create a fictional account</h2>

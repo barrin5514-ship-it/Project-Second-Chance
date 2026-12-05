@@ -15,7 +15,7 @@ const GUIDES: Record<string, PageGuide> = {
   '/account': {
     title: 'Create an account or sign in',
     intro:
-      'This page lets you create a fictional classroom account or sign in. These local guide steps are text; you can have your browser read them aloud. Your password is never sent to Myra.',
+      'This page lets you create a fictional classroom account or sign in. These local guide steps are text; you can have your browser read them aloud. Your password is never sent to Myra. After signing in you can also delete this fictional account here; deletion is permanent with no recovery, undo or cancellation, and you confirm it yourself by typing DELETE and your password. Myra and voice commands cannot delete it for you.',
     steps: [
       'Choose Create account if you are new, or Sign in if you already have a fictional account.',
       'Use an email ending in @example.test and a password with at least 15 characters.',
