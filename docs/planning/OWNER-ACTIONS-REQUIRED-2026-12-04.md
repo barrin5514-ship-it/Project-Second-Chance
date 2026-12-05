@@ -95,3 +95,9 @@ Screenshots and hashes for account, dashboard, legal, cases, Myra sign-in and My
 - Confirm the post-sign-in guided/independent choice is acceptable.
 - Confirm the dashboard starts in the chosen mode and remains switchable.
 - Owner acceptance is pending; no live voice-guided journey is claimed.
+
+### Two-minute demo review — 2026-12-04
+
+- Silent captioned draft: `docs/presentation/TWO-MINUTE-DEMO-DRAFT-2026-12-04.mp4` (117 seconds).
+- Narration script/timing map: `docs/presentation/TWO-MINUTE-DEMO-2026-12-04.md`.
+- Owner action: review the visual track and either record the narration from the script or request a different demo flow. This is not the final narrated demo and does not prove a live voice-guided journey.
