@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import ManualEntry from './ManualEntry';
@@ -56,6 +56,60 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     const pending = await screen.findByRole('list', { name: /waiting for you to confirm/i });
     expect(within(pending).getByText(/FICT-0001 \(fictional\)/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /guided entry/i })).not.toBeInTheDocument();
+  });
+
+  it('dictates a supported answer only after explicit consent and still requires review/save', async () => {
+    let recognition: {
+      start: ReturnType<typeof vi.fn>;
+      stop: ReturnType<typeof vi.fn>;
+      abort: ReturnType<typeof vi.fn>;
+      onstart: (() => void) | null;
+      onresult: ((event: unknown) => void) | null;
+      onerror: ((event: { error?: string }) => void) | null;
+      onend: (() => void) | null;
+      continuous: boolean;
+      interimResults: boolean;
+      lang: string;
+    } | null = null;
+    class FakeRecognition {
+      continuous = false;
+      interimResults = false;
+      lang = '';
+      onstart: (() => void) | null = null;
+      onresult: ((event: unknown) => void) | null = null;
+      onerror: ((event: { error?: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      start = vi.fn(() => this.onstart?.());
+      stop = vi.fn(() => this.onend?.());
+      abort = vi.fn();
+      constructor() {
+        recognition = this as unknown as typeof recognition;
+      }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: FakeRecognition });
+    renderEntry();
+    await userEvent.click(screen.getByRole('button', { name: /guide me through one detail/i }));
+    await userEvent.selectOptions(screen.getByLabelText('Detail'), 'case-number');
+    await userEvent.click(screen.getByRole('button', { name: /next question/i }));
+    await userEvent.type(screen.getByLabelText(/page it is on/i), '2');
+    await userEvent.click(screen.getByRole('button', { name: /next question/i }));
+    const speak = screen.getByRole('button', { name: /speak this answer/i });
+    expect(recognition).toBeNull();
+    await userEvent.click(speak);
+    expect(recognition?.start).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      recognition?.onresult?.({
+        resultIndex: 0,
+        results: { length: 1, 0: { isFinal: true, length: 1, 0: { transcript: 'FICT-0001 (fictional)' } } },
+      });
+    });
+    await waitFor(() => expect(screen.getByLabelText(/what the document says/i)).toHaveValue('FICT-0001 (fictional)'));
+    await userEvent.click(screen.getByRole('button', { name: /next question/i }));
+    expect(screen.getByRole('heading', { name: /guided entry: review before saving/i })).toBeInTheDocument();
+    expect(screen.getByText(/FICT-0001 \(fictional\)/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /save as unconfirmed/i }));
+    const pending = await screen.findByRole('list', { name: /waiting for you to confirm/i });
+    expect(within(pending).getByText(/FICT-0001 \(fictional\)/)).toBeInTheDocument();
   });
 
   it('reads each guided question aloud locally without using a microphone', async () => {

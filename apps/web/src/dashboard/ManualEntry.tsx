@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { FIELD_LABELS } from './DocumentReview';
+import VoiceAnswerButton from '../voice/VoiceAnswerButton';
 import type { ManualEntryClient } from './extractionClient';
 import {
   MAX_MANUAL_PAGE,
@@ -320,6 +321,11 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
                 rows={2}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
+              />
+              <VoiceAnswerButton
+                label={FIELD_LABELS[field]}
+                onText={(text) => setValue(text.slice(0, MAX_MANUAL_VALUE_CHARS))}
+                disabled={busy}
               />
             </>
           ) : null}

@@ -283,3 +283,29 @@
     width: 100%;
   }
 }
+
+.voice-answer {
+  margin-top: 0.35rem;
+}
+
+.voice-answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.voice-answer-status {
+  margin: 0.3rem 0 0;
+  color: var(--landing-muted, #536070);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.voice-answer-status[data-error='true'] {
+  color: #9a3c1f;
+}
+
+.voice-answer-stop {
+  border-color: #b35a3a !important;
+  color: #8a341c !important;
+}
