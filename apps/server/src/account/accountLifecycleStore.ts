@@ -171,7 +171,10 @@ export function createAccountLifecycleStore(db: Database.Database, now: () => nu
     const isRecovery = input.mode === 'recovery';
     const recoverUntil = isRecovery ? requestedAt + RECOVERY_WINDOW_MS : null;
     const permanentDeletionAt = isRecovery ? recoverUntil : requestedAt;
-    const backupExpiresBy = requestedAt + RECOVERY_WINDOW_MS;
+    // Only the superseded recovery model carried a backup-retention window.
+    // Immediate deletion accepts no backup retention, so recording a 30-day
+    // expiry here would assert a guarantee the system cannot keep.
+    const backupExpiresBy = isRecovery ? requestedAt + RECOVERY_WINDOW_MS : null;
     const state = isRecovery ? 'recovery_pending' : 'deleting';
     const changed = update.run(
       state,

@@ -70,6 +70,9 @@ describe('account lifecycle store', () => {
       mode: 'immediate',
       recoverUntil: null,
       secretVerifier: null,
+      // Immediate deletion has no backup-retention acceptance, so it must not
+      // record a 30-day backup expiry that the system cannot honour.
+      backupExpiresBy: null,
     });
     expect(lifecycles.beginDeletion({
       ownerId: 'usr_synthetic',
