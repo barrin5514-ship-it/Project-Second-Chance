@@ -1,4 +1,4 @@
-# Presentation and demo-video corrections — 2026-12-05
+﻿# Presentation and demo-video corrections â€” 2026-12-05
 
 Slide-by-slide corrections so the Dec 17 presentation and the two-minute video match the verified state.
 Apply these to the deck and the video script; do not add claims that are not listed as verified here.
@@ -7,7 +7,7 @@ Apply these to the deck and the video script; do not add claims that are not lis
 
 - Assistant **Myra**; avatar **Mia** (`e9d42cb2-cfb1-479e-ada5-2b45150d024e`); voice **Dana**; saved persona
   `e2e06a71-3bef-40c6-abe3-629c212c01e8`. The server sends **only** `personaId`, so the persona's own avatar,
-  voice and prompt always apply.
+  voice and prompt are the ones the provider applies, subject to owner Lab-side confirmation that is still pending.
 - **Myra is the only assistant voice.** Browser read-aloud is a labelled local accessibility feature and its
   speech is never attributed to Myra. Browser speech is cancelled and blocked while Myra is active.
 - UI candidate `a842031` is independently **VERIFIED** by Codex: typecheck, build, unit **1,471/1,471**, browser
@@ -15,7 +15,7 @@ Apply these to the deck and the video script; do not add claims that are not lis
 - Backend candidate `67fc65d`: production PDF parsing keeps a **3,000 ms** denial-of-service deadline; a
   test-only override exists and now fails closed outside Vitest. Unit **1,228/1,228** on its parent.
 - Six fictional accounts, six fictional cases and eighteen synthetic PDFs exist, with isolation tested.
-- Synthetic data only. No real records, no provider spending, no live session during development.
+- Synthetic data only. No real records, no provider spending, no live session during this verification; earlier live sessions ran only under explicit owner authorization, as recorded in the 2026-12-04 live evidence.
 
 ## Claims that must be removed or softened
 
@@ -50,11 +50,11 @@ Apply these to the deck and the video script; do not add claims that are not lis
 
 ## Demo-video moments
 
-- **Intro (0:12–0:24).** Keep "prerecorded, authorized screen recording". Do not call it final or
+- **Intro (0:12â€“0:24).** Keep "prerecorded, authorized screen recording". Do not call it final or
   owner-accepted.
-- **Guided help (0:38–0:52).** Re-capture from the current UI. The guided step no longer reads itself aloud.
+- **Guided help (0:38â€“0:52).** Re-capture from the current UI. The guided step no longer reads itself aloud.
   Any frame showing a read-aloud control must also show the "not Myra" label.
-- **Privacy (1:30–1:42).** Add the microphone and browser-speech disclosure.
+- **Privacy (1:30â€“1:42).** Add the microphone and browser-speech disclosure.
 - **End card.** Fictional demonstration, synthetic data only, no legal advice, human help referral.
 
 ## Standing rule

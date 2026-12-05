@@ -112,3 +112,15 @@ requires a clean full run. Do not raise global timeouts or skip tests to hide it
 Run only one heavyweight suite at a time. Three concurrent agent suites were the source of every
 intermittent failure recorded here. A red run under contention should be re-run uncontended before it is
 treated as a defect.
+
+## Rejected approach — do not repeat (2026-12-05)
+
+A file-scoped `vi.setConfig({ testTimeout: 30_000 })` in `extractionRoutes.test.ts`, intended to stop the
+5 s timeouts on fixture-heavy tests, **broke an unrelated assertion**: "enforces correction value rules, NFC
+and the 1,000-unit bound" failed with `expected 2000 to be 1000` while the same test passed once the patch was
+reverted. The patch was removed and the tree restored to `1206782`.
+
+The 5 s timeout pattern therefore remains open. Three different tests in that file have timed out across runs
+(`:2101`, `:1785`, and the correction-rules case), always under concurrent load and never in a solo run
+(`1,229/1,229` uncontended). The next attempt must use per-test timeout arguments or a project-level
+`testTimeout`, and must be verified against this exact file before being kept.

@@ -1,11 +1,11 @@
-# Documentation contradiction addendum — 2026-12-05
+﻿# Documentation contradiction addendum â€” 2026-12-05
 
 Dated correction for statements that no longer match the code or the owner decisions. Historical evidence is
 append-only, so the originals are left in place; this file is the authoritative reconciliation.
 
 ## 1. Read-aloud attribution
 
-`VOICE-CONTROL-INVENTORY-2026-12-04.md` §1 and `MASTER-DEMO-DECK-NOTES` line 10 describe guided-step,
+`VOICE-CONTROL-INVENTORY-2026-12-04.md` Â§1 and `MASTER-DEMO-DECK-NOTES` line 10 describe guided-step,
 manual-entry-question and action-plan read-aloud as implemented.
 
 **Current truth:** commits `243c57e` and `ff6d163` removed them. Browser read-aloud now exists only in
@@ -34,7 +34,7 @@ process-blocked.
 
 ## 4. Provider and avatar naming in the acceptance packet
 
-`CLASSROOM-MVP-ACCEPTANCE-PACKET-2026-12-03.md` §4 states Nuance is not part of the classroom MVP, and its
+`CLASSROOM-MVP-ACCEPTANCE-PACKET-2026-12-03.md` Â§4 states Nuance is not part of the classroom MVP, and its
 2026-12-04 addenda use the name "Mina".
 
 **Current truth:** the live persona provider is Anam, in saved-persona mode. The approved avatar is **Mia** and
@@ -65,7 +65,7 @@ Demo Day material must name the exact commits under demonstration, because the d
 persistence worktree while the current voice UI lives on an unmerged frontend branch.
 
 **Current truth:** UI candidate `a842031` (independently VERIFIED by Codex); backend candidate `67fc65d`
-(pending independent verification of the fail-closed guard). Nothing is merged, so any deck must say the
+(guard independently PASS; its regression run returned CHANGES_REQUIRED only because a fixture-heavy test timed out under concurrent load, and the same commit was green 1,229/1,229 uncontended). Nothing is merged, so any deck must say the
 demonstration runs from feature branches.
 
 ## Standing rule
