@@ -185,3 +185,10 @@ Hashes are SHA-256.
 - Account and legal skip links are first keyboard stops and move focus to their main landmarks.
 - No functional/provider/microphone change.
 - Owner acceptance remains pending.
+
+## Private-cases skip link — 2026-12-04
+
+- Added the same keyboard skip link to all private-cases states, moving focus to the cases main landmark.
+- Browser-verified first Tab stop and Enter focus on `/cases` alongside `/account` and `/legal`.
+- Full suites: **1414/1414 unit**, **63/63 browser**; no functional/provider/microphone change.
+- Owner acceptance remains pending.

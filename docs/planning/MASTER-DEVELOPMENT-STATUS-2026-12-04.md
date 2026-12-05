@@ -381,3 +381,9 @@ No real records, provider charges, push, merge or deployment.
 - Account and legal keyboard skip links browser-verified.
 - Full browser **63/63**; unit **1414/1414**.
 - Owner acceptance remains pending.
+
+### Private-cases skip link — 2026-12-04
+
+- Skip link added to private cases; browser-verified with account and legal skip links.
+- Full suites **1414/1414 unit**, **63/63 browser**.
+- Owner acceptance remains pending.
