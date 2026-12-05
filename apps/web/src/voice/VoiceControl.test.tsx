@@ -71,6 +71,9 @@ describe('local voice control', () => {
     render(<VoiceControl pageLabel="Dashboard" />);
     expect(lastRecognition).toBeNull();
     expect(screen.getByText(/you are on: dashboard/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/browser vendor/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/application server/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/read-aloud narration stay/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /start listening/i })).toBeEnabled();
   });
 

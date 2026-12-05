@@ -108,10 +108,12 @@ function visibleTargets(target: HighlightTarget): HTMLElement[] {
 }
 
 /**
- * Local application voice control. It uses the browser's own speech
- * recognition only after an explicit Start action, never contacts a provider,
- * never enters passwords, and only performs allowlisted accessibility and
- * navigation actions. It is deliberately not a live Myra/Anam session.
+ * Local application voice control. It uses the browser's speech-recognition
+ * service only after an explicit Start action. The browser vendor may process
+ * microphone audio; Project Second Chance does not send it to Anam or its
+ * application server. It never enters passwords and only performs allowlisted
+ * accessibility and navigation actions. It is deliberately not a live
+ * Myra/Anam session.
  */
 export default function VoiceControl({ pageLabel, startCollapsed = false }: VoiceControlProps): JSX.Element {
   const titleId = useId();
@@ -458,7 +460,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
 
       <p className="voice-control-note">
         {pageLabel ? `You are on: ${pageLabel}. ` : ''}
-        Start listening only when you choose. You can stop at any time. Typed commands stay in this browser; speech audio may be processed by the browser vendor. Voice help cannot submit, delete, pay, file or enter passwords.
+        Start listening only when you choose. You can stop at any time. The browser speech service may send this microphone audio to the browser vendor for processing; Project Second Chance does not send it to Anam or its application server. Typed commands and read-aloud narration stay in this browser. Voice help cannot submit, delete, pay, file or enter passwords.
       </p>
 
       <div className="voice-control-actions">

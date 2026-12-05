@@ -100,6 +100,8 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     await userEvent.type(screen.getByLabelText(/page it is on/i), '2');
     await userEvent.click(screen.getByRole('button', { name: /next question/i }));
     const speak = screen.getByRole('button', { name: /speak this answer/i });
+    expect(screen.getByText(/browser vendor/i)).toBeInTheDocument();
+    expect(screen.getByText(/application server/i)).toBeInTheDocument();
     expect(recognition).toBeNull();
     await userEvent.click(speak);
     expect(activeRecognition()?.start).toHaveBeenCalledTimes(1);
