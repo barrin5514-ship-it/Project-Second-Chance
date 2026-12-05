@@ -108,7 +108,7 @@ export default function PrivacyControls({ onClearPreview, live = false }: Privac
           The optional Voice help control uses this browser’s own speech-recognition service. Depending on the browser,
           that service may send microphone audio to the browser vendor for processing. Project Second Chance does not
           send that audio to Anam or its application server, and the live Myra avatar is a separate consent-gated
-          session. Typed voice commands and all read-aloud narration stay in this browser. The microphone is requested
+          session. Typed voice commands stay in this browser. Read-aloud narration uses the browser’s speech-synthesis service, which may use a remote voice depending on the browser. The microphone is requested
           only after you press Start listening, and you can stop listening immediately.
         </p>
       </section>

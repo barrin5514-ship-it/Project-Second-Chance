@@ -199,7 +199,7 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
       <div className="guided-panel-body">
         <div className="guided-panel-topline">
           <p className="guidance-kicker">
-            Step {stepIndex + 1} of {STEPS.length} &middot; Local browser narration
+            Step {stepIndex + 1} of {STEPS.length} &middot; Browser narration
           </p>
           <button type="button" className="guided-switch" onClick={() => choose('independent')}>
             Explore on my own
@@ -256,7 +256,7 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
           </button>
         </div>
         <p className="guided-note" role="note">
-          This guided walkthrough uses local browser narration and does not start the live avatar. For Myra&rsquo;s live
+          This guided walkthrough uses browser narration and does not start the live avatar. For Myra&rsquo;s live
           Anam voice and avatar, use <a href="/myra">the separate consent-gated Myra page</a>.
         </p>
       </div>

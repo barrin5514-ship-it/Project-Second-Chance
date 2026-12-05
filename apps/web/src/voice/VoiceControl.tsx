@@ -460,7 +460,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
 
       <p className="voice-control-note">
         {pageLabel ? `You are on: ${pageLabel}. ` : ''}
-        Start listening only when you choose. You can stop at any time. The browser speech service may send this microphone audio to the browser vendor for processing; Project Second Chance does not send it to Anam or its application server. Typed commands and read-aloud narration stay in this browser. Never say passwords, sign-in codes, account numbers, government identifiers or other secrets. Voice help cannot submit, delete, pay, file or enter passwords.
+        Start listening only when you choose. You can stop at any time. The browser speech service may send this microphone audio to the browser vendor for processing; Project Second Chance does not send it to Anam or its application server. Typed commands stay in this browser. Read-aloud uses the browser’s speech-synthesis service, which may use a remote voice depending on the browser. Never say passwords, sign-in codes, account numbers, government identifiers or other secrets. Voice help cannot submit, delete, pay, file or enter passwords.
       </p>
 
       <div className="voice-control-actions">

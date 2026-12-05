@@ -102,7 +102,8 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     const speak = screen.getByRole('button', { name: /speak this answer/i });
     expect(screen.getByText(/may send this microphone audio to the browser vendor for processing/i)).toBeInTheDocument();
     expect(screen.getByText(/does not send it to Anam or its application server/i)).toBeInTheDocument();
-    expect(screen.getByText(/typed text and read-aloud narration stay in this browser/i)).toBeInTheDocument();
+    expect(screen.getByText(/typed text stays in this browser/i)).toBeInTheDocument();
+    expect(screen.getByText(/read-aloud uses the browser’s speech-synthesis service, which may use a remote voice/i)).toBeInTheDocument();
     expect(screen.getByText(/do not say passwords, sign-in information, account numbers, government identifiers or any secret/i)).toBeInTheDocument();
     expect(recognition).toBeNull();
     await userEvent.click(speak);

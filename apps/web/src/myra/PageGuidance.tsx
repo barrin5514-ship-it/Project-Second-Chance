@@ -198,7 +198,7 @@ export default function PageGuidance(): JSX.Element {
       <div className="page-guidance-panel-head">
         <div>
           <p className="page-guidance-kicker">
-            Step {stepIndex + 1} of {total} · local browser narration
+            Step {stepIndex + 1} of {total} · browser narration
           </p>
           <h3 id={headingId} ref={headingRef} tabIndex={-1}>{guide.title}</h3>
         </div>

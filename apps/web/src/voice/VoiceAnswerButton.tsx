@@ -161,7 +161,7 @@ export default function VoiceAnswerButton({ label, onText, disabled = false }: V
           ? 'Speech input is not available here. You can type the answer instead.'
           : message.length > 0
             ? message
-            : `You can say the ${label.toLowerCase()}. The browser speech service may send this microphone audio to the browser vendor for processing; Project Second Chance does not send it to Anam or its application server. Typed text and read-aloud narration stay in this browser. Nothing is saved until you use the visible Next and Save controls.`}
+            : `You can say the ${label.toLowerCase()}. The browser speech service may send this microphone audio to the browser vendor for processing; Project Second Chance does not send it to Anam or its application server. Typed text stays in this browser. Read-aloud uses the browser’s speech-synthesis service, which may use a remote voice depending on the browser. Nothing is saved until you use the visible Next and Save controls.`}
       </p>
     </div>
   );
