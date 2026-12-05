@@ -1,4 +1,4 @@
-# Consolidated status report Ã¢â‚¬â€ Project Second Chance (2026-12-04 19:40)
+# Consolidated status report ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Project Second Chance (2026-12-04 19:40)
 
 ## 1. Repository checkpoints
 
@@ -6,7 +6,7 @@
 |---|---|---|---|
 | UI | `feature/myra-l2-dashboard-ui` | `39b208e` | clean |
 | Backend / documentation | `feature/myra-l2-persistence` | `b9a0004` | clean |
-| Independent verifier worktree | `verify/demo-1bc6d89` | `39b208e` | clean; browser tests runnable with the installed Playwright browser path |
+| Independent verifier worktree | `verify/demo-1bc6d89` | `b453043` | clean; browser tests runnable with the installed Playwright browser path |
 
 The local API is healthy in `fictional-demo` mode. No merge, push, deployment, publication, real-record processing or paid-plan change has occurred.
 
@@ -29,7 +29,7 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 
 - Every dashboard visitor is offered **guide me step by step** or **explore on my own** without personal disclosure.
 - Steps, local read-aloud, switch-back, completion and page-aware guidance on account/cases/legal.
-- Post-sign-in onboarding choice with local **Read this choice aloud**, heading focus, and one-time mode carried into the dashboard.\n- Keyboard skip links on the landing, account and legal pages.
+- Post-sign-in onboarding choice with local **Read this choice aloud**, heading focus, and one-time mode carried into the dashboard.\n- Keyboard skip links on the landing, account and legal pages.\n- Guided manual entry with read-aloud and browser coverage.\n- 200% text reflow and WCAG text-spacing coverage.\n- Reduced-motion landing hover suppression.
 - Text/manual alternatives remain available; no live session or microphone starts from onboarding.
 
 ### Application-wide visual identity
@@ -50,7 +50,7 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 
 - Silent captioned 117-second demo draft and owner narration script/timing map.
 - Five-to-six-minute presentation deck with verified/unverified boundaries and owner-review gates.
-- Full builder suites: **1411/1411 unit**, **57/57 browser** in the clean verifier checkout at `39b208e`.
+- Full builder suites: **1413/1413 unit**, **62/62 browser** in the clean verifier checkout at `b453043`.
 - Independent Codex PASS for the onboarding checkpoint; independent Claude source review found no defects but was process-blocked from executing commands, so no Claude test PASS is claimed.
 - A first concurrent clean-checkout unit run had four environment-load failures; the failing files and full unit suite passed alone. This is recorded in the evidence.
 
@@ -59,12 +59,12 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 | Priority | Workstream | Status / dependency | Estimate |
 |---|---|---|---|
 | 1 | Landing owner visual/voice acceptance | Owner review of authentic MP4, playback demo and screenshots | Owner review; no build estimate |
-| 2 | Complete live voice-guided journey | Blocked on owner adding three client tools to saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8`; exact Lab/API steps documented | 15Ã¢â‚¬â€œ25 min setup + 1Ã¢â‚¬â€œ2 h verification |
-| 3 | EXP-05 / seven-day deletion reconciliation | Owner decisions D1Ã¢â‚¬â€œD5; no implementation/backups/deletion yet | 2Ã¢â‚¬â€œ4 working days after decisions |
+| 2 | Complete live voice-guided journey | Blocked on owner adding three client tools to saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8`; exact Lab/API steps documented | 15ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“25 min setup + 1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“2 h verification |
+| 3 | EXP-05 / seven-day deletion reconciliation | Owner decisions D1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“D5; no implementation/backups/deletion yet | 2ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“4 working days after decisions |
 | 4 | External independent browser verification | Verifier sandbox lacks Chromium; direct Playwright works in the isolated checkout but external Codex launch remains blocked | Owner choice of approved environment |
-| 5 | Final two-minute narrated demo | Silent captioned draft + narration script complete; owner voice-over pending | 0.5Ã¢â‚¬â€œ1 day |
-| 6 | Full accessibility/WCAG 2.2 AA audit | Basic accessible-name, heading, form-label, duplicate-ID and overflow checks pass; full contrast/screen-reader/zoom certification not performed | 3Ã¢â‚¬â€œ6 working days |
-| 7 | OCR/camera document intake | Deferred pending containment, consent and accuracy gates | 2Ã¢â‚¬â€œ4 days only after gates |
+| 5 | Final two-minute narrated demo | Silent captioned draft + narration script complete; owner voice-over pending | 0.5ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“1 day |
+| 6 | Full accessibility/WCAG 2.2 AA audit | Basic accessible-name, heading, form-label, duplicate-ID and overflow checks pass; full contrast/screen-reader/zoom certification not performed | 3ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“6 working days |
+| 7 | OCR/camera document intake | Deferred pending containment, consent and accuracy gates | 2ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“4 days only after gates |
 | 8 | Production readiness | Explicitly separate and not started | Not in classroom MVP scope |
 
 ## 4. Security and privacy posture
@@ -81,11 +81,11 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 
 | Risk | Impact |
 |---|---|
-| Live voice-guided journey still blocked on saved-persona tool configuration | High Ã¢â‚¬â€ the directive's headline demonstration cannot be verified live in time without owner action |
-| EXP-05 / deletion design remains owner-decision blocked | High Ã¢â‚¬â€ mandatory privacy safeguard cannot be implemented safely by bypassing it |
-| Owner visual/voice acceptance still pending | Medium Ã¢â‚¬â€ rework risk before lock |
-| External browser verification unavailable | Medium Ã¢â‚¬â€ independent browser evidence remains limited |
-| Final narrated demo not recorded | Low/medium Ã¢â‚¬â€ presentation can use captions but owner narration is preferable |
+| Live voice-guided journey still blocked on saved-persona tool configuration | High ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the directive's headline demonstration cannot be verified live in time without owner action |
+| EXP-05 / deletion design remains owner-decision blocked | High ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â mandatory privacy safeguard cannot be implemented safely by bypassing it |
+| Owner visual/voice acceptance still pending | Medium ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â rework risk before lock |
+| External browser verification unavailable | Medium ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â independent browser evidence remains limited |
+| Final narrated demo not recorded | Low/medium ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â presentation can use captions but owner narration is preferable |
 
 ## 6. Actual agent availability
 
@@ -100,7 +100,7 @@ See `docs/planning/OWNER-ACTIONS-REQUIRED-2026-12-04.md` for exact links and dec
 
 1. Review and accept the landing intro/visuals (or give corrections).
 2. Add the three saved-persona client tools.
-3. Decide EXP-05 D1Ã¢â‚¬â€œD5.
+3. Decide EXP-05 D1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“D5.
 4. Choose the external-browser verification option.
 5. Confirm the Anam account shows no unexpected charge from the free-tier recording.
 6. Review the onboarding/demo draft and provide narration if desired.
@@ -109,8 +109,8 @@ See `docs/planning/OWNER-ACTIONS-REQUIRED-2026-12-04.md` for exact links and dec
 
 The classroom MVP is **not complete or owner-accepted**. The landing correction, six-account environment, onboarding, assisted-entry foundations and presentation material are substantially advanced, but the live voice-guided journey, EXP-05/deletion, independent browser verification, final narrated video and owner acceptance remain open. The goal remains active.
 
-### Complete local guided journey — 2026-12-04
+### Complete local guided journey â€” 2026-12-04
 
-- Browser-verified one complete local journey: guidance choice → document review → read-aloud → action plan → legal support → privacy → completion.
-- Browser suite **58/58**; unit **1411/1411**; no provider/microphone request.
+- Browser-verified one complete local journey: guidance choice â†’ document review â†’ read-aloud â†’ action plan â†’ legal support â†’ privacy â†’ completion.
+- Browser suite **62/62**; unit **1413/1413**; no provider/microphone request.
 - Live saved-persona voice-guided action journey remains blocked on owner tool configuration.
