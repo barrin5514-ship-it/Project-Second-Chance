@@ -25,10 +25,10 @@ const MYRA_INTRO = [
 ].join(' ');
 
 const CAPABILITIES = [
-  { title: 'Understand documents', href: '/dashboard/review', icon: 'document' as const },
-  { title: 'Find employment', href: '/dashboard/employment-notice', icon: 'briefcase' as const },
-  { title: 'Access legal support', href: '/dashboard/legal-support', icon: 'court' as const },
-  { title: 'Create an action plan', href: '/dashboard/action-plan', icon: 'plan' as const },
+  { title: 'Understand Documents', href: '/dashboard/review', icon: 'document' as const },
+  { title: 'Find Employment', href: '/dashboard/employment-notice', icon: 'briefcase' as const },
+  { title: 'Access Legal Support', href: '/dashboard/legal-support', icon: 'court' as const },
+  { title: 'Create an Action Plan', href: '/dashboard/action-plan', icon: 'plan' as const },
 ] as const;
 
 const CAPTIONS = [
@@ -191,11 +191,11 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
       <header className="landing-header">
         <a className="landing-brand" href="/" aria-label="Project Second Chance home">
           <span className="landing-brand-mark" aria-hidden="true">
-            <DashIcon name="court" size={38} />
+            <DashIcon name="court" size={44} />
           </span>
           <span className="landing-brand-copy">
             <span className="landing-brand-title">Project Second Chance</span>
-            <span className="landing-brand-subtitle">Clarity &middot; Guidance &middot; Next Steps</span>
+            <span className="landing-brand-subtitle">Guidance &middot; Resources &middot; Opportunity</span>
           </span>
         </a>
         <nav className="landing-header-nav" aria-label="Primary">
@@ -332,7 +332,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
         {CAPABILITIES.map((item) => (
           <a className="landing-capability" href={item.href} key={item.title}>
             <span className="landing-capability-icon" aria-hidden="true">
-              <DashIcon name={item.icon} size={30} />
+              <DashIcon name={item.icon} size={64} />
             </span>
             <span className="landing-capability-label">{item.title}</span>
           </a>
