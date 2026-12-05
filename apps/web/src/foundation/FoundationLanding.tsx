@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchHealth, type HealthResponse } from '../api/health';
 import DashIcon from '../dashboard/DashIcon';
+import VoiceControl from '../voice/VoiceControl';
 import './foundation.css';
 
 interface FoundationLandingProps {
@@ -322,6 +323,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
           <a className="landing-live-link" href="/myra">
             Open live Myra <DashIcon name="arrow" size={15} />
           </a>
+          <VoiceControl pageLabel="Welcome to Project Second Chance" startCollapsed />
         </section>
       </section>
 

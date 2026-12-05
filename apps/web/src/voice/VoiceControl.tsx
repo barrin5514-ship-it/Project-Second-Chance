@@ -1,0 +1,566 @@
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import DashIcon from '../dashboard/DashIcon';
+import {
+  parseVoiceCommand,
+  VOICE_HELP,
+  type GuidanceMode,
+  type HighlightTarget,
+  type SpeechCommand,
+  type VoiceCommand,
+} from './voiceCommands';
+import './voice.css';
+
+interface SpeechRecognitionResultLike {
+  readonly isFinal: boolean;
+  readonly 0: { readonly transcript: string };
+  readonly length: number;
+}
+
+interface SpeechRecognitionEventLike {
+  readonly resultIndex: number;
+  readonly results: {
+    readonly length: number;
+    [index: number]: SpeechRecognitionResultLike;
+  };
+}
+
+interface SpeechRecognitionErrorLike {
+  readonly error?: string;
+}
+
+interface SpeechRecognitionLike {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onstart: (() => void) | null;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorLike) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+interface VoiceControlProps {
+  readonly pageLabel?: string;
+  /** Keep the landing page compact until the visitor asks for voice help. */
+  readonly startCollapsed?: boolean;
+}
+
+interface PointerState {
+  readonly x: number;
+  readonly y: number;
+  readonly label: string;
+}
+
+const HIGHLIGHT_CLASS = 'voice-target-highlight';
+const HIGHLIGHT_MS = 6000;
+
+function recognitionConstructor(): SpeechRecognitionConstructor | null {
+  if (typeof window === 'undefined') return null;
+  const candidate = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return candidate.SpeechRecognition ?? candidate.webkitSpeechRecognition ?? null;
+}
+
+function pageText(limit: number): string {
+  if (typeof document === 'undefined') return '';
+  const main = document.querySelector('main');
+  const source = main instanceof HTMLElement ? main.innerText || main.textContent || '' : document.body.innerText || '';
+  return source.replace(/\s+/g, ' ').trim().slice(0, limit);
+}
+
+function pageExplanation(): string {
+  if (typeof document === 'undefined') return 'This page is loading.';
+  const heading = document.querySelector('h1')?.textContent?.trim() ?? 'This page';
+  const paragraphs = Array.from(document.querySelectorAll('main p'))
+    .slice(0, 3)
+    .map((element) => element.textContent?.trim() ?? '')
+    .filter((text) => text.length > 0)
+    .join(' ');
+  return `${heading}. ${paragraphs}`.slice(0, 900);
+}
+
+function isVisible(element: HTMLElement): boolean {
+  if (element.hidden || element.getAttribute('aria-hidden') === 'true') return false;
+  const style = window.getComputedStyle(element);
+  if (style.display === 'none' || style.visibility === 'hidden') return false;
+  const rect = element.getBoundingClientRect();
+  return rect.width > 1 && rect.height > 1;
+}
+
+function visibleTargets(target: HighlightTarget): HTMLElement[] {
+  const selector =
+    target === 'fields'
+      ? 'input:not([type="hidden"]), select, textarea'
+      : target === 'navigation'
+        ? 'nav a[href], .dash-sidebar a[href], .landing-header-nav a[href]'
+        : target === 'buttons'
+          ? 'button, [role="button"], a.button, .dash-button, .page-guidance-button'
+          : 'button, [role="button"], a[href], input:not([type="hidden"]), select, textarea';
+  const matches = Array.from(document.querySelectorAll<HTMLElement>(selector));
+  return matches.filter((element) => !element.closest('.voice-control') && isVisible(element) && !element.hasAttribute('disabled'));
+}
+
+/**
+ * Local application voice control. It uses the browser's own speech
+ * recognition only after an explicit Start action, never contacts a provider,
+ * never enters passwords, and only performs allowlisted accessibility and
+ * navigation actions. It is deliberately not a live Myra/Anam session.
+ */
+export default function VoiceControl({ pageLabel, startCollapsed = false }: VoiceControlProps): JSX.Element {
+  const titleId = useId();
+  const transcriptId = useId();
+  const [expanded, setExpanded] = useState(!startCollapsed);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const listeningRef = useRef(false);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const lastSpokenRef = useRef('');
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [supported, setSupported] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState(false);
+  const [typedCommand, setTypedCommand] = useState('');
+  const [pointer, setPointer] = useState<PointerState | null>(null);
+  const guidedModeRef = useRef(false);
+  const previousPageLabelRef = useRef(pageLabel);
+
+  useEffect(() => {
+    setSupported(recognitionConstructor() !== null);
+    setSpeechSupported(typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function');
+    return () => {
+      listeningRef.current = false;
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.querySelectorAll(`.${HIGHLIGHT_CLASS}`).forEach((element) => element.classList.remove(HIGHLIGHT_CLASS));
+      if (highlightTimerRef.current !== null) clearTimeout(highlightTimerRef.current);
+      if (pointerTimerRef.current !== null) clearTimeout(pointerTimerRef.current);
+    };
+  }, []);
+
+  const clearHighlight = useCallback(() => {
+    document.querySelectorAll(`.${HIGHLIGHT_CLASS}`).forEach((element) => element.classList.remove(HIGHLIGHT_CLASS));
+    setPointer(null);
+    if (highlightTimerRef.current !== null) {
+      clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = null;
+    }
+    if (pointerTimerRef.current !== null) {
+      clearTimeout(pointerTimerRef.current);
+      pointerTimerRef.current = null;
+    }
+  }, []);
+
+  const stopSpeech = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    utteranceRef.current = null;
+    setSpeaking(false);
+  }, []);
+
+  const speak = useCallback(
+    (text: string) => {
+      if (!speechSupported || text.trim().length === 0) return;
+      stopSpeech();
+      lastSpokenRef.current = text;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.94;
+      utterance.onend = () => setSpeaking(false);
+      utterance.onerror = () => setSpeaking(false);
+      utteranceRef.current = utterance;
+      setSpeaking(true);
+      window.speechSynthesis.speak(utterance);
+    },
+    [speechSupported, stopSpeech],
+  );
+
+  const showStatus = useCallback((message: string, isError = false) => {
+    setStatus(message);
+    setError(isError);
+  }, []);
+
+  const stopListening = useCallback(() => {
+    listeningRef.current = false;
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    if (recognition !== null) {
+      try {
+        recognition.stop();
+      } catch {
+        // The browser may already have stopped after silence.
+      }
+    }
+    setListening(false);
+    showStatus('Listening stopped. Nothing is being recorded.');
+  }, [showStatus]);
+
+  const highlight = useCallback(
+    (target: HighlightTarget) => {
+      clearHighlight();
+      const matches = visibleTargets(target);
+      if (matches.length === 0) {
+        showStatus(`I could not find any visible ${target} to highlight on this page.`, true);
+        return;
+      }
+      for (const element of matches) element.classList.add(HIGHLIGHT_CLASS);
+      const first = matches[0]!;
+      const label = (first.getAttribute('aria-label') ?? first.textContent ?? target).trim().replace(/\s+/g, ' ').slice(0, 80) || target;
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      first.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      const place = () => {
+        const rect = first.getBoundingClientRect();
+        setPointer({
+          x: Math.max(8, Math.min(window.innerWidth - 36, rect.left + rect.width / 2)),
+          y: Math.max(8, Math.min(window.innerHeight - 36, rect.top + rect.height / 2)),
+          label,
+        });
+      };
+      place();
+      if (reduced) {
+        // No animated delay needed.
+      } else {
+        pointerTimerRef.current = setTimeout(place, 350);
+      }
+      highlightTimerRef.current = setTimeout(() => {
+        clearHighlight();
+        showStatus('Highlight cleared.');
+      }, HIGHLIGHT_MS);
+      showStatus(`Highlighting ${label}. This is a visual pointer only; nothing was clicked.`);
+    },
+    [clearHighlight, showStatus],
+  );
+
+  const runGuidance = useCallback(
+    (mode: GuidanceMode) => {
+      stopSpeech();
+      guidedModeRef.current = mode === 'guided';
+      window.dispatchEvent(new CustomEvent('psc-guidance-mode', { detail: { mode } }));
+      if (mode === 'guided') {
+        speak(`${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation()}`);
+      }
+      showStatus(
+        mode === 'guided'
+          ? 'Guided mode requested. I will read the page and keep the step guide available.'
+          : 'On-demand mode requested. Myra is available when you ask.',
+      );
+    },
+    [pageLabel, showStatus, speak, stopSpeech],
+  );
+
+  useEffect(() => {
+    if (previousPageLabelRef.current === pageLabel) return;
+    previousPageLabelRef.current = pageLabel;
+    if (!guidedModeRef.current) return;
+    const timer = setTimeout(() => {
+      speak(`${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation()}`);
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [pageLabel, speak]);
+
+  const runSpeech = useCallback(
+    (command: SpeechCommand) => {
+      if (command === 'stop') {
+        stopSpeech();
+        showStatus('Reading stopped.');
+        return;
+      }
+      if (command === 'pause') {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.pause();
+        showStatus('Reading paused. Say “resume” to continue.');
+        return;
+      }
+      if (command === 'resume') {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.resume();
+        showStatus('Reading resumed.');
+        return;
+      }
+      if (command === 'repeat') {
+        if (lastSpokenRef.current.length === 0) {
+          showStatus('There is nothing to repeat yet. Say “read this page”.', true);
+          return;
+        }
+        speak(lastSpokenRef.current);
+        showStatus('Repeating the last reading.');
+      }
+    },
+    [showStatus, speak, stopSpeech],
+  );
+
+  const execute = useCallback(
+    (command: VoiceCommand) => {
+      switch (command.type) {
+        case 'stop-listening':
+          stopListening();
+          return;
+        case 'navigate':
+          clearHighlight();
+          showStatus(`Opening ${command.destination.label}.`);
+          window.location.assign(command.destination.path);
+          return;
+        case 'back':
+          clearHighlight();
+          showStatus('Going back.');
+          window.history.back();
+          return;
+        case 'read-page': {
+          const text = pageText(1800);
+          speak(text.length > 0 ? text : 'There is no readable page text yet.');
+          showStatus('Reading the visible page content aloud.');
+          return;
+        }
+        case 'explain-page':
+          speak(pageExplanation());
+          showStatus('Explaining this page aloud.');
+          return;
+        case 'scroll': {
+          const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+          const amount = Math.max(280, Math.round(window.innerHeight * 0.75));
+          window.scrollBy({ top: command.direction === 'down' ? amount : -amount, behavior: reduced ? 'auto' : 'smooth' });
+          showStatus(`Scrolled ${command.direction}.`);
+          return;
+        }
+        case 'highlight':
+          highlight(command.target);
+          return;
+        case 'guidance':
+          runGuidance(command.mode);
+          return;
+        case 'speech':
+          runSpeech(command.command);
+          return;
+        case 'help':
+          speak(VOICE_HELP);
+          showStatus(VOICE_HELP);
+          return;
+        default:
+          speak(command.message);
+          showStatus(command.message, true);
+      }
+    },
+    [clearHighlight, highlight, runGuidance, runSpeech, showStatus, speak, stopListening],
+  );
+
+  const handlePhrase = useCallback(
+    (phrase: string) => {
+      setTranscript(phrase);
+      const command = parseVoiceCommand(phrase);
+      execute(command);
+    },
+    [execute],
+  );
+
+  const startListening = () => {
+    const Recognition = recognitionConstructor();
+    if (Recognition === null) {
+      showStatus('This browser does not provide speech recognition. Use the typed command box or the manual controls.', true);
+      return;
+    }
+    if (listening) return;
+    try {
+      const recognition = new Recognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+      recognition.onstart = () => {
+        setListening(true);
+        listeningRef.current = true;
+        showStatus('Listening with this browser’s local speech recognition. Say “help” for commands, or press Stop listening at any time.');
+      };
+      recognition.onresult = (event) => {
+        const finals: string[] = [];
+        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          if (result?.isFinal) finals.push(result[0].transcript);
+        }
+        const phrase = finals.join(' ').trim();
+        if (phrase.length > 0) handlePhrase(phrase);
+      };
+      recognition.onerror = (event) => {
+        listeningRef.current = false;
+        setListening(false);
+        const reason = event.error ?? 'unknown';
+        if (reason === 'not-allowed' || reason === 'service-not-allowed') {
+          showStatus('The microphone is blocked. Allow microphone access in the browser, or use the typed command box.', true);
+        } else if (reason === 'no-speech') {
+          showStatus('I did not hear speech. Press Start listening to try again.', true);
+        } else {
+          showStatus('The browser could not continue listening. Use the typed command box or try again.', true);
+        }
+      };
+      recognition.onend = () => {
+        listeningRef.current = false;
+        setListening(false);
+        if (status.length === 0) showStatus('Listening stopped.');
+      };
+      recognitionRef.current = recognition;
+      setError(false);
+      setStatus('Requesting microphone access for local speech recognition...');
+      recognition.start();
+    } catch {
+      showStatus('Voice listening could not start. Use the typed command box or the manual controls.', true);
+    }
+  };
+
+  const runTyped = () => {
+    const value = typedCommand.trim();
+    if (value.length === 0) return;
+    setTypedCommand('');
+    handlePhrase(value);
+  };
+
+  return (
+    startCollapsed && !expanded ? (
+      <section className="voice-control voice-control--collapsed" aria-labelledby={titleId}>
+        <div className="voice-control-compact">
+          <div className="voice-control-head">
+            <span className="voice-control-icon" aria-hidden="true">
+              <DashIcon name="sparkle" size={22} />
+            </span>
+            <div>
+              <h3 id={titleId}>Voice help</h3>
+              <p>Myra can help you navigate this page by voice. Start only when you choose; no provider or live session.</p>
+            </div>
+          </div>
+          <button type="button" className="voice-control-primary" onClick={() => setExpanded(true)}>
+            Start voice help
+          </button>
+        </div>
+      </section>
+    ) : (
+    <section className="voice-control" aria-labelledby={titleId}>
+      <div className="voice-control-head">
+        <span className="voice-control-icon" aria-hidden="true">
+          <DashIcon name="sparkle" size={22} />
+        </span>
+        <div>
+          <h3 id={titleId}>Voice help</h3>
+          <p>Local browser voice control. No provider or live session.</p>
+        </div>
+      </div>
+
+      <p className="voice-control-note">
+        {pageLabel ? `You are on: ${pageLabel}. ` : ''}
+        Start listening only when you choose. You can stop at any time. Voice help cannot submit, delete, pay, file or enter
+        passwords.
+      </p>
+
+      <div className="voice-control-actions">
+        {!listening ? (
+          <button type="button" className="voice-control-primary" onClick={startListening} disabled={!supported}>
+            Start listening
+          </button>
+        ) : (
+          <button type="button" className="voice-control-stop" onClick={stopListening}>
+            Stop listening
+          </button>
+        )}
+        <button
+          type="button"
+          className="voice-control-secondary"
+          onClick={() => {
+            if (speaking) {
+              stopSpeech();
+              showStatus('Reading stopped.');
+            } else {
+              speak(pageText(1800));
+              showStatus('Reading the visible page content aloud.');
+            }
+          }}
+          disabled={!speechSupported}
+        >
+          {speaking ? 'Stop reading' : 'Read this page'}
+        </button>
+        <button type="button" className="voice-control-secondary" onClick={() => execute({ type: 'help' })}>
+          What can I say?
+        </button>
+      </div>
+
+      {!supported ? (
+        <p className="voice-control-warning">
+          Speech recognition is not available in this browser. Use the typed command box below or the visible controls.
+        </p>
+      ) : null}
+
+      <p className="voice-control-status" role="status" aria-live="polite" aria-atomic="true" data-error={error ? 'true' : undefined}>
+        {listening ? (
+          <span className="voice-control-listening">
+            <span className="voice-control-dot" aria-hidden="true" />
+            Listening. Press Stop listening to stop.
+          </span>
+        ) : null}
+        {status}
+      </p>
+
+      <div className="voice-control-form" role="group" aria-label="Typed voice command">
+        <label htmlFor={transcriptId}>Type a command if you prefer not to use the microphone</label>
+        <div className="voice-control-form-row">
+          <input
+            id={transcriptId}
+            value={typedCommand}
+            onChange={(event) => setTypedCommand(event.target.value)}
+            placeholder="For example: read this page"
+            maxLength={500}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                runTyped();
+              }
+            }}
+          />
+          <button type="button" className="voice-control-secondary" onClick={runTyped}>
+            Run command
+          </button>
+        </div>
+      </div>
+
+      <p className="voice-control-hint">
+        Try “read this page”, “scroll down”, “highlight the buttons”, “open the dashboard”, “guide me”, “on demand” or
+        “stop reading”.
+      </p>
+      {transcript.length > 0 ? (
+        <p className="voice-control-transcript">
+          <strong>Heard:</strong> {transcript}
+        </p>
+      ) : null}
+
+      {pointer !== null ? (
+        <>
+          <span
+            className="voice-pointer"
+            style={{ left: pointer.x, top: pointer.y }}
+            aria-hidden="true"
+          >
+            <span className="voice-pointer-arrow" />
+          </span>
+          <span className="visually-hidden" role="status">
+            Pointing at {pointer.label}. Nothing was clicked.
+          </span>
+        </>
+      ) : null}
+      {startCollapsed ? (
+        <button
+          type="button"
+          className="voice-control-secondary voice-control-collapse"
+          onClick={() => {
+            stopListening();
+            stopSpeech();
+            clearHighlight();
+            setExpanded(false);
+          }}
+        >
+          Close voice help
+        </button>
+      ) : null}
+    </section>
+    )
+  );
+}

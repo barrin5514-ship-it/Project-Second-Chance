@@ -110,6 +110,18 @@ export default function PageGuidance(): JSX.Element {
     setStepIndex(0);
   };
 
+  useEffect(() => {
+    const onVoiceMode = (event: Event) => {
+      const mode = (event as CustomEvent<{ mode?: unknown }>).detail?.mode;
+      if (mode !== 'guided' && mode !== 'independent') return;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      setMode(mode);
+      setStepIndex(0);
+    };
+    window.addEventListener('psc-guidance-mode', onVoiceMode);
+    return () => window.removeEventListener('psc-guidance-mode', onVoiceMode);
+  }, []);
+
   const read = (text: string) => {
     if (!speechSupported) return;
     stopSpeech();

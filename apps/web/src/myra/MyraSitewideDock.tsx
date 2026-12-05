@@ -3,6 +3,7 @@ import AssistantPanel from '../dashboard/AssistantPanel';
 import MyraPortrait from '../dashboard/MyraPortrait';
 import AnamMyraPanel from './AnamMyraPanel';
 import PageGuidance from './PageGuidance';
+import VoiceControl from '../voice/VoiceControl';
 import '../dashboard/dashboard.css';
 import './myraSitewideDock.css';
 
@@ -76,6 +77,7 @@ export default function MyraSitewideDock(): JSX.Element {
             pre-written steps or a simulation, cannot see your case or documents, and do not start the live avatar.
           </p>
           <PageGuidance />
+          <VoiceControl pageLabel={typeof window === 'undefined' ? undefined : document.title || undefined} />
           <div className="dash myra-site-dock-scope">
             <AnamMyraPanel compact />
             <AssistantPanel compact />

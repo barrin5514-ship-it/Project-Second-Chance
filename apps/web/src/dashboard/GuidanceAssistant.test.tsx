@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import GuidanceAssistant from './GuidanceAssistant';
@@ -32,6 +32,18 @@ describe('universal guidance choice', () => {
     expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /open document review/i }));
     expect(navigate).toHaveBeenCalledWith('review');
+  });
+
+  it('responds to an application-wide voice request to start or leave guided mode', () => {
+    render(<GuidanceAssistant currentView="home" navigate={vi.fn()} initialMode="independent" />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent('psc-guidance-mode', { detail: { mode: 'guided' } }));
+    });
+    expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new CustomEvent('psc-guidance-mode', { detail: { mode: 'independent' } }));
+    });
+    expect(screen.getByText(/guidance is available whenever you want it/i)).toBeInTheDocument();
   });
 
   it('moves forward and back through steps and can switch back to independent exploration', async () => {

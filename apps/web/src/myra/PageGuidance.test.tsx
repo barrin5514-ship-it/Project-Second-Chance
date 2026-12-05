@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PageGuidance from './PageGuidance';
@@ -39,6 +39,15 @@ describe('PageGuidance', () => {
       'href',
       '/dashboard/review',
     );
+  });
+
+  it('responds to an application-wide voice request to start guided mode', () => {
+    window.history.replaceState(null, '', '/legal');
+    render(<PageGuidance />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent('psc-guidance-mode', { detail: { mode: 'guided' } }));
+    });
+    expect(screen.getByText(/step 1 of 5/i)).toBeInTheDocument();
   });
 
   it('can switch to independent exploration without losing the choice', async () => {

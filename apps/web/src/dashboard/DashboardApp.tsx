@@ -22,6 +22,7 @@ import type { ExtractionLoad, UpgradeInvalidationNotice } from './extractionType
 import DemoCases from './DemoCases';
 import GuidanceAssistant from './GuidanceAssistant';
 import LegalSupportCenter from './LegalSupportCenter';
+import VoiceControl from '../voice/VoiceControl';
 import { LIVE_SECTIONS, subscribeLiveAction } from '../myra/liveJourneyActions';
 import './dashboard.css';
 
@@ -359,7 +360,7 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
  * content, rather than fixed over it: closed or open, they never cover reading
  * text or a focused control at any width or scroll position.
  */
-function AssistantDock({ hidden = false }: { hidden?: boolean }): JSX.Element {
+function AssistantDock({ hidden = false, pageLabel }: { hidden?: boolean; pageLabel?: string }): JSX.Element {
   const [open, setOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -412,6 +413,7 @@ function AssistantDock({ hidden = false }: { hidden?: boolean }): JSX.Element {
           </div>
           <AnamMyraPanel compact />
           <AssistantPanel compact />
+          <VoiceControl pageLabel={pageLabel} />
         </div>
       ) : null}
     </div>
@@ -541,7 +543,7 @@ export default function DashboardApp({
 
       {/* Kept mounted while hidden so an active live session survives internal
           dashboard view changes (the session is released on close/stop). */}
-      <AssistantDock hidden={view === 'assistant'} />
+      <AssistantDock hidden={view === 'assistant'} pageLabel={TITLES[view]} />
 
       <main id="dash-main" className="dash-main">
         <h1 ref={headingRef} tabIndex={-1}>

@@ -111,6 +111,19 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
     }
   };
 
+  useEffect(() => {
+    const onVoiceMode = (event: Event) => {
+      const mode = (event as CustomEvent<{ mode?: unknown }>).detail?.mode;
+      if (mode !== 'guided' && mode !== 'independent') return;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      setMode(mode);
+      setCompleted(false);
+      setStepIndex(0);
+    };
+    window.addEventListener('psc-guidance-mode', onVoiceMode);
+    return () => window.removeEventListener('psc-guidance-mode', onVoiceMode);
+  }, []);
+
   if (mode === 'unset') {
     return (
       <section className="guidance-choice" aria-labelledby="guidance-choice-heading">
