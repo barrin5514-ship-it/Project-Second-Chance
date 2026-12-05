@@ -39,7 +39,7 @@ SHA-256: `08C9EDD390FEAE360C6E4984647D38F402CE41CC77E0D16742452D57F20690B9`
 ## Verification
 
 - Landing unit tests: **14/14 passed**.
-- Landing browser tests: **6/6 passed** (including tablet video width, 320px, reflow and reduced motion).
+- Landing browser tests: **6/6 passed** (the tablet check now asserts a large portrait video and visible controls, reflecting the owner-directed portrait frame rather than the old landscape width threshold; 320px, reflow and reduced motion remain covered).
 - Accessibility reflow tests: **4/4 passed**.
 - Full browser suite: **65/65 passed**.
 - Full unit suite: **1414/1414 passed**.
@@ -49,10 +49,10 @@ SHA-256: `08C9EDD390FEAE360C6E4984647D38F402CE41CC77E0D16742452D57F20690B9`
 ## Owner-review artifacts
 
 - Reference: `docs/presentation/design/OWNER-LANDING-REFERENCE-2026-12-04.png`
-- Side-by-side comparison: `docs/presentation/design/LANDING-REFERENCE-SIDE-BY-SIDE-2026-12-04.png` (SHA-256 `250348EE...EF76F10`)
-- Desktop screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-DESKTOP-2026-12-04.png` (SHA-256 `A393A145...D1B765`)
-- Tablet screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-TABLET-2026-12-04.png` (SHA-256 `29A46AD2...11B96`)
-- Mobile screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-MOBILE-2026-12-04.png` (SHA-256 `ABB3CAD3...CD5C4D`)
+- Side-by-side comparison: `docs/presentation/design/LANDING-REFERENCE-SIDE-BY-SIDE-2026-12-04.png` (SHA-256 `93815FC4...37586B1`)
+- Desktop screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-DESKTOP-2026-12-04.png` (SHA-256 `453696F2...16878D2`)
+- Tablet screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-TABLET-2026-12-04.png` (SHA-256 `CCE03F02...02B118`)
+- Mobile screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-MOBILE-2026-12-04.png` (SHA-256 `12701410...2CF26`)
 
 ## Honest limitations
 
