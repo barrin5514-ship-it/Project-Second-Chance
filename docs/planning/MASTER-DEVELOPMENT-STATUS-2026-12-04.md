@@ -408,3 +408,9 @@ No real records, provider charges, push, merge or deployment.
 - Retargeted skip links to post-header content boundaries; browser tests verify next Tab does not revisit header navigation.
 - Full suites **1414/1414 unit**, **63/63 browser**.
 - Owner acceptance remains pending.
+
+### Skip-target correction — 2026-12-04
+
+- Skip links now target post-header content; signed-in cases target separately verified.
+- Full suites **1414/1414 unit**, **64/64 browser**.
+- Owner acceptance remains pending.

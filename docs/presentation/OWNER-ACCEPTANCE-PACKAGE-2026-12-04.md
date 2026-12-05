@@ -89,7 +89,7 @@ Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.
 
 ## G. Verification summary
 
-- Clean verifier checkout at UI `f0fb460`: **1414/1414 unit tests**, **63/63 browser tests**, typecheck/build/publication clean.
+- Clean verifier checkout at UI `f0fb460`: **1414/1414 unit tests**, **64/64 browser tests**, typecheck/build/publication clean.
 - Independent Codex PASS for the app-wide visual and onboarding checkpoints.
 - Independent Claude source reviews found no defects but were process-blocked from executing commands; no Claude test PASS is claimed.
 - Test flakiness under concurrent load is recorded in the evidence, not hidden.

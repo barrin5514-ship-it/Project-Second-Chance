@@ -213,3 +213,11 @@ Hashes are SHA-256.
 - Browser tests now verify that after activating a skip link and pressing Tab, focus does not land inside the page header.
 - Full suites: **1414/1414 unit**, **63/63 browser**.
 - Existing visual/functional behavior otherwise unchanged; owner acceptance remains pending.
+
+## Skip-target correction and signed-in coverage — 2026-12-04
+
+- Corrected all skip targets to content after headers: landing hero, account content wrapper, legal form, and signed-in cases content wrapper.
+- Added a signed-in cases browser test with mocked same-origin auth/case responses; verifies `#cases-content` receives focus and next Tab stays outside the header.
+- Verified next Tab after skip activation does not revisit header navigation on landing/account/legal/cases.
+- Full suites: **1414/1414 unit**, **64/64 browser**.
+- No functional/provider/microphone change; owner acceptance remains pending.
