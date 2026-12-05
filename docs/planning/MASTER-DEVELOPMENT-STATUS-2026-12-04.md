@@ -288,3 +288,9 @@ No real records, provider charges, push, merge or deployment.
 - Local read-aloud added to document review with stop control and explicit no-advice/no-filing boundary.
 - No microphone/provider/automatic action.
 - Owner visual acceptance pending.
+
+### Document-review accessibility checkpoint — 2026-12-04
+
+- Added local read-aloud with Stop reading to the document review.
+- Full suites: **1411/1411 unit**, **56/56 browser**.
+- No live/provider/microphone action; owner acceptance pending.

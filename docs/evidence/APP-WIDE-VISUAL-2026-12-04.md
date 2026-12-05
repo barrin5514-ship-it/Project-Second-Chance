@@ -84,3 +84,11 @@ Hashes are SHA-256.
 - No microphone, provider call or automatic action is involved.
 - Evidence screenshot: `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/DOCUMENT-REVIEW-READ-2026-12-04.png`.
 - Regression coverage: `apps/web/src/dashboard/DocumentReview.test.tsx`.
+
+## Document-review read-aloud verification — 2026-12-04 19:47
+
+- UI checkpoint `ddc9eae849605d28005020c32beb05bceb8366f3`.
+- Full builder suites after the change: **1411/1411 unit**, **56/56 browser**, typecheck/build/publication pass.
+- The review read-aloud button is present in the browser-rendered review screen; the unit test verifies the spoken summary includes field labels and the not-legal-advice boundary.
+- No microphone, provider call or automatic filing is involved.
+- Owner visual acceptance remains pending.
