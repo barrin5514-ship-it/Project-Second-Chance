@@ -91,3 +91,10 @@ Builder implementation and builder verification only. This is **not** the comple
 - Codex verified: no `history.back` in the voice path; `voiceBackTarget` accepts only saved allowlisted routes or a same-origin allowlisted referrer; regression tests cover external/tampered entries; voice tests 16/16, typecheck, build and current publication passed.
 - Claude source review passed with one **low non-blocking test-coverage suggestion**: add a component-level test for the back handler (helper tests exist). No security/privacy defect found in the voice-back path.
 - Claude could not execute npm commands under its permission policy; Codex ran the commands. Neither reviewer claims browser, hands-free or owner acceptance.
+
+### Voice-back clean-checkpoint browser update — 2026-12-05
+
+- Clean verifier at UI `318de208d922ebfe00e0782b2d157fdded9c3e37`: **69/69 browser tests passed**.
+- Main builder unit suite: **1432/1432 passed** (94 files).
+- Clean-verifier full-unit execution remains unreliable in this Windows environment (PDF/PowerShell worker timeouts and initial forks-worker startup failure); failed files passed when rerun individually. No clean-unit PASS is claimed.
+- BGLAD Codex + Claude focused voice-back review: overall PASS; Claude noted one low non-blocking component-test suggestion, no defect.
