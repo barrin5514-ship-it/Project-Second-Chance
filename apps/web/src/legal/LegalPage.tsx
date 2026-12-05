@@ -270,7 +270,8 @@ export default function LegalPage({
   const shown = withheld ? null : result;
 
   return (
-    <main className="legal-page">
+    <main id="legal-main" className="legal-page" tabIndex={-1}>
+      <a className="psc-skip-link" href="#legal-main">Skip to main content</a>
       <header>
         <p>
           <a href="/">&larr; Back to the foundation page</a>

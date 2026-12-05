@@ -311,7 +311,8 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
   }
 
   return (
-    <main className="account-page">
+    <main id="account-main" className="account-page" tabIndex={-1}>
+      <a className="psc-skip-link" href="#account-main">Skip to main content</a>
       <header className="account-header">
         <p className="account-banner">Fictional demo accounts only</p>
         <h1>Account</h1>
