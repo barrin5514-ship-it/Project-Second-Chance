@@ -38,3 +38,11 @@ See the current status/evidence log for the final suite counts after this change
 - No provider, microphone or automatic filing; the detail remains unconfirmed until the visitor confirms it separately.
 - Screenshot: `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/GUIDED-MANUAL-ENTRY-2026-12-04.png`.
 - Owner acceptance remains pending.
+
+## Guided manual entry clean-checkout verification — 2026-12-04 20:31
+
+- Exact checkpoint UI `bc1d1e1a4d81ccb6d1eb60aa5f08e429cbcbd252` in the clean verifier worktree.
+- Browser suite: **58/58 passed**.
+- Unit suite: one failure in the pre-existing Windows native-containment test (`extractionNativeIndependent`: launcher-death handle observation, assertion expected 0 got 1). That file passed when rerun alone: **18/18**. This is recorded as a native process-environment flake, not suppressed and not caused by the guided-entry change.
+- All guided-entry-specific tests passed; full unit suite passes on the main working tree (1412/1412).
+- Owner visual/voice acceptance and live saved-persona voice journey remain pending.
