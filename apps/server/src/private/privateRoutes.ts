@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+﻿import { createHash } from 'node:crypto';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { Router } from 'express';
 import multer from 'multer';
@@ -16,7 +16,7 @@ export interface PrivateDependencies {
   router: Router;
 }
 
-/** Post-purge hook used to abort in-flight extraction work (§9.2). */
+/** Post-purge hook used to abort in-flight extraction work (Â§9.2). */
 export interface PrivateExtractionLifecycle {
   documentDeleted?: (ownerId: string, caseId: string, documentId: string) => void;
   caseDeleted?: (ownerId: string, caseId: string) => void;
@@ -130,8 +130,10 @@ export function createPrivateRouter(options: {
   auth: AuthDependencies;
   store: PrivateStore;
   extractionLifecycle?: PrivateExtractionLifecycle;
+  /** Test-only override for the PDF parse deadline; omitted in production. */
+  pdfValidationTimeoutMs?: number;
 }): Router {
-  const { auth, store, extractionLifecycle } = options;
+  const { auth, store, extractionLifecycle, pdfValidationTimeoutMs } = options;
   const router = Router();
   const upload = multer({
     storage: multer.memoryStorage(),
@@ -296,6 +298,9 @@ export function createPrivateRouter(options: {
           validated = await validateUpload({
             buffer: req.file.buffer,
             originalName: req.file.originalname,
+            ...(pdfValidationTimeoutMs === undefined
+              ? {}
+              : { pdfTimeoutMs: pdfValidationTimeoutMs }),
           });
         } catch (error) {
           // A 408/disconnect may already have ended the response. Never attempt
@@ -408,7 +413,7 @@ export function createPrivateRouter(options: {
         if (error instanceof PrivateStorageError) return unavailable(res);
         throw error;
       } finally {
-        // §9.2: abort in-flight work after the purge commit. Correctness does
+        // Â§9.2: abort in-flight work after the purge commit. Correctness does
         // not depend on the abort; the finalization CAS and ready check do.
         extractionLifecycle?.documentDeleted?.(ownerId, caseId, documentId);
       }

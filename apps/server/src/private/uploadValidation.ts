@@ -1,4 +1,4 @@
-import { crc32 } from 'node:zlib';
+﻿import { crc32 } from 'node:zlib';
 import { fileTypeFromBuffer } from 'file-type';
 import { imageSize } from 'image-size';
 import { validatePdfInWorker } from './pdfValidation';
@@ -123,6 +123,13 @@ function validateFilename(name: string): void {
 export async function validateUpload(input: {
   buffer: Buffer;
   originalName: string;
+  /**
+   * Test-only override for the PDF parse deadline. Production callers omit it,
+   * so the 3 s denial-of-service bound in pdfValidation.ts always applies to a
+   * real upload. It exists because tests that exercise a later failure stage
+   * must not depend on how busy the machine is at parse time.
+   */
+  pdfTimeoutMs?: number;
 }): Promise<ValidatedUpload> {
   if (input.buffer.length > MAX_UPLOAD_BYTES) throw new UploadValidationError('too-large');
   validateFilename(input.originalName);
@@ -148,7 +155,10 @@ export async function validateUpload(input: {
       if (!hasOnlyPdfTrailingWhitespace(input.buffer)) {
         throw new UploadValidationError('invalid');
       }
-      const result = await validatePdfInWorker(input.buffer);
+      const result =
+        input.pdfTimeoutMs === undefined
+          ? await validatePdfInWorker(input.buffer)
+          : await validatePdfInWorker(input.buffer, { timeoutMs: input.pdfTimeoutMs });
       if (result.pages < 1 || result.pages > MAX_PDF_PAGES) {
         throw new UploadValidationError('invalid');
       }

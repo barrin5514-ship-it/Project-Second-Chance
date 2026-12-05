@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+﻿import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -76,7 +76,7 @@ async function harness(options: {
     registry: new AttemptRegistry({ clock: { now: () => Date.now() }, tokenTtlMs: 60_000 }),
     clock: { now: () => Date.now() },
     auth,
-    privateDocuments: { router: createPrivateRouter({ auth, store }) },
+    privateDocuments: { router: createPrivateRouter({ auth, store, pdfValidationTimeoutMs: 30_000 }) },
   });
   const h = { root, dbPath, dataDir, keyDir, app, auth, store };
   open.push(h);
