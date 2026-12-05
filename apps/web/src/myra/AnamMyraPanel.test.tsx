@@ -73,6 +73,7 @@ vi.mock('./anamClient', () => ({
 }));
 
 import AnamMyraPanel from './AnamMyraPanel';
+import { accountClient } from '../account/accountClient';
 import { subscribeLiveAction } from './liveJourneyActions';
 import { isMyraSpeechActive, resetBrowserSpeechStateForTests, speakInBrowser } from '../voice/browserSpeech';
 import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
@@ -252,6 +253,96 @@ describe('AnamMyraPanel browser speech coordination', () => {
       action: 'stop',
       csrf: GRANT.csrf,
     });
+  });
+
+  describe('a sign-in or sign-out after an unconfirmed teardown', () => {
+    const changes = {
+      'sign-in': () => accountClient.login('fictional@example.test', 'fictional-password', 'csrf_account'),
+      'sign-out': () => accountClient.logout('csrf_account'),
+    } as const;
+
+    async function failTeardown(kind: 'rejects' | 'times out'): Promise<void> {
+      if (kind === 'rejects') {
+        sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'));
+      } else {
+        sdk.client.stopStreaming.mockImplementation(() => new Promise<void>(() => undefined));
+      }
+      vi.useFakeTimers();
+      try {
+        render(<AnamMyraPanel />);
+        enableConsentSync();
+        fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+        await act(async () => {
+          await Promise.resolve();
+        });
+        await act(async () => {
+          sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+          sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+            { role: 'persona', content: 'Transcript before the failed teardown' },
+          ]);
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(10_001);
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(screen.getByRole('alert')).toHaveTextContent(/may still be closing/i);
+      expect(screen.getByText('Transcript before the failed teardown')).toBeInTheDocument();
+      expect(isMyraSpeechActive()).toBe(true);
+    }
+
+    for (const kind of ['rejects', 'times out'] as const) {
+      for (const change of ['sign-in', 'sign-out'] as const) {
+        it(`keeps the guard and browser speech held on ${change} after teardown ${kind}`, async () => {
+          const fetchMock = vi.fn(
+            async () =>
+              new Response(
+                JSON.stringify({ user: { id: 'u_fictional', email: 'fictional@example.test' }, csrfToken: 'csrf_next' }),
+                { status: 200, headers: { 'Content-Type': 'application/json' } },
+              ),
+          );
+          vi.stubGlobal('fetch', fetchMock);
+          const speech = installFakeSpeech();
+          try {
+            await failTeardown(kind);
+
+            await act(async () => {
+              await changes[change]();
+            });
+            expect(fetchMock).toHaveBeenCalled();
+            // The session-change handler has run once the transcript is cleared.
+            await waitFor(() =>
+              expect(screen.queryByText('Transcript before the failed teardown')).not.toBeInTheDocument(),
+            );
+            await act(async () => {
+              await Promise.resolve();
+              await Promise.resolve();
+            });
+
+            expect(screen.queryByText(/Live session ended/i)).not.toBeInTheDocument();
+            expect(screen.getByRole('alert')).toHaveTextContent(/Reload the page before starting another live session/i);
+            expect(screen.getByRole('status')).toHaveTextContent(/may still be closing/i);
+            expect(screen.getByRole('button', { name: 'Start a new live session' })).toBeDisabled();
+            expect(anam.reportAnamAttempt).not.toHaveBeenCalledWith({
+              attemptId: GRANT.attemptId,
+              action: 'stop',
+              csrf: GRANT.csrf,
+            });
+            expect(isMyraSpeechActive()).toBe(true);
+            expect(speakInBrowser('Overlap after the session change')).toBeNull();
+            expect(speech.speak).not.toHaveBeenCalled();
+
+            await enableConsent();
+            expect(screen.getByRole('button', { name: 'Start a new live session' })).toBeDisabled();
+          } finally {
+            speech.uninstall();
+            vi.unstubAllGlobals();
+          }
+        });
+      }
+    }
   });
 
   it('releases browser speech at once on unmount when no live session was started', () => {

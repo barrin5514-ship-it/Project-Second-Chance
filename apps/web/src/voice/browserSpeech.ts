@@ -67,9 +67,13 @@ export function setMyraSpeechActive(source: string, active: boolean): void {
 /**
  * Test-only: forget every Myra source and active utterance. A source whose
  * teardown was never confirmed is intentionally held for the page lifetime,
- * so tests reset this module state between cases.
+ * so tests reset this module state between cases. Outside a Vitest run it
+ * throws, so production code cannot clear the gate while Myra may be speaking.
  */
 export function resetBrowserSpeechStateForTests(): void {
+  if (typeof process === 'undefined' || process.env['VITEST'] !== 'true') {
+    throw new Error('resetBrowserSpeechStateForTests is only available in tests.');
+  }
   myraSources.clear();
   activeUtterance = null;
 }

@@ -1,7 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setMyraSpeechActive, speakInBrowser, useBrowserSpeech } from './browserSpeech';
+import {
+  isMyraSpeechActive,
+  resetBrowserSpeechStateForTests,
+  setMyraSpeechActive,
+  speakInBrowser,
+  useBrowserSpeech,
+} from './browserSpeech';
 import { installFakeSpeech, type FakeSpeech } from './fakeSpeech.testutil';
 
 let speech: FakeSpeech;
@@ -73,6 +79,21 @@ describe('browser read-aloud helper', () => {
 
     act(() => setMyraSpeechActive('test-myra', false));
     expect(screen.getByRole('button', { name: 'Read' })).toBeEnabled();
+  });
+
+  it('refuses the test-only reset outside a test run, so the Myra gate cannot be cleared', () => {
+    act(() => setMyraSpeechActive('test-myra', true));
+    vi.stubEnv('VITEST', undefined);
+    try {
+      expect(() => resetBrowserSpeechStateForTests()).toThrow(/test/i);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(isMyraSpeechActive()).toBe(true);
+    expect(speakInBrowser('Overlap')).toBeNull();
+
+    resetBrowserSpeechStateForTests();
+    expect(isMyraSpeechActive()).toBe(false);
   });
 
   it('reports unsupported browsers without speaking', async () => {

@@ -66,6 +66,9 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
   const startupWatchdogRef = useRef<number | null>(null);
   const cancelPhaseRef = useRef<'stopped' | 'error'>('stopped');
   const stoppingRef = useRef(false);
+  // Set once a live teardown fails or times out. The client is dropped at that
+  // point, so no later stop can confirm teardown; only a reload clears it.
+  const teardownUnconfirmedRef = useRef(false);
   const generationRef = useRef(0);
   const mountedRef = useRef(true);
   const videoId = `anam-myra-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -211,10 +214,14 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       setMuted(false);
       setConsented(false);
     }
-    let cleanupFailed = false;
+    // With no client left after an unconfirmed teardown (for example a later
+    // sign-in or sign-out), there is nothing to stop, which is not a confirmed
+    // teardown: keep the attempt guard and browser speech held.
+    let cleanupFailed = client === null && teardownUnconfirmedRef.current;
     if (client !== null) {
       cleanupFailed = !(await stopStreamingBounded(client));
     }
+    if (cleanupFailed) teardownUnconfirmedRef.current = true;
     clientRef.current = null;
     if (!cleanupFailed) {
       if (attempt !== null) await releaseAttempt();
