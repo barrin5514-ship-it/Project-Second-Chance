@@ -1,4 +1,4 @@
-﻿# Agent coordination record â€” 2026-12-05
+# Agent coordination record â€” 2026-12-05
 
 Concise, reusable state for future sessions. Keep this file short; append dated amendments rather than
 rewriting history.
@@ -207,3 +207,46 @@ workspace-local Chromium copy for browser runs.
 A route-only restriction is not a policy change. Both times this was caught, it was caught by the independent
 verifier, not by the builder. Always restrict at the service layer and then enumerate every other callable
 entry point before describing a policy as enforced.
+
+## Canonical repository roots — 2026-12-05 amendment (post-misidentification)
+
+A session on 2026-12-05 inspected the **Documents clone** and wrongly treated it as the active repository. It is
+not. Paths below are written relative to `%PUBLIC%` (the Windows public profile root; the `<public>` placeholder
+in the worktree table above means the same thing). Literal absolute user paths are deliberately not written into
+this file because `check:publication` rejects them.
+
+| Role | Canonical path | Branch / HEAD | Owner |
+| --- | --- | --- | --- |
+| Primary backend | `%PUBLIC%\PSC-L2-Persistence\ProjectSecondChance` | `feature/e1-s3-seven-day-deletion` @ `4167ea1`, clean | DeepSeek |
+| Dashboard UI | `%PUBLIC%\PSC-L2-UI\ProjectSecondChance` | `feature/myra-l2-dashboard-ui` @ `243c57e` (superseded) | shared |
+| Claude corrective | `%PUBLIC%\PSC-Claude-VoiceAttribution\ProjectSecondChance` | `feature/myra-l2-voice-attribution` @ `a842031`, clean | Claude |
+| Codex verification (UI) | `%PUBLIC%\PSC-Verify-OptionA-243c57e\ProjectSecondChance` | detached @ `a842031`; dirty only by injected `.pw-browsers/` | Codex |
+| Codex verification (backend) | `%PUBLIC%\PSC-Verify-Backend-051a123\ProjectSecondChance` | detached @ `2b9be2e`, clean | Codex |
+
+**Never treat this as the active repository:** the Documents checkout
+(`…\Documents\ChatGPT\Next Chapter Project\ProjectSecondChance` @ `64f0597`) is an isolated older copy of the Anam
+gateway experiment. It is protected, must not be merged, rebuilt or used for E1-S3 work, and its uncommitted files
+must be preserved. `docs/process/COORDINATION-GAP-2026-12-05.md` inside that copy describes **only** that copy.
+
+### Table correction
+
+The worktree table above lists the primary as `feature/myra-l2-persistence`. That row is superseded: the primary
+worktree stands on `feature/e1-s3-seven-day-deletion` at `4167ea1` (clean tree). `feature/myra-l2-persistence`
+remains the branch holding the still-unverified `732bc45` (PDF worker test bound) and `bc015e0` (avatar naming)
+candidates recorded earlier.
+
+### Checkpoint confirmation — 2026-12-05
+
+| Commit | Area | Confirmed state |
+| --- | --- | --- |
+| `a842031` | UI voice attribution, speech gate | Exists; Codex VERIFIED per the log below; not an ancestor of backend HEAD (separate branch/area) |
+| `f4a2ca3` | backend harness budget | Exists; Codex VERIFIED; ancestor of `4167ea1` |
+| `305bb94` | service-layer recovery refusal | Exists; Codex VERIFIED (bounded, OD-61 partial); ancestor of `4167ea1` |
+| `2b9be2e` | replayed-deletion ledger test | Exists; ancestor of `4167ea1`; no verdict recorded for it in this file |
+
+### Root cause and rule
+
+The misidentification was possible because the Documents clone carries a plausible partial history and because the
+two required documents are absent there. **Rule for future sessions:** before reading any story or checkpoint,
+confirm the primary root is `%PUBLIC%\PSC-L2-Persistence\ProjectSecondChance` and that `git worktree list` matches
+the table above. If the expected story is missing, stop and check the root before concluding the work is missing.
