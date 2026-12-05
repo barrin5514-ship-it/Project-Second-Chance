@@ -92,3 +92,10 @@ Hashes are SHA-256.
 - The review read-aloud button is present in the browser-rendered review screen; the unit test verifies the spoken summary includes field labels and the not-legal-advice boundary.
 - No microphone, provider call or automatic filing is involved.
 - Owner visual acceptance remains pending.
+
+## Review read-aloud clean-checkout verification — 2026-12-04 19:52
+
+- Exact checkpoint UI `ddc9eae849605d28005020c32beb05bceb8366f3` in the clean verifier worktree.
+- **1411/1411 unit tests** and **56/56 browser tests**, exit 0.
+- The read-aloud control is rendered in browser; no microphone, provider or automatic action.
+- Owner visual acceptance remains pending.

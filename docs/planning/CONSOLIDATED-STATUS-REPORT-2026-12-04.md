@@ -1,12 +1,12 @@
-# Consolidated status report — Project Second Chance (2026-12-04 19:40)
+# Consolidated status report â€” Project Second Chance (2026-12-04 19:40)
 
 ## 1. Repository checkpoints
 
 | Repository | Branch | Checkpoint | State |
 |---|---|---|---|
-| UI | `feature/myra-l2-dashboard-ui` | `774b1c7` | clean |
+| UI | `feature/myra-l2-dashboard-ui` | `ddc9eae` | clean |
 | Backend / documentation | `feature/myra-l2-persistence` | `b9a0004` | clean |
-| Independent verifier worktree | `verify/demo-1bc6d89` | `774b1c7` | clean; browser tests runnable with the installed Playwright browser path |
+| Independent verifier worktree | `verify/demo-1bc6d89` | `ddc9eae` | clean; browser tests runnable with the installed Playwright browser path |
 
 The local API is healthy in `fictional-demo` mode. No merge, push, deployment, publication, real-record processing or paid-plan change has occurred.
 
@@ -40,7 +40,7 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 
 ### Existing product workflows
 
-- Document review, uncertainty display, correction/confirmation and action plan.
+- Document review, uncertainty display, correction/confirmation and action plan.\n- Local document-review read-aloud with Stop reading and explicit no-advice/no-filing boundaries.
 - Assisted draft response and review-correction prefill using confirmed details only.
 - Legal Support Center and general-information boundaries.
 - Privacy controls and local-vs-external AI disclosure.
@@ -50,7 +50,7 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 
 - Silent captioned 117-second demo draft and owner narration script/timing map.
 - Five-to-six-minute presentation deck with verified/unverified boundaries and owner-review gates.
-- Full builder suites: **1410/1410 unit**, **56/56 browser** in the clean verifier checkout at `774b1c7`.
+- Full builder suites: **1411/1411 unit**, **56/56 browser** in the clean verifier checkout at `ddc9eae`.
 - Independent Codex PASS for the onboarding checkpoint; independent Claude source review found no defects but was process-blocked from executing commands, so no Claude test PASS is claimed.
 - A first concurrent clean-checkout unit run had four environment-load failures; the failing files and full unit suite passed alone. This is recorded in the evidence.
 
@@ -59,12 +59,12 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 | Priority | Workstream | Status / dependency | Estimate |
 |---|---|---|---|
 | 1 | Landing owner visual/voice acceptance | Owner review of authentic MP4, playback demo and screenshots | Owner review; no build estimate |
-| 2 | Complete live voice-guided journey | Blocked on owner adding three client tools to saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8`; exact Lab/API steps documented | 15–25 min setup + 1–2 h verification |
-| 3 | EXP-05 / seven-day deletion reconciliation | Owner decisions D1–D5; no implementation/backups/deletion yet | 2–4 working days after decisions |
+| 2 | Complete live voice-guided journey | Blocked on owner adding three client tools to saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8`; exact Lab/API steps documented | 15â€“25 min setup + 1â€“2 h verification |
+| 3 | EXP-05 / seven-day deletion reconciliation | Owner decisions D1â€“D5; no implementation/backups/deletion yet | 2â€“4 working days after decisions |
 | 4 | External independent browser verification | Verifier sandbox lacks Chromium; direct Playwright works in the isolated checkout but external Codex launch remains blocked | Owner choice of approved environment |
-| 5 | Final two-minute narrated demo | Silent captioned draft + narration script complete; owner voice-over pending | 0.5–1 day |
-| 6 | Full accessibility/WCAG 2.2 AA audit | Basic accessible-name, heading, form-label, duplicate-ID and overflow checks pass; full contrast/screen-reader/zoom certification not performed | 3–6 working days |
-| 7 | OCR/camera document intake | Deferred pending containment, consent and accuracy gates | 2–4 days only after gates |
+| 5 | Final two-minute narrated demo | Silent captioned draft + narration script complete; owner voice-over pending | 0.5â€“1 day |
+| 6 | Full accessibility/WCAG 2.2 AA audit | Basic accessible-name, heading, form-label, duplicate-ID and overflow checks pass; full contrast/screen-reader/zoom certification not performed | 3â€“6 working days |
+| 7 | OCR/camera document intake | Deferred pending containment, consent and accuracy gates | 2â€“4 days only after gates |
 | 8 | Production readiness | Explicitly separate and not started | Not in classroom MVP scope |
 
 ## 4. Security and privacy posture
@@ -81,11 +81,11 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 
 | Risk | Impact |
 |---|---|
-| Live voice-guided journey still blocked on saved-persona tool configuration | High — the directive's headline demonstration cannot be verified live in time without owner action |
-| EXP-05 / deletion design remains owner-decision blocked | High — mandatory privacy safeguard cannot be implemented safely by bypassing it |
-| Owner visual/voice acceptance still pending | Medium — rework risk before lock |
-| External browser verification unavailable | Medium — independent browser evidence remains limited |
-| Final narrated demo not recorded | Low/medium — presentation can use captions but owner narration is preferable |
+| Live voice-guided journey still blocked on saved-persona tool configuration | High â€” the directive's headline demonstration cannot be verified live in time without owner action |
+| EXP-05 / deletion design remains owner-decision blocked | High â€” mandatory privacy safeguard cannot be implemented safely by bypassing it |
+| Owner visual/voice acceptance still pending | Medium â€” rework risk before lock |
+| External browser verification unavailable | Medium â€” independent browser evidence remains limited |
+| Final narrated demo not recorded | Low/medium â€” presentation can use captions but owner narration is preferable |
 
 ## 6. Actual agent availability
 
@@ -100,7 +100,7 @@ See `docs/planning/OWNER-ACTIONS-REQUIRED-2026-12-04.md` for exact links and dec
 
 1. Review and accept the landing intro/visuals (or give corrections).
 2. Add the three saved-persona client tools.
-3. Decide EXP-05 D1–D5.
+3. Decide EXP-05 D1â€“D5.
 4. Choose the external-browser verification option.
 5. Confirm the Anam account shows no unexpected charge from the free-tier recording.
 6. Review the onboarding/demo draft and provide narration if desired.
