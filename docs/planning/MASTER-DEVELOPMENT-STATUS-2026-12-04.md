@@ -256,3 +256,10 @@ No real records, provider charges, push, merge or deployment.
 - Exact checkpoint clean verifier: **1409/1409 unit** (alone) and **56/56 browser**.
 - First concurrent unit run had four environment-load timing/session failures; the failing files and then the full suite passed alone. Recorded honestly as flakiness under concurrent load.
 - Owner visual acceptance and live voice-guided journey remain pending.
+
+### Onboarding complete builder/independent checkpoint — 2026-12-04
+
+- UI `8c09402`: accessible post-sign-in guide/independent choice, carried into dashboard.
+- Independent Codex PASS; Claude source-only review no defects but process-blocked from command checks.
+- Clean verifier: 1409/1409 unit alone, 56/56 browser. First concurrent unit run flaked under load; recorded.
+- Owner visual acceptance and live voice-guided journey remain pending.

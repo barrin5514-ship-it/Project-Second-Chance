@@ -55,3 +55,9 @@ Hashes are SHA-256.
 - Unit suite: **1409/1409 passed** when run alone.
 - Evidence-integrity note: the first clean-verifier unit run ran while the browser suite was also active and produced four timing/session failures (three 5-second timeouts and one passive-session assertion). The four failing files passed when rerun alone (30/30), and the full unit suite then passed alone (1409/1409). These are recorded as environment-load flakiness, not suppressed or described as a clean first pass.
 - Owner visual acceptance remains pending.
+
+## Onboarding independent review — 2026-12-04 19:22
+
+- Independent Codex **PASS** at UI `8c09402f0d1898bc3955ec396c49342e8831fd4e` (clean verifier worktree). It confirmed the accessible onboarding links, query initialization, preserved switch/read-aloud/completion behavior, and no live/mic/provider startup.
+- Independent Claude source review found no defects but its session was process-blocked from executing npm/typecheck/build/publication; it did not claim a test PASS. The coordinator's clean-verifier runs at the exact commit: **1409/1409 unit** (alone) and **56/56 browser**.
+- Recorded limitation: the first clean-verifier unit run was concurrent with the browser suite and produced four environment-load failures; the failing files and full unit suite passed alone. This is documented as test-environment flakiness, not suppressed.
