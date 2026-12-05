@@ -138,7 +138,7 @@ Critical path: voice foundation → app-wide mode/page guidance → supported-en
 Implemented locally, not yet owner-accepted or independently browser-verified:
 
 - New local voice-control component available on the landing page (compact start), inside the dashboard Assistant dock, and inside the sitewide Myra dock for account, legal and cases pages.
-- Explicit Start/Stop listening; no microphone access until the visitor acts; visible listening state; typed-command fallback; no Anam/application-provider calls. Browser speech may be processed by the browser vendor; typed commands and read-aloud stay in the browser.
+- Explicit Start/Stop listening; no microphone access until the visitor acts; visible listening state; typed-command fallback; no Anam/application-provider calls. Browser speech may be processed by the browser vendor; typed commands stay in the browser; read-aloud uses the browser speech-synthesis service and may use a remote voice.
 - Allowlisted command parser for read page, explain page, scroll, highlight, back, supported navigation, guided/on-demand mode requests, pause/resume/repeat/stop, and help.
 - Controlled virtual pointer and temporary highlights; no OS, browser or unrestricted mouse control.
 - Refusals for delete, submit, send, file, pay, passwords and invented legal definitions.

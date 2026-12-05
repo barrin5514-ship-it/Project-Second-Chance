@@ -116,3 +116,11 @@ Builder implementation and builder verification only. This is **not** the comple
 - The Voice help UI and Privacy page now say the browser speech service may process audio at the browser vendor; Project Second Chance does not send that audio to Anam or its application server; typed commands and read-aloud narration stay in the browser; the microphone starts only after explicit Start listening and can be stopped immediately.
 - VoiceAnswerButton uses the same disclosure and a visible warning against saying passwords, sign-in information, account numbers, government identifiers or other secrets. Voice help uses the same warning before microphone activation. No claim of local-only speech processing is made.
 - Regression assertions cover the complete vendor-processing disclosure, explicit Anam/application-server exclusion, typed/read-aloud browser boundary and sensitive-dictation warning.
+
+
+## Read-aloud disclosure correction — 2026-12-05
+
+- Independent Claude review identified that the browser speech-synthesis service can use a remote default voice, so an unconditional “read-aloud stays in the browser” promise was too strong.
+- Voice help, VoiceAnswerButton and PrivacyControls now say: typed commands/text stay in this browser, while read-aloud uses the browser speech-synthesis service and may use a remote voice depending on the browser.
+- User-facing guide labels now say “browser narration” rather than “local browser narration.”
+- Tests assert the qualified wording. No local-only read-aloud claim remains.
