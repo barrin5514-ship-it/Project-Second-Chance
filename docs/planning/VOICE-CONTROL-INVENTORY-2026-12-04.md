@@ -55,7 +55,7 @@ Date: 2026-12-04. Addendum status: **owner-approved primary MVP requirement**, m
 
 ## 3. Missing capabilities to build
 
-1. **Voice-control foundation**: explicit Start listening/Stop listening, browser speech recognition, microphone status, no auto-listen, no provider transmission, typed-command fallback, clear unsupported-command recovery.
+1. **Voice-control foundation**: explicit Start listening/Stop listening, browser speech recognition, microphone status, no auto-listen, no Project Second Chance/Anam transmission from the voice control path (browser vendor speech service may process audio), typed-command fallback, clear unsupported-command recovery.
 2. **Controlled local command bridge**: allowlisted navigation/back/scroll/read/explain/highlight/focus/pause/repeat/stop and mode switching; no arbitrary page/DOM actions.
 3. **Page awareness**: route title, plain-language purpose, current task and supported next actions; re-announce on route change.
 4. **Virtual pointer/highlighting**: accessible overlay, scroll-to-target, visual confirmation, no OS/browser/mouse control.
@@ -138,7 +138,7 @@ Critical path: voice foundation → app-wide mode/page guidance → supported-en
 Implemented locally, not yet owner-accepted or independently browser-verified:
 
 - New local voice-control component available on the landing page (compact start), inside the dashboard Assistant dock, and inside the sitewide Myra dock for account, legal and cases pages.
-- Explicit Start/Stop listening; no microphone access until the visitor acts; visible listening state; typed-command fallback; no provider calls.
+- Explicit Start/Stop listening; no microphone access until the visitor acts; visible listening state; typed-command fallback; no Anam/application-provider calls. Browser speech may be processed by the browser vendor; typed commands and read-aloud stay in the browser.
 - Allowlisted command parser for read page, explain page, scroll, highlight, back, supported navigation, guided/on-demand mode requests, pause/resume/repeat/stop, and help.
 - Controlled virtual pointer and temporary highlights; no OS, browser or unrestricted mouse control.
 - Refusals for delete, submit, send, file, pay, passwords and invented legal definitions.

@@ -11,7 +11,7 @@ Builder implementation and builder verification only. This is **not** the comple
   - dashboard Assistant dock;
   - sitewide Myra dock for account, legal and cases pages.
 - Explicit **Start listening** / **Stop listening**, with visible listening status. No recognition or microphone access begins until the visitor presses Start.
-- Browser speech recognition only; no provider, Anam live session, upload or external message.
+- Browser speech-recognition service only; no Anam live session, upload or external message from the app. The browser vendor may process microphone audio according to its own speech-service terms.
 - Typed command fallback for people who cannot or do not want to use a microphone.
 - Allowlisted local commands:
   - read the visible page;
@@ -63,7 +63,7 @@ Builder implementation and builder verification only. This is **not** the comple
 ## Safety boundaries preserved
 
 - Synthetic-only operation; no real records.
-- No provider calls or charges from this local path.
+- No Project Second Chance/Anam provider call or charge from this local path. The browser vendor’s speech service may process audio; typed commands and read-aloud narration stay in the browser.
 - Voice is not voice-only; typed and manual alternatives remain.
 - No OS/browser/mouse control; only allowlisted app actions.
 - No delete/submit/file/pay/password action by voice.
@@ -108,3 +108,10 @@ Builder implementation and builder verification only. This is **not** the comple
 - No password, account-registration, sign-in, secret or file field uses this control.
 - Unit coverage: explicit consent (no recognition construction before click), dictated value fills the visible field, review step appears, and save remains unconfirmed. Full main suite **1433/1433**; browser **69/69**.
 - This is one supported field, not complete application-wide voice entry.
+
+
+## Browser speech-service disclosure correction — 2026-12-05
+
+- Independent Claude review correctly flagged that Chromium-style speech recognition may send audio to the browser vendor, so the earlier “local provider-free” wording was too broad.
+- The Voice help UI and Privacy page now say the browser speech service may process audio at the browser vendor; Project Second Chance does not send that audio to Anam or its application server; typed commands and read-aloud narration stay in the browser; the microphone starts only after explicit Start listening and can be stopped immediately.
+- VoiceAnswerButton uses the same disclosure. No claim of local-only speech processing is made.
