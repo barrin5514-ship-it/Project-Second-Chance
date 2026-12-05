@@ -64,6 +64,9 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
   const [signinEmail, setSigninEmail] = useState('');
   const [signinPassword, setSigninPassword] = useState('');
   const requestId = useRef(0);
+  const onboardingHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const previousSignedInRef = useRef(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
   const bootstrapRef = useRef<{
     client: AccountClient;
     attempt: number;
@@ -117,6 +120,32 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
       requestId.current += 1;
     };
   }, [client, attempt]);
+
+  useEffect(() => {
+    setSpeechSupported(
+      typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        typeof SpeechSynthesisUtterance === 'function',
+    );
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (user !== null && !previousSignedInRef.current) onboardingHeadingRef.current?.focus();
+    previousSignedInRef.current = user !== null;
+  }, [user]);
+
+  async function readOnboardingChoice(): Promise<void> {
+    if (!speechSupported) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(
+      'Where would you like to start? Guide me step by step on the dashboard, or explore on my own on the dashboard.',
+    );
+    utterance.rate = 0.94;
+    window.speechSynthesis.speak(utterance);
+  }
 
   async function handleCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -318,7 +347,7 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
             Signed in as <strong>{user.email}</strong>.
           </p>
           <div className="account-start">
-            <h3>Where would you like to start?</h3>
+            <h3 ref={onboardingHeadingRef} tabIndex={-1}>Where would you like to start?</h3>
             <p>
               Choose how you want to begin. You do not need to tell us anything about how you read, write, type or
               use technology.
@@ -331,6 +360,14 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
                 Explore on my own on the dashboard
               </a>
             </div>
+            <button
+              type="button"
+              className="account-read-choice"
+              onClick={() => void readOnboardingChoice()}
+              disabled={!speechSupported}
+            >
+              Read this choice aloud
+            </button>
           </div>
           <p>
             <a href="/cases">Open private cases</a>

@@ -255,6 +255,35 @@ describe('account page', () => {
     );
   });
 
+  it('reads the onboarding choice aloud and focuses its heading after sign-in', async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    class FakeUtterance {
+      text: string;
+      rate = 1;
+      constructor(text: string) { this.text = text; }
+    }
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { speak, cancel },
+    });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: FakeUtterance,
+    });
+    const user = userEvent.setup();
+    const client = makeClient({
+      me: vi.fn(async () => ({ id: 'usr_a', email: 'existing@example.test' })),
+    });
+    render(<AccountPage client={client} />);
+
+    const heading = await screen.findByRole('heading', { name: /where would you like to start/i });
+    expect(heading).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: /read this choice aloud/i }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0]?.[0]?.text).toMatch(/guide me step by step/i);
+  });
+
   it('disables both account actions while a sign-in is pending', async () => {
     let release!: (value: { user: { id: string; email: string }; csrfToken: string }) => void;
     const login = vi.fn(
