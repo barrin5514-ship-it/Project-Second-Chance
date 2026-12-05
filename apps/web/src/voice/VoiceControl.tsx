@@ -8,6 +8,7 @@ import {
   type SpeechCommand,
   type VoiceCommand,
 } from './voiceCommands';
+import { rememberVoicePath, voiceBackTarget } from './voiceHistory';
 import './voice.css';
 
 interface SpeechRecognitionResultLike {
@@ -135,6 +136,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
   const previousPageLabelRef = useRef(pageLabel);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') rememberVoicePath(window.location.pathname);
     setSupported(recognitionConstructor() !== null);
     setSpeechSupported(typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function');
     return () => {
@@ -303,14 +305,21 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
           return;
         case 'navigate':
           clearHighlight();
+          rememberVoicePath(window.location.pathname);
           showStatus(`Opening ${command.destination.label}.`);
           window.location.assign(command.destination.path);
           return;
-        case 'back':
+        case 'back': {
           clearHighlight();
-          showStatus('Going back.');
-          window.history.back();
+          const target = voiceBackTarget(window.location.pathname, document.referrer);
+          if (target === null) {
+            showStatus('I can only go back to a supported Project Second Chance page. Use the visible navigation controls instead.', true);
+            return;
+          }
+          showStatus('Going back to the previous supported page.');
+          window.location.assign(target);
           return;
+        }
         case 'read-page': {
           const text = pageText(1800);
           speak(text.length > 0 ? text : 'There is no readable page text yet.');
