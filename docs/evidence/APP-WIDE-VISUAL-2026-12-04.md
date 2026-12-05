@@ -205,3 +205,11 @@ Hashes are SHA-256.
 
 - Secret scan PASS; secret tests 7/7; publication tests 12/12; current-file publication check PASS.
 - Git-history publication scan was cancelled after ~10 minutes; no history-clean claim.
+
+## Skip-link target correction — 2026-12-04
+
+- Independent review found that skip links targeted the enclosing `main`, whose first focusable descendants were the header navigation—so they did not actually bypass the header.
+- Retargeted: landing skip link now focuses the hero content after the header; account focuses a content wrapper after the header; legal focuses the form; signed-in private cases focuses a content wrapper after its header.
+- Browser tests now verify that after activating a skip link and pressing Tab, focus does not land inside the page header.
+- Full suites: **1414/1414 unit**, **63/63 browser**.
+- Existing visual/functional behavior otherwise unchanged; owner acceptance remains pending.

@@ -402,3 +402,9 @@ No real records, provider charges, push, merge or deployment.
 - `npm run check:publication`: **PASS** for current tracked/untracked files.
 - `npm run check:publication:history` was still scanning after ~10 minutes and was cancelled to avoid unbounded runtime. **No history-clean claim is made**; current-file publication safety is verified separately.
 - No secrets, .env values, keys or real records were accessed or committed.
+
+### Skip-link target correction — 2026-12-04
+
+- Retargeted skip links to post-header content boundaries; browser tests verify next Tab does not revisit header navigation.
+- Full suites **1414/1414 unit**, **63/63 browser**.
+- Owner acceptance remains pending.
