@@ -106,3 +106,10 @@ Hashes are SHA-256.
 - The landing skip link was verified by keyboard in the browser (first Tab stop, Enter moves focus to `#landing-main`).
 - No visual change for mouse/touch users; no provider/microphone/action change.
 - Full suites after the change: **1411/1411 unit**, **57/57 browser**.
+
+## Skip-link clean-checkout verification — 2026-12-04 20:05
+
+- Exact checkpoint UI `39b208e2ee370bf20e83373a40303fa58c82a0e0` in the clean verifier worktree.
+- **1411/1411 unit tests**, **57/57 browser tests**, exit 0.
+- Landing skip link is the first keyboard stop and moves focus into the main landmark; account/legal skip links use the same presentation.
+- No provider, microphone or functional change.
