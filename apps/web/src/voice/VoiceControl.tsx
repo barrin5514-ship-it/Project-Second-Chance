@@ -9,6 +9,15 @@ import {
   type VoiceCommand,
 } from './voiceCommands';
 import { rememberVoicePath, voiceBackTarget } from './voiceHistory';
+import {
+  BROWSER_READ_ALOUD_BLOCKED,
+  cancelBrowserSpeech,
+  isMyraSpeechActive,
+  pauseBrowserSpeech,
+  resumeBrowserSpeech,
+  useBrowserSpeech,
+} from './browserSpeech';
+import BrowserSpeechNote from './BrowserSpeechNote';
 import './voice.css';
 
 interface SpeechRecognitionResultLike {
@@ -116,7 +125,8 @@ function visibleTargets(target: HighlightTarget): HTMLElement[] {
  * microphone audio; Project Second Chance does not send it to Anam or its
  * application server. It never enters passwords and only performs allowlisted
  * accessibility and navigation actions. It is deliberately not a live
- * Myra/Anam session.
+ * Myra/Anam session, and its read-aloud is the local browser voice, never
+ * Myra; it is cancelled and refused while Myra is speaking.
  */
 export default function VoiceControl({ pageLabel, startCollapsed = false, listenForOpenSignal = false, anchorId }: VoiceControlProps): JSX.Element {
   const titleId = useId();
@@ -124,14 +134,19 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
   const [expanded, setExpanded] = useState(!startCollapsed);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const listeningRef = useRef(false);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const noteId = useId();
   const lastSpokenRef = useRef('');
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [supported, setSupported] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const {
+    supported: speechSupported,
+    speaking,
+    myraSpeaking,
+    speak: speakInBrowser,
+    stop: stopSpeech,
+  } = useBrowserSpeech();
   const [listening, setListening] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState(false);
@@ -146,12 +161,10 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
   useEffect(() => {
     if (typeof window !== 'undefined') rememberVoicePath(window.location.pathname);
     setSupported(recognitionConstructor() !== null);
-    setSpeechSupported(typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function');
     return () => {
       listeningRef.current = false;
       recognitionRef.current?.abort();
       recognitionRef.current = null;
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
       document.querySelectorAll(`.${HIGHLIGHT_CLASS}`).forEach((element) => element.classList.remove(HIGHLIGHT_CLASS));
       if (highlightTimerRef.current !== null) clearTimeout(highlightTimerRef.current);
       if (pointerTimerRef.current !== null) clearTimeout(pointerTimerRef.current);
@@ -200,32 +213,29 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
     }
   }, []);
 
-  const stopSpeech = useCallback(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    utteranceRef.current = null;
-    setSpeaking(false);
-  }, []);
-
   const speak = useCallback(
     (text: string) => {
-      if (!speechSupported || text.trim().length === 0) return;
-      stopSpeech();
+      if (text.trim().length === 0) return false;
       lastSpokenRef.current = text;
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.94;
-      utterance.onend = () => setSpeaking(false);
-      utterance.onerror = () => setSpeaking(false);
-      utteranceRef.current = utterance;
-      setSpeaking(true);
-      window.speechSynthesis.speak(utterance);
+      return speakInBrowser(text);
     },
-    [speechSupported, stopSpeech],
+    [speakInBrowser],
   );
 
   const showStatus = useCallback((message: string, isError = false) => {
     setStatus(message);
     setError(isError);
   }, []);
+
+  /** Read with the browser voice and report what happened; Myra always takes precedence. */
+  const readAloud = useCallback(
+    (text: string, message: string) => {
+      if (speak(text)) showStatus(message);
+      else if (isMyraSpeechActive()) showStatus(BROWSER_READ_ALOUD_BLOCKED, true);
+      else showStatus('Browser read-aloud is not available here. The page text is still on screen.', true);
+    },
+    [showStatus, speak],
+  );
 
   const stopListening = useCallback(() => {
     listeningRef.current = false;
@@ -291,15 +301,15 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
       }
       window.dispatchEvent(new CustomEvent('psc-guidance-mode', { detail: { mode } }));
       if (mode === 'guided') {
-        speak(`${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation()}`);
+        readAloud(
+          `${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation()}`,
+          'Guided mode requested. The browser voice will read the page and the step guide stays available.',
+        );
+      } else {
+        showStatus('On-demand mode requested. Voice help and the page guide are available when you ask.');
       }
-      showStatus(
-        mode === 'guided'
-          ? 'Guided mode requested. I will read the page and keep the step guide available.'
-          : 'On-demand mode requested. Myra is available when you ask.',
-      );
     },
-    [pageLabel, showStatus, speak, stopSpeech],
+    [pageLabel, readAloud, showStatus, stopSpeech],
   );
 
   useEffect(() => {
@@ -315,17 +325,18 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
   const runSpeech = useCallback(
     (command: SpeechCommand) => {
       if (command === 'stop') {
-        stopSpeech();
+        // A spoken "stop reading" stops any local read-aloud, not only this panel's.
+        cancelBrowserSpeech();
         showStatus('Reading stopped.');
         return;
       }
       if (command === 'pause') {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.pause();
+        pauseBrowserSpeech();
         showStatus('Reading paused. Say “resume” to continue.');
         return;
       }
       if (command === 'resume') {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.resume();
+        resumeBrowserSpeech();
         showStatus('Reading resumed.');
         return;
       }
@@ -334,11 +345,10 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
           showStatus('There is nothing to repeat yet. Say “read this page”.', true);
           return;
         }
-        speak(lastSpokenRef.current);
-        showStatus('Repeating the last reading.');
+        readAloud(lastSpokenRef.current, 'Repeating the last reading.');
       }
     },
-    [showStatus, speak, stopSpeech],
+    [readAloud, showStatus],
   );
 
   const execute = useCallback(
@@ -366,13 +376,11 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
         }
         case 'read-page': {
           const text = pageText(1800);
-          speak(text.length > 0 ? text : 'There is no readable page text yet.');
-          showStatus('Reading the visible page content aloud.');
+          readAloud(text.length > 0 ? text : 'There is no readable page text yet.', 'Reading the visible page content aloud with the browser voice.');
           return;
         }
         case 'explain-page':
-          speak(pageExplanation());
-          showStatus('Explaining this page aloud.');
+          readAloud(pageExplanation(), 'Explaining this page aloud with the browser voice.');
           return;
         case 'scroll': {
           const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -399,7 +407,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
           showStatus(command.message, true);
       }
     },
-    [clearHighlight, highlight, runGuidance, runSpeech, showStatus, speak, stopListening],
+    [clearHighlight, highlight, readAloud, runGuidance, runSpeech, showStatus, speak, stopListening],
   );
 
   const handlePhrase = useCallback(
@@ -480,7 +488,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
             </span>
             <div>
               <h3 id={titleId} ref={headingRef} tabIndex={-1}>Voice help</h3>
-              <p>Myra can help you navigate this page by voice. Start only when you choose; browser speech may be processed by the browser vendor. No Anam or live session.</p>
+              <p>Voice help uses this browser’s speech services to navigate and read this page. It is not Myra. Start only when you choose; browser speech may be processed by the browser vendor. No Anam or live session.</p>
             </div>
           </div>
           <button type="button" className="voice-control-primary" onClick={() => setExpanded(true)}>
@@ -523,13 +531,13 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
               stopSpeech();
               showStatus('Reading stopped.');
             } else {
-              speak(pageText(1800));
-              showStatus('Reading the visible page content aloud.');
+              readAloud(pageText(1800) || 'There is no readable page text yet.', 'Reading the visible page content aloud with the browser voice.');
             }
           }}
-          disabled={!speechSupported}
+          disabled={!speechSupported || (myraSpeaking && !speaking)}
+          aria-describedby={noteId}
         >
-          {speaking ? 'Stop reading' : 'Read this page'}
+          {speaking ? 'Stop reading' : 'Read this page with the browser voice'}
         </button>
         <button type="button" className="voice-control-secondary" onClick={() => execute({ type: 'help' })}>
           What can I say?
@@ -563,6 +571,8 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
           {guidancePaused ? 'Resume guidance' : 'Pause guidance'}
         </button>
       </div>
+
+      <BrowserSpeechNote id={noteId} className="voice-control-speech-note" myraSpeaking={myraSpeaking} />
 
       {!supported ? (
         <p className="voice-control-warning">

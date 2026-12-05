@@ -54,8 +54,10 @@ const STEPS: readonly GuidanceStep[] = [
  * Universal guidance choice and local guided walkthrough.
  *
  * This deliberately does not start a live avatar, request the microphone or
- * contact an AI provider. The guided walkthrough is text-only; the live Anam
- * Myra remains optional and separately consent-gated.
+ * contact an AI provider. The guided steps are shown as text and this
+ * component never reads them aloud. Any browser read-aloud elsewhere on the
+ * page is a separately labelled local control, not Myra. The live Anam Myra
+ * remains optional and separately consent-gated.
  */
 export default function GuidanceAssistant({ currentView, navigate, initialMode }: GuidanceAssistantProps): JSX.Element {
   const [mode, setMode] = useState<'unset' | 'guided' | 'independent'>(initialMode ?? 'unset');
@@ -175,7 +177,6 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
           <button type="button" className="dash-button guidance-primary" onClick={() => navigate(step.view)}>
             {step.action}
           </button>
-
           {!isAtStepView ? <span className="guided-hint">You are not on this step&rsquo;s page yet.</span> : null}
         </div>
         <div className="guided-panel-footer">
@@ -194,9 +195,9 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
             className="dash-button guidance-next"
             onClick={() => {
               if (stepIndex === STEPS.length - 1) {
-                  setCompleted(true);
+                setCompleted(true);
               } else {
-                  setStepIndex((index) => Math.min(STEPS.length - 1, index + 1));
+                setStepIndex((index) => Math.min(STEPS.length - 1, index + 1));
               }
             }}
           >
@@ -204,7 +205,8 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
           </button>
         </div>
         <p className="guided-note" role="note">
-          This guided walkthrough is text-only and does not start the live avatar. For Myra&rsquo;s live
+          These guided steps are text. This guide does not read its steps aloud and does not start the live avatar.
+          Browser read-aloud controls elsewhere on the page are labelled and are not Myra. For Myra&rsquo;s live
           Anam voice and avatar, use <a href="/myra">the separate consent-gated Myra page</a>.
         </p>
       </div>

@@ -1,6 +1,8 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { setMyraSpeechActive } from '../voice/browserSpeech';
+import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
 import DocumentReview from './DocumentReview';
 import {
   createSyntheticExtractionClient,
@@ -49,6 +51,42 @@ describe('DocumentReview', () => {
     expect(speak).toHaveBeenCalledTimes(1);
     expect(speak.mock.calls[0]?.[0]?.text).toMatch(/organization name/i);
     expect(speak.mock.calls[0]?.[0]?.text).toMatch(/not legal advice/i);
+  });
+
+  it('labels review read-aloud as local browser speech and stops it on request, unmount or Myra', async () => {
+    const speech = installFakeSpeech();
+    try {
+      const { client, load } = await loadedClient();
+      const { unmount } = render(
+        <DocumentReview client={client} caseId={SYNTHETIC_CASE_ID} initialLoad={load} onUpdated={vi.fn()} />,
+      );
+      expect(screen.getByRole('heading', { name: /review what myra found/i })).toBeInTheDocument();
+      expect(screen.getByText(/local browser read-aloud, not myra/i)).toBeInTheDocument();
+      const read = () => screen.getByRole('button', { name: /read this review aloud with the browser voice/i });
+
+      await userEvent.click(read());
+      expect(speech.speak).toHaveBeenCalledTimes(1);
+      speech.cancel.mockClear();
+      await userEvent.click(screen.getByRole('button', { name: /stop reading/i }));
+      expect(speech.cancel).toHaveBeenCalled();
+
+      await userEvent.click(read());
+      speech.cancel.mockClear();
+      act(() => setMyraSpeechActive('review-test', true));
+      expect(speech.cancel).toHaveBeenCalled();
+      expect(read()).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /stop reading/i })).not.toBeInTheDocument();
+      act(() => setMyraSpeechActive('review-test', false));
+
+      await userEvent.click(read());
+      expect(speech.speak).toHaveBeenCalledTimes(3);
+      speech.cancel.mockClear();
+      unmount();
+      expect(speech.cancel).toHaveBeenCalled();
+    } finally {
+      setMyraSpeechActive('review-test', false);
+      speech.uninstall();
+    }
   });
 
   it('lists withheld pages in a partial notice and never calls them empty', async () => {

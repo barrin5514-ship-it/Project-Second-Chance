@@ -247,3 +247,14 @@
 .account-read-choice:hover {
   background: #fdf1d8;
 }
+
+.account-read-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.account-read-note {
+  margin: 0.35rem 0 0;
+  color: #3f5063;
+  font-size: 0.8rem;
+}

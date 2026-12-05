@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { fetchHealth, type HealthResponse } from '../api/health';
 import DashIcon from '../dashboard/DashIcon';
+import { setMyraSpeechActive } from '../voice/browserSpeech';
 import VoiceControl from '../voice/VoiceControl';
 import './foundation.css';
 
@@ -117,6 +118,14 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
     if (track !== undefined) track.mode = 'hidden';
     setCaptionText(captionsOn ? captionAt(video.currentTime) : '');
   }, [volume, captionsOn]);
+
+  // Myra's prerecorded introduction is Myra speaking: browser read-aloud is
+  // cancelled and refused while it plays so the voices never overlap.
+  const speechSourceId = useId();
+  useEffect(() => {
+    setMyraSpeechActive(speechSourceId, playing);
+  }, [playing, speechSourceId]);
+  useEffect(() => () => setMyraSpeechActive(speechSourceId, false), [speechSourceId]);
 
   const startPlayback = async (): Promise<void> => {
     const video = videoRef.current;
@@ -269,7 +278,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
               className="landing-voice-trigger"
               data-invite={voiceInviteActive ? 'true' : undefined}
               onClick={() => window.dispatchEvent(new CustomEvent('psc-open-voice-help'))}
-              aria-label="Voice help: Myra can guide you through this website"
+              aria-label="Open voice help: local browser voice controls, not Myra"
               aria-describedby="landing-voice-offer"
               title="Voice help"
             >
@@ -277,8 +286,9 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
             </button>
             <p id="landing-voice-offer" className="visually-hidden">
               Myra says in her introduction: “You can simply talk to me, and we can work through things together, one step
-              at a time.” Open Voice help whenever you want local guidance. The microphone is not turned on until you
-              press Start listening.
+              at a time.” To talk with Myra herself, use Open live Myra. Voice help is a separate local browser feature,
+              not Myra; open it whenever you want spoken navigation or read-aloud. The microphone is not turned on until
+              you press Start listening.
             </p>
             <button
               type="button"

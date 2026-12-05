@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import DashIcon from '../dashboard/DashIcon';
+import { useBrowserSpeech } from '../voice/browserSpeech';
+import BrowserSpeechNote from '../voice/BrowserSpeechNote';
 import './pageGuidance.css';
 
 interface PageGuide {
@@ -13,7 +15,7 @@ const GUIDES: Record<string, PageGuide> = {
   '/account': {
     title: 'Create an account or sign in',
     intro:
-      'This page lets you create a fictional classroom account or sign in. Myra can read the steps aloud. Your password is never sent to Myra.',
+      'This page lets you create a fictional classroom account or sign in. These local guide steps are text; you can have your browser read them aloud. Your password is never sent to Myra.',
     steps: [
       'Choose Create account if you are new, or Sign in if you already have a fictional account.',
       'Use an email ending in @example.test and a password with at least 15 characters.',
@@ -25,7 +27,7 @@ const GUIDES: Record<string, PageGuide> = {
   '/cases': {
     title: 'Your private cases',
     intro:
-      'This page lists fictional cases and their synthetic documents. Myra can explain the controls and read these guide steps aloud, but the local guide cannot read your private case details.',
+      'This page lists fictional cases and their synthetic documents. These local guide steps explain the controls, and your browser can read them aloud, but the local guide cannot read your private case details.',
     steps: [
       'Choose a case to see its synthetic documents and current case details.',
       'Use the upload control only for a synthetic PDF that belongs in this fictional case.',
@@ -38,7 +40,7 @@ const GUIDES: Record<string, PageGuide> = {
   '/legal': {
     title: 'Legal information',
     intro:
-      'This page gives general legal information, not legal advice. Myra can read these guide steps aloud, but it cannot read the whole page or decide your case.',
+      'This page gives general legal information, not legal advice. Your browser can read these guide steps aloud, but the local guide cannot read the whole page or decide your case.',
     steps: [
       'Read the plain-language explanation and the limits beside it.',
       'Check which state or jurisdiction the information covers.',
@@ -53,7 +55,7 @@ const GUIDES: Record<string, PageGuide> = {
 const GENERAL_GUIDE: PageGuide = {
   title: 'Using this page',
   intro:
-    'Myra can read this page’s purpose and a few supported steps aloud. The local guide does not start a live avatar, request your microphone or see private information.',
+    'This local guide explains the page’s purpose and a few supported steps, which your browser can read aloud. The local guide does not start a live avatar, request your microphone or see private information.',
   steps: [
     'Read the page heading and the notice near the top.',
     'Use the main labelled controls in order; you can switch back to independent at any time.',
@@ -72,8 +74,8 @@ export default function PageGuidance(): JSX.Element {
   const [pathname, setPathname] = useState(() => (typeof window === 'undefined' ? '/' : window.location.pathname));
   const [mode, setMode] = useState<'unset' | 'guided' | 'independent' | 'completed'>('unset');
   const [stepIndex, setStepIndex] = useState(0);
-  const [speechSupported, setSpeechSupported] = useState(false);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speech = useBrowserSpeech();
+  const noteId = useId();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const choiceHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const independentRef = useRef<HTMLElement | null>(null);
@@ -84,11 +86,7 @@ export default function PageGuidance(): JSX.Element {
   useEffect(() => {
     const update = () => setPathname(window.location.pathname);
     window.addEventListener('popstate', update);
-    setSpeechSupported('speechSynthesis' in window);
-    return () => {
-      window.removeEventListener('popstate', update);
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    };
+    return () => window.removeEventListener('popstate', update);
   }, []);
 
   useEffect(() => {
@@ -100,9 +98,7 @@ export default function PageGuidance(): JSX.Element {
     else if (mode === 'independent') independentRef.current?.focus();
   }, [mode]);
 
-  const stopSpeech = () => {
-    if (speechSupported) window.speechSynthesis.cancel();
-  };
+  const { stop: stopSpeech } = speech;
 
   const choose = (next: 'guided' | 'independent') => {
     stopSpeech();
@@ -114,22 +110,13 @@ export default function PageGuidance(): JSX.Element {
     const onVoiceMode = (event: Event) => {
       const mode = (event as CustomEvent<{ mode?: unknown }>).detail?.mode;
       if (mode !== 'guided' && mode !== 'independent') return;
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopSpeech();
       setMode(mode);
       setStepIndex(0);
     };
     window.addEventListener('psc-guidance-mode', onVoiceMode);
     return () => window.removeEventListener('psc-guidance-mode', onVoiceMode);
-  }, []);
-
-  const read = (text: string) => {
-    if (!speechSupported) return;
-    stopSpeech();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.94;
-    utteranceRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
-  };
+  }, [stopSpeech]);
 
   if (mode === 'independent') {
     return (
@@ -198,7 +185,7 @@ export default function PageGuidance(): JSX.Element {
       <div className="page-guidance-panel-head">
         <div>
           <p className="page-guidance-kicker">
-            Step {stepIndex + 1} of {total} · browser narration
+            Step {stepIndex + 1} of {total} · Local text guide
           </p>
           <h3 id={headingId} ref={headingRef} tabIndex={-1}>{guide.title}</h3>
         </div>
@@ -222,8 +209,8 @@ export default function PageGuidance(): JSX.Element {
           type="button"
           className="page-guidance-button"
           onClick={() => {
+            stopSpeech();
             if (stepIndex === total - 1) {
-              stopSpeech();
               setMode('completed');
             } else {
               setStepIndex((index) => Math.min(total - 1, index + 1));
@@ -235,20 +222,36 @@ export default function PageGuidance(): JSX.Element {
         <button
           type="button"
           className="page-guidance-link"
-          onClick={() => setStepIndex((index) => Math.max(0, index - 1))}
+          onClick={() => {
+            stopSpeech();
+            setStepIndex((index) => Math.max(0, index - 1));
+          }}
           disabled={stepIndex === 0}
         >
           Previous step
         </button>
-        <button type="button" className="page-guidance-link" onClick={() => read(`${guide.intro} ${current}`)} disabled={!speechSupported}>
-          Read this step aloud
-        </button>
+        {speech.speaking ? (
+          <button type="button" className="page-guidance-link" onClick={stopSpeech}>
+            Stop reading
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="page-guidance-link"
+            onClick={() => speech.speak(`${guide.intro} ${current}`)}
+            disabled={!speech.supported || speech.myraSpeaking}
+            aria-describedby={noteId}
+          >
+            Read this step aloud with the browser voice
+          </button>
+        )}
         {guide.link ? (
           <a className="page-guidance-destination" href={guide.link.href}>
             {guide.link.label}
           </a>
         ) : null}
       </div>
+      <BrowserSpeechNote id={noteId} className="page-guidance-speech-note" myraSpeaking={speech.myraSpeaking} />
     </section>
   );
 }

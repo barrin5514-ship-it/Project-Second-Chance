@@ -1578,6 +1578,13 @@
   opacity: 0.65;
 }
 
+.review-read-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: #3f5063;
+  font-size: 0.82rem;
+}
+
 .manual-entry-start {
   display: flex;
   flex-wrap: wrap;

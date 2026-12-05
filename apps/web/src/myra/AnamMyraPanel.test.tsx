@@ -74,6 +74,8 @@ vi.mock('./anamClient', () => ({
 
 import AnamMyraPanel from './AnamMyraPanel';
 import { subscribeLiveAction } from './liveJourneyActions';
+import { isMyraSpeechActive, speakInBrowser } from '../voice/browserSpeech';
+import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
 
 const GRANT = { token: 'st_' + 'a'.repeat(40), attemptId: 'att_live_1', csrf: 'csrf_live_1' };
 
@@ -93,6 +95,52 @@ beforeEach(() => {
   anam.requestAnamToken.mockResolvedValue(GRANT);
   anam.reportAnamAttempt.mockReset();
   anam.reportAnamAttempt.mockResolvedValue(true);
+});
+
+describe('AnamMyraPanel browser speech coordination', () => {
+  it('cancels and blocks browser read-aloud from connect until the session ends', async () => {
+    const speech = installFakeSpeech();
+    try {
+      render(<AnamMyraPanel />);
+      expect(screen.getByRole('button', { name: 'Start live conversation' })).toBeInTheDocument();
+      expect(isMyraSpeechActive()).toBe(false);
+      act(() => {
+        speakInBrowser('Browser reading in progress');
+      });
+      expect(speech.speak).toHaveBeenCalledTimes(1);
+      speech.cancel.mockClear();
+
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+      expect(speech.cancel).toHaveBeenCalled();
+      expect(isMyraSpeechActive()).toBe(true);
+      expect(speakInBrowser('Overlap')).toBeNull();
+
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      });
+      await waitFor(() => expect(screen.getByText(/^Live\./)).toBeInTheDocument());
+      expect(isMyraSpeechActive()).toBe(true);
+
+      await userEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+      await waitFor(() => expect(screen.getByText(/Live session ended/i)).toBeInTheDocument());
+      expect(isMyraSpeechActive()).toBe(false);
+      expect(speech.speak).toHaveBeenCalledTimes(1);
+    } finally {
+      speech.uninstall();
+    }
+  });
+
+  it('releases the Myra speech gate when the panel unmounts mid-session', async () => {
+    const { unmount } = render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    expect(isMyraSpeechActive()).toBe(true);
+    unmount();
+    expect(isMyraSpeechActive()).toBe(false);
+  });
 });
 
 describe('AnamMyraPanel live lifecycle', () => {

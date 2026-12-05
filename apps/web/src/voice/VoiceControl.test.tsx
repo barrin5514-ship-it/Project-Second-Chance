@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setMyraSpeechActive, speakInBrowser } from './browserSpeech';
 import VoiceControl from './VoiceControl';
 
 interface FakeRecognitionInstance {
@@ -187,5 +188,74 @@ describe('local voice control', () => {
     });
     await waitFor(() => expect(speak).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByText('read this page')).toBeInTheDocument());
+  });
+});
+
+describe('voice control browser read-aloud attribution', () => {
+  afterEach(() => {
+    setMyraSpeechActive('voice-control-test', false);
+  });
+
+  it('labels read-aloud as local browser speech and never attributes voice help to Myra', async () => {
+    const { container } = render(<VoiceControl startCollapsed />);
+    expect(screen.getByRole('heading', { name: /voice help/i })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/myra can help/i);
+    expect(screen.getByText(/not myra/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /start voice help/i }));
+    expect(screen.getByText(/local browser read-aloud, not myra/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /read this page with the browser voice/i }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /stop reading/i })).toBeInTheDocument();
+  });
+
+  it('does not say Myra is available when on-demand mode is requested', async () => {
+    render(<VoiceControl />);
+    await userEvent.type(screen.getByRole('textbox', { name: /type a command/i }), 'on demand');
+    await userEvent.click(screen.getByRole('button', { name: /run command/i }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/on-demand mode requested/i));
+    expect(screen.getByRole('status')).not.toHaveTextContent(/myra/i);
+  });
+
+  it('stops browser speech when voice help closes or unmounts', async () => {
+    const { unmount } = render(<VoiceControl startCollapsed />);
+    await userEvent.click(screen.getByRole('button', { name: /start voice help/i }));
+    await userEvent.click(screen.getByRole('button', { name: /read this page with the browser voice/i }));
+    cancel.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: /close voice help/i }));
+    expect(cancel).toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: /start voice help/i }));
+    await userEvent.click(screen.getByRole('button', { name: /read this page with the browser voice/i }));
+    cancel.mockClear();
+    unmount();
+    expect(cancel).toHaveBeenCalled();
+  });
+
+  it('stops read-aloud started by another local control when told to stop reading', async () => {
+    render(<VoiceControl />);
+    act(() => {
+      speakInBrowser('Page guide step read by another control');
+    });
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+    await userEvent.type(screen.getByRole('textbox', { name: /type a command/i }), 'stop reading');
+    await userEvent.click(screen.getByRole('button', { name: /run command/i }));
+    expect(cancel).toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent(/reading stopped/i);
+  });
+
+  it('cancels browser speech when Myra starts and refuses spoken commands while she speaks', async () => {
+    render(<VoiceControl />);
+    await userEvent.click(screen.getByRole('button', { name: /read this page with the browser voice/i }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+    act(() => setMyraSpeechActive('voice-control-test', true));
+    expect(cancel).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /read this page with the browser voice/i })).toBeDisabled();
+
+    await userEvent.type(screen.getByRole('textbox', { name: /type a command/i }), 'read this page');
+    await userEvent.click(screen.getByRole('button', { name: /run command/i }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent(/unavailable while myra is speaking/i);
   });
 });

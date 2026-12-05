@@ -107,6 +107,11 @@
   color: #3f5063 !important;
 }
 
+.page-guidance-speech-note {
+  color: #3f5063 !important;
+  font-size: 0.78rem !important;
+}
+
 .page-guidance-complete {
   background: #f3f7ef;
 }

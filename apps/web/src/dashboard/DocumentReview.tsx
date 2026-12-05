@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { ExtractionReviewClient } from './extractionClient';
 import { subscribeLiveAction } from '../myra/liveJourneyActions';
+import { useBrowserSpeech } from '../voice/browserSpeech';
+import BrowserSpeechNote from '../voice/BrowserSpeechNote';
 import {
   MAX_CORRECTION_CHARS,
   type ExtractionLoad,
@@ -308,46 +310,18 @@ function ReadyView({
   const [announcement, setAnnouncement] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<ReviewPrefill | null>(null);
-  const [speechSupported, setSpeechSupported] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speech = useBrowserSpeech();
   const noticeHeadingId = useId();
-
-  useEffect(() => {
-    setSpeechSupported(
-      typeof window !== 'undefined' &&
-        'speechSynthesis' in window &&
-        typeof SpeechSynthesisUtterance === 'function',
-    );
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    };
-  }, []);
-
-  const stopReading = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    utteranceRef.current = null;
-    setSpeaking(false);
-  };
+  const speechNoteId = useId();
 
   const readReview = () => {
-    if (!speechSupported || typeof window === 'undefined') return;
-    window.speechSynthesis.cancel();
     const parts = extraction.fields.map((field) => {
       const value = field.state === 'corrected' ? field.correctedValue : field.originalValue;
       return `${FIELD_LABELS[field.key]}: ${value ?? 'no value was found'}. ${certaintyCopy(field)}`;
     });
-    const utterance = new SpeechSynthesisUtterance(
+    speech.speak(
       `Review of ${extraction.documentName}. ${parts.join(' ')} These are possible details, not legal advice. Nothing has been sent or filed.`,
     );
-    utterance.rate = 0.94;
-    utterance.onend = () => {
-      utteranceRef.current = null;
-      setSpeaking(false);
-    };
-    utteranceRef.current = utterance;
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
   };
 
   useEffect(
@@ -415,14 +389,20 @@ function ReadyView({
       </p>
 
       <div className="review-read-controls">
-        <button type="button" onClick={readReview} disabled={!speechSupported}>
-          Read this review aloud
+        <button
+          type="button"
+          onClick={readReview}
+          disabled={!speech.supported || speech.myraSpeaking}
+          aria-describedby={speechNoteId}
+        >
+          Read this review aloud with the browser voice
         </button>
-        {speaking ? (
-          <button type="button" className="button-quiet" onClick={stopReading}>
+        {speech.speaking ? (
+          <button type="button" className="button-quiet" onClick={speech.stop}>
             Stop reading
           </button>
         ) : null}
+        <BrowserSpeechNote id={speechNoteId} className="review-read-note" myraSpeaking={speech.myraSpeaking} />
       </div>
 
       {withheld.length > 0 ? (

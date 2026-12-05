@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('application voice-control foundation', () => {
   test('opens voice help from the landing microphone icon without starting the microphone', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    const trigger = page.getByRole('button', { name: /voice help: myra can guide you/i });
+    const trigger = page.getByRole('button', { name: /open voice help: local browser voice controls, not myra/i });
     await expect(trigger).toBeVisible();
     await trigger.click();
     await expect(page.getByRole('heading', { name: /voice help/i })).toBeVisible();

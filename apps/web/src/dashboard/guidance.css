@@ -1,4 +1,4 @@
-/* Universal guidance choice and local narrated walkthrough. */
+/* Universal guidance choice and local text walkthrough. */
 .guidance-choice {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) auto;

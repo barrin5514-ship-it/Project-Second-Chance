@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
 import GuidanceAssistant from './GuidanceAssistant';
 
 describe('universal guidance choice', () => {
@@ -87,10 +88,26 @@ describe('universal guidance choice', () => {
   });
 
   it('does not narrate steps in the browser and does not start a live session', async () => {
-    render(<GuidanceAssistant currentView="review" navigate={vi.fn()} />);
-    await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
-    expect(screen.queryByRole('button', { name: /read this step aloud/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /stop reading/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/does not start the live avatar/i)).toBeInTheDocument();
+    const speech = installFakeSpeech();
+    try {
+      render(<GuidanceAssistant currentView="review" navigate={vi.fn()} />);
+      await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
+      expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+      expect(screen.getByText(/step 1 of 5 · text guide/i)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /read this step aloud/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /stop reading/i })).not.toBeInTheDocument();
+      expect(screen.getByText(/does not start the live avatar/i)).toBeInTheDocument();
+      expect(screen.getByText(/this guide does not read its steps aloud/i)).toBeInTheDocument();
+      expect(screen.getByText(/browser read-aloud controls elsewhere on the page are labelled and are not myra/i)).toBeInTheDocument();
+
+      for (let step = 0; step < 4; step += 1) {
+        await userEvent.click(screen.getByRole('button', { name: /next step/i }));
+      }
+      await userEvent.click(screen.getByRole('button', { name: /finish guided tour/i }));
+      expect(screen.getByRole('heading', { name: /you worked through the guided steps/i })).toHaveFocus();
+      expect(speech.speak).not.toHaveBeenCalled();
+    } finally {
+      speech.uninstall();
+    }
   });
 });

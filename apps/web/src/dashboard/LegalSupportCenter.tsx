@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId } from 'react';
+import { useBrowserSpeech } from '../voice/browserSpeech';
+import BrowserSpeechNote from '../voice/BrowserSpeechNote';
 import DashIcon from './DashIcon';
 import './legalSupport.css';
 
@@ -84,24 +86,8 @@ const SUMMARY =
 export default function LegalSupportCenter(): JSX.Element {
   const headingId = useId();
   const prepId = useId();
-  const [speechSupported, setSpeechSupported] = useState(false);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-
-  useEffect(() => {
-    setSpeechSupported(typeof window !== 'undefined' && 'speechSynthesis' in window);
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    };
-  }, []);
-
-  const readSummary = () => {
-    if (!speechSupported) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(SUMMARY);
-    utterance.rate = 0.94;
-    utteranceRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
-  };
+  const speechNoteId = useId();
+  const speech = useBrowserSpeech();
 
   return (
     <div className="legal-support">
@@ -120,14 +106,24 @@ export default function LegalSupportCenter(): JSX.Element {
             kind of matter, whether it serves your area, and what information it needs before you share details.
           </p>
         </div>
-        <button
-          type="button"
-          className="dash-button legal-read"
-          onClick={readSummary}
-          disabled={!speechSupported}
-        >
-          <DashIcon name="sparkle" size={18} /> Read this introduction aloud
-        </button>
+        <div className="legal-read-controls">
+          {speech.speaking ? (
+            <button type="button" className="dash-button legal-read" onClick={speech.stop}>
+              Stop reading
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="dash-button legal-read"
+              onClick={() => speech.speak(SUMMARY)}
+              disabled={!speech.supported || speech.myraSpeaking}
+              aria-describedby={speechNoteId}
+            >
+              <DashIcon name="sparkle" size={18} /> Read this introduction aloud with the browser voice
+            </button>
+          )}
+          <BrowserSpeechNote id={speechNoteId} className="legal-read-note" myraSpeaking={speech.myraSpeaking} />
+        </div>
       </section>
 
       <div className="legal-support-grid">

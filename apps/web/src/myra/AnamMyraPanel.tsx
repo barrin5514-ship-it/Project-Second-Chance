@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AnamEvent, createClient, type AnamClient } from '@anam-ai/js-sdk';
 import { subscribeSessionChange } from '../session/sessionSignal';
+import { setMyraSpeechActive } from '../voice/browserSpeech';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
 import {
   ANAM_DPA_URL,
@@ -264,6 +265,14 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       }),
     [clearTimers, stopInternal],
   );
+
+  // Myra may speak from the moment a live session starts connecting until it
+  // has closed. Browser read-aloud is cancelled and refused for that whole span.
+  const speechSourceId = useId();
+  useEffect(() => {
+    setMyraSpeechActive(speechSourceId, phase === 'connecting' || phase === 'live' || phase === 'stopping');
+  }, [phase, speechSourceId]);
+  useEffect(() => () => setMyraSpeechActive(speechSourceId, false), [speechSourceId]);
 
   useEffect(() => {
     mountedRef.current = true;

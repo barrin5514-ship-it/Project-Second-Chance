@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { isMyraSpeechActive, speakInBrowser } from '../voice/browserSpeech';
+import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
 import FoundationLanding from './FoundationLanding';
 import type { HealthResponse } from '../api/health';
 
@@ -65,7 +67,7 @@ describe('foundation landing', () => {
     const transcript = screen.getByLabelText(/myra introduction transcript/i);
     expect(transcript).toHaveTextContent(/hello, i'm myra/i);
     expect(transcript).toHaveTextContent(/not an attorney/i);
-    const voiceHelp = screen.getByRole('button', { name: /voice help: myra can guide you/i });
+    const voiceHelp = screen.getByRole('button', { name: /open voice help: local browser voice controls, not myra/i });
     expect(voiceHelp).toBeVisible();
     expect(voiceHelp).toHaveAttribute('aria-describedby', 'landing-voice-offer');
     expect(screen.getAllByText(/you can simply talk to me, and we can work through things together/i).length).toBeGreaterThan(0);
@@ -77,6 +79,38 @@ describe('foundation landing', () => {
     expect(screen.getByRole('main')).not.toHaveTextContent(/microphone is on/i);
     play.mockRestore();
     pause.mockRestore();
+  });
+
+  it('stops and blocks browser read-aloud while Myra’s introduction video is playing', () => {
+    const speech = installFakeSpeech();
+    try {
+      const loadHealth = vi.fn(() => deferred<HealthResponse>().promise);
+      const { container, unmount } = render(<FoundationLanding loadHealth={loadHealth} />);
+      const video = container.querySelector('video') as HTMLVideoElement;
+      expect(video).not.toBeNull();
+      act(() => {
+        speakInBrowser('Browser reading in progress');
+      });
+      speech.cancel.mockClear();
+
+      fireEvent.play(video);
+      expect(speech.cancel).toHaveBeenCalled();
+      expect(isMyraSpeechActive()).toBe(true);
+      expect(speakInBrowser('Overlap')).toBeNull();
+
+      fireEvent.pause(video);
+      expect(isMyraSpeechActive()).toBe(false);
+      fireEvent.play(video);
+      fireEvent.ended(video);
+      expect(isMyraSpeechActive()).toBe(false);
+
+      fireEvent.play(video);
+      unmount();
+      expect(isMyraSpeechActive()).toBe(false);
+      expect(speech.speak).toHaveBeenCalledTimes(1);
+    } finally {
+      speech.uninstall();
+    }
   });
 
   it('does not auto-resume after an explicit pause, on hover, or on focus', async () => {

@@ -44,6 +44,7 @@
 
 .voice-control-head p,
 .voice-control-note,
+.voice-control-speech-note,
 .voice-control-hint,
 .voice-control-transcript,
 .voice-control-status,
@@ -55,6 +56,7 @@
 }
 
 .voice-control-note,
+.voice-control-speech-note,
 .voice-control-hint,
 .voice-control-transcript {
   margin-top: 0.55rem;

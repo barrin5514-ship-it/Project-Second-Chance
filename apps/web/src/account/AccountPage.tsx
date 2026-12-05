@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useBrowserSpeech } from '../voice/browserSpeech';
+import BrowserSpeechNote from '../voice/BrowserSpeechNote';
 import {
   AccountRequestError,
   accountClient,
@@ -66,7 +68,8 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
   const requestId = useRef(0);
   const onboardingHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const previousSignedInRef = useRef(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const speech = useBrowserSpeech();
+  const speechNoteId = useId();
   const bootstrapRef = useRef<{
     client: AccountClient;
     attempt: number;
@@ -122,29 +125,14 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
   }, [client, attempt]);
 
   useEffect(() => {
-    setSpeechSupported(
-      typeof window !== 'undefined' &&
-        'speechSynthesis' in window &&
-        typeof SpeechSynthesisUtterance === 'function',
-    );
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    };
-  }, []);
-
-  useEffect(() => {
     if (user !== null && !previousSignedInRef.current) onboardingHeadingRef.current?.focus();
     previousSignedInRef.current = user !== null;
   }, [user]);
 
-  async function readOnboardingChoice(): Promise<void> {
-    if (!speechSupported) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(
+  function readOnboardingChoice(): void {
+    speech.speak(
       'Where would you like to start? Guide me step by step on the dashboard, or explore on my own on the dashboard.',
     );
-    utterance.rate = 0.94;
-    window.speechSynthesis.speak(utterance);
   }
 
   async function handleCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
@@ -362,14 +350,22 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
                 Explore on my own on the dashboard
               </a>
             </div>
-            <button
-              type="button"
-              className="account-read-choice"
-              onClick={() => void readOnboardingChoice()}
-              disabled={!speechSupported}
-            >
-              Read this choice aloud
-            </button>
+            {speech.speaking ? (
+              <button type="button" className="account-read-choice" onClick={speech.stop}>
+                Stop reading
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="account-read-choice"
+                onClick={readOnboardingChoice}
+                disabled={!speech.supported || speech.myraSpeaking}
+                aria-describedby={speechNoteId}
+              >
+                Read this choice aloud with the browser voice
+              </button>
+            )}
+            <BrowserSpeechNote id={speechNoteId} className="account-read-note" myraSpeaking={speech.myraSpeaking} />
           </div>
           <p>
             <a href="/cases">Open private cases</a>

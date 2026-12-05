@@ -42,7 +42,18 @@
   border: 1px solid rgba(15, 36, 64, 0.22);
   background: #fffdf8;
   color: var(--dash-navy, #0f2440);
-  white-space: nowrap;
+}
+
+.legal-read-controls {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 22rem;
+}
+
+.legal-read-note {
+  margin: 0;
+  color: #3f5063;
+  font-size: 0.78rem;
 }
 
 .legal-support-grid {
