@@ -221,3 +221,12 @@ Hashes are SHA-256.
 - Verified next Tab after skip activation does not revisit header navigation on landing/account/legal/cases.
 - Full suites: **1414/1414 unit**, **64/64 browser**.
 - No functional/provider/microphone change; owner acceptance remains pending.
+
+## Skip-target correction independent PASS — 2026-12-04 22:36
+
+- Independent Codex **PASS** at UI `02ff0d89539cc3ac6fc941c5c490e9fb6e1f9e1b` for finding A11Y-01.
+- Verified `#cases-content` exists after the signed-in cases header and is focusable; landing/account/legal targets also follow their headers.
+- Signed-in cases browser test mocks same-origin auth/cases, asserts target focus and next Tab outside the header.
+- Clean verifier at this checkpoint: **1414/1414 unit**, **64/64 browser**, typecheck/build/publication pass.
+- Claude review may remain process-blocked from commands; no Claude test PASS is claimed from this recheck.
+- Owner acceptance remains pending.
