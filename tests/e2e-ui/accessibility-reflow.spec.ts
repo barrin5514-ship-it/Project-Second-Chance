@@ -50,4 +50,27 @@ test.describe('text resize and reflow', () => {
       expect(await page.evaluate(() => document.activeElement?.closest('header') !== null)).toBe(false);
     }
   });
+  test('signed-in cases skip link targets content after the header', async ({ page }) => {
+    await page.route('**/api/auth/csrf', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ csrfToken: 'test-csrf' }) }),
+    );
+    await page.route('**/api/auth/me', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ user: { id: 'usr_test', email: 'test@example.test' } }),
+      }),
+    );
+    await page.route('**/api/cases', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ accountId: 'usr_test', cases: [] }) }),
+    );
+    await page.goto('/cases', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1, name: /private cases/i })).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: /skip to main content/i })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#cases-content')).toBeFocused();
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.closest('header') !== null)).toBe(false);
+  });
 });

@@ -548,6 +548,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
         </p>
       </header>
 
+      <div id="cases-content" tabIndex={-1}>
       {message !== null ? (
         <p
           role={message.kind === 'error' ? 'alert' : 'status'}
@@ -711,6 +712,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
           Fictional data only.
         </p>
       </footer>
+      </div>
     </main>
   );
 }
