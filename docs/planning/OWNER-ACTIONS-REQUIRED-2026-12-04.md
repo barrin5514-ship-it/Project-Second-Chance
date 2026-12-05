@@ -109,3 +109,11 @@ Screenshots and hashes for account, dashboard, legal, cases, Myra sign-in and My
 - Silent captioned draft: `docs/presentation/TWO-MINUTE-DEMO-DRAFT-2026-12-04.mp4` (117 seconds).
 - Narration script/timing map: `docs/presentation/TWO-MINUTE-DEMO-2026-12-04.md`.
 - Owner action: review the visual track and either record the narration from the script or request a different demo flow. This is not the final narrated demo and does not prove a live voice-guided journey.
+
+## Voice-control addendum — actions and actual availability (2026-12-04)
+
+- **Claude availability:** no writable Claude worker is available in this environment. BGLAD Claude is review-only and repeatedly process-blocked from commands. The addendum Claude implementation assignment cannot be represented as done. DeepSeek is building the local voice-control foundation and will stop at independent verification gates; owner must provide a writable Claude worker if Claude-authored implementation is mandatory.
+- **Codex limitation:** BGLAD Codex can inspect and run unit/build/publication checks but cannot launch Chromium, so independent browser/hands-free acceptance cannot yet be claimed.
+- **Owner Anam configuration:** still required for authentic live Myra actions; see the saved-persona tool steps linked in the first section. Until then, local voice control uses browser speech recognition/narration and is not Myra live Dana voice.
+- **Voice-control foundation now present:** landing/dashboard/sitewide docks offer local Start listening, read/explain/scroll/highlight/navigation, guided/on-demand requests, pause/resume/repeat/stop, and safe refusal of sensitive commands. Voice-assisted field entry, full cross-page guided context, authentic persona actions and independent hands-free verification remain incomplete.
+- **Deadline risk:** Dec 10 feature lock remains; the full addendum is at risk without the owner/browser/Claude dependencies. See docs/planning/VOICE-CONTROL-INVENTORY-2026-12-04.md.

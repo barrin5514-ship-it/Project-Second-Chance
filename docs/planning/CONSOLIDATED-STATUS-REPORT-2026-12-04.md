@@ -50,7 +50,7 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 
 - Silent captioned 117-second demo draft and owner narration script/timing map.
 - Five-to-six-minute presentation deck with verified/unverified boundaries and owner-review gates.
-- Full builder suites: **1414/1414 unit**, **65/65 browser** in the clean verifier checkout at `e9a4c8e`.
+- Full builder suites: **1427/1427 unit**, **69/69 browser** in the clean verifier checkout at `e9a4c8e`.
 - Independent Codex PASS for the onboarding checkpoint; independent Claude source review found no defects but was process-blocked from executing commands, so no Claude test PASS is claimed.
 - A first concurrent clean-checkout unit run had four environment-load failures; the failing files and full unit suite passed alone. This is recorded in the evidence.
 
@@ -112,7 +112,7 @@ The classroom MVP is **not complete or owner-accepted**. The landing correction,
 ### Complete local guided journey ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â 2026-12-04
 
 - Browser-verified one complete local journey: guidance choice ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ document review ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ read-aloud ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ action plan ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ legal support ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ privacy ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ completion.
-- Browser suite **65/65**; unit **1414/1414**; no provider/microphone request.
+- Browser suite **69/69**; unit **1427/1427**; no provider/microphone request.
 - Live saved-persona voice-guided action journey remains blocked on owner tool configuration.
 
 ### Isolation verification â€” 2026-12-04

@@ -454,3 +454,13 @@ No real records, provider charges, push, merge or deployment.
 - Preserved the authentic local Myra MP4, captions, transcript, play/pause/replay/volume/captions, hover rules, skip link and no-autoplay/no-mic/no-provider safeguards.
 - Builder verification: **1414/1414 unit**, **65/65 browser**, landing 14/14 unit and 6/6 browser, reflow 4/4, typecheck pass.
 - Side-by-side comparison and desktop/tablet/mobile owner screenshots recorded under `docs/presentation/design/`; owner visual acceptance remains pending.
+
+
+## Application-wide voice-control foundation — 2026-12-04
+
+- Implemented local browser voice control in landing, dashboard Assistant dock and sitewide Myra dock: explicit Start/Stop, local recognition, typed fallback, read/explain/scroll/highlight/controlled pointer, allowlisted navigation, guided/on-demand requests, pause/resume/repeat/stop, help and safe refusals.
+- No provider, live session or microphone access without explicit Start; no password/sensitive action by voice.
+- Tests: **1427/1427 unit** (93 files), **69/69 browser**; voice-specific 13 unit + 4 browser checks.
+- Missing: voice-assisted form entry/confirmation, full page-audit/context persistence, authentic saved-persona tools, independent hands-free verification.
+- Claude implementation worker is not available; BGLAD Claude is review-only and process-blocked. Codex browser verification remains blocked by sandbox.
+- Evidence: `docs/evidence/VOICE-CONTROL-FOUNDATION-2026-12-04.md`; inventory/plan: `docs/planning/VOICE-CONTROL-INVENTORY-2026-12-04.md`.

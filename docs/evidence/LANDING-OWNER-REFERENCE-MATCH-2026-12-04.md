@@ -49,10 +49,10 @@ SHA-256: `08C9EDD390FEAE360C6E4984647D38F402CE41CC77E0D16742452D57F20690B9`
 ## Owner-review artifacts
 
 - Reference: `docs/presentation/design/OWNER-LANDING-REFERENCE-2026-12-04.png`
-- Side-by-side comparison: `docs/presentation/design/LANDING-REFERENCE-SIDE-BY-SIDE-2026-12-04.png` (SHA-256 `93815FC4...37586B1`)
-- Desktop screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-DESKTOP-2026-12-04.png` (SHA-256 `453696F2...16878D2`)
-- Tablet screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-TABLET-2026-12-04.png` (SHA-256 `CCE03F02...02B118`)
-- Mobile screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-MOBILE-2026-12-04.png` (SHA-256 `12701410...2CF26`)
+- Side-by-side comparison: `docs/presentation/design/LANDING-REFERENCE-SIDE-BY-SIDE-2026-12-04.png` (SHA-256 `07641ECB...FDE230`)
+- Desktop screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-DESKTOP-2026-12-04.png` (SHA-256 `F85C2AB5...DA2BBD`)
+- Tablet screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-TABLET-2026-12-04.png` (SHA-256 `28016AB1...375508`)
+- Mobile screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-MOBILE-2026-12-04.png` (SHA-256 `98FB4133...1A2A5`)
 
 ## Honest limitations
 
@@ -70,3 +70,10 @@ SHA-256: `08C9EDD390FEAE360C6E4984647D38F402CE41CC77E0D16742452D57F20690B9`
 - Side-by-side comparison and desktop/tablet/mobile screenshots captured from this checkpoint.
 - The authentic local Myra MP4, captions, transcript, play/pause/replay/volume/captions, hover rules, skip link and no-autoplay/no-mic/no-provider safeguards remain.
 - Owner visual acceptance is still pending; no pixel-perfect or acceptance claim.
+
+
+## Voice-help addition — 2026-12-04
+
+- A compact local **Voice help** panel now appears below the landing intro controls. It starts collapsed and does not request a microphone until the visitor presses **Start voice help**, then **Start listening**.
+- The reference-matched layout, authentic Myra video and playback remain unchanged.
+- See `docs/evidence/VOICE-CONTROL-FOUNDATION-2026-12-04.md`.

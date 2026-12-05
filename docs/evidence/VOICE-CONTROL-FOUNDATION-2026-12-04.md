@@ -1,0 +1,78 @@
+# Local application voice-control foundation — 2026-12-04
+
+## Status
+
+Builder implementation and builder verification only. This is **not** the complete owner addendum, not an authentic live Myra-controlled journey, and not independent hands-free acceptance.
+
+## Implemented
+
+- New local voice-control panel:
+  - landing page, collapsed until **Start voice help**;
+  - dashboard Assistant dock;
+  - sitewide Myra dock for account, legal and cases pages.
+- Explicit **Start listening** / **Stop listening**, with visible listening status. No recognition or microphone access begins until the visitor presses Start.
+- Browser speech recognition only; no provider, Anam live session, upload or external message.
+- Typed command fallback for people who cannot or do not want to use a microphone.
+- Allowlisted local commands:
+  - read the visible page;
+  - explain the page;
+  - scroll up/down;
+  - highlight buttons, fields, navigation or all visible controls;
+  - controlled virtual pointer with visual feedback;
+  - supported navigation and back;
+  - guided/on-demand mode requests;
+  - pause, resume, repeat, stop reading;
+  - help and safe recovery for unrecognized phrases.
+- Sensitive requests are refused with a plain-language explanation: delete, remove, submit, send, file, pay, password/passcode and invented legal definitions.
+- Highlights are visual only; nothing is clicked. Navigation is limited to the same allowlisted application paths.
+- Guided/On-Demand voice requests dispatch a local app event that the existing dashboard guide and page guide listen for. A guided voice request also reads a short page explanation.
+- No password fields, credentials, real records or provider data are accessed.
+
+## Files
+
+- `apps/web/src/voice/VoiceControl.tsx`
+- `apps/web/src/voice/voiceCommands.ts`
+- `apps/web/src/voice/voice.css`
+- `apps/web/src/voice/VoiceControl.test.tsx`
+- `apps/web/src/voice/voiceCommands.test.ts`
+- `tests/e2e-ui/voice-control.spec.ts`
+- Integrations in landing, dashboard Assistant dock, sitewide Myra dock, dashboard guide, and page guide.
+
+## Builder verification
+
+- Full unit suite: **1427/1427 passed** (93 files) with dev servers stopped to avoid CPU contention.
+- Full browser suite: **69/69 passed**.
+- Voice-specific tests:
+  - parser: 5/5
+  - component: 6/6
+  - guided-mode integration: 2/2 added
+  - browser: 4/4
+- Browser tests cover landing voice help, dashboard guided-mode switching, sitewide Myra panel, provider-request absence and 320px no-overflow.
+
+## Honest limitations / not implemented
+
+- No authentic live Myra (Mia/Dana) voice control: the saved Anam persona still lacks the three application tools. Local speech recognition/narration is not Myra's live voice.
+- No voice-assisted entry into registration/onboarding/support forms, no verbal correction/confirmation for sensitive submissions, no password or authentication voice entry.
+- No full automatic page-by-page announcements across every route or persistent Guided Mode across reloads/navigation; the mounted dashboard dock supports a page-change announcement after a voice guided request.
+- No `/myra` page voice control or tasks/notifications route; no full app-wide capability matrix completion.
+- No independent no-mouse/no-keyboard verification; the Codex sandbox cannot launch Chromium.
+- No microphone permission grant behavior verified under the owner's actual browser/device; only the explicit no-auto-start behavior and typed path are tested.
+- No claim that hearing/recognizing a phrase is reliable in noisy environments; the typed fallback and manual controls must remain visible.
+- No duplicate-action, stale-intent, connection-failure or multi-turn conversational assistant verification beyond the existing live-action bridge tests.
+
+## Safety boundaries preserved
+
+- Synthetic-only operation; no real records.
+- No provider calls or charges from this local path.
+- Voice is not voice-only; typed and manual alternatives remain.
+- No OS/browser/mouse control; only allowlisted app actions.
+- No delete/submit/file/pay/password action by voice.
+- No legal determinations or invented definitions.
+
+## Next work
+
+1. Voice-assisted supported entry with explicit confirmation/correction and password exclusion.
+2. Complete automatic page explanations/context persistence for Guided Mode across every route.
+3. Add `/myra` and remaining routes where safe.
+4. Authentic saved-persona tools after owner Anam configuration.
+5. Independent Codex hands-free journeys with a browser-capable verifier.
