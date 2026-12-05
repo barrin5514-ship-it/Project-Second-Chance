@@ -263,3 +263,10 @@ No real records, provider charges, push, merge or deployment.
 - Independent Codex PASS; Claude source-only review no defects but process-blocked from command checks.
 - Clean verifier: 1409/1409 unit alone, 56/56 browser. First concurrent unit run flaked under load; recorded.
 - Owner visual acceptance and live voice-guided journey remain pending.
+
+### Two-minute demo draft — 2026-12-04
+
+- Silent captioned 117-second screen walkthrough produced: `docs/presentation/TWO-MINUTE-DEMO-DRAFT-2026-12-04.mp4`.
+- Companion owner narration script and timing map: `docs/presentation/TWO-MINUTE-DEMO-2026-12-04.md`.
+- This is a draft, not the final narrated demo. Owner voice-over, final visual acceptance and the complete live voice-guided journey remain pending.
+- The walkthrough uses only synthetic UI preview data and does not start live Myra, microphone access or provider calls.
