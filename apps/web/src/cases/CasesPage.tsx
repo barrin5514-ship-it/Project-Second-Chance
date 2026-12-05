@@ -535,7 +535,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
 
   return (
     <main id="cases-main" className="cases-page" tabIndex={-1}>
-      <a className="psc-skip-link" href="#cases-main">Skip to main content</a>
+      <a className="psc-skip-link" href="#cases-content">Skip to main content</a>
       <header>
         <p className="cases-banner">Fictional private data only</p>
         <h1>Private cases</h1>

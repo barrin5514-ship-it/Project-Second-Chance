@@ -55,7 +55,9 @@ test.describe('public landing page', () => {
     const skip = page.getByRole('link', { name: /skip to main content/i });
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#landing-main')).toBeFocused();
+    await expect(page.locator('#landing-content')).toBeFocused();
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.closest('header') !== null)).toBe(false);
   });
 
   test('does not start Myra hover playback when reduced motion is requested', async ({ page }) => {

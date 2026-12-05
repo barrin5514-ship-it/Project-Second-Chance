@@ -312,7 +312,7 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
 
   return (
     <main id="account-main" className="account-page" tabIndex={-1}>
-      <a className="psc-skip-link" href="#account-main">Skip to main content</a>
+      <a className="psc-skip-link" href="#account-content">Skip to main content</a>
       <header className="account-header">
         <p className="account-banner">Fictional demo accounts only</p>
         <h1>Account</h1>
@@ -325,6 +325,7 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
         </p>
       </header>
 
+      <div id="account-content" tabIndex={-1}>
       {loading ? (
         <p role="status" aria-live="polite">
           Loading account…
@@ -464,6 +465,7 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
       <footer className="account-footer">
         <p>Local fictional-data demonstration only. No real records, legal advice or recovery.</p>
       </footer>
+      </div>
     </main>
   );
 }

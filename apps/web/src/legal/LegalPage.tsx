@@ -271,7 +271,7 @@ export default function LegalPage({
 
   return (
     <main id="legal-main" className="legal-page" tabIndex={-1}>
-      <a className="psc-skip-link" href="#legal-main">Skip to main content</a>
+      <a className="psc-skip-link" href="#legal-form">Skip to main content</a>
       <header>
         <p>
           <a href="/">&larr; Back to the foundation page</a>
@@ -287,7 +287,7 @@ export default function LegalPage({
         </p>
       </header>
 
-      <form className="legal-form" onSubmit={submit} noValidate>
+      <form id="legal-form" className="legal-form" onSubmit={submit} tabIndex={-1} noValidate>
         <label htmlFor="legal-query">Question or search phrase</label>
         <textarea
           id="legal-query"

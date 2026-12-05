@@ -35,8 +35,8 @@ test.describe('text resize and reflow', () => {
   });
   test('provides keyboard skip links on account, legal and cases pages', async ({ page }) => {
     const targets: Array<[string, string]> = [
-      ['/account', '#account-main'],
-      ['/legal', '#legal-main'],
+      ['/account', '#account-content'],
+      ['/legal', '#legal-form'],
       ['/cases', '#cases-main'],
     ];
     for (const [route, target] of targets) {
@@ -46,6 +46,8 @@ test.describe('text resize and reflow', () => {
       await expect(skip).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(page.locator(target)).toBeFocused();
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => document.activeElement?.closest('header') !== null)).toBe(false);
     }
   });
 });
