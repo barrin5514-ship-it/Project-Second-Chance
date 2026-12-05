@@ -200,3 +200,8 @@ Hashes are SHA-256.
 - Unit suite: **1413/1414 passed**; the same pre-existing Windows native-containment flake failed in the full run and passed alone **18/18**. This remains a recorded environment flake, not suppressed.
 - Case/account/legal skip links browser-verified; no functional/provider/microphone change.
 - Owner acceptance remains pending.
+
+### Publication-safety verification — 2026-12-04
+
+- Secret scan PASS; secret tests 7/7; publication tests 12/12; current-file publication check PASS.
+- Git-history publication scan was cancelled after ~10 minutes; no history-clean claim.

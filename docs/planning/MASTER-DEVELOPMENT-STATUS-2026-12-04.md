@@ -393,3 +393,12 @@ No real records, provider charges, push, merge or deployment.
 - Added a factual five-to-six-minute presentation script aligned to the current deck and verified checkpoint.
 - Exported a 10-page PDF of the presentation deck for owner review without PowerPoint.
 - Script distinguishes fictional demonstration from production claims and records live journey, EXP-05, browser verification, OCR and owner acceptance as pending.
+
+## Secret/publication safety checks — 2026-12-04 22:06
+
+- `npm run verify:secrets`: **PASS** — no credential leak patterns in tracked source.
+- `npm run test:secrets`: **7/7 passed**.
+- `npm run test:publication`: **12/12 passed**.
+- `npm run check:publication`: **PASS** for current tracked/untracked files.
+- `npm run check:publication:history` was still scanning after ~10 minutes and was cancelled to avoid unbounded runtime. **No history-clean claim is made**; current-file publication safety is verified separately.
+- No secrets, .env values, keys or real records were accessed or committed.
