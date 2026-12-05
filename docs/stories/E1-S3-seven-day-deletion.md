@@ -175,3 +175,33 @@ here rather than rewritten.
 - Independent verification of seven-day completion before any compliance statement.
 
 `305bb94` is a verified partial step. It is not OD-61 acceptance.
+
+## Correction — `e856842` (2026-12-05, after independent verification)
+
+Codex returned CHANGES_REQUIRED for `e856842` even though every command passed (typecheck, account suite
+53/53, full suite 1,229/1,229, publication clean, tree clean). The verdict is about accuracy, not tests.
+
+1. **The commit message says "No behaviour changes". That is false.** On a replay of an already-completed
+   deletion request, the ledger previously recorded `deleting` and now records `deleted`, because the ledger
+   line records `lifecycle.state` directly (`accountDeletionService.ts:53`). Codex confirmed this with an
+   in-memory probe returning `{"replayResult":"deleted","ledgerStates":["deleted","deleted"]}`. The existing
+   service tests do not cover completed-request replay, so the suite could not catch it.
+2. **Parent is `81bef6e`, not `305bb94`.** The verification prompt stated the wrong parent.
+3. **This story was stale**: it still listed the contract removal as outstanding after it had landed.
+
+The corrected statement of scope: `e856842` narrows the result union and makes the ledger record the real
+lifecycle state. It is a behaviour change on replay, not a pure refactor, and it is not verified.
+
+### Pre-existing limitation this did not fix
+
+A failed final ledger write can leave the ledger at `deleting` even though deletion completed. That risk
+predates this change and remains open; it must be covered before any seven-day compliance claim.
+
+### OD-61 outstanding (updated)
+
+1. Disable `POST /api/account/recovery/verify` and remove its dependencies and test deliberately.
+2. Decide the fate of legacy `recovery_pending` accounts.
+3. ~~Remove the unreachable `recovery_pending` contract~~ — landed in `e856842`, with the correction above.
+4. Bound backup retention against seven-day deletion, or disclose the limit.
+5. Accessible visual and voice confirmation.
+6. Independent verification of seven-day completion, including the replay and ledger-failure cases.
