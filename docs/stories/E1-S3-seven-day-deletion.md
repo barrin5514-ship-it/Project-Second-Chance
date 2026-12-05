@@ -247,3 +247,10 @@ re-expressed against the deletion endpoint rather than simply lost.
 5. Independent Codex verification of the exact commit.
 
 Do not claim OD-61 no-undo until this lands **and** the legacy `recovery_pending` question is answered.
+
+### Confirmed registration fact
+
+`main.ts:373` passes the `recovery` dependency object to `createAccountRouter` **unconditionally**, inside the
+router construction. There is therefore no configuration, environment or feature flag under which the
+recovery-verify endpoint is not registered while the router is built. It is live in every production start;
+removal is the only way to disable it, which is why this slice cannot be replaced by a configuration change.
