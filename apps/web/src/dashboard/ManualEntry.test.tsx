@@ -102,6 +102,8 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     const speak = screen.getByRole('button', { name: /speak this answer/i });
     expect(screen.getByText(/browser vendor/i)).toBeInTheDocument();
     expect(screen.getByText(/application server/i)).toBeInTheDocument();
+    expect(screen.getByText(/typed text and read-aloud narration stay in this browser/i)).toBeInTheDocument();
+    expect(screen.getByText(/do not say passwords, sign-in information/i)).toBeInTheDocument();
     expect(recognition).toBeNull();
     await userEvent.click(speak);
     expect(activeRecognition()?.start).toHaveBeenCalledTimes(1);

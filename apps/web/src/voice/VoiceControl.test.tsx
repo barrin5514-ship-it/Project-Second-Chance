@@ -74,6 +74,8 @@ describe('local voice control', () => {
     expect(screen.getAllByText(/browser vendor/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/application server/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/read-aloud narration stay/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/does not send it to Anam or its application server/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/never say passwords, sign-in codes/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /start listening/i })).toBeEnabled();
   });
 

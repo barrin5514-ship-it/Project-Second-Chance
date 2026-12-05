@@ -155,6 +155,7 @@ export default function VoiceAnswerButton({ label, onText, disabled = false }: V
           </button>
         )}
       </div>
+      <p className="voice-answer-warning">Do not say passwords, sign-in information, account numbers, government identifiers or any secret here. Speak only the fictional document detail.</p>
       <p id={statusId} className="voice-answer-status" data-error={failed ? 'true' : undefined} role="status" aria-live="polite">
         {!supported
           ? 'Speech input is not available here. You can type the answer instead.'

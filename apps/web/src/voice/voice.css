@@ -309,3 +309,13 @@
   border-color: #b35a3a !important;
   color: #8a341c !important;
 }
+
+.voice-answer-warning {
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0.45rem;
+  border-left: 3px solid #b35a3a;
+  background: rgba(179, 90, 58, 0.08);
+  color: #6f2c17;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
