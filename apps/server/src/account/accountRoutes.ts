@@ -1,4 +1,4 @@
-import express, { Router, type Request, type RequestHandler, type Response } from 'express';
+﻿import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { AuthDependencies } from '../auth/auth';
 import { hashPassword, verifyPassword } from '../auth/password';
 import { AccountRateLimiter } from '../legal/rateLimiter';
@@ -165,14 +165,18 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     if (
       password === null ||
       body['confirmText'] !== 'DELETE' ||
-      (mode !== 'recovery' && mode !== 'immediate') ||
+      mode !== 'immediate' ||
       body['acknowledgeConsequences'] !== true ||
       typeof deletionRequestId !== 'string' ||
       !UUID.test(deletionRequestId)
     ) {
       return generic(res, 400, 'invalid-request');
     }
-    const recovery = mode === 'recovery';
+    // OD-61 removes the recovery/undo path, so validation now accepts only
+    // immediate mode and this is always false. The recovery branches are kept
+    // until the full removal lands in a later slice; the widened comparison
+    // documents that they are unreachable rather than deleting them blind.
+    const recovery = (mode as string) === 'recovery';
     const recoverySecretHash = body['recoverySecretHash'];
     if (recovery) {
       if (

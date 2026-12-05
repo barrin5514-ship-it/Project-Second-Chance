@@ -1,4 +1,4 @@
-import express, { type NextFunction, type Request, type Response } from 'express';
+﻿import express, { type NextFunction, type Request, type Response } from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthDependencies } from '../auth/auth';
@@ -145,8 +145,8 @@ describe('account lifecycle HTTP routes', () => {
     });
   });
 
-  it('requires saved acknowledgement and a valid client hash for recovery mode', async () => {
-    const { app, deletion } = makeApp({ status: 'recovery_pending', lifecycle: lifecycle({ mode: 'recovery' }) });
+  it('refuses recovery mode now that OD-61 removes the undo path', async () => {
+    const { app, deletion } = makeApp();
     await reauth(app);
     const base = {
       password: 'Synthetic-Passw0rd-2026!',
@@ -156,23 +156,19 @@ describe('account lifecycle HTTP routes', () => {
       deletionRequestId: REQUEST_ID,
     };
     expect((await auth(request(app).post('/api/account/deletion')).send(base)).status).toBe(400);
+    expect(deletion.requestDeletion).not.toHaveBeenCalled();
     expect((await auth(request(app).post('/api/account/deletion')).send({
       ...base,
       acknowledgeSecretSaved: true,
-      recoverySecretHash: 'raw-secret-not-allowed',
+      recoverySecretHash: HASH,
     })).status).toBe(400);
-    const good = await auth(request(app).post('/api/account/deletion')).send({
+    expect(deletion.requestDeletion).not.toHaveBeenCalled();
+    expect((await auth(request(app).post('/api/account/deletion')).send({
       ...base,
+      mode: 'immediate',
       acknowledgeSecretSaved: true,
       recoverySecretHash: HASH,
-    });
-    expect(good.status).toBe(200);
-    expect(deletion.requestDeletion).toHaveBeenCalledWith({
-      ownerId: OWNER,
-      deletionRequestId: REQUEST_ID,
-      mode: 'recovery',
-      secretVerifier: 'argon2id-synthetic-verifier',
-    });
+    })).status).toBe(400);
   });
 
   it('throttles repeated reauthentication attempts before password verification', async () => {
