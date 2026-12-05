@@ -76,3 +76,10 @@ The approved introduction already contains the authentic Myra line: “You can s
 - BGLAD Codex + Claude overall **PASS** at UI `1f18fb3255f89ed340d5ca36ad126def2a79b12e` for the landing voice-help focus/reduced-motion correction and the final refinement.
 - Codex verified reduced-motion auto scrolling, focus of Start listening when supported, focus of the Voice help heading and typed fallback when unsupported, tests/build/typecheck/publication, and the additive layout/authentic intro changes.
 - Neither reviewer launched a browser or claims hands-free/owner visual/voice acceptance.
+
+### Clean-checkpoint final landing verification — 2026-12-05 02:39
+
+- Clean verifier at UI `1f18fb3255f89ed340d5ca36ad126def2a79b12e`: **70/70 browser tests passed**.
+- Main suites at the same UI commit: **1437/1437 unit**, **70/70 browser**.
+- BGLAD Codex + Claude focused review at `1f18fb3`: overall **PASS** for reduced-motion scrolling, focus behavior and final landing refinement.
+- Browser-independent hands-free/visual/voice acceptance is still not claimed; owner review pending.
