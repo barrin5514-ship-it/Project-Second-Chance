@@ -97,3 +97,50 @@ That means the OD-61 delta is **not** a new deletion engine. It is:
 
 Do not edit `RECOVERY_WINDOW_MS` and stop. Leaving the recovery branch reachable while claiming no undo would
 be worse than leaving the story unimplemented.
+
+## Executable blueprint (read before editing)
+
+Exact anchors and expected fallout for the immediate-only policy. Do this in one uninterrupted pass; do not
+commit a state where recovery mode is refused in one layer but still reachable in another.
+
+### 1. Service refusal — `accountDeletionService.ts`
+
+Before `deps.beginDeletion` is called (currently line 38), return a new result for recovery:
+
+```ts
+if (request.mode === 'recovery') return { status: 'recovery-not-supported' };
+```
+
+Add `'recovery-not-supported'` to `DeletionResult` (line 28). Delete the now-unreachable recovery branches at
+lines 42, 66 and 70 so no code path can create a recoverable account.
+
+### 2. Route mapping — `accountRoutes.ts`
+
+The `POST /api/account/deletion` handler validates a recovery secret hash and acknowledgement around lines
+175–205. With recovery refused, that validation becomes dead code guarding nothing. Remove it, and map
+`recovery-not-supported` to **400** with a generic error such as `{ error: 'recovery-not-supported' }`. Keep
+`confirmText === 'DELETE'`, the rate limiter, reauthentication and origin/CSRF checks untouched.
+
+### 3. Tests that MUST change in the same commit
+
+| File | Anchor | Change |
+| --- | --- | --- |
+| `accountDeletionService.test.ts` | `:79` "keeps recovery mode encrypted/inaccessible…" | Rewrite to assert `recovery-not-supported` and that `beginDeletion`, `disableAccount`, `destroyAllSessions`, `revokeMyraPermission`, `cancelPendingOperations`, `purgeAccountData`, `markDeleted` are **all** uncalled |
+| `accountRoutes.test.ts` | `:148` "requires saved acknowledgement and a valid client hash for recovery mode" | Rewrite to assert 400 `recovery-not-supported` and that `deletion.requestDeletion` is never called with `mode: 'recovery'` |
+| `accountRoutes.test.ts` | `:170–175` | Remove the assertion that the service receives `mode: 'recovery'` with a verifier |
+| `accountRoutes.test.ts` | `:263–272` lifecycle fixture | Keep only if another test still needs it; otherwise remove rather than leave dead fixture data |
+
+### 4. Expected fallout to check, not assume
+
+- Any route test that expects a successful recovery flow will now fail. Run `apps/server/src/account` after the
+  edit; do not guess.
+- `accountLifecycleStore` and `recoveryExpiryService` keep their recovery code and tests. They become
+  unreachable from the API, which is acceptable and safer than deleting lifecycle safety logic — but the
+  story must say so explicitly so no one later mistakes dead code for a live feature.
+- Add one new test proving that after a refused recovery request the account is still `active` and accessible.
+
+### 5. Definition of done for this slice
+
+Account suite green, typecheck clean, publication clean, no test deleted merely to pass, and a Codex
+verification naming the exact commit. The seven-day completion claim and the owner-facing UI are a **later**
+slice; do not claim compliance after this one.
