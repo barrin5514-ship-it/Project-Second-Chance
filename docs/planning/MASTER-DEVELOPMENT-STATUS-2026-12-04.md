@@ -308,3 +308,9 @@ No real records, provider charges, push, merge or deployment.
 - The test makes no live Myra, microphone or provider request; browser speech only.
 - This is a complete **local** guided journey, not the blocked live saved-persona voice-guided action journey.
 - Evidence: `docs/evidence/COMPLETE-LOCAL-GUIDED-JOURNEY-2026-12-04.md`.
+
+### Local journey clean verification — 2026-12-04
+
+- Clean verifier at UI `bcf338f`: **1411/1411 unit**, **58/58 browser**.
+- Complete local guided journey verified; live saved-persona voice journey remains blocked/owner-dependent.
+- Owner visual acceptance remains pending.

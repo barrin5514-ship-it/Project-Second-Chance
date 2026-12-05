@@ -30,3 +30,10 @@ This is a **complete local guided journey using browser speech** plus the existi
 ## Remaining live-journey dependency
 
 Owner action: add the three client tools to saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8` using the documented Lab/API steps, preserving Mia avatar, Dana voice and prompt. After that, a bounded live verification can test voice navigation, read-back, confirmation and correction through the permitted actions.
+
+## Complete local guided journey clean-checkout verification — 2026-12-04 20:15
+
+- Exact checkpoint UI `bcf338f865eceed8eb67c7b10a0a6e3ffe907042` in the clean verifier worktree.
+- **1411/1411 unit tests** and **58/58 browser tests**, exit 0.
+- The journey test itself passed in the full suite; no Anam or `/api/myra` request was observed.
+- This is local browser-speech guidance, not the blocked live saved-persona voice journey. Owner acceptance remains pending.
