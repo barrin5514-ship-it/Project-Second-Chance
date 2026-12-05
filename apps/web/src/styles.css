@@ -342,3 +342,30 @@ footer {
   left: 1rem;
   top: 1rem;
 }
+
+/* WCAG text-resize reflow fixes: default intrinsic form widths otherwise
+   exceed a 320px viewport when the visitor doubles text size. */
+.account-panel,
+.account-panel form,
+.account-panel input,
+.account-panel button,
+.legal-page,
+.legal-form,
+.legal-form textarea,
+.legal-form input,
+.legal-form select,
+.legal-form button,
+.legal-form-row,
+.legal-form-row > div {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.account-panel input,
+.legal-form textarea,
+.legal-form input,
+.legal-form select,
+.legal-form button {
+  width: 100%;
+}
