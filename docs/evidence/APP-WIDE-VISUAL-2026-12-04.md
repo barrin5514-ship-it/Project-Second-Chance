@@ -120,3 +120,11 @@ Hashes are SHA-256.
 - Added a browser regression test across landing, account, legal, dashboard, review and privacy at 320px/200% text.
 - Full browser suite: **60/60**; unit suite unchanged at **1413/1413**; typecheck/publication pass.
 - No provider/microphone or functional change.
+
+## Reflow clean-checkout verification — 2026-12-04 21:03
+
+- Exact checkpoint UI `6615c10a8b7707397897d00a16d489764062d809` in the clean verifier worktree.
+- **1413/1413 unit tests** and **60/60 browser tests**, exit 0.
+- 200% text at 320px no longer causes horizontal overflow on landing, account, legal, dashboard, review or privacy.
+- No functional/provider/microphone change.
+- Owner acceptance remains pending.
