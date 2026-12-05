@@ -62,6 +62,7 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
   const [stepIndex, setStepIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const completionHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const step = STEPS[stepIndex] ?? STEPS[0]!;
@@ -80,6 +81,7 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
   const stopSpeech = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     utteranceRef.current = null;
+    setSpeaking(false);
   };
 
   const readStep = () => {
@@ -89,8 +91,14 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
     utterance.rate = 0.94;
     utterance.onend = () => {
       utteranceRef.current = null;
+      setSpeaking(false);
+    };
+    utterance.onerror = () => {
+      utteranceRef.current = null;
+      setSpeaking(false);
     };
     utteranceRef.current = utterance;
+    setSpeaking(true);
     window.speechSynthesis.speak(utterance);
   };
 
@@ -190,21 +198,30 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
           <button type="button" className="dash-button guidance-primary" onClick={() => navigate(step.view)}>
             {step.action}
           </button>
-          <button
-            type="button"
-            className="dash-button guidance-secondary"
-            onClick={readStep}
-            disabled={!speechSupported}
-          >
-            Read this step aloud
-          </button>
+          {speaking ? (
+            <button type="button" className="dash-button guidance-secondary" onClick={stopSpeech}>
+              Stop reading
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="dash-button guidance-secondary"
+              onClick={readStep}
+              disabled={!speechSupported}
+            >
+              Read this step aloud
+            </button>
+          )}
           {!isAtStepView ? <span className="guided-hint">You are not on this step&rsquo;s page yet.</span> : null}
         </div>
         <div className="guided-panel-footer">
           <button
             type="button"
             className="dash-link-button"
-            onClick={() => setStepIndex((index) => Math.max(0, index - 1))}
+            onClick={() => {
+              stopSpeech();
+              setStepIndex((index) => Math.max(0, index - 1));
+            }}
             disabled={stepIndex === 0}
           >
             Previous step
@@ -217,6 +234,7 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
                 stopSpeech();
                 setCompleted(true);
               } else {
+                stopSpeech();
                 setStepIndex((index) => Math.min(STEPS.length - 1, index + 1));
               }
             }}

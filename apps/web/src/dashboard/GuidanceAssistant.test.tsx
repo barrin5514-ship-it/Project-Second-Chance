@@ -74,11 +74,26 @@ describe('universal guidance choice', () => {
     expect(navigate).toHaveBeenCalledWith('legal-support');
   });
 
-  it('keeps a local narration option and does not start a live session', async () => {
+  it('keeps local narration with a stop control and does not start a live session', async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    class FakeUtterance {
+      rate = 1;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(readonly text: string) {}
+    }
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak, cancel } });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
     render(<GuidanceAssistant currentView="review" navigate={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
     const read = screen.getByRole('button', { name: /read this step aloud/i });
     expect(read).toBeInTheDocument();
+    await userEvent.click(read);
+    expect(speak).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: /stop reading/i }));
+    expect(cancel).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /read this step aloud/i })).toBeInTheDocument();
     expect(screen.getByText(/does not start the live avatar/i)).toBeInTheDocument();
   });
 });
