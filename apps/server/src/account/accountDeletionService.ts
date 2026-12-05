@@ -26,7 +26,7 @@ export interface DeletionRequest {
 }
 
 export type DeletionResult =
-  | { readonly status: 'recovery_pending' | 'deleting'; readonly lifecycle: AccountLifecycle }
+  | { readonly status: 'deleting'; readonly lifecycle: AccountLifecycle }
   | { readonly status: 'deleted'; readonly lifecycle: AccountLifecycle }
   | { readonly status: 'conflict' | 'revocation-failed' | 'purge-failed' | 'unavailable' }
   | { readonly status: 'recovery-not-supported' };
@@ -50,7 +50,7 @@ export function createAccountDeletionService(deps: AccountDeletionDeps) {
       if (lifecycle === null) return { status: 'conflict' };
       try {
         deps.recordLedger?.(request.ownerId, {
-          state: lifecycle.state === 'recovery_pending' ? 'recovery_pending' : 'deleting',
+          state: lifecycle.state,
           generation: lifecycle.generation,
           requestedAt: lifecycle.requestedAt,
           recoverUntil: lifecycle.recoverUntil,
