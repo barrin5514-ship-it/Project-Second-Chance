@@ -382,7 +382,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
       recognition.onstart = () => {
         setListening(true);
         listeningRef.current = true;
-        showStatus('Listening with this browser’s local speech recognition. Say “help” for commands, or press Stop listening at any time.');
+        showStatus('Listening with the browser speech service. Your browser vendor may process the audio; no Anam or app provider session is started. Say “help” for commands, or press Stop listening at any time.');
       };
       recognition.onresult = (event) => {
         const finals: string[] = [];
@@ -412,7 +412,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
       };
       recognitionRef.current = recognition;
       setError(false);
-      setStatus('Requesting microphone access for local speech recognition...');
+      setStatus('Requesting microphone access for the browser speech service...');
       recognition.start();
     } catch {
       showStatus('Voice listening could not start. Use the typed command box or the manual controls.', true);
@@ -436,7 +436,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
             </span>
             <div>
               <h3 id={titleId}>Voice help</h3>
-              <p>Myra can help you navigate this page by voice. Start only when you choose; no provider or live session.</p>
+              <p>Myra can help you navigate this page by voice. Start only when you choose; browser speech may be processed by the browser vendor. No Anam or live session.</p>
             </div>
           </div>
           <button type="button" className="voice-control-primary" onClick={() => setExpanded(true)}>
@@ -452,14 +452,13 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
         </span>
         <div>
           <h3 id={titleId}>Voice help</h3>
-          <p>Local browser voice control. No provider or live session.</p>
+          <p>Browser speech service. Your browser vendor may process audio; no Anam or Project Second Chance provider session.</p>
         </div>
       </div>
 
       <p className="voice-control-note">
         {pageLabel ? `You are on: ${pageLabel}. ` : ''}
-        Start listening only when you choose. You can stop at any time. Voice help cannot submit, delete, pay, file or enter
-        passwords.
+        Start listening only when you choose. You can stop at any time. Typed commands stay in this browser; speech audio may be processed by the browser vendor. Voice help cannot submit, delete, pay, file or enter passwords.
       </p>
 
       <div className="voice-control-actions">

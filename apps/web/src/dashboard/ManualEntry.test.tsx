@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import ManualEntry from './ManualEntry';
 import {
   createSyntheticExtractionClient,
@@ -21,6 +21,10 @@ async function addDetail(value = 'FICT-0001 (fictional)', page = '2') {
   await userEvent.type(screen.getByLabelText(/what the document says/i), value);
   await userEvent.click(screen.getByRole('button', { name: /save as unconfirmed/i }));
 }
+
+afterEach(() => {
+  delete (window as { SpeechRecognition?: unknown }).SpeechRecognition;
+});
 
 describe('ManualEntry (F-09, CP-P9)', () => {
   it('offers a closed detail list, a page from 1 to 50 and a bounded value', () => {

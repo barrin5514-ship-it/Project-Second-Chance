@@ -51,8 +51,8 @@ interface VoiceAnswerButtonProps {
 }
 
 /**
- * One supported answer field can be dictated with the browser's local speech
- * recognition. The visitor must press Speak this answer first, can stop at any
+ * One supported answer field can be dictated with the browser's
+ * speech-recognition service, which may process audio at the browser vendor. The visitor must press Speak this answer first, can stop at any
  * time, and must still use the visible question controls to read back and save.
  * Nothing is submitted automatically and no password field uses this control.
  */
@@ -160,7 +160,7 @@ export default function VoiceAnswerButton({ label, onText, disabled = false }: V
           ? 'Speech input is not available here. You can type the answer instead.'
           : message.length > 0
             ? message
-            : `You can say the ${label.toLowerCase()}. Nothing is saved until you use the visible Next and Save controls.`}
+            : `You can say the ${label.toLowerCase()}. The browser speech service may process audio; typed text stays in this browser. Nothing is saved until you use the visible Next and Save controls.`}
       </p>
     </div>
   );
