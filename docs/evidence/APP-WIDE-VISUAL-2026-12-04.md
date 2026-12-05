@@ -230,3 +230,10 @@ Hashes are SHA-256.
 - Clean verifier at this checkpoint: **1414/1414 unit**, **64/64 browser**, typecheck/build/publication pass.
 - Claude review may remain process-blocked from commands; no Claude test PASS is claimed from this recheck.
 - Owner acceptance remains pending.
+
+## Landing pointer target size — 2026-12-04
+
+- Header, footer, live-Myra, transcript-summary and volume controls now have at least 24 CSS px pointer targets.
+- Added browser coverage for all standalone landing navigation targets.
+- Full browser suite: **65/65**; unit suite **1414/1414**; typecheck/publication pass.
+- No functional/provider/microphone change; owner acceptance remains pending.

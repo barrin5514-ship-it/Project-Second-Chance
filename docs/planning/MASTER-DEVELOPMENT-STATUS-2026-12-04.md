@@ -414,3 +414,9 @@ No real records, provider charges, push, merge or deployment.
 - Skip links now target post-header content; signed-in cases target separately verified.
 - Full suites **1414/1414 unit**, **64/64 browser**.
 - Owner acceptance remains pending.
+
+### Landing pointer target size — 2026-12-04
+
+- Added 24px minimum pointer targets for standalone landing navigation/controls; browser-verified.
+- Full browser **65/65**; unit **1414/1414**.
+- Owner acceptance remains pending.
