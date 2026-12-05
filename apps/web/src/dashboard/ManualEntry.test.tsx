@@ -100,10 +100,10 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     await userEvent.type(screen.getByLabelText(/page it is on/i), '2');
     await userEvent.click(screen.getByRole('button', { name: /next question/i }));
     const speak = screen.getByRole('button', { name: /speak this answer/i });
-    expect(screen.getByText(/browser vendor/i)).toBeInTheDocument();
-    expect(screen.getByText(/application server/i)).toBeInTheDocument();
+    expect(screen.getByText(/may send this microphone audio to the browser vendor for processing/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not send it to Anam or its application server/i)).toBeInTheDocument();
     expect(screen.getByText(/typed text and read-aloud narration stay in this browser/i)).toBeInTheDocument();
-    expect(screen.getByText(/do not say passwords, sign-in information/i)).toBeInTheDocument();
+    expect(screen.getByText(/do not say passwords, sign-in information, account numbers, government identifiers or any secret/i)).toBeInTheDocument();
     expect(recognition).toBeNull();
     await userEvent.click(speak);
     expect(activeRecognition()?.start).toHaveBeenCalledTimes(1);
