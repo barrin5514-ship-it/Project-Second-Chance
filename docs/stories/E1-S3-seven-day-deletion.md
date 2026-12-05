@@ -205,3 +205,45 @@ predates this change and remains open; it must be covered before any seven-day c
 4. Bound backup retention against seven-day deletion, or disclose the limit.
 5. Accessible visual and voice confirmation.
 6. Independent verification of seven-day completion, including the replay and ledger-failure cases.
+
+## Removal inventory — `POST /api/account/recovery/verify` (OD-61 item 1)
+
+Measured, not estimated. This is the largest remaining bounded slice and it touches security-relevant wiring,
+so it must be one uninterrupted pass with the tests updated in the same commit.
+
+### Server code to remove
+
+| Location | What |
+| --- | --- |
+| `accountRoutes.ts:221–348` | The whole `if (options.recovery !== undefined) { … }` block, including the limiter, parser and the `router.post('/api/account/recovery/verify', …)` handler |
+| `accountRoutes.ts` imports | `validateTransmittedRecoverySecretHash` becomes unused |
+| `accountRoutes.ts` options | `recovery?: { … }`, `verifyRecoverySecret?`, `recoveryRateLimit?` become unused |
+| `accountRoutes.ts` locals | `verifyRecovery`, `hashRecovery`, `recoveryParser`, `recoveryLimiter` |
+| `main.ts:373–383` | The `recovery: { … }` dependency object passed to `createAccountRouter` |
+| `main.ts:395–461` | `createRecoveryExpiryService` construction, the sweep timer, its 60 s interval and the shutdown cleanup |
+| `main.ts:43` | The `createRecoveryExpiryService` import |
+| `app.ts:98` | The `/api/account/recovery/verify` entry in the path normalization rule |
+
+`accountLifecycleStore` recovery transitions (`markRecovered`, `enableAccount`, the SQL at `:133`) and
+`recoveryExpiryService` itself should be **decided, not silently deleted**: with no pending accounts they are
+unreachable, but removing them is a data-migration question, not a routing one. That decision is item 2 and it
+is the owner's.
+
+### Tests to change in the same commit
+
+`accountRoutes.test.ts` has nine references to `/api/account/recovery/verify` at lines **307, 317, 340, 349,
+351, 358, 364, 369, 378**, covering the happy path, wrong secret, wrong password, and the 429 rate limit.
+These must be deleted deliberately, and the rate-limit and authorization coverage they provided must be
+re-expressed against the deletion endpoint rather than simply lost.
+
+`recoveryExpiryService.test.ts` must be decided with it: keep as a unit test of unreachable code, or remove.
+
+### Order of work
+
+1. Remove the route block and the `app.ts` path rule.
+2. Remove the `main.ts` dependency wiring and timer, then the imports.
+3. Delete the nine endpoint tests and add equivalent rate-limit/authorization coverage on the deletion route.
+4. Run the account suite, then the full suite, then publication.
+5. Independent Codex verification of the exact commit.
+
+Do not claim OD-61 no-undo until this lands **and** the legacy `recovery_pending` question is answered.
