@@ -314,3 +314,9 @@ No real records, provider charges, push, merge or deployment.
 - Clean verifier at UI `bcf338f`: **1411/1411 unit**, **58/58 browser**.
 - Complete local guided journey verified; live saved-persona voice journey remains blocked/owner-dependent.
 - Owner visual acceptance remains pending.
+
+### Guided assisted entry — 2026-12-04
+
+- Added one-question-at-a-time guided manual entry with read-back, validation and explicit save-as-unconfirmed.
+- Full suites: **1412/1412 unit**, **58/58 browser**.
+- No provider/microphone/automatic filing; owner acceptance pending.

@@ -1,0 +1,40 @@
+# Guided manual information entry — 2026-12-04
+
+## Feature
+
+When a document has no usable text, the manual-entry area now offers **Guide me through one detail** in addition to the normal form.
+
+The guided flow asks one question at a time:
+
+1. Which detail do you want to add? (closed list)
+2. Which page is it on? (1–50)
+3. What exactly does the document say? (bounded text)
+4. Review before saving — read-back of detail, page and entered text.
+
+Nothing is saved until the visitor presses **Save as unconfirmed** on the review step. The saved detail remains unconfirmed and unused until the visitor separately confirms it in the existing controls. Cancel and Previous question are available throughout.
+
+## Safeguards preserved
+
+- Typed details remain the visitor’s own statements, not extracted facts.
+- No legal fact, eligibility, deadline or outcome is inferred.
+- No provider, microphone or automatic filing is involved.
+- Page/value validation remains before any save.
+- Existing normal form, edit, discard, confirm and revoke flows remain available.
+
+## Evidence
+
+- Screenshot: `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/GUIDED-MANUAL-ENTRY-2026-12-04.png`
+- Unit test: `apps/web/src/dashboard/ManualEntry.test.tsx` covers the full four-step flow, heading focus, read-back and pending confirmation.
+- This is a local accessibility/assisted-entry feature; it is not a live voice-guided journey and does not bypass the saved-persona-tools dependency.
+
+## Verification
+
+See the current status/evidence log for the final suite counts after this change.
+
+## Guided manual entry verification — 2026-12-04 20:25
+
+- Full builder suites after the guided-entry change: **1412/1412 unit**, **58/58 browser**.
+- The guided flow asks one question at a time, reads back the detail/page/value, validates before saving, and saves only after the explicit **Save as unconfirmed** action.
+- No provider, microphone or automatic filing; the detail remains unconfirmed until the visitor confirms it separately.
+- Screenshot: `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/GUIDED-MANUAL-ENTRY-2026-12-04.png`.
+- Owner acceptance remains pending.
