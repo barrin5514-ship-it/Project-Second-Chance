@@ -53,12 +53,11 @@ The checked-in seed script `scripts/seed-six-demo-accounts.mjs` creates six sepa
 
 Final feature-lock/classroom acceptance remains separate; no acceptance or seven-day deletion compliance is claimed yet.
 
-## Six-account state update — 2026-12-04
+## Six-account state — 2026-12-04
 
-- Five separate synthetic accounts and one case/3 PDFs each are seeded.
-- The sixth registration hit the normal limiter. A delayed rerun after the normal window will finish the six-account environment; no bypass is authorized.
-- Do not treat the six-account requirement as complete until that run succeeds and is recorded.
-
+- Six separate synthetic accounts and six fictional cases with 18 PDFs are seeded and verified (Jordan/classroom, Marcus, Taylor, Alex, Morgan, Cameron); no rate-limit bypass was used.
+- Read-only isolation check: own case metadata/list/download 18/18 HTTP 200; 90/90 cross-account reads denied. Evidence: `docs/evidence/SIX-ACCOUNT-ISOLATION-2026-12-04.md`.
+- This is a focused synthetic endpoint check, not an exhaustive authorization audit or production-security claim.
 ## Owner review actions — updated 2026-12-04 19:02
 
 ### Landing voice/visual acceptance (current priority)
