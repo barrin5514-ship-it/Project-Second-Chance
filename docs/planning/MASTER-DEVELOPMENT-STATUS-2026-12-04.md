@@ -420,3 +420,11 @@ No real records, provider charges, push, merge or deployment.
 - Added 24px minimum pointer targets for standalone landing navigation/controls; browser-verified.
 - Full browser **65/65**; unit **1414/1414**.
 - Owner acceptance remains pending.
+
+## Six-account isolation verification — 2026-12-04
+
+- Each of the six synthetic accounts authenticated normally; each own case document read returned 200.
+- All 30 cross-account case document attempts were denied (403/404); no cross-account data observed.
+- 36 total account/case checks passed.
+- Evidence: `docs/evidence/SIX-ACCOUNT-ISOLATION-2026-12-04.md`.
+- Focused verification only; not an exhaustive authorization audit, not production-security proof and not an EXP-05/deletion gate.

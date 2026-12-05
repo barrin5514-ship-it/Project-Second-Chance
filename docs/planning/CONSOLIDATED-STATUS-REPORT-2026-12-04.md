@@ -114,3 +114,8 @@ The classroom MVP is **not complete or owner-accepted**. The landing correction,
 - Browser-verified one complete local journey: guidance choice ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ document review ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ read-aloud ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ action plan ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ legal support ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ privacy ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ completion.
 - Browser suite **63/63**; unit **1414/1414**; no provider/microphone request.
 - Live saved-persona voice-guided action journey remains blocked on owner tool configuration.
+
+### Isolation verification — 2026-12-04
+
+- Six accounts authenticated; own-case reads 6/6 HTTP 200; cross-account reads 30/30 denied; 36 total checks.
+- Synthetic, focused endpoint check only; no production-security or EXP-05 claim.
