@@ -67,3 +67,11 @@ See the current status/evidence log for the final suite counts after this change
 - Stop/cancel behavior follows the local browser speech APIs; no microphone or provider is used.
 - Full suites after the change: **1413/1413 unit**, **59/59 browser**.
 - Owner acceptance remains pending.
+
+## Guided question read-aloud clean-checkout verification — 2026-12-04 20:53
+
+- Exact checkpoint UI `542ff0e37b6dc7b2e3ab3b6f856225c8194bdbf2` in the clean verifier worktree.
+- Browser suite: **59/59 passed**.
+- Unit suite: **1412/1413 passed** with the same pre-existing Windows native-containment flake (`extractionNativeIndependent`, handle observation expected 0 got 1). That file passed alone **18/18**; main working-tree unit suite passes **1413/1413**.
+- Guided read-aloud tests pass; no provider/microphone request.
+- Flake recorded honestly; owner acceptance remains pending.

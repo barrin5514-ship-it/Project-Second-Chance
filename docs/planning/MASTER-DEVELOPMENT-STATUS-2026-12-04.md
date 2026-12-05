@@ -344,3 +344,9 @@ No real records, provider charges, push, merge or deployment.
 - Added local read-aloud for each guided manual-entry question and the review read-back.
 - Full suites: **1413/1413 unit**, **59/59 browser**.
 - No microphone/provider; owner acceptance pending.
+
+### Guided read-aloud verification — 2026-12-04
+
+- Clean verifier at UI `542ff0e`: browser **59/59**; main unit suite **1413/1413**.
+- Same pre-existing native-containment flake in the clean full-unit run; passed alone 18/18.
+- Owner acceptance remains pending.
