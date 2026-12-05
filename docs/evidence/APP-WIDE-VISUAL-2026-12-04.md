@@ -39,3 +39,11 @@ Hashes are SHA-256.
 - Independent Claude source review found **no defects** and confirmed the changes are presentation-only, but it was **process-blocked** because its session could not execute npm/typecheck/build/publication commands. It did not claim a test PASS.
 - The coordinator then ran the full maintained suites in the clean verifier checkout at that exact commit: **1406/1406 unit tests** and **55/55 browser tests**, both exit 0. This closes the Claude reviewer's stated full-suite coverage gap; it is not mislabeled as a Claude-run pass.
 - Owner visual acceptance remains pending; browser-independent acceptance by the external verifier remains unavailable.
+
+## Accessible onboarding and suite update — 2026-12-04
+
+- Post-sign-in onboarding choice added and verified: guide me / explore on my own, with the choice carried into the dashboard via a one-time query preference.
+- Full builder suites after the change: **1409/1409 unit**, **56/56 browser**.
+- Evidence screenshot: `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/ONBOARDING-2026-12-04.png`.
+- The choice does not require literacy/education/technology disclosure and starts no live session, microphone or provider call.
+- Presentation evidence counts updated to 1409/1409 and 56/56.

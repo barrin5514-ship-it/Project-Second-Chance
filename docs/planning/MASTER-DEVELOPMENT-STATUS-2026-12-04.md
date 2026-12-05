@@ -244,3 +244,9 @@ No real records, provider charges, push, merge or deployment.
 - Independent Codex PASS at UI `4199b8f`; Claude source-only review found no defects but was process-blocked from running commands.
 - Clean verifier checkout at the exact commit: **1406/1406 unit**, **55/55 browser**, exit 0.
 - Owner visual acceptance remains pending; no independent-browser or WCAG certification claim.
+
+### Onboarding checkpoint — 2026-12-04
+
+- Accessible post-sign-in choice implemented: **Guide me step by step** or **Explore on my own**; the dashboard honors the chosen mode without asking twice.
+- Full suites after the change: **1409/1409 unit**, **56/56 browser**.
+- Owner visual acceptance remains pending; no live/provider/microphone action is involved.
