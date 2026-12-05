@@ -164,3 +164,10 @@ Hashes are SHA-256.
 - No microphone, provider call or automatic action.
 - Full suites after the change: **1414/1414 unit**, **62/62 browser**.
 - Owner acceptance remains pending.
+
+## Action-plan read-aloud clean-checkout verification — 2026-12-04 21:35
+
+- Exact checkpoint UI `74ef848b2330516f228ab6e7b55bd48b1fa502fd` in the clean verifier worktree.
+- **1414/1414 unit tests** and **62/62 browser tests**, exit 0.
+- Local action-plan read-aloud and Stop reading are covered; no microphone/provider/automatic action.
+- Owner acceptance remains pending.
