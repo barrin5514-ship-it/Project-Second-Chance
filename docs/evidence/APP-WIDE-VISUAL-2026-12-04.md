@@ -61,3 +61,11 @@ Hashes are SHA-256.
 - Independent Codex **PASS** at UI `8c09402f0d1898bc3955ec396c49342e8831fd4e` (clean verifier worktree). It confirmed the accessible onboarding links, query initialization, preserved switch/read-aloud/completion behavior, and no live/mic/provider startup.
 - Independent Claude source review found no defects but its session was process-blocked from executing npm/typecheck/build/publication; it did not claim a test PASS. The coordinator's clean-verifier runs at the exact commit: **1409/1409 unit** (alone) and **56/56 browser**.
 - Recorded limitation: the first clean-verifier unit run was concurrent with the browser suite and produced four environment-load failures; the failing files and full unit suite passed alone. This is documented as test-environment flakiness, not suppressed.
+
+## Onboarding read-aloud and focus — 2026-12-04
+
+- The post-sign-in onboarding choice now includes a local **Read this choice aloud** action using browser speech synthesis; no microphone or provider is used.
+- After sign-in, keyboard focus moves to the onboarding heading so screen-reader and keyboard users hear/see the next choice.
+- Updated screenshot: `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/ONBOARDING-2026-12-04.png` — SHA-256 `F71230B6C5C1940F3988E81834D12E57051C026B2F3614E2BFFFB7A828C39871`.
+- Full builder suites after the change: **1410/1410 unit**, **56/56 browser**.
+- Owner visual acceptance remains pending.

@@ -270,3 +270,9 @@ No real records, provider charges, push, merge or deployment.
 - Companion owner narration script and timing map: `docs/presentation/TWO-MINUTE-DEMO-2026-12-04.md`.
 - This is a draft, not the final narrated demo. Owner voice-over, final visual acceptance and the complete live voice-guided journey remain pending.
 - The walkthrough uses only synthetic UI preview data and does not start live Myra, microphone access or provider calls.
+
+### Onboarding accessibility checkpoint — 2026-12-04
+
+- Added local read-aloud for the guide/independent onboarding choice and moved focus to its heading after sign-in.
+- Full suites: **1410/1410 unit**, **56/56 browser**.
+- Owner visual acceptance and live voice-guided journey remain pending.
