@@ -237,3 +237,11 @@ Hashes are SHA-256.
 - Added browser coverage for all standalone landing navigation targets.
 - Full browser suite: **65/65**; unit suite **1414/1414**; typecheck/publication pass.
 - No functional/provider/microphone change; owner acceptance remains pending.
+
+## Pointer-target and skip-target clean verification — 2026-12-04 22:45
+
+- Exact checkpoint UI `e9a4c8eeaad63e9b8dc3bf9d2744b8125a3897f9` in the clean verifier worktree.
+- Browser suite: **65/65 passed**.
+- Unit suite: **1413/1414** with the same pre-existing Windows native-containment flake; that file passed alone **18/18**. Main unit suite passes **1414/1414**.
+- Landing pointer targets and post-header skip targets are covered; no functional/provider/microphone change.
+- Owner acceptance remains pending.
