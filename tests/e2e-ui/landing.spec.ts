@@ -104,7 +104,9 @@ test.describe('public landing page', () => {
     await expect(video).toBeVisible();
     const box = await video.boundingBox();
     expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThan(620);
+    expect(box!.width).toBeGreaterThan(320);
+    expect(box!.height).toBeGreaterThan(450);
+    expect(box!.height).toBeGreaterThan(box!.width);
     await expect(page.getByRole('button', { name: /play myra introduction/i })).toBeVisible();
     await expect(page.getByRole('group', { name: /introduction playback controls/i })).toBeVisible();
     const overflow = await page.evaluate(
