@@ -370,26 +370,6 @@ const accountRouter = accountDeletion === null
           disabledAt: account.disabledAt,
         };
       },
-      recovery: {
-        findAccountByEmail: (email) => {
-          const account = auth.accountStore.findByEmail(email);
-          return account === null ? null : {
-            id: account.id,
-            email: account.email,
-            passwordHash: account.passwordHash,
-            disabledAt: account.disabledAt,
-          };
-        },
-        getLifecycle: (ownerId) => accountLifecycle.get(ownerId),
-        enableAccount: (ownerId) => {
-          if (!auth.accountStore.enable(ownerId)) throw new Error('account-enable-failed');
-        },
-        disableAccount: (ownerId) => {
-          if (!auth.accountStore.disable(ownerId)) throw new Error('account-disable-failed');
-        },
-        markRecovered: (ownerId, expected) => accountLifecycle.markRecovered(ownerId, expected),
-        recordLedger: (ownerId, event) => deletionLedger!.record(ownerId, event),
-      },
     });
 
 const recoveryExpiry =

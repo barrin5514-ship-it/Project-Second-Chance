@@ -1,4 +1,4 @@
-﻿import express, { type NextFunction, type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthDependencies } from '../auth/auth';
@@ -57,7 +57,7 @@ function fakeAuth(): AuthDependencies {
 
 function makeApp(
   result: DeletionResult = { status: 'deleted', lifecycle: lifecycle() },
-  options: { reauthLimit?: number; findAccount?: () => never } = {},
+  options: { reauthLimit?: number; deletionLimit?: number; findAccount?: () => never } = {},
 ) {
   const session = {} as { reauthenticatedAt?: number };
   const deletion = { requestDeletion: vi.fn(() => result) };
@@ -71,9 +71,8 @@ function makeApp(
     deletion,
     findAccount: options.findAccount ?? (() => ({ id: OWNER, passwordHash: 'synthetic-hash', disabledAt: null })),
     verifyAccountPassword: async (_hash, password) => password === 'Synthetic-Passw0rd-2026!',
-    hashRecoverySecret: async () => 'argon2id-synthetic-verifier',
     now: () => NOW,
-    rateLimiter: new AccountRateLimiter({ limit: 100, windowMs: 60_000, now: () => NOW }),
+    rateLimiter: new AccountRateLimiter({ limit: options.deletionLimit ?? 100, windowMs: 60_000, now: () => NOW }),
     ...(options.reauthLimit === undefined ? {} : {
       reauthRateLimiter: new AccountRateLimiter({ limit: options.reauthLimit, windowMs: 60_000, now: () => NOW }),
     }),
@@ -245,140 +244,113 @@ describe('account lifecycle HTTP routes', () => {
     })).status).toBe(503);
   });
 
-  describe('recovery verification', () => {
-    function recoveryApp(overrides: {
-      expired?: boolean;
-      wrongSecret?: boolean;
-      unknown?: boolean;
-      concurrentLoser?: boolean;
-      markThrows?: boolean;
-    } = {}) {
-      const account = { id: OWNER, email: 'synthetic@example.test', passwordHash: 'account-hash', disabledAt: NOW };
-      const current = (): AccountLifecycle => ({
-        ownerId: OWNER,
-        state: 'recovery_pending',
-        generation: 1,
-        deletionRequestId: REQUEST_ID,
-        mode: 'recovery',
-        requestedAt: NOW - 1000,
-        recoverUntil: overrides.expired === true ? NOW : NOW + 1000,
-        permanentDeletionAt: NOW + 1000,
-        backupExpiresBy: NOW + 1000,
-        secretVerifier: 'secret-verifier',
-        revocationCompletedAt: NOW,
-      });
-      let attempted = false;
-      const getLifecycle = vi.fn(() =>
-        attempted && overrides.concurrentLoser === true
-          ? { ...current(), state: 'active' as const, generation: 2 }
-          : current(),
-      );
-      const markRecovered = vi.fn((_ownerId: string, _expected: { generation: number; deletionRequestId: string; secretVerifier: string }): AccountLifecycle | null => {
-        attempted = true;
-        if (overrides.markThrows === true) throw new Error('lifecycle store failed');
-        if (overrides.concurrentLoser === true) return null;
-        return { ...current(), state: 'active', generation: 2 };
-      });
-      const enableAccount = vi.fn();
-      const disableAccount = vi.fn();
-      const recordLedger = vi.fn();
-      const session = {} as { reauthenticatedAt?: number };
-      const app = express();
-      app.use((req, _res, next) => {
-        req.session = session as never;
-        next();
-      });
-      app.use(createAccountRouter({
-        auth: {
-          ...fakeAuth(),
-          establishSession: vi.fn(async () => ({ csrfToken: 'fresh-csrf' })),
-        } as never,
-        deletion: { requestDeletion: vi.fn() },
-        findAccount: () => ({ id: OWNER, passwordHash: 'account-hash', disabledAt: NOW }),
-        recovery: {
-          findAccountByEmail: () => (overrides.unknown === true ? null : account),
-          getLifecycle,
-          enableAccount,
-          disableAccount,
-          markRecovered,
-          recordLedger,
-        },
-        verifyAccountPassword: async (_hash, password) => password === 'Synthetic-Passw0rd-2026!',
-        verifyRecoverySecret: async (_hash, secret) => secret === HASH && overrides.wrongSecret !== true,
-        now: () => NOW,
-      }));
-      return { app, markRecovered, enableAccount, disableAccount, recordLedger };
-    }
+});
 
-    const body = { email: 'synthetic@example.test', password: 'Synthetic-Passw0rd-2026!', recoverySecretHash: HASH };
-
-    it('recovers a verified pending account and establishes a fresh session', async () => {
-      const { app, markRecovered, enableAccount, recordLedger } = recoveryApp();
-      const response = await auth(request(app).post('/api/account/recovery/verify')).send(body);
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual({
-        status: 'recovered',
-        sessionRestored: true,
-        user: { id: OWNER, email: 'synthetic@example.test' },
-        csrfToken: 'fresh-csrf',
-      });
-      expect(enableAccount).toHaveBeenCalledWith(OWNER);
-      expect(markRecovered).toHaveBeenCalledWith(OWNER, {
-        generation: 1,
-        deletionRequestId: REQUEST_ID,
-        secretVerifier: 'secret-verifier',
-      });
-      expect(recordLedger).toHaveBeenCalledWith(OWNER, expect.objectContaining({ state: 'active', generation: 2 }));
+describe('OD-61 legacy recovery endpoint removal', () => {
+  /**
+   * Builds the router the way the old production wiring did: every recovery
+   * dependency supplied. After removal those properties must be inert, so a
+   * stale caller cannot re-mount the endpoint that reactivates an account.
+   */
+  function legacyWiredApp() {
+    const findAccountByEmail = vi.fn(() => ({
+      id: OWNER,
+      email: 'synthetic@example.test',
+      passwordHash: 'synthetic-hash',
+      disabledAt: NOW,
+    }));
+    const getLifecycle = vi.fn(() => lifecycle({ state: 'recovery_pending', recoverUntil: NOW + 60_000 }));
+    const enableAccount = vi.fn();
+    const disableAccount = vi.fn();
+    const markRecovered = vi.fn(() => lifecycle({ state: 'active' }));
+    const app = express();
+    app.use((req, _res, next) => {
+      req.session = {} as never;
+      next();
     });
+    const legacyOptions = {
+      auth: fakeAuth(),
+      deletion: { requestDeletion: vi.fn() },
+      findAccount: () => ({ id: OWNER, passwordHash: 'synthetic-hash', disabledAt: null }),
+      verifyAccountPassword: async (_hash: string, password: string) => password === 'Synthetic-Passw0rd-2026!',
+      hashRecoverySecret: async () => 'argon2id-synthetic-verifier',
+      verifyRecoverySecret: async () => true,
+      now: () => NOW,
+      rateLimiter: new AccountRateLimiter({ limit: 100, windowMs: 60_000, now: () => NOW }),
+      recovery: { findAccountByEmail, getLifecycle, enableAccount, disableAccount, markRecovered },
+      recoveryRateLimit: { limit: 5, windowMs: 60_000 },
+    };
+    app.use(createAccountRouter(legacyOptions as unknown as Parameters<typeof createAccountRouter>[0]));
+    return { app, findAccountByEmail, getLifecycle, enableAccount, disableAccount, markRecovered };
+  }
 
-    it('returns one generic failure for wrong credentials/secret, expired recovery or unknown account', async () => {
-      for (const app of [
-        recoveryApp({ wrongSecret: true }).app,
-        recoveryApp({ expired: true }).app,
-        recoveryApp({ unknown: true }).app,
-      ]) {
-        const response = await auth(request(app).post('/api/account/recovery/verify')).send(body);
-        expect(response.status).toBe(400);
-        expect(response.body).toEqual({ error: 'recovery-failed' });
-      }
-    });
+  const recoveryBody = {
+    email: 'synthetic@example.test',
+    password: 'Synthetic-Passw0rd-2026!',
+    recoverySecretHash: HASH,
+  };
 
-    it('throttles repeated recovery verification attempts', async () => {
-      const { app } = recoveryApp();
-      for (let i = 0; i < 5; i += 1) {
-        await auth(request(app).post('/api/account/recovery/verify')).send({ ...body, password: 'wrong' });
-      }
-      const limited = await auth(request(app).post('/api/account/recovery/verify')).send({ ...body, password: 'wrong' });
-      expect(limited.status).toBe(429);
-    });
+  it('is not mounted even when stale recovery dependencies are supplied', async () => {
+    const { app, enableAccount, markRecovered, getLifecycle } = legacyWiredApp();
 
-    it('normalizes email whitespace for the recovery throttle key', async () => {
-      const { app } = recoveryApp();
-      for (let i = 0; i < 5; i += 1) {
-        await auth(request(app).post('/api/account/recovery/verify')).send({
-          ...body,
-          email: `  ${body.email.toUpperCase()}  `,
-          password: 'wrong',
-        });
-      }
-      expect((await auth(request(app).post('/api/account/recovery/verify')).send({ ...body, password: 'wrong' })).status).toBe(429);
-    });
+    const response = await auth(request(app).post('/api/account/recovery/verify')).send(recoveryBody);
 
-    it('does not disable the account when a concurrent recovery already won', async () => {
-      const { app, markRecovered, enableAccount, disableAccount } = recoveryApp({ concurrentLoser: true });
-      const response = await auth(request(app).post('/api/account/recovery/verify')).send(body);
-      expect(response.status).toBe(400);
-      expect(markRecovered).toHaveBeenCalled();
-      expect(enableAccount).toHaveBeenCalledWith(OWNER);
-      expect(disableAccount).not.toHaveBeenCalled();
-    });
+    expect(response.status).toBe(404);
+    expect(getLifecycle).not.toHaveBeenCalled();
+    expect(enableAccount).not.toHaveBeenCalled();
+    expect(markRecovered).not.toHaveBeenCalled();
+  });
 
-    it('rolls back enablement if lifecycle recovery throws before completion', async () => {
-      const { app, enableAccount, disableAccount } = recoveryApp({ markThrows: true });
-      const response = await auth(request(app).post('/api/account/recovery/verify')).send(body);
-      expect(response.status).toBe(503);
-      expect(enableAccount).toHaveBeenCalledWith(OWNER);
-      expect(disableAccount).toHaveBeenCalledWith(OWNER);
-    });
+  it('does not re-enable, recover or restore a session for a legacy pending account', async () => {
+    const { app, enableAccount, markRecovered, disableAccount } = legacyWiredApp();
+
+    const response = await auth(request(app).post('/api/account/recovery/verify'))
+      .set('Cookie', 'psc_session=legacy')
+      .send(recoveryBody);
+
+    expect(response.status).toBe(404);
+    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(response.body).not.toMatchObject({ status: 'recovered', sessionRestored: true });
+    expect(enableAccount).not.toHaveBeenCalled();
+    expect(markRecovered).not.toHaveBeenCalled();
+    expect(disableAccount).not.toHaveBeenCalled();
+  });
+});
+
+describe('deletion-route coverage preserved after endpoint removal', () => {
+  const deletionBody = {
+    password: 'Synthetic-Passw0rd-2026!',
+    confirmText: 'DELETE',
+    mode: 'immediate',
+    acknowledgeConsequences: true,
+    deletionRequestId: REQUEST_ID,
+  };
+
+  it('throttles repeated deletion requests at the deletion route limiter', async () => {
+    const { app } = makeApp(undefined, { deletionLimit: 2 });
+    await reauth(app);
+
+    expect((await auth(request(app).post('/api/account/deletion')).send(deletionBody)).status).toBe(200);
+    expect((await auth(request(app).post('/api/account/deletion')).send(deletionBody)).status).toBe(200);
+    const limited = await auth(request(app).post('/api/account/deletion')).send(deletionBody);
+
+    expect(limited.status).toBe(429);
+    expect(limited.body).toEqual({ error: 'rate-limited' });
+    expect(limited.headers['retry-after']).toBeDefined();
+    expect(limited.headers['cache-control']).toBe('no-store');
+  });
+
+  it('still refuses an unauthenticated deletion request before it reaches the service', async () => {
+    const { app, deletion } = makeApp();
+
+    const response = await request(app)
+      .post('/api/account/deletion')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', CSRF)
+      .send(deletionBody);
+
+    expect(response.status).toBe(401);
+    expect(deletion.requestDeletion).not.toHaveBeenCalled();
   });
 });

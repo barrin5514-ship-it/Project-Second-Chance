@@ -1,10 +1,9 @@
-﻿import express, { Router, type Request, type RequestHandler, type Response } from 'express';
+import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { AuthDependencies } from '../auth/auth';
-import { hashPassword, verifyPassword } from '../auth/password';
+import { verifyPassword } from '../auth/password';
 import { AccountRateLimiter } from '../legal/rateLimiter';
-import type { DeletionResult, AccountDeletionDeps } from './accountDeletionService';
+import type { DeletionResult } from './accountDeletionService';
 import type { AccountLifecycle } from './accountLifecycleStore';
-import { validateTransmittedRecoverySecretHash } from './recoverySecret';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BODY = 4 * 1024;
@@ -23,33 +22,9 @@ export interface AccountRouterOptions {
   };
   readonly findAccount: (ownerId: string) => { id: string; passwordHash: string; disabledAt: number | null } | null;
   readonly verifyAccountPassword?: (hash: string, password: string) => Promise<boolean>;
-  readonly hashRecoverySecret?: (hash: string) => Promise<string>;
   readonly now?: () => number;
   readonly rateLimiter?: AccountRateLimiter;
   readonly reauthRateLimiter?: AccountRateLimiter;
-  readonly recovery?: {
-    findAccountByEmail(email: string): {
-      id: string;
-      email: string;
-      passwordHash: string;
-      disabledAt: number | null;
-    } | null;
-    getLifecycle(ownerId: string): AccountLifecycle;
-    enableAccount(ownerId: string): void;
-    disableAccount(ownerId: string): void;
-    markRecovered(ownerId: string, expected: { generation: number; deletionRequestId: string; secretVerifier: string }): AccountLifecycle | null;
-    recordLedger?(ownerId: string, event: {
-      state: 'active';
-      generation: number;
-      requestedAt: number | null;
-      recoverUntil: number | null;
-      permanentDeletionAt: number | null;
-      backupExpiresBy: number | null;
-      updatedAt: number;
-    }): void;
-  };
-  readonly verifyRecoverySecret?: (hash: string, secretHash: string) => Promise<boolean>;
-  readonly recoveryRateLimit?: { limit?: number; windowMs?: number };
 }
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -101,13 +76,10 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
   const router = Router();
   const now = options.now ?? Date.now;
   const verify = options.verifyAccountPassword ?? verifyPassword;
-  const verifyRecovery = options.verifyRecoverySecret ?? verifyPassword;
-  const hashRecovery = options.hashRecoverySecret ?? hashPassword;
   const limiter = options.rateLimiter ?? new AccountRateLimiter({ limit: 10, windowMs: 60_000 });
   const reauthLimiter = options.reauthRateLimiter ?? new AccountRateLimiter({ limit: 5, windowMs: 60_000 });
   const reauthParser = express.json({ limit: '2kb', type: 'application/json', strict: true });
   const deletionParser = express.json({ limit: '4kb', type: 'application/json', strict: true });
-  const recoveryParser = express.json({ limit: '2kb', type: 'application/json', strict: true });
   const requireJson: RequestHandler = (req, res, next) => {
     if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
       generic(res, 415, 'unsupported-media-type');
@@ -156,8 +128,7 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     const body = record(req.body);
     if (body === null) return generic(res, 400, 'invalid-request');
     const allowed = new Set([
-      'password', 'confirmText', 'mode', 'acknowledgeConsequences', 'acknowledgeSecretSaved',
-      'deletionRequestId', 'recoverySecretHash',
+      'password', 'confirmText', 'mode', 'acknowledgeConsequences', 'deletionRequestId',
     ]);
     if (Object.keys(body).some((key) => !allowed.has(key))) return generic(res, 400, 'invalid-request');
     const password = string(body['password'], MAX_PASSWORD);
@@ -173,22 +144,6 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     ) {
       return generic(res, 400, 'invalid-request');
     }
-    // OD-61 removes the recovery/undo path, so validation now accepts only
-    // immediate mode and this is always false. The recovery branches are kept
-    // until the full removal lands in a later slice; the widened comparison
-    // documents that they are unreachable rather than deleting them blind.
-    const recovery = (mode as string) === 'recovery';
-    const recoverySecretHash = body['recoverySecretHash'];
-    if (recovery) {
-      if (
-        body['acknowledgeSecretSaved'] !== true ||
-        !validateTransmittedRecoverySecretHash(recoverySecretHash)
-      ) {
-        return generic(res, 400, 'invalid-request');
-      }
-    } else if (body['acknowledgeSecretSaved'] !== undefined || recoverySecretHash !== undefined) {
-      return generic(res, 400, 'invalid-request');
-    }
     const reauthenticatedAt = req.session.reauthenticatedAt;
     if (typeof reauthenticatedAt !== 'number' || now() - reauthenticatedAt > REAUTH_WINDOW_MS) {
       return generic(res, 403, 'forbidden');
@@ -196,156 +151,18 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     const account = options.findAccount(ownerId);
     if (account === null || account.disabledAt !== null) return generic(res, 403, 'forbidden');
     if (!(await verify(account.passwordHash, password))) return generic(res, 403, 'forbidden');
-    let secretVerifier: string | null = null;
-    if (recovery) {
-      try {
-        secretVerifier = await hashRecovery(recoverySecretHash as string);
-      } catch {
-        return generic(res, 503, 'unavailable');
-      }
-    }
     let result: DeletionResult;
     try {
       result = options.deletion.requestDeletion({
         ownerId,
         deletionRequestId,
         mode,
-        ...(recovery ? { secretVerifier } : {}),
       });
     } catch {
       return generic(res, 503, 'unavailable');
     }
     resultResponse(res, result);
   }));
-
-  if (options.recovery !== undefined) {
-    const recoveryLimits = {
-      limit: options.recoveryRateLimit?.limit ?? 5,
-      windowMs: options.recoveryRateLimit?.windowMs ?? 60_000,
-    };
-    const attempts = new Map<string, { count: number; resetAt: number }>();
-    const recoveryLimiter: RequestHandler = (req, res, next) => {
-      const body = record(req.body);
-      const email = typeof body?.['email'] === 'string' ? body['email'].trim().toLowerCase() : '';
-      const key = `${req.ip ?? 'unknown'}|${email}`;
-      const at = now();
-      for (const [candidate, counter] of attempts) {
-        if (counter.resetAt <= at) attempts.delete(candidate);
-      }
-      if (attempts.size > 1000 && !attempts.has(key)) return generic(res, 429, 'rate-limited');
-      const counter = attempts.get(key) ?? { count: 0, resetAt: at + recoveryLimits.windowMs };
-      if (counter.count >= recoveryLimits.limit) {
-        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((counter.resetAt - at) / 1000))));
-        return generic(res, 429, 'rate-limited');
-      }
-      counter.count += 1;
-      attempts.set(key, counter);
-      next();
-    };
-
-    router.post(
-      '/api/account/recovery/verify',
-      headers,
-      auth.requireLoopbackHost,
-      auth.requireExactOrigin,
-      auth.csrfProtection,
-      requireJson,
-      recoveryParser,
-      recoveryLimiter,
-      asyncRoute(async (req, res) => {
-        const fail = (): void => generic(res, 400, 'recovery-failed');
-        const body = record(req.body);
-        if (body === null) return fail();
-        const allowed = new Set(['email', 'password', 'recoverySecretHash']);
-        if (Object.keys(body).some((key) => !allowed.has(key))) return fail();
-        const email = string(body['email'], 254);
-        const password = string(body['password'], MAX_PASSWORD);
-        const secretHash = body['recoverySecretHash'];
-        if (email === null || password === null || !validateTransmittedRecoverySecretHash(secretHash)) {
-          return fail();
-        }
-        let account;
-        let lifecycle;
-        try {
-          account = options.recovery!.findAccountByEmail(email);
-          lifecycle = account === null ? null : options.recovery!.getLifecycle(account.id);
-        } catch {
-          return generic(res, 503, 'unavailable');
-        }
-        if (account === null || account.disabledAt === null || lifecycle === null) return fail();
-        if (
-          lifecycle.state !== 'recovery_pending' ||
-          lifecycle.recoverUntil === null ||
-          lifecycle.secretVerifier === null ||
-          lifecycle.revocationCompletedAt === null ||
-          lifecycle.deletionRequestId === null ||
-          now() >= lifecycle.recoverUntil
-        ) {
-          return fail();
-        }
-        if (!(await verify(account.passwordHash, password))) return fail();
-        if (!(await verifyRecovery(lifecycle.secretVerifier, secretHash as string))) return fail();
-        const expected = {
-          generation: lifecycle.generation,
-          deletionRequestId: lifecycle.deletionRequestId,
-          secretVerifier: lifecycle.secretVerifier,
-        };
-        try {
-          options.recovery!.enableAccount(account.id);
-        } catch {
-          return generic(res, 503, 'unavailable');
-        }
-        let recovered;
-        try {
-          recovered = options.recovery!.markRecovered(account.id, expected);
-        } catch {
-          try {
-            const latest = options.recovery!.getLifecycle(account.id);
-            if (latest.state === 'recovery_pending') options.recovery!.disableAccount(account.id);
-          } catch {
-            // The lifecycle guard still blocks a non-active account; report generic.
-          }
-          return generic(res, 503, 'unavailable');
-        }
-        if (recovered === null) {
-          try {
-            const latest = options.recovery!.getLifecycle(account.id);
-            // A concurrent successful recovery is not rolled back by the loser.
-            if (latest.state === 'recovery_pending') options.recovery!.disableAccount(account.id);
-          } catch {
-            // Fail closed; lifecycle remains authoritative.
-          }
-          return fail();
-        }
-        try {
-          options.recovery!.recordLedger?.(account.id, {
-            state: 'active',
-            generation: recovered.generation,
-            requestedAt: recovered.requestedAt,
-            recoverUntil: recovered.recoverUntil,
-            permanentDeletionAt: recovered.permanentDeletionAt,
-            backupExpiresBy: recovered.backupExpiresBy,
-            updatedAt: now(),
-          });
-        } catch {
-          return generic(res, 503, 'unavailable');
-        }
-        try {
-          const established = await auth.establishSession(req, { id: account.id, email: account.email });
-          const reference = auth.sessionReference(req);
-          if (reference !== null) res.setHeader('X-PSC-Session-Ref', reference);
-          res.status(200).json({
-            status: 'recovered',
-            sessionRestored: true,
-            user: { id: account.id, email: account.email },
-            csrfToken: established.csrfToken,
-          });
-        } catch {
-          generic(res, 503, 'unavailable');
-        }
-      }),
-    );
-  }
 
   router.use((error: unknown, _req: Request, res: Response, next: () => void) => {
     if (res.headersSent) {

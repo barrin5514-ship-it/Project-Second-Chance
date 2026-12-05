@@ -254,3 +254,56 @@ Do not claim OD-61 no-undo until this lands **and** the legacy `recovery_pending
 router construction. There is therefore no configuration, environment or feature flag under which the
 recovery-verify endpoint is not registered while the router is built. It is live in every production start;
 removal is the only way to disable it, which is why this slice cannot be replaced by a configuration change.
+
+## Removal landed — 2026-12-05 (OD-61 item 1)
+
+`POST /api/account/recovery/verify` is removed. This section records what changed and the one correction to the
+removal inventory above.
+
+### What was removed
+
+- The whole route block in `accountRoutes.ts`, including its limiter, parser and handler.
+- Router options `recovery`, `verifyRecoverySecret`, `recoveryRateLimit` and `hashRecoverySecret`, plus the
+  `verifyRecovery`, `hashRecovery` and `recoveryParser` locals and the now-unused
+  `validateTransmittedRecoverySecretHash` import.
+- The `recovery: { … }` dependency object passed from `main.ts`.
+- The `/api/account/recovery/verify` entry in the `app.ts` account-mutation path rule.
+
+The deletion endpoint now accepts only `mode: 'immediate'`. `mode: 'recovery'` is rejected as an invalid
+request, and the legacy fields `acknowledgeSecretSaved` / `recoverySecretHash` are rejected as unknown fields,
+both with 400 and with no call into the deletion service.
+
+### Correction: the expiry sweeper is deliberately retained
+
+The removal inventory above lists `main.ts:395–461` (the `createRecoveryExpiryService` construction, sweep timer,
+interval and shutdown cleanup) for removal. **That part of the inventory is superseded and was not executed.**
+
+`accountLifecycleStore.listPurgeWork` selects `state = 'deleting'` **as well as** expired
+`recovery_pending`, so the sweep is the only retry path for a deletion that failed mid-purge and the only
+mechanism that purges legacy `recovery_pending` accounts. The owner directed that legacy `recovery_pending`
+accounts be purged on their existing deletion schedule, that recovery/reactivation be prevented, and that
+deletion not be accelerated. Removing the sweep would strand those accounts permanently disabled but never
+deleted, and would remove purge retry. It therefore stays.
+
+`recoverySecret.ts` and the lifecycle store's `markRecovered` / `enableAccount` transitions also remain as
+unreachable code. They are no longer reachable from the API; deleting them is a data-migration decision about
+existing rows and remains owner-facing.
+
+### Tests changed in the same slice
+
+- The six endpoint tests are removed with the endpoint. The authorization and rate-limit coverage they provided
+  is re-expressed on the deletion route: repeated requests hit 429 with `Retry-After`, and an unauthenticated
+  request is refused with 401 before the deletion service is called.
+- Two removal tests assert the legacy path answers 404 even when stale recovery dependencies are still supplied
+  to the router, and that no enable/recover/session-restore side effect occurs.
+- The account suite is green; no assertion was weakened.
+
+### TDD evidence
+
+RED: the two removal tests failed first with `expected 400 to be 404` because the endpoint was still mounted.
+GREEN: after removal the route file passes 14/14 and the account suite 52/52, typecheck clean.
+
+### Still not claimed
+
+No seven-day compliance is claimed. Legacy `recovery_pending` accounts keep their recorded schedule, and
+completion observation, backup-retention disclosure and the owner-facing UI remain outstanding (items 4–6).

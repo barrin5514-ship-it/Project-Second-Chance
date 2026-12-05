@@ -94,8 +94,7 @@ export function createApp(deps: AppDependencies): Express {
     value.replace(/\/+$/, '').toLowerCase() === '/api/myra/guidance';
   const isAccountMutationPath = (value: string): boolean => {
     const normalized = value.replace(/\/+$/, '').toLowerCase();
-    return normalized === '/api/auth/reauthenticate' || normalized === '/api/account/deletion'
-      || normalized === '/api/account/recovery/verify';
+    return normalized === '/api/auth/reauthenticate' || normalized === '/api/account/deletion';
   };
   // F-06: every extraction mutation route parses its body locally after auth,
   // Origin/CSRF and activation. Trailing-slash and case-insensitive variants must
