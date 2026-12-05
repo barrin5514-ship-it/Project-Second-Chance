@@ -1,0 +1,63 @@
+# Landing visual reference match — 2026-12-04
+
+## Owner direction
+
+The owner supplied a definitive landing reference and asked for the warm capability shelf, larger gold icons with dark navy labels, reference spacing/proportions/typography/buttons, restored depth, and a portrait Myra frame with integrated nameplate and overlaid play button. The authentic Myra introduction and all playback/accessibility behavior must be preserved.
+
+Reference asset: `docs/presentation/design/OWNER-LANDING-REFERENCE-2026-12-04.png`
+SHA-256: `08C9EDD390FEAE360C6E4984647D38F402CE41CC77E0D16742452D57F20690B9`
+
+## Changes made
+
+### Capability shelf
+
+- Restored the warm ivory/cream shelf behind the four capabilities with a subtle top gold border and inset/outer depth.
+- Increased desktop icons to about 88px (roughly 66px at tablet, 51px at narrow mobile).
+- Icons are now gold; labels are dark navy and title-cased.
+- Preserved all four capability links and destinations.
+
+### Header and hero
+
+- Restored the navy/gold header character: larger serif uppercase wordmark, gold scales mark, and the owner-reference tagline “Guidance · Resources · Opportunity”.
+- Rounded the primary/secondary buttons to match the reference, keeping their gold/outline treatments and arrow/play cues.
+- Restored layered background gradients and a soft warm glow behind the portrait, while clipping the decorative glow so the page does not overflow horizontally.
+
+### Myra portrait
+
+- Changed the frame to a portrait 4:5 gold-bordered presentation matching the reference.
+- The same local authentic MP4 is used; it is cropped with `object-fit: cover` inside the portrait frame. No stock avatar, stock voice, replacement video or provider call was introduced.
+- The compact circular play control is overlaid above the integrated navy/gold “Meet Myra / Your AI guidance assistant” nameplate.
+- Captions, transcript, play/pause, replay, volume and caption controls remain below the portrait as before.
+
+## Preserved behavior and safeguards
+
+- The landing still autoplays nothing, requests no microphone, and starts no live Anam session or provider request.
+- Existing hover-after-interaction behavior, pause/replay, captions, transcript, skip link and keyboard access are preserved.
+- The authentic video evidence file and transcript were not replaced.
+- Horizontal overflow is prevented at mobile/tablet/desktop widths.
+
+## Verification
+
+- Landing unit tests: **14/14 passed**.
+- Landing browser tests: **6/6 passed** (including tablet video width, 320px, reflow and reduced motion).
+- Accessibility reflow tests: **4/4 passed**.
+- Full browser suite: **65/65 passed**.
+- Full unit suite: **1414/1414 passed**.
+- Typecheck: pass.
+- Visual comparison performed side by side with the owner reference; see comparison image below.
+
+## Owner-review artifacts
+
+- Reference: `docs/presentation/design/OWNER-LANDING-REFERENCE-2026-12-04.png`
+- Side-by-side comparison: `docs/presentation/design/LANDING-REFERENCE-SIDE-BY-SIDE-2026-12-04.png` (SHA-256 `250348EE...EF76F10`)
+- Desktop screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-DESKTOP-2026-12-04.png` (SHA-256 `A393A145...D1B765`)
+- Tablet screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-TABLET-2026-12-04.png` (SHA-256 `29A46AD2...11B96`)
+- Mobile screenshot: `docs/presentation/design/LANDING-REFERENCE-MATCH-MOBILE-2026-12-04.png` (SHA-256 `ABB3CAD3...CD5C4D`)
+
+## Honest limitations
+
+- This is a builder visual comparison; **owner visual acceptance is still pending**.
+- The layout intentionally remains responsive: at narrow widths the hero stacks and the four capabilities reflow to two columns for readability rather than shrinking the reference desktop composition.
+- The real introduction video is landscape; the portrait frame crops it rather than substituting an image.
+- Playback controls and transcript remain visible for accessibility, so the page is slightly taller than the reference crop.
+- No claim of pixel-perfect identity or owner approval is made.

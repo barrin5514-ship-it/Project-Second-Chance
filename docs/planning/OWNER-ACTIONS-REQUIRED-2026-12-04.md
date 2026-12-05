@@ -33,13 +33,16 @@ Options in `docs/planning/INDEPENDENT-BROWSER-ENVIRONMENT-OPTIONS-2026-12-04.md`
 - provide a loopback-only independent browser runner.
 Do not use `danger-full-access`, disable the Chromium sandbox, or weaken browser tests.
 
-## 4. Visual acceptance of the refined landing page
+## 4. Visual acceptance of the reference-matched landing page
 
-Review the three screenshots and confirm the latest owner-approved simplification:
-- `docs/presentation/design/LANDING-REFINEMENT-DESKTOP-2026-12-04.png`
-- `docs/presentation/design/LANDING-REFINEMENT-MOBILE-2026-12-04.png`
-- `docs/presentation/design/LANDING-REFINEMENT-TABLET-2026-12-04.png`
-- Evidence: `docs/evidence/LANDING-REFINEMENT-2026-12-04.md`
+Review the definitive owner reference against the updated implementation:
+- Reference: `docs/presentation/design/OWNER-LANDING-REFERENCE-2026-12-04.png`
+- Side-by-side comparison: `docs/presentation/design/LANDING-REFERENCE-SIDE-BY-SIDE-2026-12-04.png`
+- Desktop: `docs/presentation/design/LANDING-REFERENCE-MATCH-DESKTOP-2026-12-04.png`
+- Tablet: `docs/presentation/design/LANDING-REFERENCE-MATCH-TABLET-2026-12-04.png`
+- Mobile: `docs/presentation/design/LANDING-REFERENCE-MATCH-MOBILE-2026-12-04.png`
+- Evidence: `docs/evidence/LANDING-OWNER-REFERENCE-MATCH-2026-12-04.md`
+- Owner visual acceptance remains pending.
 
 ## 5. Owner live persona confirmation
 

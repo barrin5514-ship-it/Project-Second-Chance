@@ -446,3 +446,11 @@ No real records, provider charges, push, merge or deployment.
 - Local browser speech only; no microphone/provider/live session.
 - Full suites **1414/1414 unit**, **65/65 browser**.
 - Live saved-persona guided journey remains a separate owner-gated item.
+
+
+## Landing reference-match redesign — 2026-12-04
+
+- Reworked the landing to the owner-definitive reference: warm cream capability shelf, larger gold capability icons, dark navy labels, portrait Myra frame, integrated nameplate and compact overlaid play control, restored navy/gold depth and rounded action buttons.
+- Preserved the authentic local Myra MP4, captions, transcript, play/pause/replay/volume/captions, hover rules, skip link and no-autoplay/no-mic/no-provider safeguards.
+- Builder verification: **1414/1414 unit**, **65/65 browser**, landing 14/14 unit and 6/6 browser, reflow 4/4, typecheck pass.
+- Side-by-side comparison and desktop/tablet/mobile owner screenshots recorded under `docs/presentation/design/`; owner visual acceptance remains pending.
