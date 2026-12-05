@@ -144,3 +144,34 @@ The `POST /api/account/deletion` handler validates a recovery secret hash and ac
 Account suite green, typecheck clean, publication clean, no test deleted merely to pass, and a Codex
 verification naming the exact commit. The seven-day completion claim and the owner-facing UI are a **later**
 slice; do not claim compliance after this one.
+
+## Status amendment — 2026-12-05 (after independent verification of `305bb94`)
+
+Codex VERIFIED the bounded correction at `305bb94`, and flagged three inaccuracies in this story. Corrected
+here rather than rewritten.
+
+1. **"Recovery becomes unreachable from the API" is false, and was never true after `df951f3`.** The
+   `POST /api/account/recovery/verify` endpoint is still mounted (`accountRoutes.ts:246`, wired in
+   `main.ts:373`, mounted at `app.ts:140`) and its passing test at `accountRoutes.test.ts:315` exercises it.
+   It can reactivate an **eligible legacy `recovery_pending`** account; it rejects `deleting` and `deleted`
+   states. What `305bb94` actually guarantees is narrower: **no new `recovery_pending` account can be created**
+   through the deletion service or the HTTP deletion endpoint. Lower-level lifecycle-store callers can still
+   request recovery.
+2. **The service-branch line references are stale.** The recovery branches were removed from
+   `accountDeletionService.ts` by `305bb94`, so the earlier anchors no longer point at live code.
+3. **The seven-day claim is still unsubstantiated.** Synchronous immediate completion does not establish
+   seven-day compliance. Failure paths, legacy pending accounts, backup retention and any post-deletion
+   resurrection path remain unreconciled, so no compliance claim is permitted at this point.
+
+### What OD-61 still needs
+
+- Disable `POST /api/account/recovery/verify` and remove its dependencies and test deliberately, keeping its
+  authorization and rate-limit behaviour visible in the diff rather than silently unmounted.
+- Decide and document the fate of any legacy `recovery_pending` accounts.
+- Remove the remaining `recovery_pending` result and ledger branch in `accountDeletionService.ts:29,53` so no
+  advertised contract implies a reachable state.
+- Bound backup retention against the seven-day promise, or disclose the limit honestly.
+- Build the accessible visual and voice confirmation.
+- Independent verification of seven-day completion before any compliance statement.
+
+`305bb94` is a verified partial step. It is not OD-61 acceptance.
