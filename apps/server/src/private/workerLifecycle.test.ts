@@ -56,7 +56,11 @@ it('does not settle validation until the worker exit acknowledgement', async () 
 
 it('configures the live worker with the bounded parser limits', async () => {
   const module = await loadWithObservedWorker();
-  const result = await module.validatePdfInWorker(await onePagePdf());
+  // The 3 s production deadline is a denial-of-service bound, not a parsing
+  // budget. Under a fully parallel suite, worker spawn plus parse can exceed it
+  // on a loaded machine, so this lifecycle test states its own generous bound.
+  // The production default and the explicit-timeout tests are unchanged.
+  const result = await module.validatePdfInWorker(await onePagePdf(), { timeoutMs: 30_000 });
   expect(result.pages).toBe(1);
   expect(observed[0]!.options.resourceLimits).toMatchObject({
     maxOldGenerationSizeMb: 64,
