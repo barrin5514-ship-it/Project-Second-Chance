@@ -148,4 +148,22 @@ describe('account deletion service', () => {
     expect(deps.destroyAllSessions).not.toHaveBeenCalled();
     expect(deps.purgeAccountData).not.toHaveBeenCalled();
   });
-});
+  it('records the true lifecycle state when a completed deletion is replayed', () => {
+    // Regression guard for e856842, not test-first evidence. That commit changed
+    // this behaviour without a covering test: a replayed completed request made
+    // the ledger record the stale value deleting. It must record the real state.
+    const { deps } = makeDeps();
+    deps.beginDeletion.mockReturnValueOnce(lifecycle({ state: 'deleted', mode: 'immediate' }));
+    const service = createAccountDeletionService(deps);
+    const result = service.requestDeletion({
+      ownerId: OWNER,
+      deletionRequestId: REQUEST,
+      mode: 'immediate',
+    });
+    expect(result.status).toBe('deleted');
+    expect(deps.recordLedger).toHaveBeenNthCalledWith(
+      1,
+      OWNER,
+      expect.objectContaining({ state: 'deleted' }),
+    );
+  });});
