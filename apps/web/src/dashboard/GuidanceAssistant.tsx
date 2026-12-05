@@ -54,56 +54,21 @@ const STEPS: readonly GuidanceStep[] = [
  * Universal guidance choice and local guided walkthrough.
  *
  * This deliberately does not start a live avatar, request the microphone or
- * contact an AI provider. Narration uses the browser's local speech synthesis;
- * the live Anam Myra remains optional and separately consent-gated.
+ * contact an AI provider. The guided walkthrough is text-only; the live Anam
+ * Myra remains optional and separately consent-gated.
  */
 export default function GuidanceAssistant({ currentView, navigate, initialMode }: GuidanceAssistantProps): JSX.Element {
   const [mode, setMode] = useState<'unset' | 'guided' | 'independent'>(initialMode ?? 'unset');
   const [stepIndex, setStepIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const completionHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const step = STEPS[stepIndex] ?? STEPS[0]!;
-
-  useEffect(() => {
-    setSpeechSupported(typeof window !== 'undefined' && 'speechSynthesis' in window);
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    };
-  }, []);
 
   useEffect(() => {
     if (completed) completionHeadingRef.current?.focus();
   }, [completed]);
 
-  const stopSpeech = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    utteranceRef.current = null;
-    setSpeaking(false);
-  };
-
-  const readStep = () => {
-    if (!speechSupported) return;
-    stopSpeech();
-    const utterance = new SpeechSynthesisUtterance(`${step.title}. ${step.body}`);
-    utterance.rate = 0.94;
-    utterance.onend = () => {
-      utteranceRef.current = null;
-      setSpeaking(false);
-    };
-    utterance.onerror = () => {
-      utteranceRef.current = null;
-      setSpeaking(false);
-    };
-    utteranceRef.current = utterance;
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
-  };
-
   const choose = (next: 'guided' | 'independent') => {
-    stopSpeech();
     setMode(next);
     if (next === 'guided') {
       setStepIndex(0);
@@ -115,7 +80,6 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
     const onVoiceMode = (event: Event) => {
       const mode = (event as CustomEvent<{ mode?: unknown }>).detail?.mode;
       if (mode !== 'guided' && mode !== 'independent') return;
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
       setMode(mode);
       setCompleted(false);
       setStepIndex(0);
@@ -199,7 +163,7 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
       <div className="guided-panel-body">
         <div className="guided-panel-topline">
           <p className="guidance-kicker">
-            Step {stepIndex + 1} of {STEPS.length} &middot; Browser narration
+            Step {stepIndex + 1} of {STEPS.length} &middot; Text guide
           </p>
           <button type="button" className="guided-switch" onClick={() => choose('independent')}>
             Explore on my own
@@ -211,20 +175,7 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
           <button type="button" className="dash-button guidance-primary" onClick={() => navigate(step.view)}>
             {step.action}
           </button>
-          {speaking ? (
-            <button type="button" className="dash-button guidance-secondary" onClick={stopSpeech}>
-              Stop reading
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="dash-button guidance-secondary"
-              onClick={readStep}
-              disabled={!speechSupported}
-            >
-              Read this step aloud
-            </button>
-          )}
+
           {!isAtStepView ? <span className="guided-hint">You are not on this step&rsquo;s page yet.</span> : null}
         </div>
         <div className="guided-panel-footer">
@@ -232,7 +183,6 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
             type="button"
             className="dash-link-button"
             onClick={() => {
-              stopSpeech();
               setStepIndex((index) => Math.max(0, index - 1));
             }}
             disabled={stepIndex === 0}
@@ -244,11 +194,9 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
             className="dash-button guidance-next"
             onClick={() => {
               if (stepIndex === STEPS.length - 1) {
-                stopSpeech();
-                setCompleted(true);
+                  setCompleted(true);
               } else {
-                stopSpeech();
-                setStepIndex((index) => Math.min(STEPS.length - 1, index + 1));
+                  setStepIndex((index) => Math.min(STEPS.length - 1, index + 1));
               }
             }}
           >
@@ -256,7 +204,7 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
           </button>
         </div>
         <p className="guided-note" role="note">
-          This guided walkthrough uses browser narration and does not start the live avatar. For Myra&rsquo;s live
+          This guided walkthrough is text-only and does not start the live avatar. For Myra&rsquo;s live
           Anam voice and avatar, use <a href="/myra">the separate consent-gated Myra page</a>.
         </p>
       </div>

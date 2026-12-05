@@ -26,23 +26,12 @@ describe('ActionPlan', () => {
     expect(screen.getByText(/does not decide eligibility or work out deadlines/i)).toBeInTheDocument();
   });
 
-  it('reads the action plan aloud locally with an explicit limits boundary', async () => {
-    const speak = vi.fn();
-    const cancel = vi.fn();
-    class FakeUtterance {
-      text: string;
-      rate = 1;
-      onend: (() => void) | null = null;
-      constructor(text: string) { this.text = text; }
-    }
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak, cancel } });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+  it('does not narrate the action plan in the browser and keeps the written limits boundary', async () => {
     renderPlan(await reviewedClient());
     await screen.findByRole('list', { name: 'Your action plan' });
-    await userEvent.click(screen.getByRole('button', { name: /read this action plan aloud/i }));
-    expect(speak).toHaveBeenCalledTimes(1);
-    expect(speak.mock.calls[0]?.[0]?.text).toMatch(/check the 3 details/i);
-    expect(speak.mock.calls[0]?.[0]?.text).toMatch(/not legal advice/i);
+    expect(screen.queryByRole('button', { name: /read this action plan aloud/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /stop reading/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/possible steps, not legal advice/i)).toBeInTheDocument();
   });
 
   it('personalizes the plan from the reviewed fictional notice and labels where each step came from', async () => {

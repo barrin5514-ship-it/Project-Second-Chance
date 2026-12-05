@@ -123,22 +123,15 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     expect(within(pending).getByText(/FICT-0001 \(fictional\)/)).toBeInTheDocument();
   });
 
-  it('reads each guided question aloud locally without using a microphone', async () => {
-    const speak = vi.fn();
-    const cancel = vi.fn();
-    class FakeUtterance {
-      text: string;
-      rate = 1;
-      onend: (() => void) | null = null;
-      constructor(text: string) { this.text = text; }
-    }
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak, cancel } });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+  it('keeps guided questions text-only and still offers dictation on the answer step', async () => {
     renderEntry();
     await userEvent.click(screen.getByRole('button', { name: /guide me through one detail/i }));
-    await userEvent.click(screen.getByRole('button', { name: /read this question aloud/i }));
-    expect(speak).toHaveBeenCalledTimes(1);
-    expect(speak.mock.calls[0]?.[0]?.text).toMatch(/which detail/i);
+    expect(screen.queryByRole('button', { name: /read this question aloud/i })).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Detail'), 'case-number');
+    await userEvent.click(screen.getByRole('button', { name: /next question/i }));
+    await userEvent.type(screen.getByLabelText(/page it is on/i), '2');
+    await userEvent.click(screen.getByRole('button', { name: /next question/i }));
+    expect(screen.getByRole('button', { name: /speak this answer/i })).toBeInTheDocument();
   });
 
   it('saves a detail as unconfirmed, then confirms it with the provenance label', async () => {
