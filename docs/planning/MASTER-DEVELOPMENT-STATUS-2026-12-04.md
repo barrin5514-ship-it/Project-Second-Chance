@@ -368,3 +368,10 @@ No real records, provider charges, push, merge or deployment.
 - Browser-verified landing hover playback is suppressed when reduced motion is requested.
 - Full browser **62/62**; unit **1413/1413**.
 - Owner acceptance remains pending.
+
+### Action-plan read-aloud — 2026-12-04
+
+- Added local action-plan read-aloud with stop control and explicit no-advice boundary.
+- No microphone/provider/automatic action.
+- Full suites **1414/1414 unit**, **62/62 browser**.
+- Owner acceptance remains pending.

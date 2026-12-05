@@ -157,3 +157,10 @@ Hashes are SHA-256.
 - Landing hover playback is suppressed under `prefers-reduced-motion: reduce`.
 - No functional/provider/microphone change.
 - Owner acceptance remains pending.
+
+## Action-plan read-aloud — 2026-12-04
+
+- Added local **Read this action plan aloud** with Stop reading. It reads the current steps and an explicit “possible steps, not legal advice; no eligibility/deadline decisions; nothing sent or filed” boundary using browser speech synthesis.
+- No microphone, provider call or automatic action.
+- Full suites after the change: **1414/1414 unit**, **62/62 browser**.
+- Owner acceptance remains pending.
