@@ -1,4 +1,4 @@
-﻿# Owner-approved Demo Day visual direction â€” 2026-12-04
+﻿# Owner-approved Demo Day visual direction — 2026-12-04
 
 ## Approval
 
@@ -33,7 +33,7 @@ This is a **style reference**, not a replacement screen and not a source of appl
 
 **Recorded, not implemented.** No visual redesign has been applied to the application as part of this instruction. This document is the current authoritative visual-direction record; historical design notes remain append-only.
 
-## Six-screen UI collage approval â€” 2026-12-04
+## Six-screen UI collage approval — 2026-12-04
 
 - Owner supplied the six-screen landing/dashboard/Myra/document/legal/privacy collage as the approved coordinated visual direction for Demo Day.
 - Stored reference: `docs/presentation/design/OWNER-APPROVED-UI-COLLAGE-2026-12-04.png`; SHA-256 `E8B22689C458510FF5D5ABD99A1F96282FAD49D4C292B4013EB4FC3C42328657`.

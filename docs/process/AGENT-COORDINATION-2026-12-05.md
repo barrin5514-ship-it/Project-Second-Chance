@@ -1,4 +1,4 @@
-# Agent coordination record — 2026-12-05
+﻿# Agent coordination record â€” 2026-12-05
 
 Concise, reusable state for future sessions. Keep this file short; append dated amendments rather than
 rewriting history.
@@ -14,19 +14,19 @@ rewriting history.
 Both CLIs are installed and authenticated (Claude Code 2.1.312 via claude.ai; codex-cli 0.166.0 via
 ChatGPT). Pass long prompts on **stdin** with `-`; passing them as an argument splits on whitespace.
 
-## Worktrees (one owner each — never two agents in the same tree)
+## Worktrees (one owner each â€” never two agents in the same tree)
 
 | Path | Branch | Owner |
 | --- | --- | --- |
-| `%PUBLIC%\PSC-L2-Persistence\ProjectSecondChance` | `feature/myra-l2-persistence` | DeepSeek |
-| `%PUBLIC%\PSC-L2-UI\ProjectSecondChance` | `feature/myra-l2-dashboard-ui` | shared source of truth |
-| `%PUBLIC%\PSC-Claude-VoiceAttribution\ProjectSecondChance` | `feature/myra-l2-voice-attribution` | Claude |
-| `%PUBLIC%\PSC-Verify-OptionA-243c57e\ProjectSecondChance` | detached, moved per target | Codex |
+| `<public>\PSC-L2-Persistence\ProjectSecondChance` | `feature/myra-l2-persistence` | DeepSeek |
+| `<public>\PSC-L2-UI\ProjectSecondChance` | `feature/myra-l2-dashboard-ui` | shared source of truth |
+| `<public>\PSC-Claude-VoiceAttribution\ProjectSecondChance` | `feature/myra-l2-voice-attribution` | Claude |
+| `<public>\PSC-Verify-OptionA-243c57e\ProjectSecondChance` | detached, moved per target | Codex |
 
 Codex verification needs a **real local `node_modules`**, not a junction outside its sandbox: Vite writes
 `node_modules/.vite-temp` and fails with `EPERM` through a junction. For the browser suite, copy
 `chromium_headless_shell-<rev>` into `.pw-browsers` inside the workspace, set `PLAYWRIGHT_BROWSERS_PATH`,
-and run the dev server yourself with `PSC_E2E_EXTERNAL_SERVER=1` on port 5183 — Playwright's own
+and run the dev server yourself with `PSC_E2E_EXTERNAL_SERVER=1` on port 5183 â€” Playwright's own
 `webServer` shutdown can hang on Windows.
 
 ## Checkpoints
@@ -57,7 +57,7 @@ and run the dev server yourself with `PSC_E2E_EXTERNAL_SERVER=1` on port 5183 �
 
 - Working-tree PASS is not committed-checkpoint PASS; verify the exact commit hash.
 - Test-first evidence must show a real behavioural failure first. New "control is absent" assertions are
-  regression guards, not RED evidence — label them as such.
+  regression guards, not RED evidence â€” label them as such.
 - Do not claim PASS for a check that did not execute. A stalled Playwright runner that printed 70 `ok`
   lines but no exit code is **observed pass, uncertified**.
 - Historical evidence is append-only; correct it with a dated amendment.
@@ -71,13 +71,13 @@ and run the dev server yourself with `PSC_E2E_EXTERNAL_SERVER=1` on port 5183 �
 
 ## Verification log
 
-- **2026-12-05 — `a842031` (`feature/myra-l2-voice-attribution`): Codex VERIFIED.**
+- **2026-12-05 â€” `a842031` (`feature/myra-l2-voice-attribution`): Codex VERIFIED.**
   Typecheck exit 0; unit 95 files / 1,471 tests, 0 failures, exit 0; build exit 0; browser 70/70 exit 0;
   tree clean. Publication check fails only on the injected `.pw-browsers` Chromium locale file, which
   passes on a clean tree without it. Session-change bypass fixed; test-only reset guarded by `VITEST` and
   absent from the production bundle; no safety, privacy, synthetic-only or attempt-guard assertion
   weakened.
-- **2026-12-05 — `243c57e`, `ff6d163`, `934fa1d`: CHANGES_REQUIRED**, each superseded by the commit after
+- **2026-12-05 â€” `243c57e`, `ff6d163`, `934fa1d`: CHANGES_REQUIRED**, each superseded by the commit after
   it. Their findings are resolved in `a842031`.
 - **Still independently unverified:** `732bc45` (PDF worker test bound) and `bc015e0` (avatar naming) on
   `feature/myra-l2-persistence`. Neither has had Codex verification yet.
