@@ -42,7 +42,7 @@ Show privacy page/live avatar consent boundary.
 
 ## 4:45–5:25 — Stack, decisions and evidence
 
-“The build is React, Vite and TypeScript with a Node/Express local API, SQLite metadata and separately handled synthetic documents. The current checkpoint passes 1,414 unit tests and 63 browser tests in the main tree; the clean verifier browser suite passes 63/63. Independent Codex review has passed the focused accessibility checkpoints; Claude source reviews have been process-blocked from running commands and are not claimed as PASS. Chromium is still unavailable to the external verifier, so independent-browser acceptance is not claimed.”
+“The build is React, Vite and TypeScript with a Node/Express local API, SQLite metadata and separately handled synthetic documents. The current checkpoint passes 1,414 unit tests and 65 browser tests in the main tree; the clean verifier browser suite passes 65/65. Independent Codex review has passed the focused accessibility checkpoints; Claude source reviews have been process-blocked from running commands and are not claimed as PASS. Chromium is still unavailable to the external verifier, so independent-browser acceptance is not claimed.”
 
 ## 5:25–5:50 — What is not verified
 
