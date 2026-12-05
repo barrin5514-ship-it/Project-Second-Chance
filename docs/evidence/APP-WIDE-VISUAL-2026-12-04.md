@@ -171,3 +171,9 @@ Hashes are SHA-256.
 - **1414/1414 unit tests** and **62/62 browser tests**, exit 0.
 - Local action-plan read-aloud and Stop reading are covered; no microphone/provider/automatic action.
 - Owner acceptance remains pending.
+
+## Account/legal skip-link browser coverage — 2026-12-04
+
+- Browser-verified that the first keyboard Tab stop on `/account` and `/legal` is the skip link, and Enter moves focus to the page main landmark.
+- Full browser suite: **63/63**; unit suite **1414/1414**.
+- No functional/provider/microphone change.

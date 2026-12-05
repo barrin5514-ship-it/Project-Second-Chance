@@ -375,3 +375,9 @@ No real records, provider charges, push, merge or deployment.
 - No microphone/provider/automatic action.
 - Full suites **1414/1414 unit**, **62/62 browser**.
 - Owner acceptance remains pending.
+
+### Skip-link browser coverage — 2026-12-04
+
+- Account and legal keyboard skip links browser-verified.
+- Full browser **63/63**; unit **1414/1414**.
+- Owner acceptance remains pending.
