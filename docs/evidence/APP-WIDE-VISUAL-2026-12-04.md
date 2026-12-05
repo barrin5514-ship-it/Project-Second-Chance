@@ -99,3 +99,10 @@ Hashes are SHA-256.
 - **1411/1411 unit tests** and **56/56 browser tests**, exit 0.
 - The read-aloud control is rendered in browser; no microphone, provider or automatic action.
 - Owner visual acceptance remains pending.
+
+## Public-page skip links — 2026-12-04
+
+- Added keyboard **Skip to main content** links to the landing, account and legal pages. Links are visually hidden until focused and move focus into the page main landmark.
+- The landing skip link was verified by keyboard in the browser (first Tab stop, Enter moves focus to `#landing-main`).
+- No visual change for mouse/touch users; no provider/microphone/action change.
+- Full suites after the change: **1411/1411 unit**, **57/57 browser**.

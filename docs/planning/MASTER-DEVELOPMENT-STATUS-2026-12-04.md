@@ -294,3 +294,9 @@ No real records, provider charges, push, merge or deployment.
 - Added local read-aloud with Stop reading to the document review.
 - Full suites: **1411/1411 unit**, **56/56 browser**.
 - No live/provider/microphone action; owner acceptance pending.
+
+### Skip-link accessibility — 2026-12-04
+
+- Keyboard skip links added to landing, account and legal pages; landing keyboard behavior browser-verified.
+- Full suites: **1411/1411 unit**, **57/57 browser**.
+- Owner visual acceptance remains pending.
