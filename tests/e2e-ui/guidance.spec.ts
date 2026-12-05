@@ -20,6 +20,16 @@ test.describe('universal guidance', () => {
     await expect(page.getByRole('button', { name: /guide me step by step/i })).toBeVisible();
   });
 
+  test('honors the onboarding guided or independent choice without asking twice', async ({ page }) => {
+    await page.goto('/dashboard?guidance=guided', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { name: /start with the fictional notice/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /would you like me to guide you through this/i })).toHaveCount(0);
+
+    await page.goto('/dashboard?guidance=independent', { waitUntil: 'networkidle' });
+    await expect(page.getByText(/guidance is available whenever you want it/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /show guidance choices/i })).toBeVisible();
+  });
+
   test('opens the actual Legal Support Center from the human-support step', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /guide me step by step/i }).click();

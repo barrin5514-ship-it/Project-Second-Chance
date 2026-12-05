@@ -73,6 +73,13 @@ function pathFor(view: DashboardView): string {
   return NAV.find((item) => item.view === view)!.path;
 }
 
+/** Reads the one-time onboarding choice; the dashboard remains usable without it. */
+function guidanceModeFromLocation(): 'guided' | 'independent' | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const value = new URLSearchParams(window.location.search).get('guidance');
+  return value === 'guided' || value === 'independent' ? value : undefined;
+}
+
 export interface DashboardAppProps {
   /** Injected by tests; defaults to the UI-only synthetic double. */
   client?: ExtractionReviewClient;
@@ -540,7 +547,7 @@ export default function DashboardApp({
         <h1 ref={headingRef} tabIndex={-1}>
           {TITLES[view]}
         </h1>
-        <GuidanceAssistant currentView={view} navigate={navigate} />
+        <GuidanceAssistant currentView={view} navigate={navigate} initialMode={guidanceModeFromLocation()} />
         {view === 'home' ? <HomeView go={go} /> : null}
         {view === 'review' ? (
           <ReviewView

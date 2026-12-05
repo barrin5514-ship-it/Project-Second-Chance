@@ -6,6 +6,8 @@ import './guidance.css';
 interface GuidanceAssistantProps {
   currentView: DashboardView;
   navigate: (view: DashboardView) => void;
+  /** Set from the onboarding choice so the visitor does not have to choose twice. */
+  initialMode?: 'guided' | 'independent';
 }
 
 interface GuidanceStep {
@@ -55,8 +57,8 @@ const STEPS: readonly GuidanceStep[] = [
  * contact an AI provider. Narration uses the browser's local speech synthesis;
  * the live Anam Myra remains optional and separately consent-gated.
  */
-export default function GuidanceAssistant({ currentView, navigate }: GuidanceAssistantProps): JSX.Element {
-  const [mode, setMode] = useState<'unset' | 'guided' | 'independent'>('unset');
+export default function GuidanceAssistant({ currentView, navigate, initialMode }: GuidanceAssistantProps): JSX.Element {
+  const [mode, setMode] = useState<'unset' | 'guided' | 'independent'>(initialMode ?? 'unset');
   const [stepIndex, setStepIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);

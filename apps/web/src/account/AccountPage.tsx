@@ -317,10 +317,21 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
           <p>
             Signed in as <strong>{user.email}</strong>.
           </p>
-          <p>
-            This account can be used for the fictional demo. Private cases are available through
-            the link below; legal features and AI consent are not part of this slice.
-          </p>
+          <div className="account-start">
+            <h3>Where would you like to start?</h3>
+            <p>
+              Choose how you want to begin. You do not need to tell us anything about how you read, write, type or
+              use technology.
+            </p>
+            <div className="account-start-actions">
+              <a className="account-start-primary" href="/dashboard?guidance=guided">
+                Guide me step by step on the dashboard
+              </a>
+              <a className="account-start-secondary" href="/dashboard?guidance=independent">
+                Explore on my own on the dashboard
+              </a>
+            </div>
+          </div>
           <p>
             <a href="/cases">Open private cases</a>
           </p>

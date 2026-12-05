@@ -13,6 +13,18 @@ describe('universal guidance choice', () => {
     expect(screen.getByRole('button', { name: /explore on my own/i })).toBeEnabled();
   });
 
+  it('honors a guided starting preference from onboarding without another choice', () => {
+    render(<GuidanceAssistant currentView="home" navigate={vi.fn()} initialMode="guided" />);
+    expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /would you like me to guide you through this/i })).not.toBeInTheDocument();
+  });
+
+  it('honors an independent starting preference while keeping guidance available', () => {
+    render(<GuidanceAssistant currentView="home" navigate={vi.fn()} initialMode="independent" />);
+    expect(screen.getByText(/guidance is available whenever you want it/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /show guidance choices/i })).toBeInTheDocument();
+  });
+
   it('starts the guided walkthrough and navigates to the supported step', async () => {
     const navigate = vi.fn();
     render(<GuidanceAssistant currentView="home" navigate={navigate} />);

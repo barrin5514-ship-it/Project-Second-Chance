@@ -237,6 +237,24 @@ describe('account page', () => {
     expect(screen.queryByLabelText('Email', { selector: '#signin-email' })).not.toBeInTheDocument();
   });
 
+  it('offers an accessible guided or independent starting choice after sign-in', async () => {
+    const client = makeClient({
+      me: vi.fn(async () => ({ id: 'usr_a', email: 'existing@example.test' })),
+    });
+    render(<AccountPage client={client} />);
+
+    expect(await screen.findByRole('heading', { name: /where would you like to start/i })).toBeInTheDocument();
+    expect(screen.getByText(/you do not need to tell us anything about how you read, write, type or use technology/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /guide me step by step on the dashboard/i })).toHaveAttribute(
+      'href',
+      '/dashboard?guidance=guided',
+    );
+    expect(screen.getByRole('link', { name: /explore on my own on the dashboard/i })).toHaveAttribute(
+      'href',
+      '/dashboard?guidance=independent',
+    );
+  });
+
   it('disables both account actions while a sign-in is pending', async () => {
     let release!: (value: { user: { id: string; email: string }; csrfToken: string }) => void;
     const login = vi.fn(

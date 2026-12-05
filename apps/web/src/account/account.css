@@ -178,3 +178,54 @@
 .account-panel button:hover {
   background: linear-gradient(150deg, #ffe9b2, #e5ba63);
 }
+
+.account-start {
+  margin: 1rem 0 1.1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--psc-line, #ddd3c2);
+  border-left: 4px solid var(--psc-gold, #b8893f);
+  border-radius: 0.7rem;
+  background: #fffdf8;
+}
+
+.account-start h3 {
+  margin: 0 0 0.4rem;
+  color: var(--psc-navy, #0f2440);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.15rem;
+}
+
+.account-start p {
+  margin: 0 0 0.7rem;
+  color: #4d5a6b;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.account-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.account-start-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.7rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-start-primary {
+  border: 1px solid #e0c07e;
+  background: linear-gradient(150deg, #f4dc9c, #d9ab50);
+  color: #102237 !important;
+}
+
+.account-start-secondary {
+  border: 1px solid #b8893f;
+  background: #fffdf8;
+  color: #0f2440 !important;
+}
