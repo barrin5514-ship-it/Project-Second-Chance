@@ -356,3 +356,9 @@ No real records, provider charges, push, merge or deployment.
 - Fixed 320px/200% text horizontal overflow on account and legal pages; browser regression added.
 - Full browser suite **60/60**; unit **1413/1413**.
 - Owner acceptance remains pending.
+
+### WCAG reflow/text-spacing coverage — 2026-12-04
+
+- 200% text and WCAG text-spacing checks pass at 320px across six routes.
+- Full browser **61/61**; unit **1413/1413**.
+- Owner acceptance remains pending.

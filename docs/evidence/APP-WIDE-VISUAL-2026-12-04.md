@@ -128,3 +128,10 @@ Hashes are SHA-256.
 - 200% text at 320px no longer causes horizontal overflow on landing, account, legal, dashboard, review or privacy.
 - No functional/provider/microphone change.
 - Owner acceptance remains pending.
+
+## WCAG text-spacing coverage — 2026-12-04
+
+- Added browser coverage applying WCAG text-spacing overrides (line-height 1.5, paragraph spacing 2em, letter spacing 0.12em, word spacing 0.16em) on a 320px screen across landing, account, legal, dashboard, review and privacy.
+- No horizontal overflow on any route. This complements the 200% text-size reflow test.
+- Full browser suite: **61/61**; unit suite **1413/1413**.
+- No functional/provider/microphone change.
