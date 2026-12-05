@@ -69,3 +69,10 @@ Hashes are SHA-256.
 - Updated screenshot: `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/ONBOARDING-2026-12-04.png` — SHA-256 `F71230B6C5C1940F3988E81834D12E57051C026B2F3614E2BFFFB7A828C39871`.
 - Full builder suites after the change: **1410/1410 unit**, **56/56 browser**.
 - Owner visual acceptance remains pending.
+
+## Onboarding read-aloud clean-checkout verification — 2026-12-04 19:39
+
+- Exact checkpoint UI `774b1c7836a5d1ebe6c590d16c41436e1f76271c` in the clean verifier worktree.
+- **1410/1410 unit tests** and **56/56 browser tests**, both exit 0.
+- Read-aloud button enabled in browser; focus moves to the onboarding heading after sign-in; no microphone/provider action.
+- Owner visual acceptance remains pending.

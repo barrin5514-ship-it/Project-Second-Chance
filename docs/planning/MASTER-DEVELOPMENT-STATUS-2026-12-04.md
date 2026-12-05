@@ -276,3 +276,9 @@ No real records, provider charges, push, merge or deployment.
 - Added local read-aloud for the guide/independent onboarding choice and moved focus to its heading after sign-in.
 - Full suites: **1410/1410 unit**, **56/56 browser**.
 - Owner visual acceptance and live voice-guided journey remain pending.
+
+### Final onboarding-a11y verification — 2026-12-04
+
+- Clean verifier at UI `774b1c7`: **1410/1410 unit**, **56/56 browser**.
+- Read-aloud and focus behavior verified in the browser; no microphone/provider action.
+- Owner visual acceptance and live voice-guided journey remain pending.
