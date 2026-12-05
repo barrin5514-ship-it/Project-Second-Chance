@@ -59,7 +59,7 @@ describe('ManualEntry (F-09, CP-P9)', () => {
   });
 
   it('dictates a supported answer only after explicit consent and still requires review/save', async () => {
-    let recognition: {
+    interface RecognitionHandle {
       start: ReturnType<typeof vi.fn>;
       stop: ReturnType<typeof vi.fn>;
       abort: ReturnType<typeof vi.fn>;
@@ -70,8 +70,9 @@ describe('ManualEntry (F-09, CP-P9)', () => {
       continuous: boolean;
       interimResults: boolean;
       lang: string;
-    } | null = null;
-    class FakeRecognition {
+    }
+    let recognition: RecognitionHandle | null = null;
+    class FakeRecognition implements RecognitionHandle {
       continuous = false;
       interimResults = false;
       lang = '';
@@ -83,9 +84,10 @@ describe('ManualEntry (F-09, CP-P9)', () => {
       stop = vi.fn(() => this.onend?.());
       abort = vi.fn();
       constructor() {
-        recognition = this as unknown as typeof recognition;
+        recognition = this;
       }
     }
+    const activeRecognition = (): RecognitionHandle | null => recognition;
     Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: FakeRecognition });
     renderEntry();
     await userEvent.click(screen.getByRole('button', { name: /guide me through one detail/i }));
@@ -96,9 +98,9 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     const speak = screen.getByRole('button', { name: /speak this answer/i });
     expect(recognition).toBeNull();
     await userEvent.click(speak);
-    expect(recognition?.start).toHaveBeenCalledTimes(1);
+    expect(activeRecognition()?.start).toHaveBeenCalledTimes(1);
     await act(async () => {
-      recognition?.onresult?.({
+      activeRecognition()?.onresult?.({
         resultIndex: 0,
         results: { length: 1, 0: { isFinal: true, length: 1, 0: { transcript: 'FICT-0001 (fictional)' } } },
       });
