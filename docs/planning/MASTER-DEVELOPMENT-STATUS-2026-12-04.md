@@ -238,3 +238,9 @@ No real records, provider charges, push, merge or deployment.
 - The sixth account was registered after the normal rate window; no bypass or limiter change.
 - Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.
 - Owner visual/voice acceptance and independent acceptance of the broader MVP remain pending.
+
+### App-wide visual checkpoint verification — 2026-12-04
+
+- Independent Codex PASS at UI `4199b8f`; Claude source-only review found no defects but was process-blocked from running commands.
+- Clean verifier checkout at the exact commit: **1406/1406 unit**, **55/55 browser**, exit 0.
+- Owner visual acceptance remains pending; no independent-browser or WCAG certification claim.

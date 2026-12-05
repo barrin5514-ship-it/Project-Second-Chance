@@ -32,3 +32,10 @@ Hashes are SHA-256.
 - Automated accessibility smoke checks found no missing accessible names, missing image alt text, duplicate IDs or horizontal overflow on the audited routes. This is not a full WCAG 2.2 AA certification.
 - The signed-in Myra guidance screenshot was captured before the final portrait-placeholder tweak; the live-avatar panel and layout are otherwise unchanged.
 - No real records, provider sessions, microphone use or data changes were involved in this visual pass.
+
+## Independent and clean-checkout verification — 2026-12-04 19:01
+
+- Independent Codex **PASS** for the app-wide presentation checkpoint at UI commit `4199b8f1441a90ba1a5f1235a7596040d7c1a9c3` (clean verifier worktree).
+- Independent Claude source review found **no defects** and confirmed the changes are presentation-only, but it was **process-blocked** because its session could not execute npm/typecheck/build/publication commands. It did not claim a test PASS.
+- The coordinator then ran the full maintained suites in the clean verifier checkout at that exact commit: **1406/1406 unit tests** and **55/55 browser tests**, both exit 0. This closes the Claude reviewer's stated full-suite coverage gap; it is not mislabeled as a Claude-run pass.
+- Owner visual acceptance remains pending; browser-independent acceptance by the external verifier remains unavailable.
