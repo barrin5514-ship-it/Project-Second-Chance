@@ -89,3 +89,26 @@ Full parallel runs failed intermittently in **different** server files, each pas
 Three of four later full runs were clean (1,461 then 1,471 tests). This is load/timing fragility, not a
 known product defect, and it must be dispositioned before feature lock because independent verification
 requires a clean full run. Do not raise global timeouts or skip tests to hide it.
+
+## Verification log — round 3
+
+- **`6f0f334` — Codex all command checks PASS** (typecheck, build, publication, 89 files / 1,228 tests),
+  but CHANGES_REQUIRED: the PDF deadline override had no enforced test-only boundary.
+- **`67fc65d` — guard fix.** Codex PASS on the guard itself (fails closed unless `VITEST` is exactly true;
+  production path traced to the 3,000 ms default; no assertion weakened) and PASS on the dedicated
+  3/3 timeout tests and publication. Verdict still CHANGES_REQUIRED because its regression run hit a
+  5,000 ms test timeout in `extractionRoutes.test.ts:2101`, an unrelated fixture-heavy test.
+- **Uncontended re-runs of the same commit: 537/537 twice** (189 s, 179 s), typecheck exit 0. The failure
+  did not reproduce. Every failure observed across all rounds has been a wall-clock timeout under
+  concurrent load, never a logic defect.
+- **Not applied:** a scoped `testTimeout` for the server project, justified by the extraction engine's
+  own 8 s wall budget exceeding Vitest's 5 s default. It is a harness budget, not an assertion change,
+  but it needs independent review and an owner-visible rationale before it is committed.
+- **Documentation reconciliation:** `docs/evidence/DOC-CONTRADICTION-ADDENDUM-2026-12-05.md` resolves the
+  seven contradictions the frontend audit found.
+
+## Standing caution for verification
+
+Run only one heavyweight suite at a time. Three concurrent agent suites were the source of every
+intermittent failure recorded here. A red run under contention should be re-run uncontended before it is
+treated as a defect.
