@@ -1,4 +1,4 @@
-# Owner acceptance package Ã¢â‚¬â€ Project Second Chance (2026-12-04)
+# Owner acceptance package ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Project Second Chance (2026-12-04)
 
 This package collects the current owner-review evidence without claiming acceptance. The classroom MVP remains **not owner-accepted** and the **December 10 feature lock has not been declared**.
 
@@ -79,10 +79,10 @@ Verified: **6 separate accounts, 6 isolated fictional cases, 18 synthetic PDFs**
 
 Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.
 
-## F. Two-minute demo draft
+## F. Presentation and two-minute demo draft\n\n- Five-to-six-minute script: `docs/presentation/FIVE-MINUTE-PRESENTATION-SCRIPT-2026-12-04.md`\n- Deck PDF: `docs/presentation/Project-Second-Chance-MASTER-DEMO-2026-12-04.pdf`\n
 
-- `docs/presentation/TWO-MINUTE-DEMO-DRAFT-2026-12-04.mp4` Ã¢â‚¬â€ 117 seconds, silent captions.
-- `docs/presentation/TWO-MINUTE-DEMO-2026-12-04.md` Ã¢â‚¬â€ owner narration script and timing map.
+- `docs/presentation/TWO-MINUTE-DEMO-DRAFT-2026-12-04.mp4` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 117 seconds, silent captions.
+- `docs/presentation/TWO-MINUTE-DEMO-2026-12-04.md` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â owner narration script and timing map.
 - [ ] Visual flow acceptable.
 - [ ] Owner records narration or requests changes.
 - [ ] This is not presented as the final narrated video.
@@ -96,10 +96,10 @@ Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.
 - External independent browser acceptance remains unavailable.
 - Owner visual/voice acceptance is not claimed.
 
-## H. Still blocked Ã¢â‚¬â€ separate owner decisions
+## H. Still blocked ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â separate owner decisions
 
 1. Add the three client tools to saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8`; then the complete live voice-guided journey can be verified.
-2. Decide EXP-05 D1Ã¢â‚¬â€œD5; seven-day deletion implementation must not bypass that decision.
+2. Decide EXP-05 D1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“D5; seven-day deletion implementation must not bypass that decision.
 3. Choose the external-browser verification option.
 4. Confirm the Anam account shows no unexpected charge from the free-tier introduction recording.
 5. Review the final deck and decide whether to use the silent demo draft or record owner narration.
@@ -108,10 +108,10 @@ Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.
 
 Owner decision (circle one):
 
-- **Accepted** Ã¢â‚¬â€ landing visual/voice and review package accepted, with known limitations recorded.
-- **Accepted with corrections** Ã¢â‚¬â€ list corrections:
+- **Accepted** ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â landing visual/voice and review package accepted, with known limitations recorded.
+- **Accepted with corrections** ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â list corrections:
   __________________________________________________________________
-- **Not accepted** Ã¢â‚¬â€ reason:
+- **Not accepted** ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â reason:
   __________________________________________________________________
 
 Owner name/date: ______________________________

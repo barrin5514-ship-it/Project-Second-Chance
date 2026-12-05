@@ -387,3 +387,9 @@ No real records, provider charges, push, merge or deployment.
 - Skip link added to private cases; browser-verified with account and legal skip links.
 - Full suites **1414/1414 unit**, **63/63 browser**.
 - Owner acceptance remains pending.
+
+## Presentation package — 2026-12-04
+
+- Added a factual five-to-six-minute presentation script aligned to the current deck and verified checkpoint.
+- Exported a 10-page PDF of the presentation deck for owner review without PowerPoint.
+- Script distinguishes fictional demonstration from production claims and records live journey, EXP-05, browser verification, OCR and owner acceptance as pending.
