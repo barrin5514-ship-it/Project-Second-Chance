@@ -46,3 +46,10 @@ See the current status/evidence log for the final suite counts after this change
 - Unit suite: one failure in the pre-existing Windows native-containment test (`extractionNativeIndependent`: launcher-death handle observation, assertion expected 0 got 1). That file passed when rerun alone: **18/18**. This is recorded as a native process-environment flake, not suppressed and not caused by the guided-entry change.
 - All guided-entry-specific tests passed; full unit suite passes on the main working tree (1412/1412).
 - Owner visual/voice acceptance and live saved-persona voice journey remain pending.
+
+## Guided manual entry browser verification — 2026-12-04 20:34
+
+- Added browser coverage for the one-question-at-a-time manual-entry flow: detail → page → text → read-back → Save as unconfirmed, with no provider/microphone request.
+- Full browser suite: **59/59**; unit suite remains **1412/1412**.
+- Typecheck/publication pass.
+- Owner acceptance remains pending.

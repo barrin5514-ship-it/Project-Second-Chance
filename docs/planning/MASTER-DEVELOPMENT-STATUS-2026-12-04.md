@@ -326,3 +326,9 @@ No real records, provider charges, push, merge or deployment.
 - Clean verifier at UI `bc1d1e1`: browser **58/58**; unit guided-entry tests pass.
 - One pre-existing Windows native-containment test flaked in the full run and passed alone 18/18; recorded honestly.
 - Owner acceptance remains pending.
+
+### Guided manual entry browser coverage — 2026-12-04
+
+- Browser-verified one-question-at-a-time manual entry through read-back and unconfirmed save.
+- Full browser suite **59/59**; unit **1412/1412**.
+- Owner acceptance remains pending.
