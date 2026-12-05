@@ -40,7 +40,7 @@ Builder implementation and builder verification only. This is **not** the comple
 
 ## Builder verification
 
-- Full unit suite: **1432/1432 passed** (94 files) with dev servers stopped to avoid CPU contention.
+- Full unit suite: **1433/1433 passed** (94 files) with dev servers stopped to avoid CPU contention.
 - Full browser suite: **69/69 passed** (voice browser checks included).
 - Voice-specific tests:
   - parser: 5/5
@@ -98,3 +98,13 @@ Builder implementation and builder verification only. This is **not** the comple
 - Main builder unit suite: **1432/1432 passed** (94 files).
 - Clean-verifier full-unit execution remains unreliable in this Windows environment (PDF/PowerShell worker timeouts and initial forks-worker startup failure); failed files passed when rerun individually. No clean-unit PASS is claimed.
 - BGLAD Codex + Claude focused voice-back review: overall PASS; Claude noted one low non-blocking component-test suggestion, no defect.
+
+
+## Voice-assisted supported entry — 2026-12-05
+
+- Added a **Speak this answer** control to the supported guided manual-entry text question only.
+- The visitor must press the control; recognition starts only then, shows a listening state, and can be stopped immediately.
+- A final transcript populates the visible textarea, where the visitor can edit it; it does not auto-submit or auto-save. The existing read-back/review and **Save as unconfirmed** steps are still required.
+- No password, account-registration, sign-in, secret or file field uses this control.
+- Unit coverage: explicit consent (no recognition construction before click), dictated value fills the visible field, review step appears, and save remains unconfirmed. Full main suite **1433/1433**; browser **69/69**.
+- This is one supported field, not complete application-wide voice entry.

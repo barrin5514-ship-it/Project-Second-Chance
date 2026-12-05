@@ -472,3 +472,11 @@ No real records, provider charges, push, merge or deployment.
 - BGLAD Codex + Claude focused review passed at UI `318de208d922ebfe00e0782b2d157fdded9c3e37`; Claude noted only a low non-blocking component-test suggestion.
 - Main unit suite: **1432/1432** (94 files); browser suite: **69/69**.
 - Browser/hands-free independent acceptance is still not claimed.
+
+
+## Voice-assisted supported entry — 2026-12-05
+
+- Added explicit-consent dictation to the supported guided manual-entry answer field with Stop listening; transcript goes into the visible editable field, then the existing read-back/review and unconfirmed-save steps still apply.
+- No password/sign-in/secret field uses dictation; no auto-submit.
+- Main unit suite **1433/1433**; browser **69/69**.
+- Full app-wide voice entry and authentic live Myra actions remain incomplete.
