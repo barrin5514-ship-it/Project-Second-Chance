@@ -65,6 +65,10 @@ describe('foundation landing', () => {
     const transcript = screen.getByLabelText(/myra introduction transcript/i);
     expect(transcript).toHaveTextContent(/hello, i'm myra/i);
     expect(transcript).toHaveTextContent(/not an attorney/i);
+    const voiceHelp = screen.getByRole('button', { name: /voice help: myra can guide you/i });
+    expect(voiceHelp).toBeVisible();
+    expect(voiceHelp).toHaveAttribute('aria-describedby', 'landing-voice-offer');
+    expect(screen.getAllByText(/you can simply talk to me, and we can work through things together/i).length).toBeGreaterThan(0);
     const playButton = screen.getByRole('button', { name: /play myra introduction/i });
     expect(playButton).toBeEnabled();
     await userEvent.click(playButton);

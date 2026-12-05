@@ -1386,3 +1386,59 @@
     padding: 0.45rem 0.9rem;
   }
 }
+
+/* Voice help affordance on the authentic Myra introduction. */
+.landing-voice-trigger {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 2px solid rgba(240, 210, 140, 0.95);
+  border-radius: 50%;
+  background: rgba(7, 26, 47, 0.84);
+  color: var(--landing-gold-bright, #f2d492);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), 0 0 0 6px rgba(240, 210, 140, 0.1);
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.landing-voice-trigger:hover,
+.landing-voice-trigger:focus-visible {
+  background: rgba(7, 26, 47, 0.96);
+  transform: scale(1.06);
+}
+
+@media (max-width: 820px) {
+  .landing-voice-trigger {
+    left: 0.75rem;
+    top: 0.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+.landing-voice-trigger[data-invite='true'] {
+  animation: landing-voice-invite 1.6s ease-in-out infinite;
+  background: rgba(20, 58, 88, 0.95);
+}
+
+@keyframes landing-voice-invite {
+  0%,
+  100% {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), 0 0 0 6px rgba(240, 210, 140, 0.1);
+  }
+  50% {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), 0 0 0 11px rgba(240, 210, 140, 0.22);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-voice-trigger[data-invite='true'] {
+    animation: none;
+  }
+}

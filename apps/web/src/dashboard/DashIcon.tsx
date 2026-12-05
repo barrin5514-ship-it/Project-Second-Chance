@@ -15,7 +15,9 @@ export type DashIconName =
   | 'sparkle'
   | 'briefcase'
   | 'shield'
-  | 'arrow';
+  | 'arrow'
+  | 'mic'
+  | 'speaker';
 
 const PATHS: Record<DashIconName, JSX.Element> = {
   home: (
@@ -74,6 +76,20 @@ const PATHS: Record<DashIconName, JSX.Element> = {
   shield: (
     <>
       <path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.4-7 9-4.2-1.6-7-4.8-7-9V6z" />
+    </>
+  ),
+  mic: (
+    <>
+      <path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z" />
+      <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0" />
+      <path d="M12 17v3.5M8.5 20.5h7" />
+    </>
+  ),
+  speaker: (
+    <>
+      <path d="M4 9.5h4l5-4v13l-5-4H4z" />
+      <path d="M16 9a4 4 0 0 1 0 6" />
+      <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
     </>
   ),
   arrow: (

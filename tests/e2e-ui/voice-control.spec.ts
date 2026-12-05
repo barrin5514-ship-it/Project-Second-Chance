@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('application voice-control foundation', () => {
+  test('opens voice help from the landing microphone icon without starting the microphone', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const trigger = page.getByRole('button', { name: /voice help: myra can guide you/i });
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await expect(page.getByRole('heading', { name: /voice help/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /start listening/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /pause guidance/i })).toBeVisible();
+    await expect(page.locator('form')).toHaveCount(0);
+  });
+
   test('starts voice help from the landing page without a provider or microphone request', async ({ page }) => {
     const providerRequests: string[] = [];
     page.on('request', (request) => {

@@ -54,6 +54,16 @@ function emitFinal(transcript: string): void {
 }
 
 beforeEach(() => {
+  const store = new Map<string, string>();
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+      clear: () => store.clear(),
+    },
+  });
   lastRecognition = null;
   speak = vi.fn();
   cancel = vi.fn();
@@ -78,6 +88,27 @@ describe('local voice control', () => {
     expect(screen.getAllByText(/never say passwords, sign-in codes, account numbers, government identifiers or other secrets/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/cannot submit, delete, pay, file or enter passwords/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /start listening/i })).toBeEnabled();
+  });
+
+  it('opens and focuses voice help from the landing microphone trigger without starting the microphone', () => {
+    render(<VoiceControl startCollapsed listenForOpenSignal anchorId="voice-test-anchor" />);
+    expect(screen.getByRole('button', { name: /start voice help/i })).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new CustomEvent('psc-open-voice-help'));
+    });
+    expect(screen.getByRole('button', { name: /start listening/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /pause guidance/i })).toBeInTheDocument();
+    expect(lastRecognition).toBeNull();
+  });
+
+  it('pauses and resumes guidance and remembers the pause preference', async () => {
+    render(<VoiceControl />);
+    await userEvent.click(screen.getByRole('button', { name: /pause guidance/i }));
+    expect(screen.getByRole('button', { name: /resume guidance/i })).toBeInTheDocument();
+    expect(localStorage.getItem('psc.voice.paused')).toBe('true');
+    await userEvent.click(screen.getByRole('button', { name: /resume guidance/i }));
+    expect(localStorage.getItem('psc.voice.paused')).toBeNull();
+    expect(screen.getByRole('button', { name: /pause guidance/i })).toBeInTheDocument();
   });
 
   it('starts and stops local recognition with a visible listening state', async () => {

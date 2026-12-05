@@ -33,23 +33,23 @@ const CAPABILITIES = [
 ] as const;
 
 const CAPTIONS = [
-  { start: 0, end: 4.2, text: "Hello, I'm Myra. Welcome to Project Second Chance." },
+  { start: 2, end: 6.2, text: "Hello, I'm Myra. Welcome to Project Second Chance." },
   {
-    start: 4.2,
-    end: 17.6,
+    start: 6.2,
+    end: 19.6,
     text: "Whether you're navigating the criminal justice system, rebuilding your life after incarceration, facing employment barriers, or struggling to understand important legal documents, we're here to offer clarity and support.",
   },
   {
-    start: 17.6,
-    end: 27.8,
+    start: 19.6,
+    end: 29.8,
     text: "You don't need to understand complicated legal language or be comfortable with technology. You can simply talk to me, and we can work through things together, one step at a time.",
   },
   {
-    start: 27.8,
-    end: 35,
+    start: 29.8,
+    end: 37,
     text: "I'm not an attorney, but I can help you understand information, explore resources and find qualified legal assistance.",
   },
-  { start: 35, end: 39.2, text: "Whenever you're ready, we can get started." },
+  { start: 37, end: 41.2, text: "Whenever you're ready, we can get started." },
 ] as const;
 
 function captionAt(time: number): string {
@@ -69,6 +69,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
   const [captionsOn, setCaptionsOn] = useState(true);
   const [captionText, setCaptionText] = useState('');
   const [videoError, setVideoError] = useState(false);
+  const [voiceInviteActive, setVoiceInviteActive] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reduceMotionRef = useRef(false);
@@ -246,12 +247,15 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
               onPause={() => setPlaying(false)}
               onEnded={() => {
                 setPlaying(false);
+                setVoiceInviteActive(false);
                 userPausedRef.current = true;
                 setCaptionText('');
               }}
               onTimeUpdate={(event) => {
+                const time = event.currentTarget.currentTime;
+                setVoiceInviteActive(time >= 19.6 && time < 30);
                 if (!captionsOn) return;
-                setCaptionText(captionAt(event.currentTarget.currentTime));
+                setCaptionText(captionAt(time));
               }}
               onError={() => setVideoError(true)}
               onClick={togglePlayback}
@@ -260,6 +264,22 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
               <source src="/myra-intro.mp4" type="video/mp4" />
               <track default kind="captions" src="/myra-intro.vtt" srcLang="en" label="English" />
             </video>
+            <button
+              type="button"
+              className="landing-voice-trigger"
+              data-invite={voiceInviteActive ? 'true' : undefined}
+              onClick={() => window.dispatchEvent(new CustomEvent('psc-open-voice-help'))}
+              aria-label="Voice help: Myra can guide you through this website"
+              aria-describedby="landing-voice-offer"
+              title="Voice help"
+            >
+              <DashIcon name="mic" size={22} />
+            </button>
+            <p id="landing-voice-offer" className="visually-hidden">
+              Myra says in her introduction: “You can simply talk to me, and we can work through things together, one step
+              at a time.” Open Voice help whenever you want local guidance. The microphone is not turned on until you
+              press Start listening.
+            </p>
             <button
               type="button"
               className="landing-video-play"
@@ -323,7 +343,12 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
           <a className="landing-live-link" href="/myra">
             Open live Myra <DashIcon name="arrow" size={15} />
           </a>
-          <VoiceControl pageLabel="Welcome to Project Second Chance" startCollapsed />
+          <VoiceControl
+            pageLabel="Welcome to Project Second Chance"
+            startCollapsed
+            listenForOpenSignal
+            anchorId="landing-voice-help"
+          />
         </section>
       </section>
 

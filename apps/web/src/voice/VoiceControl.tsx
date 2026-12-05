@@ -48,6 +48,9 @@ interface VoiceControlProps {
   readonly pageLabel?: string;
   /** Keep the landing page compact until the visitor asks for voice help. */
   readonly startCollapsed?: boolean;
+  /** Listen for a landing-page microphone trigger that opens and focuses voice help. */
+  readonly listenForOpenSignal?: boolean;
+  readonly anchorId?: string;
 }
 
 interface PointerState {
@@ -115,7 +118,7 @@ function visibleTargets(target: HighlightTarget): HTMLElement[] {
  * accessibility and navigation actions. It is deliberately not a live
  * Myra/Anam session.
  */
-export default function VoiceControl({ pageLabel, startCollapsed = false }: VoiceControlProps): JSX.Element {
+export default function VoiceControl({ pageLabel, startCollapsed = false, listenForOpenSignal = false, anchorId }: VoiceControlProps): JSX.Element {
   const titleId = useId();
   const transcriptId = useId();
   const [expanded, setExpanded] = useState(!startCollapsed);
@@ -134,7 +137,9 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
   const [error, setError] = useState(false);
   const [typedCommand, setTypedCommand] = useState('');
   const [pointer, setPointer] = useState<PointerState | null>(null);
+  const [guidancePaused, setGuidancePaused] = useState(false);
   const guidedModeRef = useRef(false);
+  const startButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousPageLabelRef = useRef(pageLabel);
 
   useEffect(() => {
@@ -151,6 +156,33 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
       if (pointerTimerRef.current !== null) clearTimeout(pointerTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      const paused = localStorage.getItem('psc.voice.paused') === 'true';
+      const savedMode = localStorage.getItem('psc.voice.mode');
+      setGuidancePaused(paused);
+      guidedModeRef.current = savedMode === 'guided';
+      if (paused) setStatus('Guidance is paused from your last choice. Press Resume guidance when you want page announcements again.');
+    } catch {
+      // Storage can be unavailable in hardened/private modes.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!listenForOpenSignal) return;
+    const onOpen = () => {
+      setExpanded(true);
+      setError(false);
+      setStatus('Voice help is open. Press Start listening when you are ready; the microphone is not on yet.');
+      requestAnimationFrame(() => {
+        if (anchorId) document.getElementById(anchorId)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        startButtonRef.current?.focus();
+      });
+    };
+    window.addEventListener('psc-open-voice-help', onOpen);
+    return () => window.removeEventListener('psc-open-voice-help', onOpen);
+  }, [anchorId, listenForOpenSignal]);
 
   const clearHighlight = useCallback(() => {
     document.querySelectorAll(`.${HIGHLIGHT_CLASS}`).forEach((element) => element.classList.remove(HIGHLIGHT_CLASS));
@@ -247,6 +279,13 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
     (mode: GuidanceMode) => {
       stopSpeech();
       guidedModeRef.current = mode === 'guided';
+      setGuidancePaused(false);
+      try {
+        localStorage.setItem('psc.voice.mode', mode);
+        localStorage.removeItem('psc.voice.paused');
+      } catch {
+        // Preference persistence is optional.
+      }
       window.dispatchEvent(new CustomEvent('psc-guidance-mode', { detail: { mode } }));
       if (mode === 'guided') {
         speak(`${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation()}`);
@@ -263,12 +302,12 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
   useEffect(() => {
     if (previousPageLabelRef.current === pageLabel) return;
     previousPageLabelRef.current = pageLabel;
-    if (!guidedModeRef.current) return;
+    if (!guidedModeRef.current || guidancePaused) return;
     const timer = setTimeout(() => {
       speak(`${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation()}`);
     }, 450);
     return () => clearTimeout(timer);
-  }, [pageLabel, speak]);
+  }, [guidancePaused, pageLabel, speak]);
 
   const runSpeech = useCallback(
     (command: SpeechCommand) => {
@@ -430,11 +469,11 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
 
   return (
     startCollapsed && !expanded ? (
-      <section className="voice-control voice-control--collapsed" aria-labelledby={titleId}>
+      <section id={anchorId} className="voice-control voice-control--collapsed" aria-labelledby={titleId}>
         <div className="voice-control-compact">
           <div className="voice-control-head">
             <span className="voice-control-icon" aria-hidden="true">
-              <DashIcon name="sparkle" size={22} />
+              <DashIcon name="mic" size={22} />
             </span>
             <div>
               <h3 id={titleId}>Voice help</h3>
@@ -447,10 +486,10 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
         </div>
       </section>
     ) : (
-    <section className="voice-control" aria-labelledby={titleId}>
+    <section id={anchorId} className="voice-control" aria-labelledby={titleId}>
       <div className="voice-control-head">
         <span className="voice-control-icon" aria-hidden="true">
-          <DashIcon name="sparkle" size={22} />
+          <DashIcon name="mic" size={22} />
         </span>
         <div>
           <h3 id={titleId}>Voice help</h3>
@@ -465,7 +504,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
 
       <div className="voice-control-actions">
         {!listening ? (
-          <button type="button" className="voice-control-primary" onClick={startListening} disabled={!supported}>
+          <button ref={startButtonRef} type="button" className="voice-control-primary" onClick={startListening} disabled={!supported}>
             Start listening
           </button>
         ) : (
@@ -491,6 +530,34 @@ export default function VoiceControl({ pageLabel, startCollapsed = false }: Voic
         </button>
         <button type="button" className="voice-control-secondary" onClick={() => execute({ type: 'help' })}>
           What can I say?
+        </button>
+        <button
+          type="button"
+          className="voice-control-secondary"
+          aria-pressed={guidancePaused}
+          onClick={() => {
+            if (guidancePaused) {
+              setGuidancePaused(false);
+              try {
+                localStorage.removeItem('psc.voice.paused');
+              } catch {
+                // Preference persistence is optional.
+              }
+              showStatus('Guidance resumed. Use Read this page or say “guide me” when you want help.');
+            } else {
+              stopListening();
+              stopSpeech();
+              setGuidancePaused(true);
+              try {
+                localStorage.setItem('psc.voice.paused', 'true');
+              } catch {
+                // Preference persistence is optional.
+              }
+              showStatus('Guidance paused. Listening and automatic page announcements are stopped. Press Resume guidance whenever you want.');
+            }
+          }}
+        >
+          {guidancePaused ? 'Resume guidance' : 'Pause guidance'}
         </button>
       </div>
 
