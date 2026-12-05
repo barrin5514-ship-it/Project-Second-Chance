@@ -68,3 +68,24 @@ and run the dev server yourself with `PSC_E2E_EXTERNAL_SERVER=1` on port 5183 �
 2. Preserve uncommitted work first: `git diff > <outside-repo>.patch` plus `git stash create`.
 3. Run builder checks, then hand the exact commit to Codex, then to Claude for review.
 4. Record results here with hashes, counts and any check that did not run.
+
+## Verification log
+
+- **2026-12-05 — `a842031` (`feature/myra-l2-voice-attribution`): Codex VERIFIED.**
+  Typecheck exit 0; unit 95 files / 1,471 tests, 0 failures, exit 0; build exit 0; browser 70/70 exit 0;
+  tree clean. Publication check fails only on the injected `.pw-browsers` Chromium locale file, which
+  passes on a clean tree without it. Session-change bypass fixed; test-only reset guarded by `VITEST` and
+  absent from the production bundle; no safety, privacy, synthetic-only or attempt-guard assertion
+  weakened.
+- **2026-12-05 — `243c57e`, `ff6d163`, `934fa1d`: CHANGES_REQUIRED**, each superseded by the commit after
+  it. Their findings are resolved in `a842031`.
+- **Still independently unverified:** `732bc45` (PDF worker test bound) and `bc015e0` (avatar naming) on
+  `feature/myra-l2-persistence`. Neither has had Codex verification yet.
+
+## Open risk: intermittent server-suite failures
+
+Full parallel runs failed intermittently in **different** server files, each passing in isolation:
+`extractionCore.test.ts` (WinAnsi, ~9.8 s) and `privateRoutes.test.ts` (expected 503, got 400).
+Three of four later full runs were clean (1,461 then 1,471 tests). This is load/timing fragility, not a
+known product defect, and it must be dispositioned before feature lock because independent verification
+requires a clean full run. Do not raise global timeouts or skip tests to hide it.
