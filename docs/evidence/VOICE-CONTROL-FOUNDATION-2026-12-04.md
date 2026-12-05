@@ -76,3 +76,10 @@ Builder implementation and builder verification only. This is **not** the comple
 3. Add `/myra` and remaining routes where safe.
 4. Authentic saved-persona tools after owner Anam configuration.
 5. Independent Codex hands-free journeys with a browser-capable verifier.
+
+
+## Clean-checkpoint caveat — 2026-12-04 23:37+ / 2026-12-05
+
+- Exact clean verifier at UI `5d1e7130066fbf6ef356d91d5c3389a1e6dfebce`: browser **69/69 passed**.
+- Clean-verifier full-unit runs did not complete reliably under current Windows load: PDF/PowerShell worker timeouts and forks-worker startup failures; affected files passed when rerun individually. Standard builder full-unit run passed **1427/1427** with dev servers stopped.
+- No clean-unit PASS is claimed. This is an open verification/environment issue for independent acceptance, not evidence of a passing security or functionality test.
