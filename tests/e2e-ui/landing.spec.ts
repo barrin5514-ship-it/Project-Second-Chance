@@ -49,6 +49,15 @@ test.describe('public landing page', () => {
     expect(overflow).toBe(false);
   });
 
+  test('provides a keyboard skip link to the landing main content', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: /skip to main content/i });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#landing-main')).toBeFocused();
+  });
+
   test('keeps the large Myra video and controls usable at tablet width', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });

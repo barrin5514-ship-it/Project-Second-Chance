@@ -186,7 +186,8 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
   };
 
   return (
-    <main className="landing">
+    <main id="landing-main" className="landing" tabIndex={-1}>
+      <a className="psc-skip-link" href="#landing-main">Skip to main content</a>
       <header className="landing-header">
         <a className="landing-brand" href="/" aria-label="Project Second Chance home">
           <span className="landing-brand-mark" aria-hidden="true">

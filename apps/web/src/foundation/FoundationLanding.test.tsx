@@ -28,6 +28,7 @@ describe('foundation landing', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/navigate life/i);
     expect(screen.getByRole('link', { name: /project second chance home/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /skip to main content/i })).toHaveAttribute('href', '#landing-main');
     expect(screen.getByRole('main')).toHaveTextContent(/fictional classroom demonstration/i);
     expect(screen.getByRole('main')).toHaveTextContent(/legal information, not legal advice/i);
     expect(screen.getByRole('main')).toHaveTextContent(/no false hope/i);

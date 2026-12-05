@@ -321,3 +321,24 @@ footer {
 .legal-page {
   border-top: 0;
 }
+
+/* Public-page skip link. It remains visually hidden until keyboard focus. */
+.psc-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2147483647;
+  padding: 0.7rem 1rem;
+  border: 2px solid #f0d28c;
+  border-radius: 0.5rem;
+  background: #071a2f;
+  color: #fbf6ea;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.psc-skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
