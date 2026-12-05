@@ -282,3 +282,9 @@ No real records, provider charges, push, merge or deployment.
 - Clean verifier at UI `774b1c7`: **1410/1410 unit**, **56/56 browser**.
 - Read-aloud and focus behavior verified in the browser; no microphone/provider action.
 - Owner visual acceptance and live voice-guided journey remain pending.
+
+### Document-review read-aloud — 2026-12-04
+
+- Local read-aloud added to document review with stop control and explicit no-advice/no-filing boundary.
+- No microphone/provider/automatic action.
+- Owner visual acceptance pending.

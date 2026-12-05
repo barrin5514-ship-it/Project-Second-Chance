@@ -76,3 +76,11 @@ Hashes are SHA-256.
 - **1410/1410 unit tests** and **56/56 browser tests**, both exit 0.
 - Read-aloud button enabled in browser; focus moves to the onboarding heading after sign-in; no microphone/provider action.
 - Owner visual acceptance remains pending.
+
+## Document-review read-aloud — 2026-12-04
+
+- Added a local **Read this review aloud** control to the document review screen. It reads the document name, each field label/value, confirmation/uncertainty state, and an explicit “not legal advice; nothing sent or filed” boundary using browser speech synthesis.
+- The control offers Stop reading while speaking, handles speech cancellation on unmount, and falls back to the existing text review.
+- No microphone, provider call or automatic action is involved.
+- Evidence screenshot: `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/DOCUMENT-REVIEW-READ-2026-12-04.png`.
+- Regression coverage: `apps/web/src/dashboard/DocumentReview.test.tsx`.
