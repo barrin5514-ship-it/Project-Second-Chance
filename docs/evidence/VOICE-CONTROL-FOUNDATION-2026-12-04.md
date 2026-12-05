@@ -114,4 +114,5 @@ Builder implementation and builder verification only. This is **not** the comple
 
 - Independent Claude review correctly flagged that Chromium-style speech recognition may send audio to the browser vendor, so the earlier “local provider-free” wording was too broad.
 - The Voice help UI and Privacy page now say the browser speech service may process audio at the browser vendor; Project Second Chance does not send that audio to Anam or its application server; typed commands and read-aloud narration stay in the browser; the microphone starts only after explicit Start listening and can be stopped immediately.
-- VoiceAnswerButton uses the same disclosure. No claim of local-only speech processing is made.
+- VoiceAnswerButton uses the same disclosure and a visible warning against saying passwords, sign-in information, account numbers, government identifiers or other secrets. Voice help uses the same warning before microphone activation. No claim of local-only speech processing is made.
+- Regression assertions cover the complete vendor-processing disclosure, explicit Anam/application-server exclusion, typed/read-aloud browser boundary and sensitive-dictation warning.
