@@ -58,3 +58,33 @@ Final feature-lock/classroom acceptance remains separate; no acceptance or seven
 - Five separate synthetic accounts and one case/3 PDFs each are seeded.
 - The sixth registration hit the normal limiter. A delayed rerun after the normal window will finish the six-account environment; no bypass is authorized.
 - Do not treat the six-account requirement as complete until that run succeeds and is recorded.
+
+## Owner review actions — updated 2026-12-04 19:02
+
+### Landing voice/visual acceptance (current priority)
+
+Please review:
+
+1. Authentic introduction MP4: `docs/evidence/assets/MYRA-INTRO-2026-12-04.mp4`
+2. Short playback demonstration: `docs/presentation/design/MYRA-INTRO-PLAYBACK-DEMO-2026-12-04.mp4`
+3. Desktop/tablet/mobile screenshots in `docs/presentation/design/LANDING-REFINEMENT-*-2026-12-04.png`
+4. Live page at `http://127.0.0.1:5173/`
+
+Confirm the avatar, voice/expressivity, layout, nameplate, disclosures, and whether the introduction is acceptable. The direct Anam avatar-video export was blocked (403); the current MP4 is an authorized screen recording from the saved persona. Owner acceptance is still pending.
+
+### App-wide visual review
+
+Screenshots and hashes for account, dashboard, legal, cases, Myra sign-in and Myra guidance are in `docs/evidence/APP-WIDE-VISUAL-2026-12-04.md` under `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/`. These are builder screenshots; owner visual acceptance is pending.
+
+### Remaining decisions/actions
+
+- Add the three client tools to saved Anam persona `e2e06a71-3bef-40c6-abe3-629c212c01e8` via the Lab/API steps document; preserve Mia/Dana/prompt.
+- Decide EXP-05 D1–D5.
+- Choose the independent-browser verifier option.
+- Confirm the Anam account shows no unexpected charge from the one ~80-second free-tier recording session; no purchase/upgrade was intentionally initiated.
+
+### Completed since the previous list
+
+- Six separate synthetic accounts, six fictional cases and 18 PDFs verified (Jordan, Marcus, Taylor, Alex, Morgan, Cameron); no rate-limit bypass.
+- Authentic local Myra introduction video produced and served locally; generic browser narration removed.
+- App-wide navy/gold identity applied to legal, private cases, Myra sign-in and Myra guidance; clean-checkout suites pass 1406/1406 unit and 55/55 browser.
