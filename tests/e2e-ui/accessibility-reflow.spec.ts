@@ -33,4 +33,18 @@ test.describe('text resize and reflow', () => {
       expect(overflow, `${route} should not scroll horizontally with WCAG text spacing`).toBe(false);
     }
   });
+  test('provides keyboard skip links on account and legal pages', async ({ page }) => {
+    const targets: Array<[string, string]> = [
+      ['/account', '#account-main'],
+      ['/legal', '#legal-main'],
+    ];
+    for (const [route, target] of targets) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await page.keyboard.press('Tab');
+      const skip = page.getByRole('link', { name: /skip to main content/i });
+      await expect(skip).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.locator(target)).toBeFocused();
+    }
+  });
 });
