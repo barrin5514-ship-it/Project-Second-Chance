@@ -1,4 +1,4 @@
-# Owner acceptance package â€” Project Second Chance (2026-12-04)
+# Owner acceptance package Ã¢â‚¬â€ Project Second Chance (2026-12-04)
 
 This package collects the current owner-review evidence without claiming acceptance. The classroom MVP remains **not owner-accepted** and the **December 10 feature lock has not been declared**.
 
@@ -81,25 +81,25 @@ Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.
 
 ## F. Two-minute demo draft
 
-- `docs/presentation/TWO-MINUTE-DEMO-DRAFT-2026-12-04.mp4` â€” 117 seconds, silent captions.
-- `docs/presentation/TWO-MINUTE-DEMO-2026-12-04.md` â€” owner narration script and timing map.
+- `docs/presentation/TWO-MINUTE-DEMO-DRAFT-2026-12-04.mp4` Ã¢â‚¬â€ 117 seconds, silent captions.
+- `docs/presentation/TWO-MINUTE-DEMO-2026-12-04.md` Ã¢â‚¬â€ owner narration script and timing map.
 - [ ] Visual flow acceptable.
 - [ ] Owner records narration or requests changes.
 - [ ] This is not presented as the final narrated video.
 
 ## G. Verification summary
 
-- Clean verifier checkout at UI `b453043`: **1414/1414 unit tests**, **63/63 browser tests**, typecheck/build/publication clean.
+- Clean verifier checkout at UI `f0fb460`: **1414/1414 unit tests**, **63/63 browser tests**, typecheck/build/publication clean.
 - Independent Codex PASS for the app-wide visual and onboarding checkpoints.
 - Independent Claude source reviews found no defects but were process-blocked from executing commands; no Claude test PASS is claimed.
 - Test flakiness under concurrent load is recorded in the evidence, not hidden.
 - External independent browser acceptance remains unavailable.
 - Owner visual/voice acceptance is not claimed.
 
-## H. Still blocked â€” separate owner decisions
+## H. Still blocked Ã¢â‚¬â€ separate owner decisions
 
 1. Add the three client tools to saved persona `e2e06a71-3bef-40c6-abe3-629c212c01e8`; then the complete live voice-guided journey can be verified.
-2. Decide EXP-05 D1â€“D5; seven-day deletion implementation must not bypass that decision.
+2. Decide EXP-05 D1Ã¢â‚¬â€œD5; seven-day deletion implementation must not bypass that decision.
 3. Choose the external-browser verification option.
 4. Confirm the Anam account shows no unexpected charge from the free-tier introduction recording.
 5. Review the final deck and decide whether to use the silent demo draft or record owner narration.
@@ -108,10 +108,10 @@ Evidence: `docs/evidence/SIX-ACCOUNT-SYNTHETIC-ENVIRONMENT-2026-12-04.md`.
 
 Owner decision (circle one):
 
-- **Accepted** â€” landing visual/voice and review package accepted, with known limitations recorded.
-- **Accepted with corrections** â€” list corrections:
+- **Accepted** Ã¢â‚¬â€ landing visual/voice and review package accepted, with known limitations recorded.
+- **Accepted with corrections** Ã¢â‚¬â€ list corrections:
   __________________________________________________________________
-- **Not accepted** â€” reason:
+- **Not accepted** Ã¢â‚¬â€ reason:
   __________________________________________________________________
 
 Owner name/date: ______________________________
