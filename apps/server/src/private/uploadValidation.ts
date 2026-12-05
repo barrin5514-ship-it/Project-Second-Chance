@@ -1,4 +1,4 @@
-﻿import { crc32 } from 'node:zlib';
+import { crc32 } from 'node:zlib';
 import { fileTypeFromBuffer } from 'file-type';
 import { imageSize } from 'image-size';
 import { validatePdfInWorker } from './pdfValidation';
@@ -131,6 +131,12 @@ export async function validateUpload(input: {
    */
   pdfTimeoutMs?: number;
 }): Promise<ValidatedUpload> {
+  // The override exists only so tests that exercise a later failure stage do not
+  // depend on parse speed. It must never be reachable in a real run, so it
+  // fails closed outside Vitest rather than relying on convention.
+  if (input.pdfTimeoutMs !== undefined && process.env.VITEST !== 'true') {
+    throw new Error('pdfTimeoutMs is test-only');
+  }
   if (input.buffer.length > MAX_UPLOAD_BYTES) throw new UploadValidationError('too-large');
   validateFilename(input.originalName);
 

@@ -37,4 +37,18 @@ describe('validateUpload PDF parse deadline', () => {
     expect(mocks.validatePdfInWorker).toHaveBeenLastCalledWith(expect.any(Buffer));
     expect(mocks.validatePdfInWorker.mock.calls.at(-1)).toHaveLength(1);
   });
+
+  it('refuses the override outside a test run', async () => {
+    const bytes = await onePagePdf();
+    const saved = process.env.VITEST;
+    delete process.env.VITEST;
+    try {
+      await expect(
+        validateUpload({ buffer: bytes, originalName: 'notice.pdf', pdfTimeoutMs: 40_000 }),
+      ).rejects.toThrow(/test-only/i);
+    } finally {
+      if (saved === undefined) delete process.env.VITEST;
+      else process.env.VITEST = saved;
+    }
+  });
 });
