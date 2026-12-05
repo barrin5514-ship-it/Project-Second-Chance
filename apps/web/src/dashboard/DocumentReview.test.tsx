@@ -31,6 +31,26 @@ describe('DocumentReview', () => {
     expect(screen.getByText(/ui-only preview with fictional data/i)).toBeInTheDocument();
   });
 
+  it('reads the review summary aloud locally without contacting a provider', async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    class FakeUtterance {
+      text: string;
+      rate = 1;
+      onend: (() => void) | null = null;
+      constructor(text: string) { this.text = text; }
+    }
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak, cancel } });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+    const { client, load } = await loadedClient();
+    renderReview(client, load);
+
+    await userEvent.click(screen.getByRole('button', { name: /read this review aloud/i }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0]?.[0]?.text).toMatch(/organization name/i);
+    expect(speak.mock.calls[0]?.[0]?.text).toMatch(/not legal advice/i);
+  });
+
   it('lists withheld pages in a partial notice and never calls them empty', async () => {
     const { client, load } = await loadedClient();
     renderReview(client, load);

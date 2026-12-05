@@ -308,7 +308,47 @@ function ReadyView({
   const [announcement, setAnnouncement] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<ReviewPrefill | null>(null);
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const noticeHeadingId = useId();
+
+  useEffect(() => {
+    setSpeechSupported(
+      typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        typeof SpeechSynthesisUtterance === 'function',
+    );
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+  }, []);
+
+  const stopReading = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    utteranceRef.current = null;
+    setSpeaking(false);
+  };
+
+  const readReview = () => {
+    if (!speechSupported || typeof window === 'undefined') return;
+    window.speechSynthesis.cancel();
+    const parts = extraction.fields.map((field) => {
+      const value = field.state === 'corrected' ? field.correctedValue : field.originalValue;
+      return `${FIELD_LABELS[field.key]}: ${value ?? 'no value was found'}. ${certaintyCopy(field)}`;
+    });
+    const utterance = new SpeechSynthesisUtterance(
+      `Review of ${extraction.documentName}. ${parts.join(' ')} These are possible details, not legal advice. Nothing has been sent or filed.`,
+    );
+    utterance.rate = 0.94;
+    utterance.onend = () => {
+      utteranceRef.current = null;
+      setSpeaking(false);
+    };
+    utteranceRef.current = utterance;
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
 
   useEffect(
     () =>
@@ -373,6 +413,17 @@ function ReadyView({
         <strong>{extraction.documentName}</strong> · {extraction.pages.length}{' '}
         {extraction.pages.length === 1 ? 'page' : 'pages'}
       </p>
+
+      <div className="review-read-controls">
+        <button type="button" onClick={readReview} disabled={!speechSupported}>
+          Read this review aloud
+        </button>
+        {speaking ? (
+          <button type="button" className="button-quiet" onClick={stopReading}>
+            Stop reading
+          </button>
+        ) : null}
+      </div>
 
       {withheld.length > 0 ? (
         <section className="review-notice" aria-labelledby={noticeHeadingId}>
