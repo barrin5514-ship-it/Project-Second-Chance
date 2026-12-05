@@ -51,8 +51,20 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
   const [editValue, setEditValue] = useState('');
   const [guided, setGuided] = useState(false);
   const [guidedStep, setGuidedStep] = useState(0);
+  const [speechSupported, setSpeechSupported] = useState(false);
   const guidedHeadingId = useId();
   const guidedHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    setSpeechSupported(
+      typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        typeof SpeechSynthesisUtterance === 'function',
+    );
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+  }, []);
 
   useEffect(() => {
     if (guided) guidedHeadingRef.current?.focus();
@@ -83,6 +95,22 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
     setGuided(false);
     setGuidedStep(0);
     setError(null);
+  };
+
+  const readGuidedQuestion = () => {
+    if (!speechSupported) return;
+    const text =
+      guidedStep === 0
+        ? 'Which detail do you want to add? Choose one.'
+        : guidedStep === 1
+          ? `Which page is it on? Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`
+          : guidedStep === 2
+            ? 'What exactly does the document say? Type only what you see.'
+            : `Review before saving. Detail: ${FIELD_LABELS[field]}. Page: ${page}. What the document says: ${value}.`;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.94;
+    window.speechSynthesis.speak(utterance);
   };
 
   const checkGuidedValues = (): { pageNumber: number; text: string } | null => {
@@ -248,6 +276,11 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
           <h3 id={guidedHeadingId} ref={guidedHeadingRef} tabIndex={-1}>
             {guidedStep === 3 ? 'Guided entry: review before saving' : `Guided entry: step ${guidedStep + 1} of 4`}
           </h3>
+          <div className="manual-entry-guided-read">
+            <button type="button" className="button-quiet" onClick={readGuidedQuestion} disabled={!speechSupported}>
+              Read this question aloud
+            </button>
+          </div>
           {guidedStep === 0 ? (
             <>
               <p>Which detail do you want to add? Choose one.</p>

@@ -58,6 +58,24 @@ describe('ManualEntry (F-09, CP-P9)', () => {
     expect(screen.queryByRole('heading', { name: /guided entry/i })).not.toBeInTheDocument();
   });
 
+  it('reads each guided question aloud locally without using a microphone', async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    class FakeUtterance {
+      text: string;
+      rate = 1;
+      onend: (() => void) | null = null;
+      constructor(text: string) { this.text = text; }
+    }
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak, cancel } });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+    renderEntry();
+    await userEvent.click(screen.getByRole('button', { name: /guide me through one detail/i }));
+    await userEvent.click(screen.getByRole('button', { name: /read this question aloud/i }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0]?.[0]?.text).toMatch(/which detail/i);
+  });
+
   it('saves a detail as unconfirmed, then confirms it with the provenance label', async () => {
     renderEntry();
     await addDetail();
