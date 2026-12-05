@@ -148,3 +148,34 @@ The 5 s timeout pattern therefore remains open. Three different tests in that fi
 | Backend (PDF guard, harness budget, docs) | `f4a2ca3` | Codex VERIFIED |
 
 Both tips are on unmerged feature branches. Nothing is pushed, merged or deployed.
+
+## Open work: E1-S3 seven-day deletion (round 10)
+
+Branch `feature/e1-s3-seven-day-deletion`, story at `docs/stories/E1-S3-seven-day-deletion.md`
+(commits `5c80cec`, `5a37c65`). **No code changed yet.**
+
+Key finding: `mode: 'immediate'` in `accountDeletionService.ts` already disables the account, destroys
+sessions, revokes the Myra permission, cancels pending operations, purges data and marks the lifecycle
+`deleted`, synchronously and with no undo. OD-61 does not need a new engine.
+
+The delta, in order:
+
+1. Refuse `mode: 'recovery'` at the route boundary; narrow the service to immediate-only. The recovery branch
+   (`:42`, `:66`, `:70`) exists only for the superseded OD-33 30-day undo.
+2. Surface requested-versus-completed honestly; seven days is a maximum, never verified compliance.
+3. Build the accessible owner-facing request and confirmation UI (none exists; OD-61 wants a spoken
+   confirmation).
+4. Deliberately rewrite the tests that encode OD-33 policy (`accountRoutes.test.ts`,
+   `accountLifecycleStore.test.ts`, `recoveryExpiryService.test.ts`). Do not delete them to get green.
+
+Do **not** edit `RECOVERY_WINDOW_MS` alone while leaving the recovery branch reachable.
+
+Recommended first commit: a failing behavioural test that recovery mode is refused and that immediate mode
+still purges and marks deleted, then the minimum route/service change, then the policy-test rewrite.
+
+## Resuming cheaply in a new session
+
+Read this file first, then `docs/stories/E1-S3-seven-day-deletion.md`. Verified tips are UI `a842031` and
+backend `f4a2ca3`; the deletion branch sits on top of `e27d183`. Run one heavyweight suite at a time. Use
+`codex exec ... -` with the prompt on stdin, and give Codex a real workspace-local `node_modules` plus a
+workspace-local Chromium copy for browser runs.
