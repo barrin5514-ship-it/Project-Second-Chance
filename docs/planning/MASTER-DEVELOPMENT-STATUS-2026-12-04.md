@@ -434,3 +434,8 @@ No real records, provider charges, push, merge or deployment.
 - Six accounts: own case metadata, document list and document download each returned 200 (18 own checks).
 - 90 cross-account metadata/document/download reads were denied (403/404); no cross-account data observed.
 - Read-only, synthetic, focused endpoint check; no production-security or EXP-05 claim.
+
+## Demo Day runbook — 2026-12-04
+
+- Added a synthetic classroom runbook with local startup, safe reset, two-minute and five-to-six-minute flows, live-avatar boundaries, failure fallbacks, privacy checklist, known operational risks and evidence links.
+- The runbook explicitly excludes real records, provider spend, unverified live-journey claims and EXP-05/deletion claims.
