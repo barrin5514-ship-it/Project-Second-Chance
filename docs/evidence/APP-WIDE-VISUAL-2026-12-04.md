@@ -47,3 +47,11 @@ Hashes are SHA-256.
 - Evidence screenshot: `docs/presentation/design/APP-WIDE-VISUAL-2026-12-04/ONBOARDING-2026-12-04.png`.
 - The choice does not require literacy/education/technology disclosure and starts no live session, microphone or provider call.
 - Presentation evidence counts updated to 1409/1409 and 56/56.
+
+## Onboarding clean-checkout verification — 2026-12-04 19:18
+
+- Exact onboarding checkpoint: UI `8c09402f0d1898bc3955ec396c49342e8831fd4e` in the clean verifier worktree.
+- Browser suite: **56/56 passed**.
+- Unit suite: **1409/1409 passed** when run alone.
+- Evidence-integrity note: the first clean-verifier unit run ran while the browser suite was also active and produced four timing/session failures (three 5-second timeouts and one passive-session assertion). The four failing files passed when rerun alone (30/30), and the full unit suite then passed alone (1409/1409). These are recorded as environment-load flakiness, not suppressed or described as a clean first pass.
+- Owner visual acceptance remains pending.

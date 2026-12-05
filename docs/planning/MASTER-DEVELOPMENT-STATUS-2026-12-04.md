@@ -250,3 +250,9 @@ No real records, provider charges, push, merge or deployment.
 - Accessible post-sign-in choice implemented: **Guide me step by step** or **Explore on my own**; the dashboard honors the chosen mode without asking twice.
 - Full suites after the change: **1409/1409 unit**, **56/56 browser**.
 - Owner visual acceptance remains pending; no live/provider/microphone action is involved.
+
+### Onboarding verification — 2026-12-04 19:18
+
+- Exact checkpoint clean verifier: **1409/1409 unit** (alone) and **56/56 browser**.
+- First concurrent unit run had four environment-load timing/session failures; the failing files and then the full suite passed alone. Recorded honestly as flakiness under concurrent load.
+- Owner visual acceptance and live voice-guided journey remain pending.
