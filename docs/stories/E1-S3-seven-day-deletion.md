@@ -74,3 +74,26 @@ Existing tests cover the lifecycle store, purge, ledger, recovery expiry and rou
 
 No production deployment, no real records, no claim of compliance until verified, and no change to the saved
 Anam persona or provider billing.
+
+## Refined delta after reading `accountDeletionService.ts`
+
+Reading the service narrows the work further. `mode: 'immediate'` already does exactly what OD-61 asks for
+at request time: it disables the account, destroys all sessions, revokes the Myra permission, cancels pending
+operations, purges account data and marks the lifecycle `deleted`, recording ledger entries. It completes
+synchronously, so it is well inside seven calendar days and has no undo.
+
+That means the OD-61 delta is **not** a new deletion engine. It is:
+
+1. **Refuse `mode: 'recovery'`.** The recovery branch (`accountDeletionService.ts:42,66,70`) exists solely to
+   support the superseded 30-day undo. OD-61 has no undo, so this path must be rejected at the route boundary
+   and the service contract narrowed to immediate-only.
+2. **Surface the completion promise honestly.** Record and display deletion as requested and completed, and say
+   seven days only as the maximum, never as verified compliance.
+3. **Build the owner-facing request and confirmation UI.** None exists. It must be accessible and offer a
+   spoken confirmation per OD-61.
+4. **Update the tests that encode the old policy.** `accountRoutes.test.ts`, `accountLifecycleStore.test.ts`
+   and `recoveryExpiryService.test.ts` assert recovery behaviour. They encode OD-33, which OD-61 supersedes,
+   so they must change deliberately and visibly, not be deleted to make the suite green.
+
+Do not edit `RECOVERY_WINDOW_MS` and stop. Leaving the recovery branch reachable while claiming no undo would
+be worse than leaving the story unimplemented.
