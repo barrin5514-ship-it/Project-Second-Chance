@@ -31,6 +31,14 @@ export default defineConfig({
           include: ['apps/server/**/*.test.ts'],
           environment: 'node',
           setupFiles: [resolve(here, 'tests/setup.ts')],
+          // Route and extraction tests build a full fixture: registration, an
+          // encrypted upload, PDF validation and a real extraction run whose
+          // engine wall budget is 8 s. That already exceeds Vitest's 5 s
+          // default, so a busy machine times out before the code under test can
+          // finish. This is a harness budget for the server project only. No
+          // assertion, product timeout or security bound changes; the web
+          // project keeps the default.
+          testTimeout: 20_000,
         },
       },
       {
