@@ -87,6 +87,7 @@ function lifecycleBody(lifecycle: AccountLifecycle): Record<string, unknown> {
 }
 
 function resultResponse(res: Response, result: DeletionResult): void {
+  if (result.status === 'recovery-not-supported') return generic(res, 400, 'recovery-not-supported');
   if (result.status === 'conflict') return generic(res, 409, 'conflict');
   if (result.status === 'revocation-failed' || result.status === 'purge-failed' || result.status === 'unavailable') {
     return generic(res, 503, 'unavailable');

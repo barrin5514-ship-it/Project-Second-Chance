@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 import { createAccountDeletionService } from './accountDeletionService';
 import type { AccountLifecycle } from './accountLifecycleStore';
 
@@ -76,7 +76,7 @@ describe('account deletion service', () => {
     expect(deps.recordLedger).toHaveBeenNthCalledWith(2, OWNER, expect.objectContaining({ state: 'deleted' }));
   });
 
-  it('keeps recovery mode encrypted/inaccessible without purging and revokes access first', () => {
+  it('refuses recovery mode and performs no side effect at the service layer', () => {
     const { deps, calls } = makeDeps();
     const service = createAccountDeletionService(deps);
     const result = service.requestDeletion({
@@ -85,11 +85,11 @@ describe('account deletion service', () => {
       mode: 'recovery',
       secretVerifier: 'verifier',
     });
-    expect(result.status).toBe('recovery_pending');
-    expect(calls).toEqual(['begin', 'disable', 'sessions', 'myra', 'pending', 'revoked']);
+    expect(result.status).toBe('recovery-not-supported');
+    expect(calls).toEqual([]);
+    expect(deps.beginDeletion).not.toHaveBeenCalled();
     expect(deps.purgeAccountData).not.toHaveBeenCalled();
     expect(deps.markDeleted).not.toHaveBeenCalled();
-    expect(deps.recordLedger).toHaveBeenCalledWith(OWNER, expect.objectContaining({ state: 'recovery_pending' }));
   });
 
   it('does not purge or claim deletion when global revocation fails', () => {
@@ -128,8 +128,7 @@ describe('account deletion service', () => {
     const result = service.requestDeletion({
       ownerId: OWNER,
       deletionRequestId: 'del_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-      mode: 'recovery',
-      secretVerifier: 'verifier',
+      mode: 'immediate',
     });
     expect(result.status).toBe('conflict');
     expect(deps.destroyAllSessions).not.toHaveBeenCalled();

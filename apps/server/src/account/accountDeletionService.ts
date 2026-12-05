@@ -1,4 +1,4 @@
-import type { AccountLifecycle } from './accountLifecycleStore';
+﻿import type { AccountLifecycle } from './accountLifecycleStore';
 import type { DeletionLedgerRecord } from './deletionLedger';
 
 export interface AccountDeletionDeps {
@@ -28,18 +28,21 @@ export interface DeletionRequest {
 export type DeletionResult =
   | { readonly status: 'recovery_pending' | 'deleting'; readonly lifecycle: AccountLifecycle }
   | { readonly status: 'deleted'; readonly lifecycle: AccountLifecycle }
-  | { readonly status: 'conflict' | 'revocation-failed' | 'purge-failed' | 'unavailable' };
+  | { readonly status: 'conflict' | 'revocation-failed' | 'purge-failed' | 'unavailable' }
+  | { readonly status: 'recovery-not-supported' };
 
 export function createAccountDeletionService(deps: AccountDeletionDeps) {
   return {
     requestDeletion(request: DeletionRequest): DeletionResult {
+      // OD-61 removes the undo path. Refuse recovery before any side effect,
+      // including beginDeletion, so no recoverable account can be created.
+      if (request.mode === 'recovery') return { status: 'recovery-not-supported' };
       let lifecycle;
       try {
         lifecycle = deps.beginDeletion({
           ownerId: request.ownerId,
           deletionRequestId: request.deletionRequestId,
           mode: request.mode,
-          ...(request.mode === 'recovery' ? { secretVerifier: request.secretVerifier ?? null } : {}),
         });
       } catch {
         return { status: 'unavailable' };
@@ -63,11 +66,9 @@ export function createAccountDeletionService(deps: AccountDeletionDeps) {
         deps.destroyAllSessions(request.ownerId);
         deps.revokeMyraPermission(request.ownerId);
         deps.cancelPendingOperations(request.ownerId);
-        if (request.mode === 'recovery') deps.markRevocationComplete(request.ownerId);
       } catch {
         return { status: 'revocation-failed' };
       }
-      if (request.mode === 'recovery') return { status: 'recovery_pending', lifecycle };
       try {
         deps.purgeAccountData(request.ownerId);
       } catch {
