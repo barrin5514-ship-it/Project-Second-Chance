@@ -332,3 +332,9 @@ No real records, provider charges, push, merge or deployment.
 - Browser-verified one-question-at-a-time manual entry through read-back and unconfirmed save.
 - Full browser suite **59/59**; unit **1412/1412**.
 - Owner acceptance remains pending.
+
+### Guided manual entry final verification — 2026-12-04
+
+- Clean verifier at UI `ef65f32`: **1412/1412 unit**, **59/59 browser**.
+- One-question-at-a-time manual entry browser-verified; no provider/microphone request.
+- Owner acceptance and live voice-guided journey remain pending.

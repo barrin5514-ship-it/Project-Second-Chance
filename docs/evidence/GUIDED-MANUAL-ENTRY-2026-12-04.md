@@ -53,3 +53,10 @@ See the current status/evidence log for the final suite counts after this change
 - Full browser suite: **59/59**; unit suite remains **1412/1412**.
 - Typecheck/publication pass.
 - Owner acceptance remains pending.
+
+## Guided manual entry clean-checkout verification — 2026-12-04 20:40
+
+- Exact checkpoint UI `ef65f3240df47eef99186bcb826781b48d1a4c88` in the clean verifier worktree.
+- **1412/1412 unit tests** and **59/59 browser tests**, exit 0.
+- Guided manual entry verified in a real browser through detail → page → text → read-back → Save as unconfirmed; no provider/microphone request.
+- Owner acceptance remains pending.
