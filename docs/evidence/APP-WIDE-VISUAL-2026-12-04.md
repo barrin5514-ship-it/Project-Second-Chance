@@ -149,3 +149,11 @@ Hashes are SHA-256.
 - Added browser coverage for the landing page under `prefers-reduced-motion: reduce`: after a user interaction, hovering the video frame must not start playback.
 - Full browser suite: **62/62**; unit suite **1413/1413**.
 - No functional/provider/microphone change.
+
+## Reduced-motion clean-checkout verification — 2026-12-04 21:23
+
+- Exact checkpoint UI `b453043334c04c990d72e77f499481c0e2992574` in the clean verifier worktree.
+- **1413/1413 unit tests** and **62/62 browser tests**, exit 0.
+- Landing hover playback is suppressed under `prefers-reduced-motion: reduce`.
+- No functional/provider/microphone change.
+- Owner acceptance remains pending.
