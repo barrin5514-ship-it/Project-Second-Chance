@@ -793,3 +793,17 @@
 .landing-caption-slot p {
   margin: 0;
 }
+
+/* WCAG 2.2 pointer target size for standalone landing controls. */
+.landing-header-nav a,
+.landing-footer nav a,
+.landing-live-link,
+.landing-transcript-details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
+.landing-volume input[type='range'] {
+  min-height: 1.5rem;
+}

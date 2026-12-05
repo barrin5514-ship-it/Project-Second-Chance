@@ -60,6 +60,28 @@ test.describe('public landing page', () => {
     expect(await page.evaluate(() => document.activeElement?.closest('header') !== null)).toBe(false);
   });
 
+  test('keeps standalone landing navigation targets at least 24 CSS pixels tall', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    for (const locator of [
+      page.locator('.landing-header-nav a'),
+      page.locator('.landing-footer nav a'),
+      page.locator('.landing-live-link'),
+      page.locator('.landing-transcript-details summary'),
+      page.locator('.landing-volume input'),
+    ]) {
+      const boxes = await locator.evaluateAll((elements) =>
+        elements.map((element) => {
+          const box = element.getBoundingClientRect();
+          return { width: box.width, height: box.height, text: element.textContent?.trim().slice(0, 30) };
+        }),
+      );
+      for (const box of boxes) {
+        expect(box.width).toBeGreaterThanOrEqual(24);
+        expect(box.height).toBeGreaterThanOrEqual(24);
+      }
+    }
+  });
+
   test('does not start Myra hover playback when reduced motion is requested', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1280, height: 900 });
