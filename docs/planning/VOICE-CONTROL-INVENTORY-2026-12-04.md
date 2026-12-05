@@ -157,3 +157,9 @@ Still missing/blocked:
 ## 12. Deadline risk after foundation
 
 Feature lock remains 2026-12-10. Local foundation is in place, but the authentic live Myra-controlled journey, full app-wide voice entry, and independent hands-free acceptance remain owner/environment dependent. The requirement as written is still at risk; no completion claim.
+
+
+## Final privacy wording review — 2026-12-05
+
+- BGLAD Codex + Claude focused review at UI `19bcc53` passed after qualifying read-aloud as potentially remote speech synthesis and adding explicit password/sign-in/secret dictation warnings.
+- This closes the focused wording findings only; independent browser/hands-free and full application voice-entry acceptance remain open.

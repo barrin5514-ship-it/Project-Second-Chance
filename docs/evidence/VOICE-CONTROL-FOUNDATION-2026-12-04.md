@@ -124,3 +124,11 @@ Builder implementation and builder verification only. This is **not** the comple
 - Voice help, VoiceAnswerButton and PrivacyControls now say: typed commands/text stay in this browser, while read-aloud uses the browser speech-synthesis service and may use a remote voice depending on the browser.
 - User-facing guide labels now say “browser narration” rather than “local browser narration.”
 - Tests assert the qualified wording. No local-only read-aloud claim remains.
+
+
+## Read-aloud disclosure independent PASS — 2026-12-05 01:52
+
+- BGLAD Codex + Claude focused review completed at UI `19bcc533dd21f2fe461577b8f17a0992ab4d3bcb` with overall **PASS**.
+- Codex verified all three disclosures distinguish browser-local typed input from potentially remote speech synthesis; user-facing labels no longer promise local narration; assertions match; voice/ManualEntry/Privacy tests, typecheck, build and publication passed.
+- Claude returned PASS for the read-aloud disclosure correction; it could not execute commands and relied on Codex evidence for test/build results.
+- Browser/hands-free/owner acceptance is still not claimed.

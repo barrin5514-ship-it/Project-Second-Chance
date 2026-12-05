@@ -50,7 +50,7 @@ The local API is healthy in `fictional-demo` mode. No merge, push, deployment, p
 
 - Silent captioned 117-second demo draft and owner narration script/timing map.
 - Five-to-six-minute presentation deck with verified/unverified boundaries and owner-review gates.
-- Builder working tree: **1433/1433 unit**, **69/69 browser** at UI `68e3bd4`. Clean verifier browser: **69/69**. Clean verifier full-unit runs were not reliable in this environment (PDF/PowerShell worker timeouts and forks-worker startup failures); affected files passed individually, so no clean-unit PASS is claimed.
+- Builder working tree: **1433/1433 unit**, **69/69 browser** at UI `19bcc53`. Clean verifier browser: **69/69**. Clean verifier full-unit runs were not reliable in this environment (PDF/PowerShell worker timeouts and forks-worker startup failures); affected files passed individually, so no clean-unit PASS is claimed.
 - Independent Codex PASS for the onboarding checkpoint; independent Claude source review found no defects but was process-blocked from executing commands, so no Claude test PASS is claimed.
 - A first concurrent clean-checkout unit run had four environment-load failures; the failing files and full unit suite passed alone. This is recorded in the evidence.
 
