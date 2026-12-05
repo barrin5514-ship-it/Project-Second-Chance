@@ -192,3 +192,11 @@ Hashes are SHA-256.
 - Browser-verified first Tab stop and Enter focus on `/cases` alongside `/account` and `/legal`.
 - Full suites: **1414/1414 unit**, **63/63 browser**; no functional/provider/microphone change.
 - Owner acceptance remains pending.
+
+## Private-cases skip-link clean-checkout verification — 2026-12-04 21:54
+
+- Exact checkpoint UI `f0fb46074816d75ed2ba7334dbcec17fa9887de0` in the clean verifier worktree.
+- Browser suite: **63/63 passed**.
+- Unit suite: **1413/1414 passed**; the same pre-existing Windows native-containment flake failed in the full run and passed alone **18/18**. This remains a recorded environment flake, not suppressed.
+- Case/account/legal skip links browser-verified; no functional/provider/microphone change.
+- Owner acceptance remains pending.
