@@ -245,6 +245,17 @@ export const en = {
     limitsLiveLead: 'Live avatar:',
     limitsLive:
       ' only starts if you tick the box and press Start. Ending the live session stops new audio and closes the connection, but it cannot erase information Anam already received. Do not share real personal information.',
+    /** Live panel alerts. "closing" must keep its uncertainty and the reload instruction. */
+    errors: {
+      startFailed: 'The live avatar did not start. The text guide below still works.',
+      closing: 'The live session may still be closing. Reload the page before starting another live session.',
+      unavailable: 'The live avatar is unavailable right now. The text guide below still works.',
+      previousClosing: 'The previous live session is still closing. Reload the page before starting another one.',
+      connectTimeout: 'The live avatar did not connect in time. The text guide below still works.',
+      micDenied: 'Microphone permission was denied. You can still use the text guide below.',
+      sendFailed: 'That text could not be sent to the live avatar. Try again or use the text guide below.',
+      actionUnavailable: 'That action was not available on this page. Nothing was changed.',
+    },
   },
   legal: {
     heading: 'Legal information research',

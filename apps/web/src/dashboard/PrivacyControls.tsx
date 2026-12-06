@@ -1,11 +1,6 @@
 import { useId, useState } from 'react';
-import {
-  ANAM_DPA_URL,
-  ANAM_PLAIN_LANGUAGE_SUMMARY,
-  ANAM_PRIVACY_URL,
-  ANAM_PROVIDER_NAME,
-  ANAM_TERMS_URL,
-} from '../myra/anamDisclosure';
+import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_PROVIDER_NAME, ANAM_TERMS_URL } from '../myra/anamDisclosure';
+import { useI18n } from '../i18n/useI18n';
 
 export interface PrivacyControlsProps {
   /** Present only when the review is an in-page fictional double that can be cleared. */
@@ -28,6 +23,7 @@ export default function PrivacyControls({ onClearPreview, live = false }: Privac
   const clearId = useId();
   const toldId = useId();
   const [cleared, setCleared] = useState(false);
+  const { t } = useI18n();
 
   return (
     <div className="privacy">
@@ -42,7 +38,8 @@ export default function PrivacyControls({ onClearPreview, live = false }: Privac
           microphone is used only after you tick the consent box and press Start. Your camera stays off; the video you
           see is Myra&rsquo;s generated avatar, not a camera picture of you.
         </p>
-        <p>{ANAM_PLAIN_LANGUAGE_SUMMARY}</p>
+        {/* The English catalog summary matches ANAM_PLAIN_LANGUAGE_SUMMARY verbatim. */}
+        <p>{t.live.detailsSummary}</p>
         <h3>What Anam receives</h3>
         <ul>
           <li>Microphone audio while the live session is connected and not muted.</li>

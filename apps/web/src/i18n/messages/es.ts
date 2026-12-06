@@ -247,6 +247,17 @@ export const es: Messages = {
     limitsLiveLead: 'Avatar en vivo:',
     limitsLive:
       ' solo se inicia si marca la casilla y pulsa Iniciar. Terminar la sesión en vivo detiene el envío de audio nuevo y cierra la conexión, pero no puede borrar la información que Anam ya recibió. No comparta información personal real.',
+    errors: {
+      startFailed: 'El avatar en vivo no se inició. La guía de texto de abajo sigue funcionando.',
+      closing:
+        'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra sesión en vivo.',
+      unavailable: 'El avatar en vivo no está disponible en este momento. La guía de texto de abajo sigue funcionando.',
+      previousClosing: 'La sesión en vivo anterior aún se está cerrando. Recargue la página antes de iniciar otra.',
+      connectTimeout: 'El avatar en vivo no se conectó a tiempo. La guía de texto de abajo sigue funcionando.',
+      micDenied: 'Se denegó el permiso para el micrófono. Aún puede usar la guía de texto de abajo.',
+      sendFailed: 'No se pudo enviar ese texto al avatar en vivo. Inténtelo de nuevo o use la guía de texto de abajo.',
+      actionUnavailable: 'Esa acción no estaba disponible en esta página. No se cambió nada.',
+    },
   },
   legal: {
     heading: 'Investigación de información legal',

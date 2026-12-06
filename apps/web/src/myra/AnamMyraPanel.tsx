@@ -13,9 +13,12 @@ import {
 } from './liveJourneyActions';
 import { detectVerbalIntent, type VerbalIntent } from './myraVerbalIntent';
 import { format, useI18n } from '../i18n/useI18n';
+import type { Messages } from '../i18n/messages/en';
 import './anamTheme.css';
 
 type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
+/** Alerts are kept as catalog keys so they follow the selected language. */
+type LiveError = keyof Messages['live']['errors'];
 
 interface Caption {
   readonly id: string;
@@ -45,7 +48,7 @@ export default function AnamMyraPanel({
 }): JSX.Element {
   const { lang, t } = useI18n();
   const [phase, setPhase] = useState<Phase>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LiveError | null>(null);
   const [muted, setMuted] = useState(false);
   const [remaining, setRemaining] = useState(MAX_SESSION_SECONDS);
   const [text, setText] = useState('');
@@ -167,19 +170,19 @@ export default function AnamMyraPanel({
         setGuardHeld(false);
         setConsented(false);
         if (next === 'error') {
-          setError('The live avatar did not start. The text guide below still works.');
+          setError('startFailed');
         }
         setPhase(next);
       }
     } else if (mountedRef.current) {
       setGuardHeld(true);
-      setError('The live session may still be closing. Reload the page before starting another live session.');
+      setError('closing');
       setPhase('error');
     }
     stoppingRef.current = false;
   }, [stopStreamingBounded]);
 
-  const stopInternal = useCallback(async (next: Phase, message?: string) => {
+  const stopInternal = useCallback(async (next: Phase, message?: LiveError) => {
     generationRef.current += 1;
     toolActionGenerationRef.current += 1;
     clearTimers();
@@ -204,7 +207,7 @@ export default function AnamMyraPanel({
       startupWatchdogRef.current = window.setTimeout(() => {
         if (!mountedRef.current) return;
         setGuardHeld(true);
-        setError('The live session may still be closing. Reload the page before starting another live session.');
+        setError('closing');
         setPhase('error');
       }, 30_000);
       return;
@@ -231,7 +234,7 @@ export default function AnamMyraPanel({
       if (mountedRef.current) {
         setGuardHeld(false);
         if (next === 'error') {
-          setError(message ?? 'The live avatar is unavailable right now. The text guide below still works.');
+          setError(message ?? 'unavailable');
           setPhase('error');
         } else {
           setPhase(next);
@@ -241,7 +244,7 @@ export default function AnamMyraPanel({
       // Do not release the guard or claim a clean stop: the provider may still
       // have an active session. A page reload is required before another start.
       setGuardHeld(true);
-      setError('The live session may still be closing. Reload the page before starting another live session.');
+      setError('closing');
       setPhase('error');
     }
     stoppingRef.current = false;
@@ -341,7 +344,7 @@ export default function AnamMyraPanel({
     if (phase === 'connecting' || phase === 'live' || phase === 'stopping') return;
     if (!consented) return;
     if (attemptRef.current !== null || guardHeld) {
-      setError('The previous live session is still closing. Reload the page before starting another one.');
+      setError('previousClosing');
       return;
     }
 
@@ -357,7 +360,7 @@ export default function AnamMyraPanel({
 
     startupTimerRef.current = window.setTimeout(() => {
       if (generation !== generationRef.current) return;
-      void stopInternal('error', 'The live avatar did not connect in time. The text guide below still works.');
+      void stopInternal('error', 'connectTimeout');
     }, STARTUP_TIMEOUT_MS);
 
     try {
@@ -500,7 +503,7 @@ export default function AnamMyraPanel({
       });
       client.addListener(AnamEvent.MIC_PERMISSION_DENIED, () => {
         if (generation !== generationRef.current) return;
-        void stopInternal('error', 'Microphone permission was denied. You can still use the text guide below.');
+        void stopInternal('error', 'micDenied');
       });
       client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, (messages) => {
         if (generation !== generationRef.current || !mountedRef.current) return;
@@ -561,7 +564,7 @@ export default function AnamMyraPanel({
       setCaptions((current) => [...current, { id: 'typed-' + String(Date.now()), role: 'user' as const, text: value }].slice(-30));
       setText('');
     } catch {
-      setError('That text could not be sent to the live avatar. Try again or use the text guide below.');
+      setError('sendFailed');
     }
   };
 
@@ -624,7 +627,7 @@ export default function AnamMyraPanel({
       // The visual confirmation already succeeded or failed independently.
     }
     if (!handled) {
-      setError('That action was not available on this page. Nothing was changed.');
+      setError('actionUnavailable');
     }
   };
 
@@ -705,7 +708,7 @@ export default function AnamMyraPanel({
           {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
         </p>
 
-        {error !== null ? <p role="alert" className="anam-live-error">{error}</p> : null}
+        {error !== null ? <p role="alert" className="anam-live-error">{t.live.errors[error]}</p> : null}
       </div>
 
       <div className="anam-live-stage">
