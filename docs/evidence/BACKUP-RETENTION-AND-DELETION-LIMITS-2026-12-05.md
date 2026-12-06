@@ -40,8 +40,12 @@ is well inside the seven calendar day maximum. That is not the same as seven-day
 
 - `docs/evidence/E1-S3-backup-recovery-synthetic-rehearsal-2026-12-02.md` — synthetic-only diagnostic run:
   snapshot/restore restored login, case metadata and matching document SHA-256; a restore with the key
-  directory removed failed private readiness closed (HTTP 503) instead of regenerating keys. **Not re-executed
-  in this session**; the current changes do not touch backup, restore or key handling.
+  directory removed failed private readiness closed (HTTP 503) instead of regenerating keys.
+- **Re-executed 2026-12-05 against `3464650`**, synthetic-only, exit 0:
+  `{"ok":true,"restoredLogin":200,"restoredCase":"case_bjnk4YKeAOMO_YNlJXJ1YA","restoredDocumentSha256":"1d28e7c3fe0a454e2b65a6b9e31f9bfbb2b2363215c1e766acb9554b2261c1a0","missingKeyReadiness":503}`.
+  This confirms restore and the missing-key fail-closed path still behave on the current backend commit. It
+  remains a diagnostic snapshot/restore of one synthetic runtime: it is not an automatic backup, a retention
+  policy or a backup-deletion capability.
 - `docs/evidence/CODEX-VERIFY-BACKEND-3464650-2026-12-05.md` — independent probe verified that an immediate
   deletion now persists SQL `NULL` for `backup_expires_by` (previously a 30-day value inherited from the old
   recovery model), that recovery-mode rows are unchanged, and that legacy pending rows remain scheduled for

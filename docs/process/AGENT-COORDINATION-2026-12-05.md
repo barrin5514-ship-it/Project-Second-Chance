@@ -250,3 +250,45 @@ The misidentification was possible because the Documents clone carries a plausib
 two required documents are absent there. **Rule for future sessions:** before reading any story or checkpoint,
 confirm the primary root is `%PUBLIC%\PSC-L2-Persistence\ProjectSecondChance` and that `git worktree list` matches
 the table above. If the expected story is missing, stop and check the root before concluding the work is missing.
+
+## Verification log — 2026-12-05 (E1-S3 backend and deletion UI)
+
+- **`2b9be2e` — Codex VERIFIED (PASS).** 1,230/1,230 tests across 89 files; typecheck, build and publication exit 0.
+  The replay guard was assessed as genuine: an in-memory probe compared the current expression with the
+  pre-`e856842` expression recovered from Git and confirmed the test rejects the old behaviour. This resolves the
+  missing verification record. Evidence: `docs/evidence/CODEX-VERIFY-2b9be2e-9e2ec45-2026-12-05.md`.
+- **`3464650` — Codex VERIFIED (PASS).** 1,228/1,228 tests across 89 files; typecheck, build and publication exit 0;
+  26/26 independent probe checks. Confirmed the legacy recovery endpoint is unreachable (404 on the canonical path
+  and its uppercase/trailing-slash variants, with zero stale recovery or session callbacks), the deletion guards are
+  intact, the six endpoint tests were deliberately removed with their rate-limit/authorization coverage re-expressed
+  on the deletion route, the retained sweep is correct, and immediate deletion now persists a NULL backup expiry.
+  Evidence: `docs/evidence/CODEX-VERIFY-BACKEND-3464650-2026-12-05.md`.
+- **`abfc0de` — Codex CHANGES_REQUIRED.** All 1,487 tests passed, but an ambiguity defect blocked acceptance: after a
+  lost deletion response, a failed retry could still say "Nothing was deleted", and the dismiss control still promised
+  to keep the account. Evidence: `docs/evidence/CODEX-VERIFY-UI-abfc0de-2026-12-05.md`. Correction requested from
+  Claude rather than patched by the builder.
+- **`2f30553` — Codex VERIFIED (PASS).** Correction commit on top of `abfc0de`; 1,498/1,498 tests across 97 files;
+  typecheck and build exit 0; publication reported only the known injected `.pw-browsers` locale artifact, which was
+  left untouched. Uncertainty now persists across retries and close/reopen, the request id is reused, and the dismiss
+  control is truthful. Evidence: `docs/evidence/CODEX-VERIFY-UI-2f30553-2026-12-05.md`.
+
+### Checkpoint additions
+
+| Commit | Branch | Meaning | State |
+| --- | --- | --- | --- |
+| `9e2ec45` | `feature/e1-s3-seven-day-deletion` | legacy recovery-verify endpoint removed | verified as part of `3464650` |
+| `3464650` | `feature/e1-s3-seven-day-deletion` | immediate deletion records no backup expiry | Codex VERIFIED |
+| `be9a610` | `feature/e1-s3-seven-day-deletion` | imported verification evidence and backup disclosure | documentation |
+| `abfc0de` | `feature/myra-l2-voice-attribution` | accessible account-deletion UI | superseded by `2f30553` |
+| `2f30553` | `feature/myra-l2-voice-attribution` | outcome uncertainty preserved across retries | Codex VERIFIED |
+
+Backup retention and deletion limits are disclosed in
+`docs/evidence/BACKUP-RETENTION-AND-DELETION-LIMITS-2026-12-05.md`; the synthetic restore rehearsal was re-run at
+`3464650` and passed (restored login 200, matching document hash, missing-key readiness 503).
+
+### Integration gap — open, not glossed
+
+The backend branch and the UI branch diverge by **356 commits (backend-only) and 141 commits (UI-only)**. Neither
+contains the other's half: the backend branch has no deletion UI, and the UI branch has no account routes, so the
+deletion flow cannot be exercised end to end. Producing an integrated acceptance candidate requires a merge, which
+still needs separate owner approval. Do not describe the two verified branches as an integrated candidate.

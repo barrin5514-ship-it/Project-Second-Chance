@@ -307,3 +307,15 @@ GREEN: after removal the route file passes 14/14 and the account suite 52/52, ty
 
 No seven-day compliance is claimed. Legacy `recovery_pending` accounts keep their recorded schedule, and
 completion observation, backup-retention disclosure and the owner-facing UI remain outstanding (items 4–6).
+
+### Independent verification of the backend slice
+
+Codex verified `3464650` — which contains the endpoint removal `9e2ec45` — as **PASS**: 1,228/1,228 tests across
+89 files, typecheck/build/publication exit 0, and 26/26 independent probe checks covering the 404 removal, the
+deletion route's Host/Origin/CSRF/authentication/content-type/size/reauthentication/password/rate-limit guards,
+the retained sweep and the NULL immediate backup expiry. Evidence:
+`docs/evidence/CODEX-VERIFY-BACKEND-3464650-2026-12-05.md`.
+
+The owner-facing UI is a separate verified commit (`2f30553`) on `feature/myra-l2-voice-attribution`, which does
+not contain these backend routes. The two branches are not an integrated acceptance candidate: integration needs
+separate owner merge approval, and no end-to-end deletion run has been performed.

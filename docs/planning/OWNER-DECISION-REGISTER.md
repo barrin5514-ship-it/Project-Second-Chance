@@ -634,3 +634,35 @@ Owner authorization to resume development after the paused E1-S3 checkpoint and 
 - capture desktop/tablet/mobile screenshots and a short playback recording; run regression/accessibility checks; obtain independent review; owner accepts before claiming completion.
 
 **Status:** builder correction implemented with authentic recorded Myra video; owner visual/voice acceptance is pending. Evidence: `docs/evidence/MYRA-INTRO-VIDEO-2026-12-04.md`, `docs/evidence/LANDING-REFINEMENT-2026-12-04.md`, `docs/presentation/design/LANDING-REFINEMENT-*.png`, `docs/presentation/design/MYRA-INTRO-PLAYBACK-DEMO-2026-12-04.mp4`.
+
+### OD-61 implementation amendment — 2026-12-05
+
+**Owner direction recorded:** legacy `recovery_pending` accounts are purged on their existing deletion schedule;
+recovery and reactivation stay prevented; deletion is not accelerated.
+
+**Backend landed and verified — `feature/e1-s3-seven-day-deletion`:**
+- `df951f3`, `305bb94`: recovery mode refused at the route boundary and at the service layer.
+- `e856842`: unreachable `recovery_pending` result contract removed (with the corrected replay/ledger statement).
+- `9e2ec45`: legacy `POST /api/account/recovery/verify` removed with its limiter, parser, router options, `main.ts`
+  dependency object and `app.ts` path rule. Six endpoint tests were removed with the capability; rate-limit and
+  authorization coverage was re-expressed on the deletion route.
+- `3464650`: immediate deletion no longer records a 30-day backup expiry. **Codex VERIFIED (PASS): 1,228/1,228
+  tests, 89 files, 26/26 independent probes.**
+- The recovery expiry sweep is deliberately retained: it retries failed deletions and is the only purge path for
+  legacy pending accounts.
+
+**Frontend landed and verified — `feature/myra-l2-voice-attribution`:**
+- `2f30553` (on `abfc0de`): accessible deletion request/confirmation, labelled browser read-aloud, and outcome
+  uncertainty preserved across retries. **Codex VERIFIED (PASS): 1,498/1,498 tests, 97 files.** An earlier Codex
+  review of `abfc0de` returned CHANGES_REQUIRED for a retry that could falsely say "Nothing was deleted"; the
+  correction is the verified commit.
+
+**Outstanding:**
+- Integration of the backend and UI branches requires separate owner merge approval; the deletion flow is not
+  end-to-end verifiable until then.
+- An observed seven-day completion run before any compliance statement.
+- Backup retention decision: implement retention/deletion, or scope acceptance to disposable synthetic
+  demonstrations. Disclosure: `docs/evidence/BACKUP-RETENTION-AND-DELETION-LIMITS-2026-12-05.md`.
+- Owner acceptance.
+
+**Not claimed:** compliance, physical or third-party erasure, backup deletion, or an integrated acceptance candidate.
