@@ -12,6 +12,7 @@ import {
   type LegalResponse,
   type SessionIdentity,
 } from './legalClient';
+import OfficialSources from './OfficialSources';
 
 const DEFAULT_AS_OF = '2026-11-28';
 /** A background session check that takes longer than this counts as failed. */
@@ -417,6 +418,7 @@ export default function LegalPage({
             </ol>
           </div>
         ) : null}
+        <OfficialSources query={query} language={lang} />
       </section>
     </main>
   );

@@ -80,7 +80,9 @@ describe('LegalPage', () => {
     render(<LegalPage />);
     expect(screen.getByRole('heading', { name: /legal information research/i })).toBeInTheDocument();
     expect(screen.getByText(/synthetic demonstration/i)).toBeInTheDocument();
-    expect(screen.getByText(/not legal advice/i)).toBeInTheDocument();
+    // The page boundary and the official-source panel both state this; presence
+    // is what this assertion has always verified.
+    expect(screen.getAllByText(/not legal advice/i).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/question or search phrase/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/jurisdiction/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/as of date/i)).toBeInTheDocument();
