@@ -3,6 +3,8 @@ import FoundationLanding from '../foundation/FoundationLanding';
 import AccountPage from '../account/AccountPage';
 import CasesPage from '../cases/CasesPage';
 import LegalPage from '../legal/LegalPage';
+import { useI18n } from '../i18n/useI18n';
+import type { Messages } from '../i18n/messages/en';
 
 export type RouteKey = 'landing' | 'account' | 'legal' | 'cases' | 'myra' | 'mira' | 'dashboard-live' | 'dashboard';
 
@@ -59,6 +61,12 @@ const DashboardRoute = lazy(() =>
   })),
 );
 
+interface FallbackTarget {
+  /** Key into the shell.fallbacks catalog for the title, message and link text. */
+  readonly copy: keyof Messages['shell']['fallbacks'];
+  readonly href: string;
+}
+
 interface FallbackCopy {
   readonly title: string;
   readonly message: string;
@@ -66,33 +74,13 @@ interface FallbackCopy {
   readonly link: string;
 }
 
-const FALLBACKS: Partial<Record<RouteKey, FallbackCopy>> = {
-  myra: {
-    title: 'Myra guidance unavailable',
-    message: 'The local Myra page could not be loaded.',
-    href: '/dashboard',
-    link: 'Open the dashboard',
-  },
-  'dashboard-live': {
-    title: 'Live dashboard unavailable',
-    message: 'The live dashboard could not be loaded.',
-    href: '/dashboard',
-    link: 'Open the UI-only preview',
-  },
-  dashboard: {
-    title: 'Dashboard preview unavailable',
-    message: 'The dashboard preview could not be loaded.',
-    href: '/',
-    link: 'Back to the foundation page',
-  },
+const FALLBACKS: Partial<Record<RouteKey, FallbackTarget>> = {
+  myra: { copy: 'myra', href: '/dashboard' },
+  'dashboard-live': { copy: 'dashboardLive', href: '/dashboard' },
+  dashboard: { copy: 'dashboard', href: '/' },
 };
 
-const GENERIC_FALLBACK: FallbackCopy = {
-  title: 'Page unavailable',
-  message: 'This page could not be loaded.',
-  href: '/',
-  link: 'Back to the foundation page',
-};
+const GENERIC_FALLBACK: FallbackTarget = { copy: 'generic', href: '/' };
 
 class PageErrorBoundary extends Component<{ copy: FallbackCopy; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -116,11 +104,18 @@ class PageErrorBoundary extends Component<{ copy: FallbackCopy; children: ReactN
   }
 }
 
+/** Gives the class boundary its fallback copy in the selected language. */
+function TranslatedPageErrorBoundary({ target, children }: { target: FallbackTarget; children: ReactNode }): JSX.Element {
+  const { t } = useI18n();
+  return <PageErrorBoundary copy={{ ...t.shell.fallbacks[target.copy], href: target.href }}>{children}</PageErrorBoundary>;
+}
+
 function PageLoading(): JSX.Element {
+  const { t } = useI18n();
   return (
     <main className="foundation-page" data-page-loading="">
-      <h1>Loading page</h1>
-      <p role="status">Loading this page...</p>
+      <h1>{t.shell.loadingTitle}</h1>
+      <p role="status">{t.shell.loadingMessage}</p>
     </main>
   );
 }
@@ -152,8 +147,8 @@ function routeElement(route: ShellRoute): ReactNode {
 /** The production page renderer used by the shell. */
 export function renderAppPage(route: ShellRoute): ReactNode {
   return (
-    <PageErrorBoundary copy={FALLBACKS[route.key] ?? GENERIC_FALLBACK}>
+    <TranslatedPageErrorBoundary target={FALLBACKS[route.key] ?? GENERIC_FALLBACK}>
       <Suspense fallback={<PageLoading />}>{routeElement(route)}</Suspense>
-    </PageErrorBoundary>
+    </TranslatedPageErrorBoundary>
   );
 }

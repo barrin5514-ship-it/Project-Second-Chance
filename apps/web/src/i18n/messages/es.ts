@@ -775,4 +775,97 @@ export const es: Messages = {
     switchError: 'Myra no pudo abrir ese caso. Su selección anterior no cambió.',
     note: 'Solo datos locales sintéticos. Sin asesoría legal, presentación de documentos ni envío externo automático. El avatar opcional de Anam en vivo envía el audio del micrófono solo después de que usted dé su consentimiento explícito y pulse Iniciar.',
   },
+  privacy: {
+    liveHeading: 'Avatar de Myra en vivo y Anam',
+    statusLabel: 'Estado:',
+    liveStatus: 'Apagado a menos que usted lo inicie',
+    liveIntro:
+      'La cara y la voz en vivo de Myra las genera {provider}. El avatar en vivo es opcional. El micrófono se usa solo después de que marque la casilla de consentimiento y pulse Iniciar. Su cámara permanece apagada; el video que ve es el avatar generado de Myra, no una imagen de usted tomada con la cámara.',
+    receivesHeading: 'Lo que recibe Anam',
+    receives: [
+      'El audio del micrófono mientras la sesión en vivo está conectada y el micrófono no está silenciado.',
+      'El texto que escriba en el chat del avatar en vivo.',
+      'La información básica de la sesión necesaria para operar y proteger el servicio.',
+    ],
+    notReceivesHeading: 'Lo que Anam no recibe del avatar en vivo',
+    notReceives: [
+      'Su cámara. Esta aplicación nunca la enciende.',
+      'Los detalles de su caso, sus documentos o la guía de texto local. El avatar en vivo no conoce su caso.',
+    ],
+    retentionHeading: 'Grabación y conservación de datos',
+    retention:
+      'Esta aplicación le pide a Anam que desactive la grabación de la sesión y las transcripciones. La documentación de Anam indica que eso no es lo mismo que su función de Retención de Datos Cero ({zdr}) y que Anam aún puede conservar el resto del informe de la sesión, los datos analíticos y los datos operativos. La Política de Privacidad de Anam rige durante cuánto tiempo conserva esa información.',
+    /** Anam's feature name stays English (lang="en"), after the Spanish gloss. */
+    zdr: 'Zero Data Retention',
+    controlsHeading: 'Sus controles',
+    controls:
+      'Silenciar detiene el envío de audio nuevo del micrófono. Terminar la conversación en vivo detiene el audio nuevo y cierra la conexión. Desmarcar el consentimiento impide un nuevo inicio. Terminar o desmarcar no puede borrar la información que Anam ya recibió.',
+    policiesBefore: 'Lea la ',
+    policiesBetweenFirst: ', los ',
+    policiesBetweenSecond: ' y el ',
+    policiesAfter: ' de Anam (en inglés).',
+    textHeading: 'Guía de texto local',
+    textStatus: 'Solo local',
+    textBody:
+      'La guía de texto escrita usa respuestas preescritas o una simulación en este navegador. No usa su micrófono, no se comunica con Anam y no envía sus mensajes a ningún lugar. Es independiente del avatar en vivo.',
+    textSeparate:
+      'El avatar en vivo no lee automáticamente los datos confirmados que usted usa con la guía de texto. Las dos experiencias se mantienen separadas.',
+    toldHeading: 'Si alguna vez cambia lo que se comparte con Anam en vivo, se le informaría:',
+    told: [
+      'Qué proveedor recibe la información',
+      'Por qué se envía y qué se envía exactamente',
+      'Cuánto tiempo la conserva el proveedor y si la comparte con otros',
+    ],
+    sayNo: 'Siempre puede decir que no y seguir usando la guía de texto local.',
+    voiceHeading: 'Ayuda de voz del navegador',
+    voice:
+      'El control opcional {voiceHelp} (ayuda de voz) usa el propio servicio de reconocimiento de voz de este navegador. Según el navegador, ese servicio puede enviar el audio del micrófono al proveedor del navegador para procesarlo. Project Second Chance no envía ese audio a Anam ni a su propio servidor de aplicaciones, y el avatar de Myra en vivo es una sesión separada que requiere consentimiento. Los comandos de voz escritos permanecen en este navegador. La narración en voz alta usa el servicio de síntesis de voz del navegador, que puede usar una voz remota según el navegador. El micrófono se solicita solo después de que pulse {startListening}, y puede dejar de escuchar de inmediato.',
+    /** The voice control itself is English-only, so its names stay English (lang="en"). */
+    voiceHelp: 'Voice help',
+    startListening: 'Start listening',
+    docsHeading: 'Sus documentos',
+    docsLiveBody:
+      'Sus casos y documentos se guardan cifrados en este dispositivo. Usted elige qué subir, y al eliminar un documento o un caso se quita del almacenamiento activo.',
+    docsLiveLink: 'Ir a los casos para revisar o eliminar sus documentos',
+    docsLiveNote:
+      'La eliminación quita los datos del almacenamiento activo. El comportamiento de las copias de seguridad y la recuperación no está conectado en esta demostración local.',
+    docsPreviewBody:
+      'Esta vista previa no tiene documentos guardados. El ejemplo ficticio existe solo en esta pestaña del navegador y desaparece cuando la cierra.',
+    docsPreviewDelete: 'Eliminación de documentos guardados:',
+    notConnected: 'No conectado en esta vista previa',
+    clearHeadingLive: 'Sus casos y documentos',
+    clearHeadingPreview: 'Borrar esta vista previa',
+    clearLiveBody:
+      'La eliminación se gestiona desde la página de casos para que pueda elegir el documento o caso exacto.',
+    clearBody: 'Quite de esta página la revisión ficticia, incluidas las comprobaciones o correcciones.',
+    clearButton: 'Borrar la revisión ficticia',
+    clearUnavailable: 'No disponible aquí: la revisión no es un ejemplo ficticio dentro de la página.',
+    cleared: 'Se borró de esta página la revisión ficticia.',
+  },
+  shell: {
+    loadingTitle: 'Cargando la página',
+    loadingMessage: 'Cargando esta página...',
+    fallbacks: {
+      myra: {
+        title: 'La guía de Myra no está disponible',
+        message: 'No se pudo cargar la página local de Myra.',
+        link: 'Abrir el panel',
+      },
+      dashboardLive: {
+        title: 'El panel en vivo no está disponible',
+        message: 'No se pudo cargar el panel en vivo.',
+        link: 'Abrir la vista previa solo de interfaz',
+      },
+      dashboard: {
+        title: 'La vista previa del panel no está disponible',
+        message: 'No se pudo cargar la vista previa del panel.',
+        link: 'Volver a la página principal',
+      },
+      generic: {
+        title: 'La página no está disponible',
+        message: 'No se pudo cargar esta página.',
+        link: 'Volver a la página principal',
+      },
+    },
+  },
 };
