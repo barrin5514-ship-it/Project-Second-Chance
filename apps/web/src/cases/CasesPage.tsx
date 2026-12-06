@@ -7,13 +7,18 @@ import {
   type PrivateCase,
   type PrivateDocument,
 } from './casesClient';
+import type { Messages } from '../i18n/messages/en';
+import { format, useI18n } from '../i18n/useI18n';
+import WithEmail from '../i18n/WithEmail';
 import './cases.css';
 
 interface CasesPageProps {
   client?: CasesClient;
 }
 
-type Message = { kind: 'status' | 'error'; text: string } | null;
+type MessageKey = keyof Messages['cases']['messages'];
+/** Messages are catalog keys so they follow a later language change. */
+type Message = { kind: 'status' | 'error'; key: MessageKey } | null;
 
 function needsAuthoritativeCheck(error: unknown): boolean {
   return (
@@ -29,22 +34,16 @@ function isAmbiguousMutation(error: unknown): boolean {
   );
 }
 
-function errorText(error: unknown): string {
+function errorText(error: unknown): MessageKey {
   if (error instanceof CasesRequestError) {
-    if (error.status === 429) {
-      return error.code === 'too-many-uploads'
-        ? 'Too many uploads are in progress for this account. Wait a moment and try again.'
-        : 'Too many attempts. Wait a few minutes and try again.';
-    }
-    if (error.status === 413) return 'That file is too large. The limit is 5 MiB.';
-    if (error.code === 'invalid-upload' || error.code === 'invalid-request') {
-      return 'The request was not accepted. Check the fields and use a PDF, PNG or JPEG under 5 MiB.';
-    }
-    if (error.status === 0) return 'The request timed out or could not reach the server. Try again.';
-    if (error.status === 403) return 'The request could not be verified. Refresh and try again.';
-    if (error.status >= 500) return 'Private storage is unavailable. Try again shortly.';
+    if (error.status === 429) return error.code === 'too-many-uploads' ? 'tooManyUploads' : 'rateLimited';
+    if (error.status === 413) return 'tooLarge';
+    if (error.code === 'invalid-upload' || error.code === 'invalid-request') return 'invalid';
+    if (error.status === 0) return 'timeout';
+    if (error.status === 403) return 'forbidden';
+    if (error.status >= 500) return 'unavailable';
   }
-  return 'The action could not be completed. Try again.';
+  return 'generic';
 }
 
 export default function CasesPage({ client = casesClient }: CasesPageProps): JSX.Element {
@@ -67,6 +66,8 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
   const [file, setFile] = useState<File | null>(null);
   const [fileInputVersion, setFileInputVersion] = useState(0);
   const requestId = useRef(0);
+  const { t } = useI18n();
+  const copy = t.cases;
   // The current selection, readable from requests that finish later.
   const selectedRef = useRef<string | null>(null);
 
@@ -242,7 +243,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
   async function handleCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (csrfToken === null) {
-      setMessage({ kind: 'error', text: 'The page is not ready. Refresh and try again.' });
+      setMessage({ kind: 'error', key: 'notReady' });
       return;
     }
     const current = ++requestId.current;
@@ -262,10 +263,10 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
       if (requestId.current !== current) return;
       setMessage(
         refreshed
-          ? { kind: 'status', text: 'Case created.' }
+          ? { kind: 'status', key: 'created' }
           : {
               kind: 'error',
-              text: 'The case was created, but the refreshed list could not be verified. Refresh before continuing.',
+              key: 'createdUnverified'
             },
       );
     } catch (error) {
@@ -275,7 +276,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
         if (requestId.current !== current) return;
         setMessage({
           kind: 'error',
-          text: 'The case creation outcome is uncertain. Check the case list before trying again.',
+          key: 'createUncertain'
         });
         return;
       }
@@ -304,10 +305,10 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
       if (selectedRef.current === selected.id) {
         setMessage(
           refreshed
-            ? { kind: 'status', text: 'Case details saved.' }
+            ? { kind: 'status', key: 'saved' }
             : {
                 kind: 'error',
-                text: 'The case was saved, but the refreshed list could not be verified. Refresh before continuing.',
+                key: 'savedUnverified'
               },
         );
       }
@@ -348,9 +349,9 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
           nextCases === null
             ? {
                 kind: 'error',
-                text: 'The case was deleted, but the refreshed list could not be verified. Refresh before continuing.',
+                key: 'deletedUnverified'
               }
-            : { kind: 'status', text: 'Case and its documents were deleted from live storage.' },
+            : { kind: 'status', key: 'deleted' },
         );
       }
     } catch (error) {
@@ -380,10 +381,10 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
       if (selectedRef.current === selected.id) {
         setMessage(
           refreshed
-            ? { kind: 'status', text: 'Document uploaded and encrypted.' }
+            ? { kind: 'status', key: 'uploaded' }
             : {
                 kind: 'error',
-                text: 'The upload completed, but the refreshed list could not be verified. Refresh before continuing.',
+                key: 'uploadedUnverified'
               },
         );
       }
@@ -398,7 +399,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
           setFileInputVersion((version) => version + 1);
           setMessage({
             kind: 'error',
-            text: 'The upload outcome is uncertain. Check the document list before trying again.',
+            key: 'uploadUncertain'
           });
         }
         return;
@@ -430,7 +431,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
       // revoking immediately can truncate the file in Chromium.
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       if (selectedRef.current === selected.id) {
-        setMessage({ kind: 'status', text: 'Download prepared.' });
+        setMessage({ kind: 'status', key: 'downloadReady' });
       }
     } catch (error) {
       if (requestId.current !== current) return;
@@ -461,10 +462,10 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
       if (selectedRef.current === selected.id) {
         setMessage(
           refreshed
-            ? { kind: 'status', text: 'Document deleted from live storage.' }
+            ? { kind: 'status', key: 'documentDeleted' }
             : {
                 kind: 'error',
-                text: 'The document was deleted, but the refreshed list could not be verified. Refresh before continuing.',
+                key: 'documentDeletedUnverified'
               },
         );
       }
@@ -496,14 +497,14 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
     }
     if (options.suppressMessage) return;
     if (requestId.current !== current) return;
-    setMessage({ kind: 'error', text: errorText(error) });
+    setMessage({ kind: 'error', key: errorText(error) });
   }
 
   if (loading) {
     return (
       <main id="cases-main" className="cases-page" tabIndex={-1}>
-      <a className="psc-skip-link" href="#cases-main">Skip to main content</a>
-        <p role="status">Loading private cases…</p>
+      <a className="psc-skip-link" href="#cases-main">{copy.skipToMain}</a>
+        <p role="status">{copy.loading}</p>
       </main>
     );
   }
@@ -511,10 +512,10 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
   if (loadError) {
     return (
       <main id="cases-main" className="cases-page" tabIndex={-1}>
-      <a className="psc-skip-link" href="#cases-main">Skip to main content</a>
-        <h1>Private cases</h1>
-        <p role="alert">The private case page could not load. Check the session and try again.</p>
-        <a href="/account">Return to account</a>
+      <a className="psc-skip-link" href="#cases-main">{copy.skipToMain}</a>
+        <h1>{copy.heading}</h1>
+        <p role="alert">{copy.loadError}</p>
+        <a href="/account">{copy.returnToAccount}</a>
       </main>
     );
   }
@@ -522,12 +523,12 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
   if (user === null) {
     return (
       <main id="cases-main" className="cases-page" tabIndex={-1}>
-      <a className="psc-skip-link" href="#cases-main">Skip to main content</a>
-        <p className="cases-banner">Fictional data only</p>
-        <h1>Private cases</h1>
-        <p role="alert">You are signed out. Sign in before accessing private cases.</p>
+      <a className="psc-skip-link" href="#cases-main">{copy.skipToMain}</a>
+        <p className="cases-banner">{copy.signedOutBanner}</p>
+        <h1>{copy.heading}</h1>
+        <p role="alert">{copy.signedOut}</p>
         <p>
-          <a href="/account">Sign in</a>
+          <a href="/account">{copy.signIn}</a>
         </p>
       </main>
     );
@@ -535,16 +536,15 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
 
   return (
     <main id="cases-main" className="cases-page" tabIndex={-1}>
-      <a className="psc-skip-link" href="#cases-content">Skip to main content</a>
+      <a className="psc-skip-link" href="#cases-content">{copy.skipToMain}</a>
       <header>
-        <p className="cases-banner">Fictional private data only</p>
-        <h1>Private cases</h1>
+        <p className="cases-banner">{copy.banner}</p>
+        <h1>{copy.heading}</h1>
         <p>
-          Signed in as <strong>{user.email}</strong>. Only this account can access these cases and
-          documents. Files are encrypted at rest; this is not a backup or production-security claim.
+          <WithEmail template={copy.intro} email={user.email} />
         </p>
         <p>
-          <a href="/account">Back to account</a>
+          <a href="/account">{copy.backToAccount}</a>
         </p>
       </header>
 
@@ -555,13 +555,13 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
           aria-live="polite"
           className={`cases-message cases-message--${message.kind}`}
         >
-          {message.text}
+          {copy.messages[message.key]}
         </p>
       ) : null}
 
       <section className="cases-panel" aria-labelledby="case-list-heading">
-        <h2 id="case-list-heading">Your cases</h2>
-        {cases.length === 0 ? <p>No cases yet. Create one below.</p> : null}
+        <h2 id="case-list-heading">{copy.listHeading}</h2>
+        {cases.length === 0 ? <p>{copy.empty}</p> : null}
         <ul className="cases-list">
           {cases.map((item) => (
             <li key={item.id}>
@@ -572,7 +572,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
               >
                 {item.label}
                 {item.jurisdiction === null ? '' : ` — ${item.jurisdiction}`}
-                {item.status === 'ready' ? '' : ' (unavailable or deletion incomplete)'}
+                {item.status === 'ready' ? '' : copy.caseUnavailable}
               </button>
             </li>
           ))}
@@ -580,9 +580,9 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
       </section>
 
       <section className="cases-panel" aria-labelledby="create-case-heading">
-        <h2 id="create-case-heading">Create a case</h2>
+        <h2 id="create-case-heading">{copy.createHeading}</h2>
         <form onSubmit={(event) => void handleCreate(event)}>
-          <label htmlFor="case-label">Case label</label>
+          <label htmlFor="case-label">{copy.labelField}</label>
           <input
             id="case-label"
             maxLength={120}
@@ -590,7 +590,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
             value={label}
             onChange={(event) => setLabel(event.target.value)}
           />
-          <label htmlFor="case-jurisdiction">Jurisdiction (optional)</label>
+          <label htmlFor="case-jurisdiction">{copy.jurisdictionField}</label>
           <input
             id="case-jurisdiction"
             maxLength={80}
@@ -598,29 +598,26 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
             onChange={(event) => setJurisdiction(event.target.value)}
           />
           <button type="submit" disabled={busy !== null || label.trim() === ''}>
-            {busy === 'create-case' ? 'Creating…' : 'Create case'}
+            {busy === 'create-case' ? copy.creating : copy.create}
           </button>
         </form>
       </section>
 
       {selected !== null ? (
         <section className="cases-panel" aria-labelledby="case-detail-heading">
-          <h2 id="case-detail-heading">Case: {selected.label}</h2>
+          <h2 id="case-detail-heading">{format(copy.detailHeading, { label: selected.label })}</h2>
           {selected.status === 'ready' ? null : (
-            <p>
-              Deletion did not finish. Downloads, uploads and edits are blocked. Delete the case
-              again to finish.
-            </p>
+            <p>{copy.deletionIncomplete}</p>
           )}
           <form onSubmit={(event) => void handleEdit(event)}>
-            <label htmlFor="edit-case-label">Edit case label</label>
+            <label htmlFor="edit-case-label">{copy.editLabel}</label>
             <input
               id="edit-case-label"
               maxLength={120}
               value={editLabel}
               onChange={(event) => setEditLabel(event.target.value)}
             />
-            <label htmlFor="edit-case-jurisdiction">Edit jurisdiction</label>
+            <label htmlFor="edit-case-jurisdiction">{copy.editJurisdiction}</label>
             <input
               id="edit-case-jurisdiction"
               maxLength={80}
@@ -631,18 +628,18 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
               type="submit"
               disabled={busy !== null || editLabel.trim() === ''}
             >
-              {busy === 'edit-case' ? 'Saving…' : 'Save case details'}
+              {busy === 'edit-case' ? copy.saving : copy.save}
             </button>
           </form>
 
-          <h3>Documents</h3>
-          {documents?.length === 0 ? <p>No documents uploaded.</p> : null}
+          <h3>{copy.documentsHeading}</h3>
+          {documents?.length === 0 ? <p>{copy.noDocuments}</p> : null}
           <ul className="documents-list">
             {documents?.map((document) => (
               <li key={document.id}>
                 <span>
-                  {document.originalName} — {document.mimeType} — {document.size} bytes
-                  {document.status === 'ready' ? '' : ' — unavailable; delete it to remove it'}
+                  {document.originalName} — {document.mimeType} — {format(copy.bytes, { size: document.size })}
+                  {document.status === 'ready' ? '' : copy.documentUnavailable}
                 </span>
                 <button
                   type="button"
@@ -651,7 +648,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
                   }
                   onClick={() => void handleDownload(document)}
                 >
-                  {busy === `download-${document.id}` ? 'Preparing…' : 'Download'}
+                  {busy === `download-${document.id}` ? copy.preparing : copy.download}
                 </button>
                 {confirmDocument === document.id ? (
                   <span>
@@ -660,15 +657,15 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
                       disabled={busy !== null}
                       onClick={() => void handleDeleteDocument(document)}
                     >
-                      Confirm delete document
+                      {copy.confirmDeleteDocument}
                     </button>
                     <button type="button" onClick={() => setConfirmDocument(null)}>
-                      Cancel
+                      {copy.cancel}
                     </button>
                   </span>
                 ) : (
                   <button type="button" onClick={() => setConfirmDocument(document.id)}>
-                    Delete document
+                    {copy.deleteDocument}
                   </button>
                 )}
               </li>
@@ -676,7 +673,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
           </ul>
 
           <form onSubmit={(event) => void handleUpload(event)}>
-            <label htmlFor="document-file">Upload a PDF, PNG or JPEG (max 5 MiB)</label>
+            <label htmlFor="document-file">{copy.uploadLabel}</label>
             <input
               key={fileInputVersion}
               id="document-file"
@@ -685,32 +682,29 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             />
             <button type="submit" disabled={busy !== null || file === null}>
-              {busy === 'upload' ? 'Uploading…' : 'Upload encrypted document'}
+              {busy === 'upload' ? copy.uploading : copy.upload}
             </button>
           </form>
 
           {confirmCase ? (
             <p>
               <button type="button" disabled={busy !== null} onClick={() => void handleDeleteCase()}>
-                {busy === 'delete-case' ? 'Deleting…' : 'Confirm delete case and documents'}
+                {busy === 'delete-case' ? copy.deleting : copy.confirmDeleteCase}
               </button>
               <button type="button" onClick={() => setConfirmCase(false)}>
-                Cancel
+                {copy.cancel}
               </button>
             </p>
           ) : (
             <button type="button" onClick={() => setConfirmCase(true)}>
-              Delete case
+              {copy.deleteCase}
             </button>
           )}
         </section>
       ) : null}
 
       <footer className="cases-footer">
-        <p>
-          Live deletion only from this local store; backup/retention recovery remains a later gate.
-          Fictional data only.
-        </p>
+        <p>{copy.footer}</p>
       </footer>
       </div>
     </main>

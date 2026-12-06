@@ -12,6 +12,8 @@ import {
   type MyraConversationReply,
   type MyraConversationTurn,
 } from './myraConversationClient';
+import type { Messages } from '../i18n/messages/en';
+import { format, useI18n } from '../i18n/useI18n';
 import '../dashboard/dashboard.css';
 
 export interface MyraPageProps {
@@ -42,24 +44,22 @@ interface ChatMessage {
   readonly unanswered?: boolean;
 }
 
-const PROMPT_SUGGESTIONS = [
-  'What can I do next?',
-  'What does this notice mean?',
-  'Where can I find help?',
-] as const;
+/** Notices and consent errors are catalog keys so they follow a later language change. */
+type Notice = keyof Messages['myraPage']['notices'];
+type ConsentError = keyof Messages['myraPage']['consentErrors'];
 
 export default function MyraPage({ account = accountClient, cases = casesClient, client, conversation }: MyraPageProps): JSX.Element {
   const myra = useMemo(() => client ?? createMyraClient({ fetch: (input, init) => fetch(input, init), csrf: () => accountClient.csrf() }), [client]);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [caseId, setCaseId] = useState('');
   const [consentBusy, setConsentBusy] = useState(false);
-  const [consentError, setConsentError] = useState<string | null>(null);
+  const [consentError, setConsentError] = useState<ConsentError | null>(null);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [consentPending, setConsentPending] = useState(false);
   const consentPendingRef = useRef(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [mode, setMode] = useState<ChatMode>('guidance');
   const transcriptGeneration = useRef(0);
   const sendSeq = useRef(0);
@@ -75,6 +75,8 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const consentGeneration = useRef(0);
   const validationSeq = useRef(0);
   const consentValidationSeq = useRef(0);
+  const { t } = useI18n();
+  const copy = t.myraPage;
 
   useEffect(() => {
     let current = true;
@@ -123,9 +125,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         sessionVerifiedRef.current = sessionVerified;
         setState({ kind: 'ready', cases: owned, consent: sessionVerified && finalConsent, sessionVerified });
         if (!sessionVerified) {
-          setNotice(
-            'Your sign-in session could not be verified, so document permission is off. Reload this page before granting access again.',
-          );
+          setNotice('sessionUnverifiedOnLoad');
         }
         setCaseId(owned[0]?.id ?? '');
       } catch {
@@ -176,11 +176,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           setQuery('');
           const sessionVerified = currentReference !== null;
           sessionVerifiedRef.current = sessionVerified;
-          setNotice(
-            sessionVerified
-              ? 'Your sign-in session changed. This conversation was cleared. Grant document permission again if you want Myra to use confirmed details.'
-              : 'Your sign-in session could not be verified. The conversation and draft were cleared, and document permission is off.',
-          );
+          setNotice(sessionVerified ? 'sessionChanged' : 'sessionUnverified');
           setState((ready) =>
             ready.kind === 'ready' ? { ...ready, consent: false, sessionVerified } : ready,
           );
@@ -239,7 +235,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           setMessages([]);
           setQuery('');
           setState((ready) => (ready.kind === 'ready' ? { ...ready, consent: false } : ready));
-          setNotice('Myra could not verify document permission. This conversation was cleared and permission is off.');
+          setNotice('consentUnverified');
           return;
         }
         setBusy(false);
@@ -247,7 +243,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           consentGeneration.current += 1;
           setMessages([]);
           setQuery('');
-          setNotice('Myra document permission was revoked in another tab. This conversation was cleared.');
+          setNotice('revokedElsewhere');
         }
         setState((ready) =>
           ready.kind === 'ready' ? { ...ready, consent: granted && ready.sessionVerified } : ready,
@@ -278,11 +274,11 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     const granted = await myra.grantConsent();
     setConsentBusy(false);
     if (!verifiedAtStart || !sessionVerifiedRef.current || generationAtStart !== sessionGeneration.current) {
-      setConsentError('Your sign-in session changed before permission was saved. Grant permission again after verification.');
+      setConsentError('sessionChanged');
       return;
     }
     if (!granted) {
-      setConsentError('Myra could not save your permission right now. This text request was not sent to an external provider.');
+      setConsentError('grantFailed');
       return;
     }
     consentGeneration.current += 1;
@@ -298,15 +294,13 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     const revoked = await myra.revokeConsent();
     setConsentBusy(false);
     if (!revoked) {
-      setConsentError('Myra could not revoke your permission right now. Try again.');
+      setConsentError('revokeFailed');
       return;
     }
     consentGeneration.current += 1;
     sessionGeneration.current += 1;
     setMessages([]);
-    setNotice(
-      'Permission revoked. Myra will not use details from your documents. This conversation was cleared from the page.',
-    );
+    setNotice('revoked');
     setState((current) => (current.kind === 'ready' ? { ...current, consent: false } : current));
     announceMyraConsentChange();
   };
@@ -370,7 +364,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           ...current.map((message) => (message === question ? { ...message, unanswered: true } : message)),
           {
             role: 'myra',
-            text: 'Myra could not get a reply in this simulated preview. This text request was not sent to an AI provider. Your question was put back in the box so you can try again.',
+            text: copy.conversationFailed,
           },
         ]);
         setQuery((current) => (current === '' ? trimmed : current));
@@ -389,7 +383,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         ...current,
         {
           role: 'myra',
-          text: 'I could not receive or validate a response from the local guidance service. This text request was not sent to an external AI provider. Check the original document and try again.',
+          text: copy.guidanceFailed,
         },
       ]);
       return;
@@ -418,7 +412,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     return (
       <main className="myra-auth-page">
         <section className="myra-auth-card">
-          <p role="status">Loading Myra…</p>
+          <p role="status">{copy.loading}</p>
         </section>
       </main>
     );
@@ -427,11 +421,11 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     return (
       <main className="myra-auth-page">
         <section className="myra-auth-card">
-          <p className="myra-auth-kicker">Your guide · local synthetic demonstration</p>
-          <h1>Sign in to talk with Myra</h1>
-          <p>Myra uses only synthetic account and document information in this local demonstration.</p>
-          <a className="myra-auth-link" href="/account">Go to sign in</a>
-          <a className="myra-auth-secondary" href="/">Back to the foundation page</a>
+          <p className="myra-auth-kicker">{copy.signedOutKicker}</p>
+          <h1>{copy.signedOutHeading}</h1>
+          <p>{copy.signedOutBody}</p>
+          <a className="myra-auth-link" href="/account">{copy.goSignIn}</a>
+          <a className="myra-auth-secondary" href="/">{copy.back}</a>
         </section>
       </main>
     );
@@ -440,10 +434,10 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     return (
       <main className="myra-auth-page">
         <section className="myra-auth-card">
-          <p className="myra-auth-kicker">Local demonstration</p>
-          <h1>Myra is unavailable</h1>
-          <p role="alert">The local guidance service could not be checked. This conversation was cleared. This text request was not sent to an external AI provider.</p>
-          <a className="myra-auth-link" href="/dashboard">Open the dashboard preview</a>
+          <p className="myra-auth-kicker">{copy.errorKicker}</p>
+          <h1>{copy.errorHeading}</h1>
+          <p role="alert">{copy.errorBody}</p>
+          <a className="myra-auth-link" href="/dashboard">{copy.openDashboard}</a>
         </section>
       </main>
     );
@@ -453,30 +447,26 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   return (
     <main className="myra-page">
       <header className="dash-card">
-        <h1>Myra guidance</h1>
+        <h1>{copy.heading}</h1>
         <p role="note" className="myra-note">
-          Local text guidance · optional live Anam avatar (separate) · legal information, not legal advice
+          {copy.note}
         </p>
-        <p>
-          Myra can answer general questions from labelled synthetic legal sources. If you give explicit permission, she
-          can also use only the details you reviewed and confirmed for one of your cases. You can revoke that
-          permission at any time.
-        </p>
+        <p>{copy.intro}</p>
       </header>
 
       <section className="dash-card" aria-labelledby={`${logId}-consent`}>
-        <h2 id={`${logId}-consent`}>Document guidance permission</h2>
+        <h2 id={`${logId}-consent`}>{copy.consentHeading}</h2>
         <p>
           {mode === 'conversation'
             ? state.consent
-              ? 'Permission is ON for this account. It is remembered for your account until you revoke it. Single-question guidance answers use only the currently selected case’s confirmed details. The simulated conversation preview does not read your confirmed details.'
-              : 'Permission is OFF. It is remembered for your account until you revoke it. Myra will not use details from your documents. The simulated conversation preview does not read your confirmed details either way.'
+              ? copy.permission.conversationOn
+              : copy.permission.conversationOff
             : state.consent
-              ? 'Permission is ON for this account. It is remembered for your account until you revoke it. Each answer uses only the currently selected case’s confirmed details.'
-               : 'Permission is OFF. It is remembered for your account until you revoke it. Myra will not use details from your documents. When you grant it, each answer uses only the currently selected case.'}
+              ? copy.permission.guidanceOn
+              : copy.permission.guidanceOff}
         </p>
         <label>
-          Case for document guidance
+          {copy.caseSelect}
           <select value={caseId} onChange={(event) => setCaseId(event.target.value)} disabled={state.cases.length === 0}>
             {state.cases.map((item) => (
               <option key={item.id} value={item.id}>
@@ -487,16 +477,18 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
         </label>
         {state.cases.length === 0 ? (
           <p>
-            You have no cases yet. <a href="/cases">Create a synthetic case first</a> if you want document guidance.
+            {copy.noCasesBefore}
+            <a href="/cases">{copy.noCasesLink}</a>
+            {copy.noCasesAfter}
           </p>
         ) : null}
         {selectedCase !== undefined ? (
-          <p className="dash-sidebar-note">Selected: {selectedCase.label}</p>
+          <p className="dash-sidebar-note">{format(copy.selected, { label: selectedCase.label })}</p>
         ) : null}
         <div className="field-actions">
           {state.consent ? (
             <button type="button" disabled={consentBusy} onClick={() => void revoke()}>
-              Revoke permission and clear this conversation
+              {copy.revoke}
             </button>
           ) : (
             <button
@@ -504,51 +496,44 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
               disabled={consentBusy || !state.sessionVerified || state.cases.length === 0}
               onClick={() => void grant()}
             >
-              Allow Myra to use confirmed details from my cases
+              {copy.grant}
             </button>
           )}
         </div>
         {consentError !== null ? (
           <p role="alert" className="review-alert">
-            {consentError}
+            {copy.consentErrors[consentError]}
           </p>
         ) : null}
         {notice !== null ? (
           <p role="status" className="review-status">
-            {notice}
+            {copy.notices[notice]}
           </p>
         ) : null}
       </section>
 
       <section className="dash-card" aria-labelledby={`${logId}-chat`}>
-        <h2 id={`${logId}-chat`}>Talk with Myra</h2>
+        <h2 id={`${logId}-chat`}>{copy.chatHeading}</h2>
         {inShell ? (
           // One live Myra panel everywhere: inside the shell the companion owns
           // it, so a session started from this page survives navigation.
           <>
             <p className="dash-sidebar-note" role="note">
-              {companionActive
-                ? 'A live Myra session is open in the Myra video companion at the edge of the screen. It keeps running while you move between pages; use its End live conversation control to stop it.'
-                : 'The live avatar runs in the Myra video companion at the edge of the screen, so a conversation you start keeps running while you move between pages. Nothing starts until you tick consent and press Start there.'}
+              {companionActive ? copy.companionActive : copy.companionIdle}
             </p>
             <div className="field-actions">
               <button type="button" onClick={openCompanion}>
-                {companionActive ? 'Show the Myra video companion' : 'Open the Myra video companion'}
+                {companionActive ? copy.showCompanion : copy.openCompanion}
               </button>
             </div>
           </>
         ) : (
           <AnamMyraPanel />
         )}
-        <p className="dash-sidebar-note">
-          The live avatar is provided by Anam AI Ltd. It sends microphone audio to Anam only after you consent and
-          press Start; your camera stays off. Anam&rsquo;s Privacy Policy and Terms of Service links are in the live panel.
-          The live avatar and this text conversation are separate; the avatar does not automatically read your
-          confirmed case details.
-        </p>
+        <p className="dash-sidebar-note">{copy.anamNote}</p>
         {conversation !== undefined ? (
           <fieldset className="myra-mode">
-            <legend>How to talk with Myra</legend>
+            <legend>{copy.modeLegend}</legend>
             <label>
               <input
                 type="radio"
@@ -557,7 +542,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
                 checked={mode === 'guidance'}
                 onChange={() => chooseMode('guidance')}
               />{' '}
-              Single question (local guidance service)
+              {copy.modeGuidance}
             </label>
             <label>
               <input
@@ -567,21 +552,19 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
                 checked={mode === 'conversation'}
                 onChange={() => chooseMode('conversation')}
               />{' '}
-              Conversation preview (simulated)
+              {copy.modeConversation}
             </label>
           </fieldset>
         ) : null}
         {mode === 'conversation' ? (
           <>
-            <p role="note" aria-label="Simulated conversation" className="myra-note">
-              Simulated conversation preview: Myra&rsquo;s replies here are pre-scripted on this device. This local
-              text simulation is local: no AI provider is used, and your messages are not sent anywhere. The optional
-              live Anam avatar above is separate.
+            <p role="note" aria-label={copy.simulatedLabel} className="myra-note">
+              {copy.simulatedNote}
             </p>
             <p className="dash-sidebar-note">
               {state.consent && selectedCase !== undefined
-                ? `Document context: on for ${selectedCase.label}. This simulated preview does not read your confirmed details.`
-                : 'Document context: off. Myra will not use details from your documents in this conversation.'}
+                ? format(copy.contextOn, { label: selectedCase.label })
+                : copy.contextOff}
             </p>
           </>
         ) : null}
@@ -589,54 +572,65 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           className="assistant-log"
           role="log"
           aria-live="polite"
-          aria-label="Conversation with Myra"
+          aria-label={copy.logLabel}
           aria-busy={busy}
           ref={logRef}
         >
-          {messages.length === 0 ? <p>Ask a question to begin. Try: “{PROMPT_SUGGESTIONS[0]}”</p> : null}
+          {messages.length === 0 ? <p>{copy.emptyLog}</p> : null}
           {messages.map((message, index) => (
             <article key={index} className={message.role === 'you' ? 'myra-message-you' : 'myra-message-myra'}>
-              <h3>{message.role === 'you' ? 'You' : 'Myra'}</h3>
-              <p className="myra-message-text">{message.text}</p>
+              <h3>{message.role === 'you' ? copy.you : copy.myra}</h3>
+              {/* Service replies and their sources are English; local messages follow the page. */}
+              <p
+                className="myra-message-text"
+                lang={message.reply !== undefined || message.conversation !== undefined ? 'en' : undefined}
+              >
+                {message.text}
+              </p>
               {message.reply !== undefined && message.reply.citations.length > 0 ? (
-                <ul aria-label="Synthetic legal citations">
+                <ul aria-label={copy.citationsLabel}>
                   {message.reply.citations.map((citation) => (
                     <li key={citation.citationId}>
-                      <strong>{citation.claim}</strong> — {citation.authority}, {citation.title} ({citation.versionLabel};{' '}
-                      {citation.citationId}) · SYNTHETIC DEMONSTRATION SOURCE
+                      <span lang="en">
+                        <strong>{citation.claim}</strong> — {citation.authority}, {citation.title} ({citation.versionLabel};{' '}
+                        {citation.citationId})
+                      </span>{' '}
+                      · {copy.syntheticSource}
                     </li>
                   ))}
                 </ul>
               ) : null}
               {message.reply !== undefined && message.reply.uncertainty.length > 0 ? (
-                <ul aria-label="Uncertainty">
+                <ul aria-label={copy.uncertaintyLabel}>
                   {message.reply.uncertainty.map((entry) => (
-                    <li key={entry}>{entry}</li>
+                    <li key={entry} lang="en">{entry}</li>
                   ))}
                 </ul>
               ) : null}
               {message.reply !== undefined && message.reply.usedConfirmedEntries > 0 ? (
                 <p className="manual-badge">
-                  Used {message.reply.usedConfirmedEntries} confirmed detail(s) with your permission.
+                  {format(copy.usedDetails, { count: message.reply.usedConfirmedEntries })}
                 </p>
               ) : null}
               {message.conversation !== undefined && message.conversation.fallback ? (
-                <p className="manual-badge">Safe fallback — not an answer about your situation.</p>
+                <p className="manual-badge">{copy.safeFallback}</p>
               ) : null}
               {message.conversation !== undefined && message.conversation.citations.length > 0 ? (
-                <ul aria-label="Synthetic legal citations">
+                <ul aria-label={copy.citationsLabel}>
                   {message.conversation.citations.map((citation) => (
                     <li key={citation.citationId}>
-                      <strong>{citation.claim}</strong> — {citation.authority} ({citation.citationId}) · SYNTHETIC
-                      DEMONSTRATION SOURCE
+                      <span lang="en">
+                        <strong>{citation.claim}</strong> — {citation.authority} ({citation.citationId})
+                      </span>{' '}
+                      · {copy.syntheticSource}
                     </li>
                   ))}
                 </ul>
               ) : null}
               {message.conversation !== undefined && message.conversation.uncertainty.length > 0 ? (
-                <ul aria-label="Uncertainty">
+                <ul aria-label={copy.uncertaintyLabel}>
                   {message.conversation.uncertainty.map((entry) => (
-                    <li key={entry}>{entry}</li>
+                    <li key={entry} lang="en">{entry}</li>
                   ))}
                 </ul>
               ) : null}
@@ -644,17 +638,17 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           ))}
         </div>
         {mode === 'conversation' && busy ? (
-          <p role="status" aria-label="Myra is replying" className="myra-typing">
+          <p role="status" aria-label={copy.replyingLabel} className="myra-typing">
             <span className="myra-typing-dots" aria-hidden="true">
               <span />
               <span />
               <span />
             </span>
-            Myra is replying…
+            {copy.replying}
           </p>
         ) : null}
-        <form aria-label="Ask Myra a question" onSubmit={(event) => void send(event)}>
-          <label htmlFor={queryId}>Your question</label>
+        <form aria-label={copy.formLabel} onSubmit={(event) => void send(event)}>
+          <label htmlFor={queryId}>{copy.questionLabel}</label>
           <textarea
             id={queryId}
             ref={queryRef}
@@ -664,20 +658,16 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
             rows={3}
             maxLength={200}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder={
-              mode === 'conversation'
-                ? 'Ask about synthetic legal information'
-                : 'Ask about synthetic legal information or your confirmed details'
-            }
+            placeholder={mode === 'conversation' ? copy.placeholderConversation : copy.placeholderGuidance}
           />
           {mode === 'conversation' ? (
             <p id={`${queryId}-keys`} className="dash-sidebar-note">
-              Press Enter to send. Questions are sent as one line; line breaks become spaces.
+              {copy.keysHint}
             </p>
           ) : null}
           <div className="field-actions">
             <button type="submit" disabled={busy || consentPending || query.trim().length < 2}>
-              Send
+              {copy.send}
             </button>
             {mode === 'conversation' && messages.length > 0 ? (
               <button
@@ -687,12 +677,12 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
                   queryRef.current?.focus();
                 }}
               >
-                Start a new conversation
+                {copy.newConversation}
               </button>
             ) : null}
           </div>
         </form>
-        <p className="dash-sidebar-note">No automatic sending or filing. Myra will not decide eligibility, deadlines or outcomes.</p>
+        <p className="dash-sidebar-note">{copy.footer}</p>
       </section>
     </main>
   );

@@ -93,11 +93,7 @@ export interface DashboardAppProps {
   documentId?: string;
 }
 
-const PREVIEW_STATES: readonly { scenario: SyntheticScenario; label: string }[] = [
-  { scenario: 'sample', label: 'Sample notice' },
-  { scenario: 'reader-updated', label: 'After a reader update' },
-  { scenario: 'no-readable-text', label: 'No readable text' },
-];
+const PREVIEW_STATES: readonly SyntheticScenario[] = ['sample', 'reader-updated', 'no-readable-text'];
 
 function ReviewView({
   client,
@@ -122,6 +118,7 @@ function ReviewView({
   const [userActed, setUserActed] = useState(false);
   const [ackFailed, setAckFailed] = useState(false);
   const stateName = useId();
+  const { t } = useI18n();
   // Any action result that belongs to a previous document/client selection is
   // discarded; only the current selection may change what is rendered.
   const actionGeneration = useRef(0);
@@ -240,18 +237,18 @@ function ReviewView({
     <>
       {synthetic ? (
         <fieldset className="preview-states">
-          <legend>Fictional preview state (UI-only)</legend>
-          <div role="radiogroup" aria-label="Fictional preview state" className="preview-state-options">
+          <legend>{t.dashboardHome.previewLegend}</legend>
+          <div role="radiogroup" aria-label={t.dashboardHome.previewGroup} className="preview-state-options">
             {PREVIEW_STATES.map((option) => (
-              <label key={option.scenario}>
+              <label key={option}>
                 <input
                   type="radio"
                   name={stateName}
-                  value={option.scenario}
-                  checked={scenario === option.scenario}
-                  onChange={() => setScenario(option.scenario)}
+                  value={option}
+                  checked={scenario === option}
+                  onChange={() => setScenario(option)}
                 />
-                {option.label}
+                {t.dashboardHome.previewStates[option]}
               </label>
             ))}
           </div>
@@ -266,36 +263,31 @@ function ReviewView({
 }
 
 function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTMLAnchorElement>) => void }): JSX.Element {
+  const copy = useI18n().t.dashboardHome;
   return (
     <>
       <section className="dash-hero" aria-labelledby="dash-hero-heading">
         <div className="dash-hero-copy">
           <p className="dash-eyebrow">
             <span className="dash-eyebrow-dot" aria-hidden="true" />
-            Myra · your AI guide · simulated preview
+            {copy.eyebrow}
           </p>
-          <h2 id="dash-hero-heading">Hi, I'm Myra.</h2>
-          <p>
-            I&rsquo;m an AI guide. I can help you look through a notice, point to where each detail came from and keep
-            track of what you have checked. I don&rsquo;t give legal advice or make decisions about your situation.
-          </p>
+          <h2 id="dash-hero-heading">{copy.heroHeading}</h2>
+          <p>{copy.heroBody}</p>
           <div className="dash-hero-actions">
             <a className="button-link dash-hero-cta" href={pathFor('employment')} onClick={go('employment')}>
-              Start the employment notice walkthrough
+              {copy.heroCta}
               <DashIcon name="arrow" size={18} />
             </a>
             <a className="dash-hero-secondary" href={pathFor('assistant')} onClick={go('assistant')}>
-              Talk with Myra
+              {copy.heroSecondary}
             </a>
           </div>
-          <p className="dash-hero-note">
-            The optional live Anam avatar uses your microphone only after you consent and press Start. The text guide
-            stays local. Your camera stays off.
-          </p>
+          <p className="dash-hero-note">{copy.heroNote}</p>
         </div>
         <div className="dash-hero-art">
           <MyraPortrait size={132} className="dash-hero-portrait" />
-          <span className="dash-hero-badge">Simulated</span>
+          <span className="dash-hero-badge">{copy.badge}</span>
         </div>
       </section>
 
@@ -305,11 +297,11 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
             <span className="dash-card-icon" aria-hidden="true">
               <DashIcon name="document" size={22} />
             </span>
-            Document review
+            {copy.reviewHeading}
           </h2>
-          <p>See what was found in the fictional sample notice, page by page, and confirm or correct it.</p>
+          <p>{copy.reviewBody}</p>
           <a className="dash-card-link" href={pathFor('review')} onClick={go('review')}>
-            Open document review <DashIcon name="arrow" size={16} />
+            {copy.reviewLink} <DashIcon name="arrow" size={16} />
           </a>
         </section>
         <section className="dash-card dash-card--lavender" aria-labelledby="dash-card-steps">
@@ -317,14 +309,12 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
             <span className="dash-card-icon" aria-hidden="true">
               <DashIcon name="plan" size={22} />
             </span>
-            How the walkthrough works
+            {copy.stepsHeading}
           </h2>
           <ol className="dash-steps">
-            <li>Add the fictional notice</li>
-            <li>Myra reads it on this device</li>
-            <li>Look at the evidence, page by page</li>
-            <li>Check and correct each detail</li>
-            <li>See a summary and possible next steps</li>
+            {copy.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
           </ol>
         </section>
         <section className="dash-card dash-card--green" aria-labelledby="dash-card-assistant">
@@ -332,11 +322,11 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
             <span className="dash-card-icon" aria-hidden="true">
               <DashIcon name="sparkle" size={22} />
             </span>
-            Ask Myra
+            {copy.askHeading}
           </h2>
-          <p>Ask a general question, or choose a pre-written answer about the review, dates and privacy.</p>
+          <p>{copy.askBody}</p>
           <a className="dash-card-link" href={pathFor('assistant')} onClick={go('assistant')}>
-            Open the assistant <DashIcon name="arrow" size={16} />
+            {copy.askLink} <DashIcon name="arrow" size={16} />
           </a>
         </section>
         <section className="dash-card dash-card--peach" aria-labelledby="dash-card-limits">
@@ -344,12 +334,12 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
             <span className="dash-card-icon" aria-hidden="true">
               <DashIcon name="shield" size={22} />
             </span>
-            What this preview does not do
+            {copy.limitsHeading}
           </h2>
           <ul>
-            <li>No real records or uploads</li>
-            <li>No legal advice, eligibility decisions or deadlines</li>
-            <li>Nothing is filed. The optional live Anam avatar sends microphone audio only after consent.</li>
+            {copy.limits.map((limit) => (
+              <li key={limit}>{limit}</li>
+            ))}
           </ul>
         </section>
       </div>
@@ -369,6 +359,7 @@ function AssistantDock({ hidden = false, pageLabel }: { hidden?: boolean; pageLa
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const titleId = useId();
   const panelId = useId();
+  const copy = useI18n().t.dashboardHome;
 
   useEffect(() => {
     if (open) closeRef.current?.focus();
@@ -390,7 +381,7 @@ function AssistantDock({ hidden = false, pageLabel }: { hidden?: boolean; pageLa
         onClick={() => (open ? close() : setOpen(true))}
       >
         <MyraPortrait size={32} decorative />
-        <span>Ask Myra</span>
+        <span>{copy.dockButton}</span>
       </button>
       {open ? (
         <div
@@ -408,10 +399,10 @@ function AssistantDock({ hidden = false, pageLabel }: { hidden?: boolean; pageLa
         >
           <div className="assistant-dock-header">
             <MyraPortrait size={44} decorative />
-            <h2 id={titleId}>Ask Myra</h2>
-            <span className="dash-status-pill">Anam live + local text</span>
+            <h2 id={titleId}>{copy.dockButton}</h2>
+            <span className="dash-status-pill">{copy.dockStatus}</span>
             <button ref={closeRef} type="button" className="button-quiet" onClick={close}>
-              Close
+              {copy.dockClose}
             </button>
           </div>
           <AnamMyraPanel compact />
@@ -588,7 +579,7 @@ export default function DashboardApp({
           />
         ) : null}
         {view === 'assistant' ? (
-          <section className="assistant-page" aria-label="Talk with Myra">
+          <section className="assistant-page" aria-label={t.dashboardHome.assistantRegion}>
             <MyraPortrait size={120} />
             <AssistantPanel />
           </section>
