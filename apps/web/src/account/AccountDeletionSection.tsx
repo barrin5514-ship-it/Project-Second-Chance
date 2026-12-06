@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useBrowserSpeech } from '../voice/browserSpeech';
 import BrowserSpeechNote from '../voice/BrowserSpeechNote';
-import { useI18n } from '../i18n/useI18n';
+import { SPEECH_TAGS, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
 import { AccountRequestError } from './accountClient';
 import type { AccountDeletionClient, DeletionLifecycle } from './accountDeletionClient';
@@ -26,12 +26,6 @@ function spokenConfirmation(copy: Messages['deletion'], uncertain: boolean): str
   return `${copy.dialogTitle} ${copy.consequences.join(' ')} ${copy.spokenInstructions} ${dismiss}`;
 }
 
-const UNCONFIRMED =
-  'We could not confirm whether the deletion request was received. Your access may already be removed. Enter your password and confirm again to resend the same request, or refresh the page to check.';
-
-const STILL_UNCONFIRMED =
-  'The earlier deletion request could not be confirmed, so your access may already be removed. Refresh the page to check whether you are still signed in.';
-
 /** A deletion failure the server answered definitively; anything else may have been received. */
 function isDefinitiveRefusal(status: number): boolean {
   return status === 400 || status === 403 || status === 409 || status === 429;
@@ -43,31 +37,32 @@ function isDefinitiveRefusal(status: number): boolean {
  * sent from this confirmation; once one may have reached the server without a
  * confirmed outcome, every later failure keeps that uncertainty.
  */
-function failureMessage(step: Stage, error: unknown, uncertain: boolean): string {
+function failureMessage(
+  copy: Messages['deletion']['failure'],
+  step: Stage,
+  error: unknown,
+  uncertain: boolean,
+): string {
   const status = error instanceof AccountRequestError ? error.status : -1;
   if (uncertain) {
-    if (step === 'sending' && !isDefinitiveRefusal(status)) return UNCONFIRMED;
-    if (status === 429) return `Too many attempts. Wait a few minutes before trying again. ${STILL_UNCONFIRMED}`;
+    if (step === 'sending' && !isDefinitiveRefusal(status)) return copy.unconfirmed;
+    if (status === 429) return `${copy.retryRateLimited} ${copy.stillUnconfirmed}`;
     if (step === 'verifying') {
-      if (status === 403) return `Your password was not accepted on this retry. ${STILL_UNCONFIRMED}`;
-      return `Your password could not be checked right now. ${STILL_UNCONFIRMED}`;
+      if (status === 403) return `${copy.retryPasswordRejected} ${copy.stillUnconfirmed}`;
+      return `${copy.retryPasswordUnchecked} ${copy.stillUnconfirmed}`;
     }
-    return `This retry was not accepted. ${STILL_UNCONFIRMED}`;
+    return `${copy.retryRefused} ${copy.stillUnconfirmed}`;
   }
   if (step === 'verifying') {
-    if (status === 429) return 'Too many attempts. Wait a few minutes, then try again. Nothing was deleted.';
-    if (status === 403) return 'Your password was not accepted. Nothing was deleted. Check it and try again.';
-    return 'Your password could not be checked right now. Nothing was deleted. Try again shortly.';
+    if (status === 429) return copy.passwordRateLimited;
+    if (status === 403) return copy.passwordRejected;
+    return copy.passwordUnchecked;
   }
-  if (status === 429) return 'Too many attempts. The deletion request was refused. Wait a few minutes, then try again.';
-  if (status === 400) return 'The deletion request was incomplete and was refused.';
-  if (status === 403) {
-    return 'The deletion request was refused because your password was not accepted or the five-minute confirmation window ended. Try again.';
-  }
-  if (status === 409) {
-    return 'This account already has a different deletion request or its state changed. Refresh the page to see the current status.';
-  }
-  return UNCONFIRMED;
+  if (status === 429) return copy.requestRateLimited;
+  if (status === 400) return copy.requestIncomplete;
+  if (status === 403) return copy.requestRejected;
+  if (status === 409) return copy.requestConflict;
+  return copy.unconfirmed;
 }
 
 /**
@@ -164,7 +159,7 @@ export default function AccountDeletionSection({
       return;
     }
     if (csrfToken === null || requestIdRef.current === null) {
-      setError({ field: null, text: 'The page is not ready. Refresh and try again.' });
+      setError({ field: null, text: copy.errorNotReady });
       return;
     }
     setError(null);
@@ -187,7 +182,7 @@ export default function AccountDeletionSection({
       // The password is never kept after a failure and never shown in text.
       setPassword('');
       setStage('idle');
-      setError({ field: null, text: failureMessage(step, caught, nowUncertain) });
+      setError({ field: null, text: failureMessage(copy.failure, step, caught, nowUncertain) });
       passwordRef.current?.focus();
     }
   }
@@ -202,7 +197,7 @@ export default function AccountDeletionSection({
       <button type="button" ref={openerRef} className="account-delete-start" onClick={openDialog}>
         {copy.start}
       </button>
-      {uncertain && !open ? <p className="account-message account-message--error">{UNCONFIRMED}</p> : null}
+      {uncertain && !open ? <p className="account-message account-message--error">{copy.failure.unconfirmed}</p> : null}
       {open ? (
         <div className="account-dialog-backdrop">
           <div
@@ -292,15 +287,16 @@ export default function AccountDeletionSection({
   );
 }
 
-function formatTimestamp(iso: string): string {
+function formatTimestamp(iso: string, locale: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return `${date.toLocaleString('en-US', { timeZone: 'UTC', dateStyle: 'long', timeStyle: 'short' })} UTC`;
+  return `${date.toLocaleString(locale, { timeZone: 'UTC', dateStyle: 'long', timeStyle: 'short' })} UTC`;
 }
 
 function Timestamp({ value }: { readonly value: string | null }): JSX.Element {
-  if (value === null) return <>Not provided by the service</>;
-  return <time dateTime={value}>{formatTimestamp(value)}</time>;
+  const { lang, t } = useI18n();
+  if (value === null) return <>{t.deletion.result.notProvided}</>;
+  return <time dateTime={value}>{formatTimestamp(value, SPEECH_TAGS[lang])}</time>;
 }
 
 /**
@@ -308,6 +304,8 @@ function Timestamp({ value }: { readonly value: string | null }): JSX.Element {
  * reported completion, and nothing here claims erasure or compliance.
  */
 export function AccountDeletionResult({ lifecycle }: { readonly lifecycle: DeletionLifecycle }): JSX.Element {
+  const { t } = useI18n();
+  const copy = t.deletion.result;
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
@@ -317,39 +315,32 @@ export function AccountDeletionResult({ lifecycle }: { readonly lifecycle: Delet
   return (
     <section className="account-panel account-delete-result" aria-labelledby="account-delete-result-heading">
       <h2 id="account-delete-result-heading" ref={headingRef} tabIndex={-1}>
-        Account deletion requested
+        {copy.heading}
       </h2>
       <p role="status" aria-live="polite">
-        Account deletion requested. You have been signed out and this account can no longer be used.
+        {copy.announcement}
       </p>
       <p>
-        <strong>Status: requested, not yet completed.</strong> The local service accepted the request. It has
-        not reported that deletion is complete.
+        <strong>{copy.status}</strong> {copy.statusDetail}
       </p>
-      <p>
-        Complete deletion is promised within seven calendar days at most. That is a maximum, not a verified
-        result. There is no recovery, undo or cancellation.
-      </p>
+      <p>{copy.maximum}</p>
       <dl className="account-delete-times">
-        <dt>Requested at</dt>
+        <dt>{copy.requestedAt}</dt>
         <dd>
           <Timestamp value={lifecycle.requestedAt} />
         </dd>
         {/* For immediate mode the service reports its current/queued purge
             target here, not the seven-day maximum stated above. */}
-        <dt>Purge target reported by the service (not a completion confirmation)</dt>
+        <dt>{copy.purgeTarget}</dt>
         <dd>
           <Timestamp value={lifecycle.permanentDeletionAt} />
         </dd>
-        <dt>Request reference</dt>
+        <dt>{copy.reference}</dt>
         <dd>
           <code>{lifecycle.deletionRequestId}</code>
         </dd>
       </dl>
-      <p>
-        Limitation: backup retention limits have not been verified, so this page cannot say when any backup copy
-        stops existing.
-      </p>
+      <p>{copy.backupLimitation}</p>
     </section>
   );
 }

@@ -14,6 +14,7 @@ import {
 import { accountClient, type AccountClient } from '../account/accountClient';
 import { casesClient, type CasesClient, type PrivateCase, type PrivateDocument } from '../cases/casesClient';
 import type { ExtractionReviewClient } from './extractionClient';
+import { useI18n } from '../i18n/useI18n';
 
 export interface DashboardLiveDeps {
   account: Pick<AccountClient, 'me' | 'csrf'>;
@@ -74,6 +75,8 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
   // A default dependency object must be stable; recreating it on every render
   // would restart the load effect and tear down the review client repeatedly.
   const deps = useMemo(() => injectedDeps ?? liveDeps(), [injectedDeps]);
+  const { t } = useI18n();
+  const copy = t.dashboardLive;
   const [state, setState] = useState<LiveState>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [selection, setSelection] = useState<{ caseId: string; documentId: string } | null>(null);
@@ -81,7 +84,7 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
     caseId: string;
     documents: PrivateDocument[];
   } | null>(null);
-  const [switchError, setSwitchError] = useState<string | null>(null);
+  const [switchError, setSwitchError] = useState(false);
   const loadRequest = useRef(0);
   const caseRequest = useRef(0);
   const revalidating = useRef(false);
@@ -114,7 +117,7 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
         if (!current || request !== loadRequest.current) return;
         const firstDocument = documents[0];
         setExtraDocuments(null);
-        setSwitchError(null);
+        setSwitchError(false);
         setState({
           kind: 'ready',
           identity,
@@ -189,40 +192,40 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
         if (request !== caseRequest.current) return;
         setExtraDocuments({ caseId, documents });
         setSelection({ caseId, documentId: documents[0]?.id ?? '' });
-        setSwitchError(null);
+        setSwitchError(false);
       } catch {
         if (request !== caseRequest.current) return;
-        setSwitchError('Myra could not open that case. Your previous selection is unchanged.');
+        setSwitchError(true);
       }
     },
     [deps],
   );
 
-  if (state.kind === 'loading') return <p role="status">Loading your local dashboard…</p>;
+  if (state.kind === 'loading') return <p role="status">{copy.loading}</p>;
   if (state.kind === 'signed-out') {
     return (
       <main className="dash-card">
-        <h1>Sign in to open the live dashboard</h1>
-        <p>This dashboard reads only your own synthetic local cases.</p>
-        <a href="/account">Go to sign in</a>
+        <h1>{copy.signedOutHeading}</h1>
+        <p>{copy.signedOutBody}</p>
+        <a href="/account">{copy.goSignIn}</a>
       </main>
     );
   }
   if (state.kind === 'no-cases') {
     return (
       <main className="dash-card">
-        <h1>No cases yet</h1>
-        <p>Create a synthetic case and upload a synthetic document first.</p>
-        <a href="/cases">Go to cases</a>
+        <h1>{copy.noCasesHeading}</h1>
+        <p>{copy.noCasesBody}</p>
+        <a href="/cases">{copy.goCases}</a>
       </main>
     );
   }
   if (state.kind === 'unavailable') {
     return (
       <main className="dash-card">
-        <h1>Live dashboard unavailable</h1>
-        <p role="alert">The local API could not be reached. Nothing was changed.</p>
-        <a href="/dashboard">Open the UI-only preview</a>
+        <h1>{copy.unavailableHeading}</h1>
+        <p role="alert">{copy.unavailableBody}</p>
+        <a href="/dashboard">{copy.openPreview}</a>
       </main>
     );
   }
@@ -238,13 +241,11 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
 
   return (
     <div className="dash-live">
-      <section className="dash-card" aria-label="Live case and document selection">
-        <h1>Live document review (local, synthetic)</h1>
-        <p>
-          Signed in as a local synthetic account. Records are read from the local API for this case only.
-        </p>
+      <section className="dash-card" aria-label={copy.selectionLabel}>
+        <h1>{copy.heading}</h1>
+        <p>{copy.intro}</p>
         <label>
-          Case
+          {copy.caseLabel}
           <select value={active.caseId} onChange={(event) => void switchCase(event.target.value)}>
             {state.cases.map((item) => (
               <option key={item.id} value={item.id}>
@@ -255,7 +256,7 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
         </label>
         {documents.length > 0 ? (
           <label>
-            Document
+            {copy.documentLabel}
             <select
               value={active.documentId}
               onChange={(event) => setSelection({ caseId: active.caseId, documentId: event.target.value })}
@@ -268,19 +269,14 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
             </select>
           </label>
         ) : (
-          <p role="status">
-            No documents in this case. Upload a synthetic document to this case first.
-          </p>
+          <p role="status">{copy.noDocuments}</p>
         )}
-        {switchError !== null ? (
+        {switchError ? (
           <p role="alert" className="review-alert">
-            {switchError}
+            {copy.switchError}
           </p>
         ) : null}
-        <p className="dash-sidebar-note">
-          Local synthetic data only. No legal advice, filing or automatic external transmission. The optional live
-          Anam avatar sends microphone audio only after you explicitly consent and press Start.
-        </p>
+        <p className="dash-sidebar-note">{copy.note}</p>
       </section>
       {selectedDocument !== undefined ? (
         <DashboardApp
@@ -291,7 +287,7 @@ export default function DashboardLivePage({ deps: injectedDeps }: { deps?: Dashb
         />
       ) : (
         <p className="dash-sidebar-note">
-          <a href="/cases">Go to cases</a>
+          <a href="/cases">{copy.goCases}</a>
         </p>
       )}
     </div>

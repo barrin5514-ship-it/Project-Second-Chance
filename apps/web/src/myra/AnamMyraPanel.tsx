@@ -3,13 +3,7 @@ import { AnamEvent, createClient, type AnamClient } from '@anam-ai/js-sdk';
 import { subscribeSessionChange } from '../session/sessionSignal';
 import { setMyraSpeechActive } from '../voice/browserSpeech';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
-import {
-  ANAM_DPA_URL,
-  ANAM_PLAIN_LANGUAGE_SUMMARY,
-  ANAM_PRIVACY_URL,
-  ANAM_PROVIDER_NAME,
-  ANAM_TERMS_URL,
-} from './anamDisclosure';
+import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_PROVIDER_NAME, ANAM_TERMS_URL } from './anamDisclosure';
 import {
   describeLiveAction,
   dispatchLiveAction,
@@ -17,11 +11,14 @@ import {
   REVIEW_CORRECTION_FIELDS,
   type LiveActionRequest,
 } from './liveJourneyActions';
-import { describeVerbalIntent, detectVerbalIntent } from './myraVerbalIntent';
+import { detectVerbalIntent, type VerbalIntent } from './myraVerbalIntent';
 import { format, useI18n } from '../i18n/useI18n';
+import type { Messages } from '../i18n/messages/en';
 import './anamTheme.css';
 
 type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
+/** Alerts are kept as catalog keys so they follow the selected language. */
+type LiveError = keyof Messages['live']['errors'];
 
 interface Caption {
   readonly id: string;
@@ -49,9 +46,9 @@ export default function AnamMyraPanel({
   /** Reports whether a live session may be holding the microphone (connecting, live, stopping or unconfirmed teardown). */
   onActiveChange?: (active: boolean) => void;
 }): JSX.Element {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [phase, setPhase] = useState<Phase>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LiveError | null>(null);
   const [muted, setMuted] = useState(false);
   const [remaining, setRemaining] = useState(MAX_SESSION_SECONDS);
   const [text, setText] = useState('');
@@ -60,7 +57,7 @@ export default function AnamMyraPanel({
   const [guardHeld, setGuardHeld] = useState(false);
   const [pendingAction, setPendingAction] = useState<LiveActionRequest | null>(null);
   const pendingActionRef = useRef<LiveActionRequest | null>(null);
-  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState<Exclude<VerbalIntent, 'none'> | null>(null);
   const captionsRef = useRef<Caption[]>([]);
   const historyRef = useRef<Caption[]>([]);
   const processedVoiceRef = useRef<Map<string, string>>(new Map());
@@ -173,19 +170,19 @@ export default function AnamMyraPanel({
         setGuardHeld(false);
         setConsented(false);
         if (next === 'error') {
-          setError('The live avatar did not start. The text guide below still works.');
+          setError('startFailed');
         }
         setPhase(next);
       }
     } else if (mountedRef.current) {
       setGuardHeld(true);
-      setError('The live session may still be closing. Reload the page before starting another live session.');
+      setError('closing');
       setPhase('error');
     }
     stoppingRef.current = false;
   }, [stopStreamingBounded]);
 
-  const stopInternal = useCallback(async (next: Phase, message?: string) => {
+  const stopInternal = useCallback(async (next: Phase, message?: LiveError) => {
     generationRef.current += 1;
     toolActionGenerationRef.current += 1;
     clearTimers();
@@ -210,7 +207,7 @@ export default function AnamMyraPanel({
       startupWatchdogRef.current = window.setTimeout(() => {
         if (!mountedRef.current) return;
         setGuardHeld(true);
-        setError('The live session may still be closing. Reload the page before starting another live session.');
+        setError('closing');
         setPhase('error');
       }, 30_000);
       return;
@@ -237,7 +234,7 @@ export default function AnamMyraPanel({
       if (mountedRef.current) {
         setGuardHeld(false);
         if (next === 'error') {
-          setError(message ?? 'The live avatar is unavailable right now. The text guide below still works.');
+          setError(message ?? 'unavailable');
           setPhase('error');
         } else {
           setPhase(next);
@@ -247,7 +244,7 @@ export default function AnamMyraPanel({
       // Do not release the guard or claim a clean stop: the provider may still
       // have an active session. A page reload is required before another start.
       setGuardHeld(true);
-      setError('The live session may still be closing. Reload the page before starting another live session.');
+      setError('closing');
       setPhase('error');
     }
     stoppingRef.current = false;
@@ -347,7 +344,7 @@ export default function AnamMyraPanel({
     if (phase === 'connecting' || phase === 'live' || phase === 'stopping') return;
     if (!consented) return;
     if (attemptRef.current !== null || guardHeld) {
-      setError('The previous live session is still closing. Reload the page before starting another one.');
+      setError('previousClosing');
       return;
     }
 
@@ -363,7 +360,7 @@ export default function AnamMyraPanel({
 
     startupTimerRef.current = window.setTimeout(() => {
       if (generation !== generationRef.current) return;
-      void stopInternal('error', 'The live avatar did not connect in time. The text guide below still works.');
+      void stopInternal('error', 'connectTimeout');
     }, STARTUP_TIMEOUT_MS);
 
     try {
@@ -506,7 +503,7 @@ export default function AnamMyraPanel({
       });
       client.addListener(AnamEvent.MIC_PERMISSION_DENIED, () => {
         if (generation !== generationRef.current) return;
-        void stopInternal('error', 'Microphone permission was denied. You can still use the text guide below.');
+        void stopInternal('error', 'micDenied');
       });
       client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, (messages) => {
         if (generation !== generationRef.current || !mountedRef.current) return;
@@ -567,7 +564,7 @@ export default function AnamMyraPanel({
       setCaptions((current) => [...current, { id: 'typed-' + String(Date.now()), role: 'user' as const, text: value }].slice(-30));
       setText('');
     } catch {
-      setError('That text could not be sent to the live avatar. Try again or use the text guide below.');
+      setError('sendFailed');
     }
   };
 
@@ -589,14 +586,14 @@ export default function AnamMyraPanel({
       if (intent === 'confirm') confirmed = true;
     }
     if (terminalIntent === null) {
-      if (confirmed) setVoiceNotice(describeVerbalIntent('confirm'));
+      if (confirmed) setVoiceNotice('confirm');
       return;
     }
     // Cancellation/correction is safe to apply immediately because it changes
     // nothing. Myra is told what the user said so she can correct her proposal.
     pendingActionRef.current = null;
     setPendingAction(null);
-    setVoiceNotice(describeVerbalIntent(terminalIntent));
+    setVoiceNotice(terminalIntent);
     const client = clientRef.current;
     try {
       if (client !== null && typeof client.addContext === 'function') {
@@ -630,7 +627,7 @@ export default function AnamMyraPanel({
       // The visual confirmation already succeeded or failed independently.
     }
     if (!handled) {
-      setError('That action was not available on this page. Nothing was changed.');
+      setError('actionUnavailable');
     }
   };
 
@@ -650,7 +647,7 @@ export default function AnamMyraPanel({
   };
 
   return (
-    <section className="anam-live" aria-label="Live Myra avatar" data-anam-phase={phase}>
+    <section className="anam-live" aria-label={t.live.regionLabel} data-anam-phase={phase}>
       {/* Consent sits with the disclosure it answers, so the gate and Start are in
           view before the longer provider details; nothing starts without both. */}
       <div className="anam-live-gate">
@@ -711,7 +708,7 @@ export default function AnamMyraPanel({
           {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
         </p>
 
-        {error !== null ? <p role="alert" className="anam-live-error">{error}</p> : null}
+        {error !== null ? <p role="alert" className="anam-live-error">{t.live.errors[error]}</p> : null}
       </div>
 
       <div className="anam-live-stage">
@@ -720,53 +717,43 @@ export default function AnamMyraPanel({
           id={videoId}
           autoPlay
           playsInline
-          aria-label="Myra, a live AI avatar"
+          aria-label={t.live.videoLabel}
         />
         {phase !== 'live' ? (
           <div className="anam-live-placeholder" aria-hidden="true">
             <img className="anam-live-placeholder-portrait" src="/myra-avatar.png" alt="" width="196" height="196" />
             <span>
-              {phase === 'connecting' && 'Connecting live Myra...'}
-              {phase === 'stopping' && 'Ending live conversation...'}
-              {(phase === 'idle' || phase === 'stopped' || phase === 'error') && 'Live Myra is not connected'}
+              {phase === 'connecting' && t.live.placeholderConnecting}
+              {phase === 'stopping' && t.live.placeholderEnding}
+              {(phase === 'idle' || phase === 'stopped' || phase === 'error') && t.live.placeholderIdle}
             </span>
           </div>
         ) : null}
       </div>
 
       <details className="anam-live-details" open>
-        <summary>What Anam receives and keeps</summary>
-        <p>{ANAM_PLAIN_LANGUAGE_SUMMARY}</p>
+        <summary>{t.live.detailsHeading}</summary>
+        <p>{t.live.detailsSummary}</p>
         <ul>
-          <li>Anam receives microphone audio while the session is connected and unmuted, plus any text you send.</li>
-          <li>This app does not turn on your camera. The video you see is Myra&rsquo;s generated avatar.</li>
-          <li>
-            This app asks Anam to turn off recording and transcripts. Anam&rsquo;s documentation explains that this is
-            not Zero Data Retention and that other session information may still be kept.
-          </li>
-          <li>
-            Project Second Chance does not save live audio, video or captions on its servers. Captions stay in this
-            browser tab until you clear them or leave the page.
-          </li>
-          <li>
-            The live avatar is not case-aware: it does not receive your case details, documents or permissions from the
-            local text guide.
-          </li>
+          {t.live.detailsItems.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
         </ul>
+        {/* Anam's policies are published in English; hrefLang says so. */}
         <p>
-          Read Anam&rsquo;s{' '}
-          <a href={ANAM_PRIVACY_URL} rel="noreferrer noopener" target="_blank">
-            Privacy Policy
+          {t.live.policiesBefore}
+          <a href={ANAM_PRIVACY_URL} hrefLang="en" rel="noreferrer noopener" target="_blank">
+            {t.live.privacyPolicy}
           </a>
-          ,{' '}
-          <a href={ANAM_TERMS_URL} rel="noreferrer noopener" target="_blank">
-            Terms of Service
-          </a>{' '}
-          and{' '}
-          <a href={ANAM_DPA_URL} rel="noreferrer noopener" target="_blank">
-            Data Processing Addendum
+          {t.live.policiesBetweenFirst}
+          <a href={ANAM_TERMS_URL} hrefLang="en" rel="noreferrer noopener" target="_blank">
+            {t.live.terms}
           </a>
-          . Anam&rsquo;s policies apply in addition to this app&rsquo;s synthetic-only rules.
+          {t.live.policiesBetweenSecond}
+          <a href={ANAM_DPA_URL} hrefLang="en" rel="noreferrer noopener" target="_blank">
+            {t.live.dpa}
+          </a>
+          {t.live.policiesAfter}
         </p>
       </details>
 
@@ -779,7 +766,7 @@ export default function AnamMyraPanel({
               value={text}
               maxLength={500}
               autoComplete="off"
-              placeholder="Ask about a notice or what to do next"
+              placeholder={t.live.textPlaceholder}
               onChange={(event) => setText(event.target.value)}
             />
             <button type="submit" disabled={text.trim().length === 0}>{t.live.send}</button>
@@ -789,24 +776,26 @@ export default function AnamMyraPanel({
 
       {phase === 'live' && pendingAction !== null ? (
         <section className="anam-live-action" aria-labelledby="anam-live-action-heading">
-          <h3 id="anam-live-action-heading">Myra is asking to make a change</h3>
-          <p>{pendingAction.description}.</p>
+          <h3 id="anam-live-action-heading">{t.live.actionHeading}</h3>
+          {/* The app's action description is also what Myra is told, so it stays English. */}
+          <p lang="en">{pendingAction.description}.</p>
           {pendingAction.action.type === 'fill-draft-response' ? (
-            <blockquote className="anam-live-action-preview">{pendingAction.action.text}</blockquote>
+            <blockquote className="anam-live-action-preview" lang="en">
+              {pendingAction.action.text}
+            </blockquote>
           ) : null}
           {pendingAction.action.type === 'prefill-review-correction' ? (
-            <blockquote className="anam-live-action-preview">{pendingAction.action.text}</blockquote>
+            <blockquote className="anam-live-action-preview" lang="en">
+              {pendingAction.action.text}
+            </blockquote>
           ) : null}
-          <p className="anam-live-action-note">
-            Nothing changes until you confirm. You can speak your answer, but the app still asks you to review and
-            press Confirm change. You can also cancel.
-          </p>
+          <p className="anam-live-action-note">{t.live.actionNote}</p>
           <div className="anam-live-action-buttons">
             <button type="button" className="button-secondary" onClick={cancelPendingAction}>
-              Cancel
+              {t.live.actionCancel}
             </button>
             <button type="button" onClick={confirmPendingAction}>
-              Confirm change
+              {t.live.actionConfirm}
             </button>
           </div>
         </section>
@@ -814,33 +803,44 @@ export default function AnamMyraPanel({
 
       {phase === 'live' && voiceNotice !== null ? (
         <p className="anam-live-voice-notice" role="status" aria-live="polite">
-          {voiceNotice}
+          {voiceNotice === 'confirm'
+            ? t.live.voiceConfirm
+            : voiceNotice === 'cancel'
+              ? t.live.voiceCancel
+              : t.live.voiceCorrection}
         </p>
       ) : null}
 
       {captions.length > 0 ? (
         <>
-          <div className="anam-live-captions" aria-live="polite" aria-label="Live Myra captions">
+          <div className="anam-live-captions" aria-live="polite" aria-label={t.live.captionsLabel}>
             {captions.map((caption, index) => (
-              <p key={`${caption.role}-${index}`} className={caption.role === 'user' ? 'anam-live-caption-user' : 'anam-live-caption-myra'}>
-                <span className="visually-hidden">{caption.role === 'user' ? 'You: ' : 'Myra: '}</span>
+              // Myra's live persona speaks English; what the user typed or said is shown as given.
+              <p
+                key={`${caption.role}-${index}`}
+                className={caption.role === 'user' ? 'anam-live-caption-user' : 'anam-live-caption-myra'}
+                lang={caption.role === 'myra' ? 'en' : undefined}
+              >
+                <span className="visually-hidden" lang={lang}>
+                  {caption.role === 'user' ? t.live.captionYou : t.live.captionMyra}
+                </span>
                 {caption.text}
               </p>
             ))}
           </div>
           {phase !== 'live' ? (
             <button type="button" className="button-quiet" onClick={() => setCaptions([])}>
-              Clear live transcript
+              {t.live.clearTranscript}
             </button>
           ) : null}
         </>
       ) : null}
 
       <p className="anam-live-limits">
-        <strong>Local text guide:</strong> the written guide below uses pre-written or local simulated answers and does
-        not use your microphone or contact Anam. <strong>Live avatar:</strong> only starts if you tick the box and press
-        Start. Ending the live session stops new audio and closes the connection, but it cannot erase information Anam
-        already received. Do not share real personal information.
+        <strong>{t.live.limitsTextLead}</strong>
+        {t.live.limitsText}
+        <strong>{t.live.limitsLiveLead}</strong>
+        {t.live.limitsLive}
       </p>
     </section>
   );

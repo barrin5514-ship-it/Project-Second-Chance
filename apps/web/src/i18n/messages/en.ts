@@ -201,6 +201,61 @@ export const en = {
     textFormLabel: 'Send a text message to the live Myra',
     textLabel: 'Type to Myra instead of speaking',
     send: 'Send',
+    regionLabel: 'Live Myra avatar',
+    videoLabel: 'Myra, a live AI avatar',
+    placeholderConnecting: 'Connecting live Myra...',
+    placeholderEnding: 'Ending live conversation...',
+    placeholderIdle: 'Live Myra is not connected',
+    detailsHeading: 'What Anam receives and keeps',
+    /** Must match ANAM_PLAIN_LANGUAGE_SUMMARY in myra/anamDisclosure.ts. */
+    detailsSummary:
+      "When you start a live conversation, Anam receives your microphone audio and any typed messages so it can create Myra's voice and animated face. Your camera stays off. This app asks Anam to turn off session recording and transcripts, but that is not Anam's Zero Data Retention. Anam says it may still keep the rest of the session report, analytics and operational data. Anam's Privacy Policy and Terms of Service apply.",
+    detailsItems: [
+      'Anam receives microphone audio while the session is connected and unmuted, plus any text you send.',
+      'This app does not turn on your camera. The video you see is Myra’s generated avatar.',
+      'This app asks Anam to turn off recording and transcripts. Anam’s documentation explains that this is not Zero Data Retention and that other session information may still be kept.',
+      'Project Second Chance does not save live audio, video or captions on its servers. Captions stay in this browser tab until you clear them or leave the page.',
+      'The live avatar is not case-aware: it does not receive your case details, documents or permissions from the local text guide.',
+    ],
+    /** The policy sentence is assembled around the three links, in this order. */
+    policiesBefore: 'Read Anam’s ',
+    privacyPolicy: 'Privacy Policy',
+    policiesBetweenFirst: ', ',
+    terms: 'Terms of Service',
+    policiesBetweenSecond: ' and ',
+    dpa: 'Data Processing Addendum',
+    policiesAfter: '. Anam’s policies apply in addition to this app’s synthetic-only rules.',
+    textPlaceholder: 'Ask about a notice or what to do next',
+    actionHeading: 'Myra is asking to make a change',
+    actionNote:
+      'Nothing changes until you confirm. You can speak your answer, but the app still asks you to review and press Confirm change. You can also cancel.',
+    actionCancel: 'Cancel',
+    actionConfirm: 'Confirm change',
+    /** Shown after a spoken reply to a pending change; must name actionConfirm. */
+    voiceConfirm: 'I heard a possible confirmation. Review the action and press Confirm change.',
+    voiceCancel: 'Cancelled by voice. Nothing was changed.',
+    voiceCorrection: 'I heard a request to change this action. Nothing was applied. Myra can propose a corrected version.',
+    captionsLabel: 'Live Myra captions',
+    captionYou: 'You: ',
+    captionMyra: 'Myra: ',
+    clearTranscript: 'Clear live transcript',
+    limitsTextLead: 'Local text guide:',
+    limitsText:
+      ' the written guide below uses pre-written or local simulated answers and does not use your microphone or contact Anam. ',
+    limitsLiveLead: 'Live avatar:',
+    limitsLive:
+      ' only starts if you tick the box and press Start. Ending the live session stops new audio and closes the connection, but it cannot erase information Anam already received. Do not share real personal information.',
+    /** Live panel alerts. "closing" must keep its uncertainty and the reload instruction. */
+    errors: {
+      startFailed: 'The live avatar did not start. The text guide below still works.',
+      closing: 'The live session may still be closing. Reload the page before starting another live session.',
+      unavailable: 'The live avatar is unavailable right now. The text guide below still works.',
+      previousClosing: 'The previous live session is still closing. Reload the page before starting another one.',
+      connectTimeout: 'The live avatar did not connect in time. The text guide below still works.',
+      micDenied: 'Microphone permission was denied. You can still use the text guide below.',
+      sendFailed: 'That text could not be sent to the live avatar. Try again or use the text guide below.',
+      actionUnavailable: 'That action was not available on this page. Nothing was changed.',
+    },
   },
   legal: {
     heading: 'Legal information research',
@@ -245,6 +300,47 @@ export const en = {
     errorPassword: 'Enter your password to confirm it is you.',
     errorConfirm: 'Type DELETE in capital letters to confirm.',
     errorAcknowledge: 'Check the box to confirm that you understand deletion cannot be undone.',
+    errorNotReady: 'The page is not ready. Refresh and try again.',
+    /**
+     * Failure text. "Nothing was deleted" appears only before any deletion
+     * request may have been sent; once one may have reached the server without
+     * a confirmed outcome, every later message keeps that uncertainty.
+     */
+    failure: {
+      unconfirmed:
+        'We could not confirm whether the deletion request was received. Your access may already be removed. Enter your password and confirm again to resend the same request, or refresh the page to check.',
+      stillUnconfirmed:
+        'The earlier deletion request could not be confirmed, so your access may already be removed. Refresh the page to check whether you are still signed in.',
+      /** Each retry lead below is followed by stillUnconfirmed. */
+      retryRateLimited: 'Too many attempts. Wait a few minutes before trying again.',
+      retryPasswordRejected: 'Your password was not accepted on this retry.',
+      retryPasswordUnchecked: 'Your password could not be checked right now.',
+      retryRefused: 'This retry was not accepted.',
+      passwordRateLimited: 'Too many attempts. Wait a few minutes, then try again. Nothing was deleted.',
+      passwordRejected: 'Your password was not accepted. Nothing was deleted. Check it and try again.',
+      passwordUnchecked: 'Your password could not be checked right now. Nothing was deleted. Try again shortly.',
+      requestRateLimited: 'Too many attempts. The deletion request was refused. Wait a few minutes, then try again.',
+      requestIncomplete: 'The deletion request was incomplete and was refused.',
+      requestRejected:
+        'The deletion request was refused because your password was not accepted or the five-minute confirmation window ended. Try again.',
+      requestConflict:
+        'This account already has a different deletion request or its state changed. Refresh the page to see the current status.',
+    },
+    /** The post-request status: accepted, never claimed complete. */
+    result: {
+      heading: 'Account deletion requested',
+      announcement: 'Account deletion requested. You have been signed out and this account can no longer be used.',
+      status: 'Status: requested, not yet completed.',
+      statusDetail: 'The local service accepted the request. It has not reported that deletion is complete.',
+      maximum:
+        'Complete deletion is promised within seven calendar days at most. That is a maximum, not a verified result. There is no recovery, undo or cancellation.',
+      requestedAt: 'Requested at',
+      purgeTarget: 'Purge target reported by the service (not a completion confirmation)',
+      reference: 'Request reference',
+      notProvided: 'Not provided by the service',
+      backupLimitation:
+        'Limitation: backup retention limits have not been verified, so this page cannot say when any backup copy stops existing.',
+    },
   },
   legalSearch: {
     queryLabel: 'Question or search phrase',
@@ -652,6 +748,120 @@ export const en = {
     completed: 'Completed',
     notCompleted: 'Not completed',
     resetNote: 'Demo view reset. No real account data was changed.',
+  },
+  dashboardLive: {
+    loading: 'Loading your local dashboard…',
+    signedOutHeading: 'Sign in to open the live dashboard',
+    signedOutBody: 'This dashboard reads only your own synthetic local cases.',
+    goSignIn: 'Go to sign in',
+    noCasesHeading: 'No cases yet',
+    noCasesBody: 'Create a synthetic case and upload a synthetic document first.',
+    goCases: 'Go to cases',
+    unavailableHeading: 'Live dashboard unavailable',
+    unavailableBody: 'The local API could not be reached. Nothing was changed.',
+    openPreview: 'Open the UI-only preview',
+    selectionLabel: 'Live case and document selection',
+    heading: 'Live document review (local, synthetic)',
+    intro: 'Signed in as a local synthetic account. Records are read from the local API for this case only.',
+    caseLabel: 'Case',
+    documentLabel: 'Document',
+    noDocuments: 'No documents in this case. Upload a synthetic document to this case first.',
+    switchError: 'Myra could not open that case. Your previous selection is unchanged.',
+    note: 'Local synthetic data only. No legal advice, filing or automatic external transmission. The optional live Anam avatar sends microphone audio only after you explicitly consent and press Start.',
+  },
+  /** Privacy page. Every qualification must survive translation unchanged. */
+  privacy: {
+    liveHeading: 'Live Myra avatar and Anam',
+    statusLabel: 'Status:',
+    liveStatus: 'Off unless you start it',
+    liveIntro:
+      'Myra’s live face and voice are generated by {provider}. The live avatar is optional. The microphone is used only after you tick the consent box and press Start. Your camera stays off; the video you see is Myra’s generated avatar, not a camera picture of you.',
+    receivesHeading: 'What Anam receives',
+    receives: [
+      'Microphone audio while the live session is connected and not muted.',
+      'Text you type into the live avatar chat.',
+      'Basic session information needed to run and secure the service.',
+    ],
+    notReceivesHeading: 'What Anam does not receive from the live avatar',
+    notReceives: [
+      'Your camera. This app never turns it on.',
+      'Your case details, documents or the local text guide. The live avatar is not case-aware.',
+    ],
+    retentionHeading: 'Recording and retention',
+    /** {zdr} is Anam's English feature name, rendered with lang="en". */
+    retention:
+      'This app asks Anam to turn off session recording and transcripts. Anam’s documentation says that is not the same as its {zdr} feature and that Anam may still keep the rest of the session report, analytics and operational data. Anam’s Privacy Policy governs how long it keeps that information.',
+    zdr: 'Zero Data Retention',
+    controlsHeading: 'Your controls',
+    controls:
+      'Mute stops new microphone audio. End live conversation stops new audio and closes the connection. Unticking consent prevents a new start. Ending or unticking cannot erase information Anam already received.',
+    /** Assembled around live.privacyPolicy, live.terms and live.dpa, in this order. */
+    policiesBefore: 'Read Anam’s ',
+    policiesBetweenFirst: ', ',
+    policiesBetweenSecond: ' and ',
+    policiesAfter: '.',
+    textHeading: 'Local text guide',
+    textStatus: 'Local only',
+    textBody:
+      'The written text guide uses pre-written answers or a simulation in this browser. It does not use your microphone, does not contact Anam, and does not send your messages anywhere. It is separate from the live avatar.',
+    textSeparate:
+      'The live avatar does not automatically read the confirmed details you use with the text guide. The two experiences stay separate.',
+    toldHeading: 'If live Anam sharing ever changes, you would be told:',
+    told: [
+      'Which provider receives information',
+      'Why it is sent and what exactly is sent',
+      'How long the provider keeps it and whether it is shared further',
+    ],
+    sayNo: 'You can always say no and keep using the local text guide.',
+    voiceHeading: 'Browser voice help',
+    /** {voiceHelp} and {startListening} name English-only controls, rendered with lang="en". */
+    voice:
+      'The optional {voiceHelp} control uses this browser’s own speech-recognition service. Depending on the browser, that service may send microphone audio to the browser vendor for processing. Project Second Chance does not send that audio to Anam or its application server, and the live Myra avatar is a separate consent-gated session. Typed voice commands stay in this browser. Read-aloud narration uses the browser’s speech-synthesis service, which may use a remote voice depending on the browser. The microphone is requested only after you press {startListening}, and you can stop listening immediately.',
+    voiceHelp: 'Voice help',
+    startListening: 'Start listening',
+    docsHeading: 'Your documents',
+    docsLiveBody:
+      'Your cases and documents are stored encrypted on this device. You choose what to upload, and deleting a document or case removes it from live storage.',
+    docsLiveLink: 'Go to cases to review or delete your documents',
+    docsLiveNote: 'Deletion removes live storage. Backup and recovery behavior is not connected in this local demo.',
+    docsPreviewBody:
+      'This preview has no stored documents. The fictional sample lives only in this browser tab and is gone when you close it.',
+    docsPreviewDelete: 'Deleting stored documents:',
+    notConnected: 'Not connected in this preview',
+    clearHeadingLive: 'Your cases and documents',
+    clearHeadingPreview: 'Clear this preview',
+    clearLiveBody: 'Deletion is managed from the cases page so you can choose the exact document or case.',
+    clearBody: 'Remove the fictional review, including any checks or corrections, from this page.',
+    clearButton: 'Clear the fictional review',
+    clearUnavailable: 'Not available here: the review is not an in-page fictional sample.',
+    cleared: 'The fictional review was cleared from this page.',
+  },
+  /** Shell page-load states shown while a page chunk loads or if it fails. */
+  shell: {
+    loadingTitle: 'Loading page',
+    loadingMessage: 'Loading this page...',
+    fallbacks: {
+      myra: {
+        title: 'Myra guidance unavailable',
+        message: 'The local Myra page could not be loaded.',
+        link: 'Open the dashboard',
+      },
+      dashboardLive: {
+        title: 'Live dashboard unavailable',
+        message: 'The live dashboard could not be loaded.',
+        link: 'Open the UI-only preview',
+      },
+      dashboard: {
+        title: 'Dashboard preview unavailable',
+        message: 'The dashboard preview could not be loaded.',
+        link: 'Back to the foundation page',
+      },
+      generic: {
+        title: 'Page unavailable',
+        message: 'This page could not be loaded.',
+        link: 'Back to the foundation page',
+      },
+    },
   },
 };
 
