@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { subscribeSessionChange } from '../session/sessionSignal';
 import LanguageSelector from '../i18n/LanguageSelector';
 import type { Language } from '../i18n/languages';
-import { CATALOGS, useI18n } from '../i18n/useI18n';
+import { CATALOGS, format, useI18n } from '../i18n/useI18n';
+import type { Messages } from '../i18n/messages/en';
 import {
   fetchSessionIdentity,
   isSameSession,
@@ -19,26 +20,26 @@ const DEFAULT_AS_OF = '2026-11-28';
 export const SESSION_CHECK_TIMEOUT_MS = 10_000;
 /** A whole retrieval (session checks, CSRF and search) is bounded by this. */
 export const RETRIEVAL_TIMEOUT_MS = 20_000;
-const UNCONFIRMED = 'We could not confirm your sign-in session, so no result is shown.';
-const UNAVAILABLE = 'Legal retrieval is unavailable. No answer was produced.';
+/** Errors are kept as catalog keys so they follow a later language change. */
+type LegalError = keyof Messages['legalSearch']['errors'];
 
 interface LegalPageProps {
   readonly sessionCheckTimeoutMs?: number;
   readonly retrievalTimeoutMs?: number;
 }
 
-function reasonText(reason: string | null): string {
+function reasonKey(reason: string | null): keyof Messages['legalSearch']['reasons'] {
   switch (reason) {
     case 'no-applicable-sources':
-      return 'No reviewed synthetic source is available for this jurisdiction and date.';
+      return 'noSources';
     case 'untrusted-source':
-      return 'Only sources containing untrusted instruction-like text were found, so no passage is shown.';
+      return 'untrusted';
     case 'excerpt-bound-too-small':
-      return 'A matching source exists, but the bounded excerpt cannot contain the complete matched term.';
+      return 'excerptTooSmall';
     case 'insufficient-evidence':
-      return 'No sufficiently relevant synthetic passage was found. This is not evidence that no real law exists.';
+      return 'insufficient';
     default:
-      return 'No supported synthetic passage is available for this request.';
+      return 'other';
   }
 }
 
@@ -54,7 +55,7 @@ export default function LegalPage({
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<LegalResponse | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LegalError | null>(null);
   const [signInRequired, setSignInRequired] = useState(false);
   /** Hides a held result until the session is confirmed again. */
   const [withheld, setWithheld] = useState(false);
@@ -117,7 +118,7 @@ export default function LegalPage({
       if (timedOut && check !== latestCheck.current) return;
       if (timedOut) {
         reset();
-        setError(UNCONFIRMED);
+        setError('unconfirmed');
         return;
       }
       if (version !== bindingVersion.current) {
@@ -213,11 +214,11 @@ export default function LegalPage({
     event.preventDefault();
     const trimmed = query.trim();
     if (trimmed.length === 0) {
-      setError('Enter a short question or search phrase.');
+      setError('emptyQuery');
       return;
     }
     if (trimmed.length > 200) {
-      setError('Use 200 characters or fewer.');
+      setError('tooLong');
       return;
     }
     const sequence = requestSequence.current + 1;
@@ -251,7 +252,7 @@ export default function LegalPage({
       setResult(response);
     } catch (caught) {
       if (timedOut && requestSequence.current === sequence) {
-        setError(UNAVAILABLE);
+        setError('unavailable');
         return;
       }
       if (current.signal.aborted) return;
@@ -265,11 +266,11 @@ export default function LegalPage({
       } else if (caught instanceof LegalApiError && caught.status === 409) {
         setQuery('');
         bind(null);
-        setError('Your sign-in session changed, so no result is shown. Search again.');
+        setError('sessionChanged');
       } else if (caught instanceof LegalApiError && caught.status === 429) {
-        setError('Too many legal searches. Wait briefly and try again.');
+        setError('rateLimited');
       } else {
-        setError(UNAVAILABLE);
+        setError('unavailable');
       }
     } finally {
       window.clearTimeout(timer);
@@ -278,6 +279,7 @@ export default function LegalPage({
   }
 
   const shown = withheld ? null : result;
+  const copy = t.legalSearch;
 
   return (
     <main id="legal-main" className="legal-page" tabIndex={-1}>
@@ -293,7 +295,7 @@ export default function LegalPage({
       </header>
 
       <form id="legal-form" className="legal-form" onSubmit={submit} tabIndex={-1} noValidate>
-        <label htmlFor="legal-query">Question or search phrase</label>
+        <label htmlFor="legal-query">{copy.queryLabel}</label>
         <textarea
           id="legal-query"
           name="query"
@@ -302,11 +304,11 @@ export default function LegalPage({
           autoComplete="off"
           value={query}
           onChange={(event) => { setQuery(event.target.value); reset(); }}
-          placeholder="Example: fictional notice copy request"
+          placeholder={copy.queryPlaceholder}
         />
         <div className="legal-form-row">
           <div>
-            <label htmlFor="legal-jurisdiction">Jurisdiction</label>
+            <label htmlFor="legal-jurisdiction">{copy.jurisdictionLabel}</label>
             <select
               id="legal-jurisdiction"
               value={jurisdiction}
@@ -315,12 +317,12 @@ export default function LegalPage({
                 reset();
               }}
             >
-              <option value="GA">Georgia (synthetic)</option>
-              <option value="NE">Nebraska (synthetic)</option>
+              <option value="GA">{copy.jurisdictions.GA}</option>
+              <option value="NE">{copy.jurisdictions.NE}</option>
             </select>
           </div>
           <div>
-            <label htmlFor="legal-as-of">As of date</label>
+            <label htmlFor="legal-as-of">{copy.asOfLabel}</label>
             <input
               id="legal-as-of"
               type="date"
@@ -329,31 +331,31 @@ export default function LegalPage({
             />
           </div>
         </div>
-        <p className="legal-help">Maximum 200 characters. Results are synthetic and citation-checked only within this demonstration.</p>
+        <p className="legal-help">{copy.help}</p>
         <button type="submit" disabled={loading}>
-          {loading ? 'Searching synthetic sources…' : 'Search synthetic sources'}
+          {loading ? copy.submitting : copy.submit}
         </button>
       </form>
 
       <section aria-live="polite" aria-atomic="true" className="legal-results">
-        {loading ? <p role="status">Loading synthetic legal passages…</p> : null}
+        {loading ? <p role="status">{copy.loading}</p> : null}
         {signInRequired ? (
           <p role="alert">
-            Sign in is required. <a href="/account">Go to the account page</a>.
+            {copy.signInRequired} <a href="/account">{copy.signInLink}</a>.
           </p>
         ) : null}
-        {error !== null ? <p role="alert">{error}</p> : null}
+        {error !== null ? <p role="alert">{copy.errors[error]}</p> : null}
         {withheld && result !== null ? (
-          <p role="status">Confirming your sign-in session before showing the result.</p>
+          <p role="status">{copy.confirming}</p>
         ) : null}
         {shown?.status === 'abstained' ? (
           <div role="status">
-            <h2>No supported passage returned</h2>
-            <p>{reasonText(shown.reason)}</p>
+            <h2>{copy.abstainedHeading}</h2>
+            <p>{copy.reasons[reasonKey(shown.reason)]}</p>
           </div>
         ) : null}
         {shown?.status === 'unavailable' ? (
-          <p role="status">Legal retrieval is unavailable. No answer was produced.</p>
+          <p role="status">{copy.errors.unavailable}</p>
         ) : null}
         {shown?.status === 'ok' ? (
           <div>
@@ -368,51 +370,52 @@ export default function LegalPage({
               // Nothing is translated or invented locally when the server sent no summary.
               <p className="legal-summary-missing" role="note">{t.legal.summaryUnavailable}</p>
             ) : null}
-            <h2>Retrieved synthetic passages</h2>
+            <h2>{copy.passagesHeading}</h2>
             <p className="legal-boundary">
-              Status: <strong>{shown.claimSupport === 'evaluated' ? 'server-evaluated synthetic claims' : 'not claim-verified'}</strong>.
-              Retrieval is not proof that a legal claim is supported; only server-evaluated supported claims are shown as verified synthetic claims.
+              {copy.statusLabel}{' '}
+              <strong>{shown.claimSupport === 'evaluated' ? copy.statusEvaluated : copy.statusNotVerified}</strong>.{' '}
+              {copy.statusExplain}
             </p>
             {shown.uncertainty.length > 0 ? (
               <p className="legal-uncertainty" role="status">
-                Uncertainty: multiple applicable synthetic sources were returned; compare them and
-                do not treat any one as the final answer.
+                {copy.uncertainty}
               </p>
             ) : null}
             {lang !== 'en' && t.legal.passagesLanguageNote.length > 0 ? (
               <p className="legal-boundary">{t.legal.passagesLanguageNote}</p>
             ) : null}
-            {/* Source passages and citations are shown exactly as retrieved (English fixtures). */}
-            <ol className="legal-match-list" lang="en">
+            {/* Source passages and citations are shown exactly as retrieved (English
+                fixtures) and marked lang="en"; only the labels around them are translated. */}
+            <ol className="legal-match-list">
               {shown.matches.map((match) => (
                 <li key={match.citationId} className="legal-match">
-                  <h3>{match.title}</h3>
-                  <p><strong>Source authority:</strong> {match.authority}</p>
+                  <h3 lang="en">{match.title}</h3>
+                  <p><strong>{copy.sourceAuthority}</strong> <span lang="en">{match.authority}</span></p>
                   <p>
-                    <strong>Synthetic source version:</strong> {match.versionLabel}
-                    {' · '}Effective {match.effectiveFrom}
-                    {match.effectiveTo === null ? ' (no end date recorded)' : ` to ${match.effectiveTo}`}
+                    <strong>{copy.sourceVersion}</strong> <span lang="en">{match.versionLabel}</span>
+                    {' · '}{format(copy.effective, { from: match.effectiveFrom })}
+                    {match.effectiveTo === null ? copy.noEndDate : format(copy.effectiveTo, { to: match.effectiveTo })}
                   </p>
-                  <p><strong>Jurisdiction:</strong> {match.jurisdiction}</p>
-                  <blockquote>{match.excerpt}</blockquote>
+                  <p><strong>{copy.matchJurisdiction}</strong> {match.jurisdiction}</p>
+                  <blockquote lang="en">{match.excerpt}</blockquote>
                   {shown.claimSupport === 'evaluated' && match.claimStatus === 'supported' && match.claim?.status === 'supported' ? (
                     <div className="legal-supported-claim">
-                      <p><strong>Verified synthetic claim:</strong> {match.claim.text}</p>
-                      <p>Supported by the cited synthetic source version and passage.</p>
+                      <p><strong>{copy.verifiedClaim}</strong> <span lang="en">{match.claim.text}</span></p>
+                      <p>{copy.supportedBy}</p>
                     </div>
                   ) : shown.claimSupport === 'evaluated' ? (
                     <p className="legal-withheld-claim">
-                      No supported claim is displayed for this passage; it is withheld or uncertain.
+                      {copy.withheldClaim}
                     </p>
                   ) : null}
                   <p className="legal-citation">
-                    Citation: <code>{match.citationId}</code>
-                    {' · '}Passage [{match.passageStart}, {match.passageEnd})
+                    {copy.citation} <code>{match.citationId}</code>
+                    {' · '}{copy.passage} [{match.passageStart}, {match.passageEnd})
                   </p>
                   <p className="legal-source-url">
-                    Synthetic source URL (not a verified official resource): <code>{match.officialUrl}</code>
+                    {copy.sourceUrl} <code>{match.officialUrl}</code>
                   </p>
-                  <p className="legal-synthetic-badge">SYNTHETIC DEMONSTRATION SOURCE</p>
+                  <p className="legal-synthetic-badge">{copy.syntheticBadge}</p>
                 </li>
               ))}
             </ol>

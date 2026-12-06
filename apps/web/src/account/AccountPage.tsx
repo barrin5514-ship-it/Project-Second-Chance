@@ -14,6 +14,9 @@ import {
 } from './accountDeletionClient';
 import AccountDeletionSection, { AccountDeletionResult } from './AccountDeletionSection';
 import { useCompanion } from '../shell/companionContext';
+import type { Messages } from '../i18n/messages/en';
+import { useI18n } from '../i18n/useI18n';
+import WithEmail from '../i18n/WithEmail';
 import './account.css';
 
 interface AccountPageProps {
@@ -24,30 +27,20 @@ interface AccountPageProps {
 }
 
 type Busy = 'create' | 'signin' | 'logout' | null;
-type Message = { kind: 'status' | 'error'; text: string } | null;
+type MessageKey = keyof Messages['account']['messages'];
+/** Messages are catalog keys so they follow a later language change. */
+type Message = { kind: 'status' | 'error'; key: MessageKey } | null;
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown): MessageKey {
   if (error instanceof AccountRequestError) {
-    if (error.status === 0) {
-      return 'The account request took too long or could not reach the server. Try again.';
-    }
-    if (error.status === 429) {
-      return 'Too many attempts. Wait a few minutes and try again.';
-    }
-    if (error.code === 'invalid-credentials') {
-      return 'The email or password did not match.';
-    }
-    if (error.code === 'invalid-request') {
-      return 'Use a fictional @example.test email and a password of at least 15 characters.';
-    }
-    if (error.status === 403) {
-      return 'This page could not verify the request. Refresh and try again.';
-    }
-    if (error.status >= 500) {
-      return 'The account service is unavailable. Try again shortly.';
-    }
+    if (error.status === 0) return 'timeout';
+    if (error.status === 429) return 'rateLimited';
+    if (error.code === 'invalid-credentials') return 'invalidCredentials';
+    if (error.code === 'invalid-request') return 'invalidRequest';
+    if (error.status === 403) return 'forbidden';
+    if (error.status >= 500) return 'unavailable';
   }
-  return 'The account action could not be completed. Try again.';
+  return 'generic';
 }
 
 function needsAuthoritativeCheck(error: unknown): boolean {
@@ -87,6 +80,8 @@ export default function AccountPage({
   const { arrivedByNavigation } = useCompanion();
   const keepShellFocusRef = useRef(arrivedByNavigation);
   const speech = useBrowserSpeech();
+  const { t } = useI18n();
+  const copy = t.account;
   const speechNoteId = useId();
   const bootstrapRef = useRef<{
     client: AccountClient;
@@ -163,27 +158,22 @@ export default function AccountPage({
   }
 
   function readOnboardingChoice(): void {
-    speech.speak(
-      'Where would you like to start? Guide me step by step on the dashboard, or explore on my own on the dashboard.',
-    );
+    speech.speak(copy.spokenChoice);
   }
 
   async function handleCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const email = createEmail.trim();
     if (!email.includes('@')) {
-      setMessage({ kind: 'error', text: 'Enter a fictional email address.' });
+      setMessage({ kind: 'error', key: 'emailMissing' });
       return;
     }
     if (createPassword.length < 15) {
-      setMessage({
-        kind: 'error',
-        text: 'Use a fictional passphrase of at least 15 characters.',
-      });
+      setMessage({ kind: 'error', key: 'passwordShort' });
       return;
     }
     if (csrfToken === null) {
-      setMessage({ kind: 'error', text: 'The page is not ready. Refresh and try again.' });
+      setMessage({ kind: 'error', key: 'notReady' });
       return;
     }
 
@@ -195,10 +185,7 @@ export default function AccountPage({
       if (requestId.current !== current) return;
       setCreatePassword('');
       setSigninEmail(email);
-      setMessage({
-        kind: 'status',
-        text: 'Account request accepted. If this fictional account is new, sign in below with the same email and passphrase.',
-      });
+      setMessage({ kind: 'status', key: 'created' });
     } catch (error) {
       if (requestId.current !== current) return;
       if (needsAuthoritativeCheck(error)) {
@@ -208,20 +195,14 @@ export default function AccountPage({
           setCsrfToken(authoritative.token);
           if (authoritative.user !== null) {
             setUser(authoritative.user);
-            setMessage({
-              kind: 'error',
-              text: 'The account request could not be confirmed, but your existing session is still active.',
-            });
+            setMessage({ kind: 'error', key: 'createUnconfirmedSessionActive' });
             return;
           }
         }
-        setMessage({
-          kind: 'error',
-          text: 'We could not confirm whether the account was created. Try signing in; if that fails, try again.',
-        });
+        setMessage({ kind: 'error', key: 'createUnconfirmed' });
         return;
       }
-      setMessage({ kind: 'error', text: errorMessage(error) });
+      setMessage({ kind: 'error', key: errorMessage(error) });
     } finally {
       if (requestId.current === current) setBusy(null);
     }
@@ -230,7 +211,7 @@ export default function AccountPage({
   async function handleSignIn(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (csrfToken === null) {
-      setMessage({ kind: 'error', text: 'The page is not ready. Refresh and try again.' });
+      setMessage({ kind: 'error', key: 'notReady' });
       return;
     }
 
@@ -255,20 +236,14 @@ export default function AccountPage({
           if (authoritative.user !== null) {
             setUser(authoritative.user);
             setSigninPassword('');
-            setMessage({
-              kind: 'status',
-              text: 'You are already signed in with the account shown above.',
-            });
+            setMessage({ kind: 'status', key: 'alreadySignedIn' });
             return;
           }
         }
-        setMessage({
-          kind: 'error',
-          text: 'The sign-in could not be confirmed. Try again; your password has not been stored.',
-        });
+        setMessage({ kind: 'error', key: 'signInUnconfirmed' });
         return;
       }
-      setMessage({ kind: 'error', text: errorMessage(error) });
+      setMessage({ kind: 'error', key: errorMessage(error) });
     } finally {
       if (requestId.current === current) setBusy(null);
     }
@@ -276,7 +251,7 @@ export default function AccountPage({
 
   async function handleLogout(): Promise<void> {
     if (csrfToken === null) {
-      setMessage({ kind: 'error', text: 'The page is not ready. Refresh and try again.' });
+      setMessage({ kind: 'error', key: 'notReady' });
       return;
     }
     const current = ++requestId.current;
@@ -289,16 +264,13 @@ export default function AccountPage({
       setCsrfToken(null);
       setCreateEmail('');
       setSigninEmail('');
-      setMessage({ kind: 'status', text: 'Signed out.' });
+      setMessage({ kind: 'status', key: 'signedOut' });
       try {
         const nextToken = await client.csrf();
         if (requestId.current === current) setCsrfToken(nextToken);
       } catch {
         if (requestId.current === current) {
-          setMessage({
-            kind: 'error',
-            text: 'Signed out, but the page could not prepare another sign-in. Refresh to continue.',
-          });
+          setMessage({ kind: 'error', key: 'signedOutNoToken' });
         }
       }
     } catch (error) {
@@ -306,10 +278,7 @@ export default function AccountPage({
       const authoritative = await readAuthoritativeAuth();
       if (requestId.current !== current) return;
       if (authoritative === null) {
-        setMessage({
-          kind: 'error',
-          text: 'Sign out could not be confirmed. Check your connection and try again.',
-        });
+        setMessage({ kind: 'error', key: 'signOutUnconfirmed' });
         return;
       }
 
@@ -318,13 +287,10 @@ export default function AccountPage({
         setUser(null);
         setCreateEmail('');
         setSigninEmail('');
-        setMessage({ kind: 'error', text: 'Your session ended. Sign in again.' });
+        setMessage({ kind: 'error', key: 'sessionEnded' });
       } else {
         setUser(authoritative.user);
-        setMessage({
-          kind: 'error',
-          text: 'Sign out could not be confirmed. You may still be signed in; try again.',
-        });
+        setMessage({ kind: 'error', key: 'signOutMaybe' });
       }
     } finally {
       if (requestId.current === current) setBusy(null);
@@ -333,59 +299,53 @@ export default function AccountPage({
 
   return (
     <main id="account-main" className="account-page" tabIndex={-1}>
-      <a className="psc-skip-link" href="#account-content">Skip to main content</a>
+      <a className="psc-skip-link" href="#account-content">{copy.skipToMain}</a>
       <header className="account-header">
-        <p className="account-banner">Fictional demo accounts only</p>
-        <h1>Account</h1>
+        <p className="account-banner">{copy.banner}</p>
+        <h1>{copy.heading}</h1>
+        <p>{copy.intro}</p>
         <p>
-          This local demonstration uses fictional identities and has no email delivery or password
-          recovery. Signing in does not grant AI consent or access to protected documents.
-        </p>
-        <p>
-          <a href="/">Back to the foundation page</a>
+          <a href="/">{copy.back}</a>
         </p>
       </header>
 
       <div id="account-content" tabIndex={-1}>
       {loading ? (
         <p role="status" aria-live="polite">
-          Loading account…
+          {copy.loading}
         </p>
       ) : null}
 
       {!loading && loadError ? (
         <section className="account-panel" aria-labelledby="account-error-heading">
-          <h2 id="account-error-heading">Account service unavailable</h2>
-          <p role="alert">The account page could not load its request token.</p>
+          <h2 id="account-error-heading">{copy.errorHeading}</h2>
+          <p role="alert">{copy.errorBody}</p>
           <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-            Retry loading the account page
+            {copy.retry}
           </button>
         </section>
       ) : null}
 
       {!loading && !loadError && user !== null ? (
         <section className="account-panel" aria-labelledby="signed-in-heading">
-          <h2 id="signed-in-heading">You are signed in</h2>
+          <h2 id="signed-in-heading">{copy.signedInHeading}</h2>
           <p>
-            Signed in as <strong>{user.email}</strong>.
+            <WithEmail template={copy.signedInAs} email={user.email} />
           </p>
           <div className="account-start">
-            <h3 ref={onboardingHeadingRef} tabIndex={-1}>Where would you like to start?</h3>
-            <p>
-              Choose how you want to begin. You do not need to tell us anything about how you read, write, type or
-              use technology.
-            </p>
+            <h3 ref={onboardingHeadingRef} tabIndex={-1}>{copy.startHeading}</h3>
+            <p>{copy.startBody}</p>
             <div className="account-start-actions">
               <a className="account-start-primary" href="/dashboard?guidance=guided">
-                Guide me step by step on the dashboard
+                {copy.startGuided}
               </a>
               <a className="account-start-secondary" href="/dashboard?guidance=independent">
-                Explore on my own on the dashboard
+                {copy.startIndependent}
               </a>
             </div>
             {speech.speaking ? (
               <button type="button" className="account-read-choice" onClick={speech.stop}>
-                Stop reading
+                {copy.stopReading}
               </button>
             ) : (
               <button
@@ -395,16 +355,16 @@ export default function AccountPage({
                 disabled={!speech.supported || speech.myraSpeaking}
                 aria-describedby={speechNoteId}
               >
-                Read this choice aloud with the browser voice
+                {copy.readChoice}
               </button>
             )}
             <BrowserSpeechNote id={speechNoteId} className="account-read-note" myraSpeaking={speech.myraSpeaking} />
           </div>
           <p>
-            <a href="/cases">Open private cases</a>
+            <a href="/cases">{copy.openCases}</a>
           </p>
           <button type="button" onClick={() => void handleLogout()} disabled={busy !== null}>
-            {busy === 'logout' ? 'Signing out…' : 'Sign out'}
+            {busy === 'logout' ? copy.signingOut : copy.signOut}
           </button>
           <AccountDeletionSection
             client={deletionClient}
@@ -419,10 +379,10 @@ export default function AccountPage({
       {!loading && !loadError && user === null && deletion === null ? (
         <>
           <section className="account-panel" aria-labelledby="create-heading">
-            <h2 id="create-heading">Create a fictional account</h2>
-            <p>Use an @example.test address and a made-up passphrase. No email is sent.</p>
+            <h2 id="create-heading">{copy.createHeading}</h2>
+            <p>{copy.createIntro}</p>
             <form onSubmit={(event) => void handleCreate(event)} noValidate>
-              <label htmlFor="create-email">Email</label>
+              <label htmlFor="create-email">{copy.email}</label>
               <input
                 id="create-email"
                 name="email"
@@ -433,7 +393,7 @@ export default function AccountPage({
                 value={createEmail}
                 onChange={(event) => setCreateEmail(event.target.value)}
               />
-              <label htmlFor="create-password">Password</label>
+              <label htmlFor="create-password">{copy.password}</label>
               <input
                 id="create-password"
                 name="new-password"
@@ -446,19 +406,17 @@ export default function AccountPage({
                 value={createPassword}
                 onChange={(event) => setCreatePassword(event.target.value)}
               />
-              <p id="create-password-help">
-                At least 15 characters. A passphrase with spaces is fine.
-              </p>
+              <p id="create-password-help">{copy.passwordHelp}</p>
               <button type="submit" disabled={busy !== null}>
-                {busy === 'create' ? 'Creating…' : 'Create account'}
+                {busy === 'create' ? copy.creating : copy.create}
               </button>
             </form>
           </section>
 
           <section className="account-panel" aria-labelledby="signin-heading">
-            <h2 id="signin-heading">Sign in</h2>
+            <h2 id="signin-heading">{copy.signInHeading}</h2>
             <form onSubmit={(event) => void handleSignIn(event)} noValidate>
-              <label htmlFor="signin-email">Email</label>
+              <label htmlFor="signin-email">{copy.email}</label>
               <input
                 id="signin-email"
                 name="email"
@@ -469,7 +427,7 @@ export default function AccountPage({
                 value={signinEmail}
                 onChange={(event) => setSigninEmail(event.target.value)}
               />
-              <label htmlFor="signin-password">Password</label>
+              <label htmlFor="signin-password">{copy.password}</label>
               <input
                 id="signin-password"
                 name="password"
@@ -481,7 +439,7 @@ export default function AccountPage({
                 onChange={(event) => setSigninPassword(event.target.value)}
               />
               <button type="submit" disabled={busy !== null}>
-                {busy === 'signin' ? 'Signing in…' : 'Sign in'}
+                {busy === 'signin' ? copy.signingIn : copy.signIn}
               </button>
             </form>
           </section>
@@ -494,12 +452,12 @@ export default function AccountPage({
           role={message.kind === 'error' ? 'alert' : 'status'}
           aria-live="polite"
         >
-          {message.text}
+          {copy.messages[message.key]}
         </p>
       ) : null}
 
       <footer className="account-footer">
-        <p>Local fictional-data demonstration only. No real records, legal advice or recovery.</p>
+        <p>{copy.footer}</p>
       </footer>
       </div>
     </main>
