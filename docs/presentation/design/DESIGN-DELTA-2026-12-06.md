@@ -33,3 +33,14 @@ provider limits are unchanged; no external design skill or dependency is install
 Desktop 1440×900 and mobile 375×667 screenshots of the dashboard, plus a PiP screenshot after navigating to another
 page, committed under `docs/presentation/design/2026-12-06-after/`. Existing tests keep their behavioural coverage;
 structural tests may be updated for the new layout only.
+
+## Design-skill assessment
+
+No external frontend-design skill or dependency is installed or needed. The project already has the BMAD UX skills
+(`bmad-ux`, `bmad-agent-ux-designer`) available in this workspace, and they are sufficient to structure the critique
+and acceptance criteria; the reference image is the authoritative visual target. Installing third-party design skills
+would add supply-chain and style-drift risk for no demonstrated benefit, so it is not proposed. Any future install
+needs separate owner approval.
+
+Repeatable capture: `scripts/capture-design-screenshots.mjs` renders the desktop, mobile and PiP images so the owner
+and the independent verifier compare the same frames.
