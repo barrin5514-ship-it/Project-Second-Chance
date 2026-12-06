@@ -239,3 +239,8 @@ html:has(body.has-myra-companion.myra-companion-pip) {
     transition: width 160ms ease;
   }
 }
+
+/* E1-S3: language choice at the top of the companion panel. */
+.myra-companion-body .myra-companion-language {
+  margin: 0.25rem 0 0.6rem;
+}

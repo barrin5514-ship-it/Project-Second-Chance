@@ -3,6 +3,8 @@ import DashIcon from '../dashboard/DashIcon';
 import { useBrowserSpeech } from '../voice/browserSpeech';
 import BrowserSpeechNote from '../voice/BrowserSpeechNote';
 import { APP_NAVIGATION_EVENT } from '../shell/appNavigation';
+import { format, useI18n } from '../i18n/useI18n';
+import type { Messages } from '../i18n/messages/en';
 import './pageGuidance.css';
 
 interface PageGuide {
@@ -12,62 +14,25 @@ interface PageGuide {
   readonly link?: { readonly label: string; readonly href: string };
 }
 
-const GUIDES: Record<string, PageGuide> = {
-  '/account': {
-    title: 'Create an account or sign in',
-    intro:
-      'This page lets you create a fictional classroom account or sign in. These local guide steps are text; you can have your browser read them aloud. Your password is never sent to Myra. After signing in you can also delete this fictional account here; deletion is permanent with no recovery, undo or cancellation, and you confirm it yourself by typing DELETE and your password. Myra and voice commands cannot delete it for you.',
-    steps: [
-      'Choose Create account if you are new, or Sign in if you already have a fictional account.',
-      'Use an email ending in @example.test and a password with at least 15 characters.',
-      'Type your own password privately. Myra will not ask you for it.',
-      'Select the button once and wait for the page to respond.',
-      'If something does not work, read the message and try again; no real email is sent.',
-    ],
-  },
-  '/cases': {
-    title: 'Your private cases',
-    intro:
-      'This page lists fictional cases and their synthetic documents. These local guide steps explain the controls, and your browser can read them aloud, but the local guide cannot read your private case details.',
-    steps: [
-      'Choose a case to see its synthetic documents and current case details.',
-      'Use the upload control only for a synthetic PDF that belongs in this fictional case.',
-      'Use Download or Delete only when you understand which selected document the control will affect.',
-      'Edit the case label or jurisdiction if you need to correct the displayed details.',
-      'Open Document review from the dashboard when you want the document review workflow; this page does not provide legal advice.',
-    ],
-    link: { label: 'Open Document review', href: '/dashboard/review' },
-  },
-  '/legal': {
-    title: 'Legal information',
-    intro:
-      'This page gives general legal information, not legal advice. Your browser can read these guide steps aloud, but the local guide cannot read the whole page or decide your case.',
-    steps: [
-      'Read the plain-language explanation and the limits beside it.',
-      'Check which state or jurisdiction the information covers.',
-      'Write down a question for a qualified human if the information does not fit.',
-      'Use the Legal Support Center link below to find an official referral directory.',
-      'Do not treat a general answer as a deadline, eligibility decision or outcome.',
-    ],
-    link: { label: 'Open the Legal Support Center', href: '/dashboard/legal-support' },
-  },
+type GuideKey = keyof Messages['guidance']['guides'];
+
+/** Routes with their own guide; the copy comes from the selected language's catalog. */
+const GUIDE_ROUTES: Record<string, { readonly key: GuideKey; readonly href?: string }> = {
+  '/account': { key: 'account' },
+  '/cases': { key: 'cases', href: '/dashboard/review' },
+  '/legal': { key: 'legal', href: '/dashboard/legal-support' },
 };
 
-const GENERAL_GUIDE: PageGuide = {
-  title: 'Using this page',
-  intro:
-    'This local guide explains the page’s purpose and a few supported steps, which your browser can read aloud. The local guide does not start a live avatar, request your microphone or see private information.',
-  steps: [
-    'Read the page heading and the notice near the top.',
-    'Use the main labelled controls in order; you can switch back to independent at any time.',
-    'If you are unsure, ask for a qualified human instead of guessing.',
-    'Do not enter real records or information about another person.',
-  ],
-};
-
-function guideFor(pathname: string): PageGuide {
+function guideFor(pathname: string, t: Messages): PageGuide {
   const clean = pathname.replace(/\/+$/, '') || '/';
-  return GUIDES[clean] ?? GENERAL_GUIDE;
+  const route = GUIDE_ROUTES[clean] ?? { key: 'general' as const };
+  const copy = t.guidance.guides[route.key];
+  return {
+    title: copy.title,
+    intro: copy.intro,
+    steps: copy.steps,
+    ...(route.href !== undefined && copy.link.length > 0 ? { link: { label: copy.link, href: route.href } } : {}),
+  };
 }
 
 /** Local, page-aware guidance for routes outside the dashboard shell. */
@@ -82,7 +47,8 @@ export default function PageGuidance(): JSX.Element {
   const independentRef = useRef<HTMLElement | null>(null);
   const previousModeRef = useRef(mode);
   const headingId = useId();
-  const guide = guideFor(pathname);
+  const { t } = useI18n();
+  const guide = guideFor(pathname, t);
 
   useEffect(() => {
     const update = () => setPathname(window.location.pathname);
@@ -130,13 +96,13 @@ export default function PageGuidance(): JSX.Element {
         ref={independentRef}
         tabIndex={-1}
         className="page-guidance page-guidance-independent"
-        aria-label="Page guidance available"
+        aria-label={t.guidance.availableLabel}
       >
         <p>
-          <DashIcon name="sparkle" size={16} /> Page guidance is available if you want it.
+          <DashIcon name="sparkle" size={16} /> {t.guidance.available}
         </p>
         <button type="button" className="page-guidance-link" onClick={() => setMode('unset')}>
-          Show page guidance
+          {t.guidance.show}
         </button>
       </aside>
     );
@@ -146,15 +112,15 @@ export default function PageGuidance(): JSX.Element {
     return (
       <section className="page-guidance page-guidance-complete" aria-labelledby={headingId}>
         <h3 id={headingId} ref={headingRef} tabIndex={-1}>
-          You finished this page guide.
+          {t.guidance.finished}
         </h3>
-        <p>Nothing was submitted or sent, and no live avatar session started.</p>
+        <p>{t.guidance.finishedDetail}</p>
         <div className="page-guidance-actions">
           <button type="button" className="page-guidance-button" onClick={() => choose('guided')}>
-            Restart guide
+            {t.guidance.restart}
           </button>
           <button type="button" className="page-guidance-link" onClick={() => choose('independent')}>
-            Explore on my own
+            {t.guidance.explore}
           </button>
         </div>
       </section>
@@ -163,16 +129,16 @@ export default function PageGuidance(): JSX.Element {
 
   if (mode === 'unset') {
     return (
-      <section className="page-guidance page-guidance-choice" aria-label="Page guidance choice">
-        <p className="page-guidance-kicker">Local page guidance</p>
+      <section className="page-guidance page-guidance-choice" aria-label={t.guidance.choiceLabel}>
+        <p className="page-guidance-kicker">{t.guidance.kicker}</p>
         <h3 ref={choiceHeadingRef} tabIndex={-1}>{guide.title}</h3>
-        <p>Would you like me to guide you through this page, or would you prefer to do it yourself?</p>
+        <p>{t.guidance.question}</p>
         <div className="page-guidance-actions">
           <button type="button" className="page-guidance-button" onClick={() => choose('guided')}>
-            Guide me on this page
+            {t.guidance.guideMe}
           </button>
           <button type="button" className="page-guidance-button" onClick={() => choose('independent')}>
-            I’ll explore on my own
+            {t.guidance.exploreChoice}
           </button>
         </div>
         {guide.link ? (
@@ -191,16 +157,16 @@ export default function PageGuidance(): JSX.Element {
       <div className="page-guidance-panel-head">
         <div>
           <p className="page-guidance-kicker">
-            Step {stepIndex + 1} of {total} · Local text guide
+            {format(t.guidance.stepOf, { current: stepIndex + 1, total })}
           </p>
           <h3 id={headingId} ref={headingRef} tabIndex={-1}>{guide.title}</h3>
         </div>
         <button type="button" className="page-guidance-link" onClick={() => choose('independent')}>
-          Explore on my own
+          {t.guidance.explore}
         </button>
       </div>
       <p>{guide.intro}</p>
-      <ol className="page-guidance-steps" aria-label="Page guidance steps">
+      <ol className="page-guidance-steps" aria-label={t.guidance.stepsLabel}>
         {guide.steps.map((step, index) => (
           <li key={step} className={index === stepIndex ? 'is-current' : undefined} aria-current={index === stepIndex ? 'step' : undefined}>
             {step}
@@ -208,7 +174,7 @@ export default function PageGuidance(): JSX.Element {
         ))}
       </ol>
       <p className="page-guidance-current">
-        <strong>Current step:</strong> {current}
+        <strong>{t.guidance.currentStep}</strong> {current}
       </p>
       <div className="page-guidance-actions">
         <button
@@ -223,7 +189,7 @@ export default function PageGuidance(): JSX.Element {
             }
           }}
         >
-          {stepIndex === total - 1 ? 'Finish page guide' : 'Next step'}
+          {stepIndex === total - 1 ? t.guidance.finish : t.guidance.next}
         </button>
         <button
           type="button"
@@ -234,11 +200,11 @@ export default function PageGuidance(): JSX.Element {
           }}
           disabled={stepIndex === 0}
         >
-          Previous step
+          {t.guidance.previous}
         </button>
         {speech.speaking ? (
           <button type="button" className="page-guidance-link" onClick={stopSpeech}>
-            Stop reading
+            {t.guidance.stopReading}
           </button>
         ) : (
           <button
@@ -248,7 +214,7 @@ export default function PageGuidance(): JSX.Element {
             disabled={!speech.supported || speech.myraSpeaking}
             aria-describedby={noteId}
           >
-            Read this step aloud with the browser voice
+            {t.guidance.readAloud}
           </button>
         )}
         {guide.link ? (

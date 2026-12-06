@@ -4,6 +4,8 @@ import MyraPortrait from '../dashboard/MyraPortrait';
 import AnamMyraPanel from './AnamMyraPanel';
 import PageGuidance from './PageGuidance';
 import VoiceControl from '../voice/VoiceControl';
+import LanguageSelector from '../i18n/LanguageSelector';
+import { useI18n } from '../i18n/useI18n';
 import '../dashboard/dashboard.css';
 import './myraSitewideDock.css';
 import './myraCompanion.css';
@@ -16,11 +18,7 @@ export interface MyraCompanionHandle {
   open: () => void;
 }
 
-const SIZES: readonly { value: CompanionSize; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-];
+const SIZES: readonly { value: CompanionSize }[] = [{ value: 'small' }, { value: 'medium' }, { value: 'large' }];
 
 export const COMPANION_SIZE_KEY = 'psc.myraCompanion.size';
 const SHEET_QUERY = '(max-width: 47.99rem)';
@@ -78,6 +76,7 @@ const MyraCompanionHost = forwardRef<
     onActiveChange?: (active: boolean) => void;
   }
 >(function MyraCompanionHost({ hidden = false, pageLabel, onActiveChange }, ref): JSX.Element {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   // The companion's content mounts the first time the companion is shown and is
   // then never unmounted. An idle companion that has only ever been hidden (a
@@ -163,13 +162,13 @@ const MyraCompanionHost = forwardRef<
       <div className="myra-companion-bar">
         <MyraPortrait size={32} decorative />
         <h2 id={titleId} className="myra-companion-title">
-          Myra video companion
+          {t.companion.title}
         </h2>
         <span className={`myra-companion-status${active ? ' is-active' : ''}`}>
-          {active ? 'Live session open' : 'Not connected'}
+          {active ? t.companion.live : t.companion.notConnected}
         </span>
         {layout === 'pip' && expanded ? (
-          <div className="myra-companion-sizes" role="group" aria-label="Companion size">
+          <div className="myra-companion-sizes" role="group" aria-label={t.companion.sizeGroup}>
             {SIZES.map((option) => (
               <button
                 key={option.value}
@@ -177,7 +176,7 @@ const MyraCompanionHost = forwardRef<
                 aria-pressed={size === option.value}
                 onClick={() => chooseSize(option.value)}
               >
-                {option.label}
+                {t.companion.sizes[option.value]}
               </button>
             ))}
           </div>
@@ -190,7 +189,7 @@ const MyraCompanionHost = forwardRef<
           aria-controls={bodyId}
           onClick={() => (expanded ? minimise() : setExpanded(true))}
         >
-          {expanded ? 'Minimise Myra' : 'Expand Myra'}
+          {expanded ? t.companion.minimise : t.companion.expand}
         </button>
       </div>
 
@@ -203,16 +202,11 @@ const MyraCompanionHost = forwardRef<
       >
         {contentMounted ? (
           <>
+            <LanguageSelector className="myra-companion-language" />
             <div className="dash myra-site-dock-scope">
               <AnamMyraPanel compact onActiveChange={reportActive} />
             </div>
-            <p className="myra-site-dock-note">
-              The live avatar is optional. It uses your microphone only after you tick consent and press Start, and Anam
-              receives that audio. Your camera stays off. It stays connected while you move between pages; minimising
-              does not end it. Use End live conversation to stop it. Page guidance and the short text guide are local:
-              they use pre-written steps or a simulation, cannot see your case or documents, and do not start the live
-              avatar.
-            </p>
+            <p className="myra-site-dock-note">{t.companion.note}</p>
             <PageGuidance />
             <VoiceControl pageLabel={pageLabel} />
             <div className="dash myra-site-dock-scope">

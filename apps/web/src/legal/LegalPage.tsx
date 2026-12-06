@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { subscribeSessionChange } from '../session/sessionSignal';
+import LanguageSelector from '../i18n/LanguageSelector';
+import type { Language } from '../i18n/languages';
+import { CATALOGS, useI18n } from '../i18n/useI18n';
 import {
   fetchSessionIdentity,
   isSameSession,
@@ -42,6 +45,9 @@ export default function LegalPage({
   sessionCheckTimeoutMs = SESSION_CHECK_TIMEOUT_MS,
   retrievalTimeoutMs = RETRIEVAL_TIMEOUT_MS,
 }: LegalPageProps = {}) {
+  const { lang, t } = useI18n();
+  /** The language the shown result was requested in (its summary is in it). */
+  const [resultLanguage, setResultLanguage] = useState<Language>('en');
   const [jurisdiction, setJurisdiction] = useState<'GA' | 'NE'>('GA');
   const [asOf, setAsOf] = useState(DEFAULT_AS_OF);
   const [query, setQuery] = useState('');
@@ -228,6 +234,7 @@ export default function LegalPage({
       timedOut = true;
       current.abort();
     }, retrievalTimeoutMs);
+    const requestedLanguage = lang;
     try {
       const response = await requestLegalRetrieval(
         { jurisdiction, asOf, query: trimmed, limit: 5 },
@@ -236,8 +243,10 @@ export default function LegalPage({
         (identity) => {
           if (requestSequence.current === sequence) bind(identity);
         },
+        requestedLanguage,
       );
       if (requestSequence.current !== sequence) return;
+      setResultLanguage(requestedLanguage);
       setResult(response);
     } catch (caught) {
       if (timedOut && requestSequence.current === sequence) {
@@ -271,20 +280,15 @@ export default function LegalPage({
 
   return (
     <main id="legal-main" className="legal-page" tabIndex={-1}>
-      <a className="psc-skip-link" href="#legal-form">Skip to main content</a>
+      <a className="psc-skip-link" href="#legal-form">{t.nav.skipToMain}</a>
       <header>
         <p>
-          <a href="/">&larr; Back to the foundation page</a>
+          <a href="/">{t.nav.backToFoundation}</a>
         </p>
-        <h1>Legal information research</h1>
-        <p className="legal-boundary">
-          Synthetic demonstration. This is legal information, not legal advice, and it does not
-          decide eligibility, deadlines or outcomes.
-        </p>
-        <p className="legal-boundary">
-          Sources shown here are clearly labelled synthetic fixtures. They are not official legal
-          authority and their example URLs must not be treated as real resources.
-        </p>
+        <LanguageSelector className="legal-language" />
+        <h1>{t.legal.heading}</h1>
+        <p className="legal-boundary">{t.legal.disclaimer}</p>
+        <p className="legal-boundary">{t.legal.sourcesNotice}</p>
       </header>
 
       <form id="legal-form" className="legal-form" onSubmit={submit} tabIndex={-1} noValidate>
@@ -352,6 +356,17 @@ export default function LegalPage({
         ) : null}
         {shown?.status === 'ok' ? (
           <div>
+            {typeof shown.summary === 'string' && shown.summary.length > 0 ? (
+              <section className="legal-summary" aria-labelledby="legal-summary-heading">
+                <h2 id="legal-summary-heading" lang={resultLanguage}>
+                  {CATALOGS[resultLanguage].legal.summaryHeading}
+                </h2>
+                <p lang={resultLanguage}>{shown.summary}</p>
+              </section>
+            ) : resultLanguage !== 'en' && t.legal.summaryUnavailable.length > 0 ? (
+              // Nothing is translated or invented locally when the server sent no summary.
+              <p className="legal-summary-missing" role="note">{t.legal.summaryUnavailable}</p>
+            ) : null}
             <h2>Retrieved synthetic passages</h2>
             <p className="legal-boundary">
               Status: <strong>{shown.claimSupport === 'evaluated' ? 'server-evaluated synthetic claims' : 'not claim-verified'}</strong>.
@@ -363,7 +378,11 @@ export default function LegalPage({
                 do not treat any one as the final answer.
               </p>
             ) : null}
-            <ol className="legal-match-list">
+            {lang !== 'en' && t.legal.passagesLanguageNote.length > 0 ? (
+              <p className="legal-boundary">{t.legal.passagesLanguageNote}</p>
+            ) : null}
+            {/* Source passages and citations are shown exactly as retrieved (English fixtures). */}
+            <ol className="legal-match-list" lang="en">
               {shown.matches.map((match) => (
                 <li key={match.citationId} className="legal-match">
                   <h3>{match.title}</h3>

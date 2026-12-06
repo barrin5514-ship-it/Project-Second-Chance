@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { fetchHealth, type HealthResponse } from '../api/health';
 import DashIcon from '../dashboard/DashIcon';
+import LanguageSelector from '../i18n/LanguageSelector';
+import { useI18n } from '../i18n/useI18n';
 import { setMyraSpeechActive } from '../voice/browserSpeech';
 import VoiceControl from '../voice/VoiceControl';
 import './foundation.css';
@@ -27,10 +29,10 @@ const MYRA_INTRO = [
 ].join(' ');
 
 const CAPABILITIES = [
-  { title: 'Understand Documents', href: '/dashboard/review', icon: 'document' as const },
-  { title: 'Find Employment', href: '/dashboard/employment-notice', icon: 'briefcase' as const },
-  { title: 'Access Legal Support', href: '/dashboard/legal-support', icon: 'court' as const },
-  { title: 'Create an Action Plan', href: '/dashboard/action-plan', icon: 'plan' as const },
+  { key: 'documents', href: '/dashboard/review', icon: 'document' as const },
+  { key: 'employment', href: '/dashboard/employment-notice', icon: 'briefcase' as const },
+  { key: 'legal', href: '/dashboard/legal-support', icon: 'court' as const },
+  { key: 'plan', href: '/dashboard/action-plan', icon: 'plan' as const },
 ] as const;
 
 const CAPTIONS = [
@@ -63,6 +65,7 @@ function captionAt(time: number): string {
  * contacts a provider. The transcript and captions remain available.
  */
 export default function FoundationLanding({ loadHealth = fetchHealth }: FoundationLandingProps): JSX.Element {
+  const { t } = useI18n();
   const [status, setStatus] = useState<HealthStatus>('checking');
   const [attempt, setAttempt] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -198,42 +201,40 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
 
   return (
     <main id="landing-main" className="landing" tabIndex={-1}>
-      <a className="psc-skip-link" href="#landing-content">Skip to main content</a>
+      <a className="psc-skip-link" href="#landing-content">{t.nav.skipToMain}</a>
       <header className="landing-header">
-        <a className="landing-brand" href="/" aria-label="Project Second Chance home">
+        <a className="landing-brand" href="/" aria-label={t.nav.homeLink}>
           <span className="landing-brand-mark" aria-hidden="true">
             <DashIcon name="court" size={44} />
           </span>
           <span className="landing-brand-copy">
             <span className="landing-brand-title">Project Second Chance</span>
-            <span className="landing-brand-subtitle">Guidance &middot; Resources &middot; Opportunity</span>
+            <span className="landing-brand-subtitle">{t.nav.brandSubtitle}</span>
           </span>
         </a>
-        <nav className="landing-header-nav" aria-label="Primary">
-          <a href="/legal">About</a>
-          <a href="#capabilities">Resources</a>
-          <a href="/dashboard/privacy">Privacy</a>
+        <nav className="landing-header-nav" aria-label={t.nav.primary}>
+          <a href="/legal">{t.nav.about}</a>
+          <a href="#capabilities">{t.nav.resources}</a>
+          <a href="/dashboard/privacy">{t.nav.privacy}</a>
+          <LanguageSelector className="landing-language" />
           <a className="landing-signin" href="/account">
-            Sign In
+            {t.nav.signIn}
           </a>
         </nav>
       </header>
 
       <section id="landing-content" className="landing-hero" aria-labelledby="landing-hero-heading" tabIndex={-1}>
         <div className="landing-hero-copy">
-          <p className="landing-eyebrow">Your next chapter starts here</p>
-          <h1 id="landing-hero-heading">Navigate life&rsquo;s next steps with clarity and support.</h1>
-          <p className="landing-hero-lead">
-            Understand documents, explore resources, find legal assistance and create a practical plan with Myra,
-            your AI guidance assistant.
-          </p>
+          <p className="landing-eyebrow">{t.landing.eyebrow}</p>
+          <h1 id="landing-hero-heading">{t.landing.heading}</h1>
+          <p className="landing-hero-lead">{t.landing.lead}</p>
           <div className="landing-hero-actions">
             <a className="landing-get-started" href="/account">
-              Get Started
+              {t.landing.getStarted}
               <DashIcon name="arrow" size={20} />
             </a>
             <a className="landing-meet-myra" href="#myra-introduction">
-              Meet Myra
+              {t.landing.meetMyra}
               <span aria-hidden="true">&#9654;</span>
             </a>
           </div>
@@ -295,34 +296,34 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
               className="landing-video-play"
               onClick={togglePlayback}
               onMouseEnter={clearHoverTimer}
-              aria-label={playing ? 'Pause Myra introduction' : 'Play Myra introduction'}
+              aria-label={playing ? t.landing.pauseIntroAria : t.landing.playIntroAria}
             >
               <span aria-hidden="true">{playing ? String.fromCharCode(10074, 10074) : String.fromCharCode(9654)}</span>
-              <span className="landing-video-play-label">{playing ? 'Pause' : 'Play introduction'}</span>
+              <span className="landing-video-play-label">{playing ? t.landing.pause : t.landing.playIntro}</span>
             </button>
             <div className="landing-nameplate">
-              <h2 id="landing-myra-heading">Meet Myra</h2>
-              <p>Your AI guidance assistant.</p>
+              <h2 id="landing-myra-heading">{t.landing.meetMyra}</h2>
+              <p>{t.landing.myraTagline}</p>
             </div>
           </div>
 
           {playing && captionsOn && captionText.length > 0 ? (
-            <div className="landing-caption-slot" aria-live="polite">
+            <div className="landing-caption-slot" aria-live="polite" lang="en">
               <p>{captionText}</p>
             </div>
           ) : null}
 
           <p className="landing-attribution">Powered by Anam AI &middot; prerecorded with the saved Myra persona.</p>
 
-          <div className="landing-video-controls" role="group" aria-label="Introduction playback controls">
+          <div className="landing-video-controls" role="group" aria-label={t.landing.playbackControls}>
             <button type="button" onClick={togglePlayback}>
-              {playing ? 'Pause' : 'Play'}
+              {playing ? t.landing.pause : t.landing.play}
             </button>
             <button type="button" onClick={() => void replay()}>
-              Replay
+              {t.landing.replay}
             </button>
             <label className="landing-volume">
-              Volume
+              {t.landing.volume}
               <input
                 type="range"
                 min="0"
@@ -333,25 +334,28 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
               />
             </label>
             <button type="button" aria-pressed={captionsOn} onClick={() => setCaptionsOn((current) => !current)}>
-              Captions {captionsOn ? 'on' : 'off'}
+              {captionsOn ? t.landing.captionsOn : t.landing.captionsOff}
             </button>
           </div>
 
+          {t.landing.introLanguageNote.length > 0 ? (
+            <p className="landing-language-note">{t.landing.introLanguageNote}</p>
+          ) : null}
+
           {videoError ? (
             <p role="alert" className="landing-video-error">
-              The prerecorded introduction could not play. Read the full transcript below; the text guide and live Myra
-              remain separately available.
+              {t.landing.videoError}
             </p>
           ) : null}
 
           <details className="landing-transcript-details">
-            <summary>Read introduction transcript</summary>
-            <div className="landing-transcript" aria-label="Myra introduction transcript">
+            <summary>{t.landing.readTranscript}</summary>
+            <div className="landing-transcript" aria-label="Myra introduction transcript" lang="en">
               <p>{MYRA_INTRO}</p>
             </div>
           </details>
           <a className="landing-live-link" href="/myra">
-            Open live Myra <DashIcon name="arrow" size={15} />
+            {t.landing.openLiveMyra} <DashIcon name="arrow" size={15} />
           </a>
           <VoiceControl
             pageLabel="Welcome to Project Second Chance"
@@ -364,28 +368,28 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
 
       <section className="landing-capabilities" id="capabilities" aria-labelledby="landing-capabilities-heading">
         <h2 id="landing-capabilities-heading" className="visually-hidden">
-          Ways Project Second Chance can help
+          {t.landing.capabilitiesHeading}
         </h2>
         {CAPABILITIES.map((item) => (
-          <a className="landing-capability" href={item.href} key={item.title}>
+          <a className="landing-capability" href={item.href} key={item.key}>
             <span className="landing-capability-icon" aria-hidden="true">
               <DashIcon name={item.icon} size={64} />
             </span>
-            <span className="landing-capability-label">{item.title}</span>
+            <span className="landing-capability-label">{t.landing.capabilities[item.key]}</span>
           </a>
         ))}
       </section>
 
       <footer className="landing-footer">
-        <nav aria-label="Footer">
-          <a href="/dashboard/privacy">Privacy</a>
+        <nav aria-label={t.nav.footer}>
+          <a href="/dashboard/privacy">{t.nav.privacy}</a>
           <span aria-hidden="true">|</span>
-          <a href="/legal">About</a>
+          <a href="/legal">{t.nav.about}</a>
           <span aria-hidden="true">|</span>
-          <a href="/legal">Legal information, not legal advice</a>
+          <a href="/legal">{t.nav.legalInformation}</a>
         </nav>
-        <p>Fictional classroom demonstration &middot; No real records &middot; No false hope</p>
-        <p>Myra gives general legal information and does not decide eligibility, deadlines or outcomes.</p>
+        <p>{t.landing.fictionalDisclosure}</p>
+        <p>{t.landing.legalDisclaimer}</p>
         <p className="landing-attribution">Avatar technology powered by Anam AI.</p>
         <p role="status" aria-live="polite" aria-atomic="true" className="landing-health">
           {STATUS_COPY[status]}

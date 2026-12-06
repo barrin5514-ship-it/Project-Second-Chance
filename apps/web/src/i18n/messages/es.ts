@@ -1,0 +1,250 @@
+import type { Messages } from './en';
+
+/**
+ * Spanish interface catalog (neutral Latin American Spanish, formal "usted").
+ * Plain language; meaning matches the approved English copy. The confirmation
+ * word DELETE stays in English because the server-side check expects it.
+ */
+export const es: Messages = {
+  language: {
+    groupLabel: 'Idioma',
+  },
+  nav: {
+    skipToMain: 'Saltar al contenido principal',
+    homeLink: 'Inicio de Project Second Chance',
+    brandSubtitle: 'Orientación · Recursos · Oportunidades',
+    primary: 'Principal',
+    footer: 'Pie de página',
+    about: 'Acerca de',
+    resources: 'Recursos',
+    privacy: 'Privacidad',
+    signIn: 'Iniciar sesión',
+    legalInformation: 'Información legal, no asesoría legal',
+    backToFoundation: '← Volver a la página principal',
+  },
+  landing: {
+    eyebrow: 'Su próximo capítulo empieza aquí',
+    heading: 'Avance en los próximos pasos de su vida con claridad y apoyo.',
+    lead: 'Entienda documentos, explore recursos, encuentre ayuda legal y cree un plan práctico con Myra, su asistente de orientación con IA.',
+    getStarted: 'Comenzar',
+    meetMyra: 'Conozca a Myra',
+    myraTagline: 'Su asistente de orientación con IA.',
+    playIntroAria: 'Reproducir la presentación de Myra',
+    pauseIntroAria: 'Pausar la presentación de Myra',
+    playIntro: 'Reproducir presentación',
+    play: 'Reproducir',
+    pause: 'Pausar',
+    replay: 'Repetir',
+    volume: 'Volumen',
+    captionsOn: 'Subtítulos activados',
+    captionsOff: 'Subtítulos desactivados',
+    playbackControls: 'Controles de reproducción de la presentación',
+    readTranscript: 'Leer la transcripción de la presentación',
+    introLanguageNote:
+      'La presentación grabada de Myra, sus subtítulos y su transcripción están en inglés. Las instrucciones de esta página están en español.',
+    videoError:
+      'No se pudo reproducir la presentación grabada. Lea la transcripción completa abajo; la guía de texto y Myra en vivo siguen disponibles por separado.',
+    openLiveMyra: 'Abrir Myra en vivo',
+    capabilitiesHeading: 'Cómo puede ayudarle Project Second Chance',
+    capabilities: {
+      documents: 'Entender documentos',
+      employment: 'Buscar empleo',
+      legal: 'Obtener apoyo legal',
+      plan: 'Crear un plan de acción',
+    },
+    fictionalDisclosure: 'Demostración ficticia para clase · Sin registros reales · Sin falsas esperanzas',
+    legalDisclaimer:
+      'Myra ofrece información legal general y no decide la elegibilidad, los plazos ni los resultados.',
+  },
+  dashboard: {
+    skipToContent: 'Saltar al contenido',
+    menu: 'Menú',
+    mainNav: 'Principal',
+    tagline: 'Información legal · vista previa sintética local',
+    boundaryApi: 'Solo datos sintéticos · API local',
+    boundaryPreview: 'Solo datos ficticios · vista previa de la interfaz',
+    sidebarNote:
+      'Sin asesoría legal. No se presenta nada. El avatar en vivo opcional de Anam envía el audio del micrófono solo después de que usted dé su consentimiento.',
+    nav: {
+      home: 'Panel',
+      review: 'Revisión de documentos',
+      employment: 'Aviso de empleo',
+      'action-plan': 'Plan de acción',
+      'court-records': 'Ayuda con registros judiciales',
+      'legal-support': 'Apoyo legal',
+      privacy: 'Privacidad',
+      assistant: 'Asistente Myra',
+    },
+    titles: {
+      home: 'Le damos la bienvenida de nuevo',
+      review: 'Revisión de documentos',
+      employment: 'Recorrido por el aviso de empleo',
+      'action-plan': 'Su plan de acción',
+      'court-records': 'Cómo encontrar registros judiciales',
+      'legal-support': 'Centro de Apoyo Legal',
+      privacy: 'La privacidad y sus datos',
+      assistant: 'Myra, su guía',
+    },
+  },
+  guidance: {
+    kicker: 'Guía local de la página',
+    choiceLabel: 'Opción de guía de la página',
+    question: '¿Quiere que le guíe por esta página o prefiere hacerlo por su cuenta?',
+    guideMe: 'Guíeme en esta página',
+    exploreChoice: 'Exploraré por mi cuenta',
+    explore: 'Explorar por mi cuenta',
+    available: 'La guía de la página está disponible si la desea.',
+    availableLabel: 'Guía de la página disponible',
+    show: 'Mostrar la guía de la página',
+    finished: 'Terminó la guía de esta página.',
+    finishedDetail: 'No se envió ni se presentó nada, y no se inició ninguna sesión con el avatar en vivo.',
+    restart: 'Reiniciar la guía',
+    stepOf: 'Paso {current} de {total} · Guía de texto local',
+    stepsLabel: 'Pasos de la guía de la página',
+    currentStep: 'Paso actual:',
+    next: 'Siguiente paso',
+    finish: 'Terminar la guía',
+    previous: 'Paso anterior',
+    stopReading: 'Dejar de leer',
+    readAloud: 'Leer este paso en voz alta con la voz del navegador',
+    guides: {
+      account: {
+        title: 'Crear una cuenta o iniciar sesión',
+        intro:
+          'En esta página puede crear una cuenta ficticia para la clase o iniciar sesión. Estos pasos de la guía local son texto; su navegador puede leerlos en voz alta. Su contraseña nunca se envía a Myra. Después de iniciar sesión, también puede eliminar aquí esta cuenta ficticia; la eliminación es permanente, sin recuperación, sin deshacer y sin cancelación, y usted la confirma escribiendo DELETE y su contraseña. Ni Myra ni los comandos de voz pueden eliminarla por usted.',
+        steps: [
+          'Elija Crear cuenta si es la primera vez, o Iniciar sesión si ya tiene una cuenta ficticia.',
+          'Use un correo que termine en @example.test y una contraseña de al menos 15 caracteres.',
+          'Escriba su contraseña en privado. Myra no se la pedirá.',
+          'Seleccione el botón una sola vez y espere a que la página responda.',
+          'Si algo no funciona, lea el mensaje e inténtelo de nuevo; no se envía ningún correo real.',
+        ],
+        link: '',
+      },
+      cases: {
+        title: 'Sus casos privados',
+        intro:
+          'Esta página muestra casos ficticios y sus documentos sintéticos. Estos pasos de la guía local explican los controles y su navegador puede leerlos en voz alta, pero la guía local no puede leer los detalles privados de su caso.',
+        steps: [
+          'Elija un caso para ver sus documentos sintéticos y los datos actuales del caso.',
+          'Use el control para subir archivos solo con un PDF sintético que pertenezca a este caso ficticio.',
+          'Use Descargar o Eliminar solo cuando entienda a qué documento seleccionado afectará el control.',
+          'Edite el nombre del caso o la jurisdicción si necesita corregir los datos mostrados.',
+          'Abra Revisión de documentos desde el panel cuando quiera revisar un documento; esta página no ofrece asesoría legal.',
+        ],
+        link: 'Abrir Revisión de documentos',
+      },
+      legal: {
+        title: 'Información legal',
+        intro:
+          'Esta página ofrece información legal general, no asesoría legal. Su navegador puede leer en voz alta estos pasos de la guía, pero la guía local no puede leer toda la página ni decidir sobre su caso.',
+        steps: [
+          'Lea la explicación en lenguaje sencillo y los límites que aparecen al lado.',
+          'Revise qué estado o jurisdicción cubre la información.',
+          'Anote una pregunta para una persona calificada si la información no corresponde a su situación.',
+          'Use el enlace al Centro de Apoyo Legal de abajo para encontrar un directorio oficial de referencias.',
+          'No tome una respuesta general como un plazo, una decisión de elegibilidad o un resultado.',
+        ],
+        link: 'Abrir el Centro de Apoyo Legal',
+      },
+      general: {
+        title: 'Cómo usar esta página',
+        intro:
+          'Esta guía local explica el propósito de la página y algunos pasos disponibles, que su navegador puede leer en voz alta. La guía local no inicia un avatar en vivo, no pide su micrófono y no ve información privada.',
+        steps: [
+          'Lea el título de la página y el aviso cerca de la parte superior.',
+          'Use los controles principales en orden; puede volver a explorar por su cuenta en cualquier momento.',
+          'Si tiene dudas, pida ayuda a una persona calificada en lugar de adivinar.',
+          'No ingrese registros reales ni información sobre otra persona.',
+        ],
+        link: '',
+      },
+    },
+  },
+  speech: {
+    note: 'Lectura en voz alta del navegador, no es Myra. Usa la voz de síntesis de este navegador, que puede ser una voz remota según el navegador.',
+    blocked:
+      'La lectura en voz alta del navegador no está disponible mientras Myra habla. Detenga a Myra o espere a que termine su presentación.',
+  },
+  companion: {
+    title: 'Compañera de video Myra',
+    live: 'Sesión en vivo abierta',
+    notConnected: 'Sin conexión',
+    sizeGroup: 'Tamaño de la compañera',
+    sizes: { small: 'Pequeño', medium: 'Mediano', large: 'Grande' },
+    expand: 'Ampliar Myra',
+    minimise: 'Minimizar Myra',
+    note: 'El avatar en vivo es opcional. Usa su micrófono solo después de que marque la casilla de consentimiento y pulse Iniciar, y Anam recibe ese audio. Su cámara permanece apagada. Sigue conectado mientras usted cambia de página; minimizarlo no lo termina. Use Terminar la conversación en vivo para detenerlo. La guía de la página y la guía breve de texto son locales: usan pasos ya escritos o una simulación, no pueden ver su caso ni sus documentos y no inician el avatar en vivo.',
+  },
+  live: {
+    disclosureLead: 'Avatar de IA en vivo de Anam',
+    disclosure:
+      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Sesión gratuita limitada a 2:30.',
+    voiceLanguageNote:
+      'La voz del avatar en vivo de Myra está en inglés hasta que se apruebe una persona en español. La guía de texto y la lectura del navegador siguen el idioma que eligió.',
+    statusIdle: 'Sin conexión. Iniciar es su decisión.',
+    statusConnecting: 'Conectando el avatar en vivo y pidiendo permiso para el micrófono...',
+    statusLive: 'En vivo. {mic} Quedan {seconds} s.',
+    micMuted: 'Micrófono silenciado.',
+    micOn: 'Micrófono encendido.',
+    statusStopping: 'Terminando la sesión en vivo y cerrando la conexión...',
+    statusStopped: 'La sesión en vivo terminó. La guía de texto de abajo sigue disponible.',
+    statusClosing: 'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra.',
+    statusUnavailable: 'El avatar en vivo no está disponible. La guía de texto de abajo sigue disponible.',
+    consent:
+      'Acepto una sesión con el avatar en vivo de Anam. Entiendo que Anam recibe el audio de mi micrófono y los mensajes que escribo para crear la voz y la cara animada de Myra; mi cámara permanece apagada; esto es una IA, no una persona; usaré solo información sintética y no ingresaré información personal ni legal real; y puedo terminar la sesión en cualquier momento.',
+    start: 'Iniciar la conversación en vivo',
+    startNew: 'Iniciar una nueva sesión en vivo',
+    connecting: 'Conectando...',
+    ending: 'Terminando...',
+    end: 'Terminar la conversación en vivo',
+    mute: 'Silenciar el micrófono',
+    unmute: 'Activar el micrófono',
+    textFormLabel: 'Enviar un mensaje de texto a Myra en vivo',
+    textLabel: 'Escríbale a Myra en lugar de hablar',
+    send: 'Enviar',
+  },
+  legal: {
+    heading: 'Investigación de información legal',
+    disclaimer:
+      'Demostración sintética. Esto es información legal, no asesoría legal, y no decide la elegibilidad, los plazos ni los resultados.',
+    sourcesNotice:
+      'Las fuentes que se muestran aquí son ejemplos sintéticos claramente identificados. No son una autoridad legal oficial y sus direcciones web de ejemplo no deben tomarse como recursos reales.',
+    summaryHeading: 'Resumen en lenguaje sencillo',
+    summaryUnavailable:
+      'Todavía no hay un resumen en español para este resultado. Los pasajes de abajo se muestran en inglés, tal como aparecen en la fuente.',
+    passagesLanguageNote: 'Los pasajes y las citas de las fuentes se muestran en inglés, tal como aparecen en la fuente.',
+  },
+  deletion: {
+    heading: 'Eliminar esta cuenta',
+    start: 'Empezar a eliminar esta cuenta',
+    dialogTitle: '¿Eliminar esta cuenta de forma permanente?',
+    consequences: [
+      'La eliminación de esta cuenta no se puede deshacer.',
+      'Su acceso termina en cuanto se acepta la solicitud y se cerrará su sesión.',
+      'Después de confirmar no hay recuperación, no se puede deshacer y no se puede cancelar.',
+      'Se promete la eliminación completa en un máximo de siete días naturales. Es un máximo, no un resultado verificado.',
+      'Los límites de conservación de las copias de seguridad no se han verificado, así que no se promete ninguna fecha para esas copias.',
+      'Esta es una cuenta ficticia de demostración local. No use registros reales.',
+    ],
+    spokenInstructions:
+      'Para continuar, escriba usted mismo su contraseña, escriba la palabra DELETE en mayúsculas, marque la casilla y luego seleccione Eliminar mi cuenta de forma permanente.',
+    spokenDismissUncertain:
+      'No se pudo confirmar una solicitud de eliminación anterior, así que es posible que su acceso ya se haya retirado. Para cerrar este cuadro, seleccione Cerrar este cuadro o pulse Escape.',
+    spokenDismiss: 'Para conservar su cuenta, seleccione Cancelar y conservar mi cuenta o pulse Escape.',
+    readAloud: 'Leer esta confirmación en voz alta con la voz del navegador',
+    stopReading: 'Dejar de leer',
+    passwordLabel: 'Contraseña',
+    confirmLabel: 'Escriba DELETE para confirmar',
+    acknowledge: 'Entiendo que esta eliminación es permanente.',
+    confirm: 'Eliminar mi cuenta de forma permanente',
+    deleting: 'Eliminando…',
+    cancel: 'Cancelar y conservar mi cuenta',
+    close: 'Cerrar este cuadro',
+    verifying: 'Comprobando su contraseña…',
+    sending: 'Enviando la solicitud de eliminación…',
+    errorPassword: 'Escriba su contraseña para confirmar que es usted.',
+    errorConfirm: 'Escriba DELETE en mayúsculas para confirmar.',
+    errorAcknowledge: 'Marque la casilla para confirmar que entiende que la eliminación no se puede deshacer.',
+  },
+};

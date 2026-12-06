@@ -25,6 +25,8 @@ import LegalSupportCenter from './LegalSupportCenter';
 import VoiceControl from '../voice/VoiceControl';
 import { LIVE_SECTIONS, subscribeLiveAction } from '../myra/liveJourneyActions';
 import { useCompanion } from '../shell/companionContext';
+import LanguageSelector from '../i18n/LanguageSelector';
+import { useI18n } from '../i18n/useI18n';
 import './dashboard.css';
 
 export type DashboardView =
@@ -447,6 +449,7 @@ export default function DashboardApp({
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const focusedView = useRef<DashboardView>(initialView);
   const navId = useId();
+  const { t } = useI18n();
 
   useEffect(() => {
     const onPop = () => setView(viewFromPath(window.location.pathname));
@@ -494,7 +497,7 @@ export default function DashboardApp({
   return (
     <div className={`dash${menuOpen ? ' menu-open' : ''}`}>
       <a className="skip-link" href="#dash-main">
-        Skip to content
+        {t.dashboard.skipToContent}
       </a>
       <header className="dash-topbar">
         <button
@@ -504,7 +507,7 @@ export default function DashboardApp({
           aria-controls={navId}
           onClick={() => setMenuOpen((open) => !open)}
         >
-          <span aria-hidden="true">☰</span> Menu
+          <span aria-hidden="true">☰</span> {t.dashboard.menu}
         </button>
         <span className="dash-brand">
           <span className="dash-brand-mark" aria-hidden="true">
@@ -512,15 +515,16 @@ export default function DashboardApp({
           </span>
           <span className="dash-brand-copy">
             <span className="dash-brand-name">Project Second Chance</span>
-            <span className="dash-brand-tagline">Legal information · local synthetic preview</span>
+            <span className="dash-brand-tagline">{t.dashboard.tagline}</span>
           </span>
         </span>
         <span className="dash-boundary">
-          {reviewClient.mode === 'api' ? 'Synthetic data only · local API' : 'Fictional data only · UI-only preview'}
+          {reviewClient.mode === 'api' ? t.dashboard.boundaryApi : t.dashboard.boundaryPreview}
         </span>
+        <LanguageSelector className="dash-language" />
       </header>
 
-      <nav id={navId} className="dash-sidebar" aria-label="Main">
+      <nav id={navId} className="dash-sidebar" aria-label={t.dashboard.mainNav}>
         <ul>
           {NAV.map((item) => (
             <li key={item.view}>
@@ -532,15 +536,12 @@ export default function DashboardApp({
                 <span className="dash-nav-icon" aria-hidden="true">
                   <DashIcon name={item.icon} size={20} />
                 </span>
-                {item.label}
+                {t.dashboard.nav[item.view]}
               </a>
             </li>
           ))}
         </ul>
-        <p className="dash-sidebar-note">
-          No legal advice. Nothing is filed. The optional live Anam avatar sends microphone audio only after you
-          consent.
-        </p>
+        <p className="dash-sidebar-note">{t.dashboard.sidebarNote}</p>
       </nav>
 
       {/* Inside the persistent shell the shell-level Myra companion owns the
@@ -551,7 +552,7 @@ export default function DashboardApp({
 
       <main id="dash-main" className="dash-main">
         <h1 ref={headingRef} tabIndex={-1}>
-          {TITLES[view]}
+          {t.dashboard.titles[view]}
         </h1>
         <GuidanceAssistant currentView={view} navigate={navigate} initialMode={guidanceModeFromLocation()} />
         {view === 'home' ? <HomeView go={go} /> : null}

@@ -1,4 +1,4 @@
-import { BROWSER_READ_ALOUD_BLOCKED, BROWSER_READ_ALOUD_NOTE } from './browserSpeech';
+import { useI18n } from '../i18n/useI18n';
 
 /** Visible label for a local browser read-aloud control; it is never Myra. */
 export default function BrowserSpeechNote({
@@ -10,10 +10,11 @@ export default function BrowserSpeechNote({
   readonly className?: string;
   readonly myraSpeaking: boolean;
 }): JSX.Element {
+  const { t } = useI18n();
   return (
     <p id={id} className={className}>
-      {BROWSER_READ_ALOUD_NOTE}
-      {myraSpeaking ? ` ${BROWSER_READ_ALOUD_BLOCKED}` : null}
+      {t.speech.note}
+      {myraSpeaking ? ` ${t.speech.blocked}` : null}
     </p>
   );
 }
