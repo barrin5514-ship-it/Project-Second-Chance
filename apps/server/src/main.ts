@@ -43,6 +43,10 @@ import { createAccountRouter } from './account/accountRoutes';
 import { createRecoveryExpiryService } from './account/recoveryExpiryService';
 import { createDeletionLedger, loadOrCreateLedgerKey } from './account/deletionLedger';
 import { createLegalRouter } from './legal/legalRoutes';
+import { createAuthoritativeLegalRouter } from './legal/authoritativeRoutes';
+import { AuthoritativeLegalService } from './legal/authoritativeRetrieval';
+import { assertAuthoritativeCatalog } from './legal/authoritativeCorpus';
+import { Router } from 'express';
 import { LegalRetrievalService } from './legal/retrievalService';
 import { createLegalSourceRepository } from './legal/sourceRepository';
 import { createSyntheticClaimSupportEvaluator } from './legal/syntheticClaims';
@@ -300,6 +304,17 @@ const legalRouter = createLegalRouter({
   service: legalService,
   claimSupport,
 });
+// Authoritative official-source retrieval is a separate, clearly labelled path;
+// it never reads the synthetic corpus and fails closed if the curated catalog
+// is malformed.
+assertAuthoritativeCatalog();
+const officialLegalRouter = createAuthoritativeLegalRouter({
+  auth,
+  service: new AuthoritativeLegalService(),
+});
+const legalRouters = Router();
+legalRouters.use(legalRouter);
+legalRouters.use(officialLegalRouter);
 const myraRouter =
   privateStore !== null && extractionStoreRef !== null && reviewStoreRef !== null
     ? createMyraRouter({
@@ -404,7 +419,7 @@ const app = createApp({
   auth,
   privateDocuments: { router: privateRouter },
   ...(extractionRouter === null ? {} : { extraction: { router: extractionRouter } }),
-  legalRetrieval: { router: legalRouter },
+  legalRetrieval: { router: legalRouters },
   ...(myraRouter === null ? {} : { myraGuidance: { router: myraRouter } }),
   accountLifecycle: {
     activeGuard: accountActiveGuard,

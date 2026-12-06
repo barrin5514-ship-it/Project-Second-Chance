@@ -88,8 +88,10 @@ export function createApp(deps: AppDependencies): Express {
   // Match the same case-insensitive/trailing-slash semantics Express uses for
   // the legal route so noncanonical variants cannot reach the global parser
   // before authentication/Origin/CSRF checks.
-  const isLegalRetrievalPath = (value: string): boolean =>
-    value.replace(/\/+$/, '').toLowerCase() === '/api/legal/retrieve';
+  const isLegalRetrievalPath = (value: string): boolean => {
+    const normalized = value.replace(/\/+$/, '').toLowerCase();
+    return normalized === '/api/legal/retrieve' || normalized === '/api/legal/official';
+  };
   const isMyraGuidancePath = (value: string): boolean =>
     value.replace(/\/+$/, '').toLowerCase() === '/api/myra/guidance';
   const isAccountMutationPath = (value: string): boolean => {
