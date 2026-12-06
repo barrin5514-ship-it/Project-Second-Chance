@@ -344,7 +344,9 @@ export function AccountDeletionResult({ lifecycle }: { readonly lifecycle: Delet
         <dd>
           <Timestamp value={lifecycle.requestedAt} />
         </dd>
-        <dt>Complete deletion due by (maximum)</dt>
+        {/* For immediate mode the service reports its current/queued purge
+            target here, not the seven-day maximum stated above. */}
+        <dt>Purge target reported by the service (not a completion confirmation)</dt>
         <dd>
           <Timestamp value={lifecycle.permanentDeletionAt} />
         </dd>

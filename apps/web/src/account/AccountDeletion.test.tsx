@@ -155,6 +155,32 @@ describe('account deletion (OD-61)', () => {
     ).toBe(true);
   });
 
+  it('does not present the backend immediate-mode purge target as the seven-day maximum', async () => {
+    // Integrated backend 0e074c4 returns permanentDeletionAt equal to requestedAt
+    // for mode=immediate (contract: "current/queued purge target for immediate").
+    const requestedAt = '2026-12-05T15:00:00.000Z';
+    const deletionClient = makeDeletionClient({
+      requestDeletion: vi.fn(async (_password: string, id: string) =>
+        lifecycle(id, { requestedAt, permanentDeletionAt: requestedAt }),
+      ),
+    });
+    const { user } = await renderSignedIn(deletionClient);
+    const dialog = await openDialog(user);
+
+    await confirmInDialog(user, dialog);
+
+    const heading = await screen.findByRole('heading', { name: /account deletion requested/i });
+    const result = heading.closest('section')!;
+    const terms = Array.from(result.querySelectorAll('dt')).map((term) => term.textContent ?? '');
+    expect(terms.some((term) => /due by|maximum/i.test(term))).toBe(false);
+    const purgeTerm = terms.find((term) => /purge target reported by the service/i.test(term));
+    expect(purgeTerm).toBeDefined();
+    expect(purgeTerm).toMatch(/not a completion confirmation/i);
+    expect(result).toHaveTextContent(/requested, not yet completed/i);
+    expect(result).toHaveTextContent(/within seven calendar days at most/i);
+    expect(result).not.toHaveTextContent(/\b(erased|compliant|compliance verified|deletion complete)\b/i);
+  });
+
   async function confirmInDialog(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement): Promise<void> {
     await user.type(within(dialog).getByLabelText(/^password$/i), PASSWORD);
     const confirmText = within(dialog).getByLabelText(/type delete to confirm/i);
