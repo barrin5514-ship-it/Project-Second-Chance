@@ -483,3 +483,28 @@ session), multilingual usability, authoritative RAG, and final owner acceptance.
   contention, not product defects.
 - Decision before acceptance: one further confirmation run, or an owner-approved harness budget for the web project
   (5 s default today; the server project already has a documented 20 s budget). Not changed unilaterally.
+
+## Multilingual + authoritative RAG round (2026-12-06)
+
+| Commit | Meaning |
+| --- | --- |
+| `4e6c21c` | Authoritative official-source catalog, retrieval service and `/api/legal/official` route (DeepSeek) |
+| `577922f` | English/Spanish i18n layer, selector, persistence, translated surfaces (Claude) |
+| `6c61c78` | Clean merge of the i18n branch into the integration branch |
+| `f229113` | Official-sources panel and client on the legal page (DeepSeek) |
+
+**Method:** DeepSeek and Claude ran in separate isolated worktrees (single-writer ownership) and were coordinated
+directly through the CLI agents. **BGLAD availability was verified** with `node bglad/orchestrator.mjs preflight`:
+Codex (ChatGPT login), Claude Code (claude.ai) and DSH are all available and authenticated. **No BGLAD `run` was
+executed this round**, so this round's coordination is direct-agent coordination, not verified BGLAD execution.
+
+**TDD evidence:** authoritative service tests observed red (2 mis-ranking failures) then green 11/11; route tests
+observed red 7/7 against an empty router then green 7/7; official client red 3/3 then green; official panel red 4/4
+then green. Claude reported behavioural RED for the i18n units (detection 3/4, store 6/9, selector 4/4, legal client
+5/7, integration 14/19).
+
+**Fresh results:** unit **1,853/1,853, 135 files, exit 0**; browser **73/0/3 natural exit 0**; typecheck 0;
+publication clean. Independent Codex verification of the combined candidate is pending.
+
+**Deliberate separation:** the synthetic retrieval route is unchanged and still `syntheticOnly: true`; authoritative
+results come only from the new route and are labelled `origin: authoritative`, `synthetic: false`.

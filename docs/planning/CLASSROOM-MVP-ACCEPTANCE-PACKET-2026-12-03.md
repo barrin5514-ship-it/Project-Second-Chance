@@ -265,6 +265,31 @@ be inside the initial 375×667 viewport while the owner-approved landing referen
 three-minute Myra journey also remains undemonstrated because no `ANAM_API_KEY` exists in this environment and
 automation has no microphone. Final owner acceptance is therefore not yet recorded.
 
+## Multilingual assistance and authoritative RAG — implementation 2026-12-06
+
+Owner approved English + Spanish and required authoritative RAG for the six synthetic demo scenarios.
+
+| Area | Status |
+| --- | --- |
+| Language detection (`navigator.languages`, es-MX → es, unsupported → en) | Implemented (`577922f`), unit-tested |
+| Manual selector, persisted override (`psc.language`), `document.lang`, cross-tab | Implemented, unit-tested |
+| Translated navigation, landing instructions, page guidance, companion labels, legal disclaimer, deletion essentials | Implemented; Spanish copy is author-written and not human-reviewed |
+| Myra voice | Browser read-aloud follows the selected language; live Dana voice remains English and the panel says so truthfully |
+| Authoritative source catalog for the six scenarios | Implemented (`4e6c21c`): 6 real official pages, https, reachability-checked, EN + ES summaries, startup guard rejecting placeholders/synthetic URLs |
+| Authoritative retrieval | Implemented: weighted bilingual keyword retrieval, jurisdiction filter, bounded limit, explicit insufficient fallback, no invented source |
+| `POST /api/legal/official` | Implemented with the same security chain as the synthetic route; every match `origin=authoritative`, `synthetic=false`, real https URL |
+| Legal page official-source panel | Implemented (`f229113`): labelled cards, language-aware summaries, limits, safe external links, honest insufficient/sign-in states |
+| Synthetic vs authoritative separation | Preserved: the synthetic route remains `syntheticOnly: true`; the official route can never serve synthetic fixtures |
+
+**Fresh results on this candidate:** full unit suite **1,853/1,853 tests, 135 files, exit 0**; browser suite
+**73 passed / 0 failed / 3 skipped, natural exit 0**; typecheck 0; publication clean. Independent Codex verification
+of the combined multilingual + RAG candidate is the next gate.
+
+**Limits still open:** curated summaries with keyword retrieval (not full-text or embedding RAG); official-source
+browser coverage and Spanish layout at 375 px are not yet exercised by Playwright; Spanish copy not human-reviewed;
+the recorded intro video/captions, live captions/voice, legal search form labels and several page bodies remain
+English.
+
 ## Final consolidated scope — requirement coverage classification (2026-12-05)
 
 This classification follows an inspection of the integrated tree at `affa5a4` / implementation `b157cd9`. It records
