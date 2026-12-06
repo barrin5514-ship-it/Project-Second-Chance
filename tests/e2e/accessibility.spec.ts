@@ -1,0 +1,22 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Automated accessibility guards. These supplement manual review; they do not
+ * certify WCAG compliance. Scoped rules keep the guards stable while broader
+ * violations are tracked in docs/evidence/A11Y-BASELINE-2026-12-06.md.
+ */
+test.describe('accessibility', () => {
+  test('the landing brand link exposes its visible text in its accessible name', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    const scan = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    const mismatches = scan.violations.filter((violation) => violation.id === 'label-content-name-mismatch');
+    expect(
+      mismatches.flatMap((violation) => violation.nodes.map((node) => node.target.join(' '))),
+      'controls whose accessible name omits their visible label',
+    ).toEqual([]);
+  });
+});

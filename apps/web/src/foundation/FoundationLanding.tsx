@@ -203,7 +203,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
     <main id="landing-main" className="landing" tabIndex={-1}>
       <a className="psc-skip-link" href="#landing-content">{t.nav.skipToMain}</a>
       <header className="landing-header">
-        <a className="landing-brand" href="/" aria-label={t.nav.homeLink}>
+        <a className="landing-brand" href="/">
           <span className="landing-brand-mark" aria-hidden="true">
             <DashIcon name="court" size={44} />
           </span>
