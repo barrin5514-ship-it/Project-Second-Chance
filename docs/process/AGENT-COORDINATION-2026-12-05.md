@@ -472,3 +472,14 @@ session), multilingual usability, authoritative RAG, and final owner acceptance.
   same browser suite completed naturally with exit 0 in 2.3 minutes.
 - No product check is failing in a clean run. One confirmation Codex run before owner acceptance is advisable, but
   acceptance is not declared here.
+
+### `5fb64f1` — natural browser exit and a second contention flake
+
+- `playwright.config.ts` now honours `PSC_E2E_EXTERNAL_SERVER=1`; the verifier ran against coordinator-started,
+  isolated, no-key servers and got **73 passed / 0 failed / 3 skipped with a NATURAL exit 0**, no intervention.
+- Codex's unit run hit a single 5 s timeout in `EmploymentJourney.test.tsx` ("invalidates draft approval when the
+  draft is edited") — a different test from the previous run's native-handle failure. The file passes **24/24 twice
+  in isolation** and the full builder suite passes **1,785/1,785**. Both verifier failures are environment
+  contention, not product defects.
+- Decision before acceptance: one further confirmation run, or an owner-approved harness budget for the web project
+  (5 s default today; the server project already has a documented 20 s budget). Not changed unilaterally.

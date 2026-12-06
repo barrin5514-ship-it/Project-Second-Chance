@@ -367,3 +367,28 @@ review and owner acceptance.
 **Disposition:** the candidate is green on every executed check in a clean run; the verifier's two residual items are
 environmental and independently evidenced as such. A final Codex confirmation run remains desirable before owner
 acceptance is declared, but no failed product check is outstanding.
+
+### Second final verification, `5fb64f1` — natural browser exit achieved
+
+`playwright.config.ts` now supports `PSC_E2E_EXTERNAL_SERVER=1`, letting a verifier run the suite against servers it
+starts itself (default behaviour, projects, assertions and timeouts unchanged). Evidence:
+`docs/evidence/PLAYWRIGHT-EXTERNAL-MODE-2026-12-05.md`.
+
+Codex on `5fb64f1` (`docs/evidence/CODEX-VERIFY-FINAL-5fb64f1-2026-12-05.md`):
+
+| Check | Result |
+| --- | --- |
+| Typecheck / build | 0 / 0 |
+| Publication scan | 0 findings |
+| **Browser suite** | **73 passed, 0 failed, 3 skipped, NATURAL exit 0, no intervention** |
+| Unit suite | 1,784 passed, 1 failed — `EmploymentJourney.test.tsx` "invalidates draft approval when the draft is edited" timed out at 5,000 ms |
+
+That single timeout is the same contention pattern as the previous verifier run's native-handle failure, but a
+different test. In clean runs the same commit passes: the isolated file passed **24/24 twice**, and the full builder
+suite passed **1,785/1,785, 126 files, exit 0**. The commit changes no application behaviour in that area.
+
+**Disposition:** every product check passes in clean runs and the browser suite now certifies with a natural exit.
+The verifier's verdict remains CHANGES_REQUIRED only for environment-induced single-test timeouts. Before owner
+acceptance, one of two things should be decided: either one further confirmation run, or a documented harness
+accommodation for the web project's 5 s default (the server project already has a documented 20 s budget) — that
+accommodation is a harness bound, not an assertion change, and needs owner approval.
