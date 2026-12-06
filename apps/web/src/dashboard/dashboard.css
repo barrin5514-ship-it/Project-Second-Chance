@@ -315,41 +315,6 @@
   outline: 3px solid #1b5fd1;
 }
 
-.dash-hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: center;
-  background:
-    radial-gradient(24rem 18rem at 92% 8%, rgba(227, 189, 120, 0.24), transparent 65%),
-    linear-gradient(135deg, #102946 0%, #193a5c 62%, #245071 100%);
-  color: #f8f4ea;
-  border: 1px solid rgba(227, 189, 120, 0.28);
-  border-radius: calc(var(--dash-radius) + 0.25rem);
-  padding: 1.5rem;
-  margin-bottom: 1.35rem;
-  box-shadow: 0 18px 40px -28px rgba(15, 36, 64, 0.7);
-  overflow: hidden;
-}
-
-.dash-hero::after {
-  content: '';
-  position: absolute;
-  inset: auto -6rem -8rem auto;
-  width: 18rem;
-  height: 18rem;
-  border-radius: 50%;
-  border: 1px solid rgba(227, 189, 120, 0.2);
-  pointer-events: none;
-}
-
-.dash-hero-copy {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-}
-
 .dash-eyebrow {
   display: flex;
   align-items: center;
@@ -370,98 +335,29 @@
   box-shadow: 0 0 0 3px rgba(127, 211, 185, 0.18);
 }
 
-.dash-hero h2 {
-  margin: 0 0 0.5rem;
-  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem);
-  letter-spacing: -0.025em;
-  color: #fffdf8;
-}
-
-.dash-hero p {
-  color: #e4ecf6;
-  max-width: 46rem;
-}
-
-.dash-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem 1.1rem;
-  margin-top: 1rem;
-}
-
-.dash .dash-hero-cta,
-.dash .dash-hero-cta:hover {
+.dash .dash-walkthrough-cta,
+.dash .dash-walkthrough-cta:hover {
   background: var(--dash-gold-bright);
   border-color: var(--dash-gold-bright);
   color: #10243b;
   font-weight: 700;
 }
 
-.dash .dash-hero-cta:hover {
+.dash .dash-walkthrough-cta:hover {
   background: #f0d39b;
   border-color: #f0d39b;
 }
 
-.dash-hero-secondary {
+.dash .dash-walkthrough-cta {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  color: #f6e7c4 !important;
-  font-weight: 600;
-  text-underline-offset: 0.25em;
-}
-
-.dash-hero-note {
-  margin: 0.85rem 0 0;
-  font-size: 0.78rem;
-  color: #b9c9dc !important;
-}
-
-.dash-hero-art {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 0.6rem;
-  z-index: 1;
-}
-
-.dash-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.18rem 0.65rem;
-  border-radius: 999px;
-  background: rgba(255, 253, 248, 0.12);
-  border: 1px solid rgba(227, 189, 120, 0.5);
-  color: #f6e7c4;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
 }
 
 .myra-portrait {
   flex: none;
   border-radius: 50%;
-}
-
-.dash-hero-portrait {
-  box-shadow:
-    0 0 0 4px rgba(255, 253, 248, 0.9),
-    0 0 0 8px rgba(227, 189, 120, 0.35),
-    0 14px 30px rgba(4, 14, 27, 0.35);
-  animation: myra-breathe 6s ease-in-out infinite;
-}
-
-@keyframes myra-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.025);
-  }
 }
 
 .dash-grid {
@@ -1196,15 +1092,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dash-hero {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 1.75rem 1.9rem;
-  }
-
-  .dash-hero-art {
-    padding-right: 0.5rem;
-  }
-
   .assistant-dock {
     padding: 1rem 2rem 0;
   }
@@ -1393,8 +1280,7 @@
 
 .dash-brand-name,
 .dash-main h1,
-.dash-main h2,
-.dash-hero h2 {
+.dash-main h2 {
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 }
 
@@ -1672,14 +1558,6 @@
     --dash-companion-column: clamp(20rem, 27vw, 25rem);
   }
 
-  body.myra-companion-docked.myra-companion-size-small {
-    --dash-companion-column: 18rem;
-  }
-
-  body.myra-companion-docked.myra-companion-size-large {
-    --dash-companion-column: min(30rem, 34vw);
-  }
-
   body.myra-companion-docked .dash-main {
     max-width: 92rem;
   }
@@ -1707,15 +1585,6 @@
   /* Calmer rhythm beside the card: one heading scale, lighter borders. */
   body.myra-companion-docked .dash-main-primary .dash-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  }
-
-  body.myra-companion-docked .dash-main-primary .dash-hero {
-    padding: 1.6rem 1.75rem;
-  }
-
-  body.myra-companion-docked .dash-main-primary .dash-hero-art .myra-portrait {
-    width: 104px;
-    height: 104px;
   }
 }
 

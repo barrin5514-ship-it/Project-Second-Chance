@@ -109,15 +109,15 @@ describe('dashboard navigation', () => {
 });
 
 describe('Myra page guidance', () => {
-  it('shows the legal page guide title, choice and steps in Spanish', async () => {
+  it('shows the compact legal page guide entry, then the title and steps in Spanish', async () => {
     useLanguage('es');
     window.history.replaceState(null, '', '/legal');
     const user = userEvent.setup();
     render(<PageGuidance />);
-    expect(screen.getByRole('heading', { name: es.guidance.guides.legal.title })).toBeInTheDocument();
-    expect(screen.getByText(es.guidance.question)).toBeInTheDocument();
+    expect(screen.getByText(es.guidance.available)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: es.guidance.guides.legal.link })).toHaveAttribute('href', '/dashboard/legal-support');
     await user.click(screen.getByRole('button', { name: es.guidance.guideMe }));
+    expect(screen.getByRole('heading', { name: es.guidance.guides.legal.title })).toBeInTheDocument();
     expect(screen.getByText(es.guidance.guides.legal.intro)).toBeInTheDocument();
     expect(screen.getByText('Paso 1 de 5 · Guía de texto local')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: es.guidance.next })).toBeInTheDocument();

@@ -1,33 +1,4 @@
-/* Universal guidance choice and local text walkthrough. */
-.guidance-choice {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) auto;
-  gap: 1rem 1.5rem;
-  align-items: center;
-  margin: 0 0 1.25rem;
-  padding: 1rem 1.15rem;
-  border: 1px solid rgba(16, 39, 65, 0.16);
-  border-left: 4px solid var(--psc-gold, #b8893f);
-  border-radius: 0.8rem;
-  background:
-    radial-gradient(24rem 10rem at 100% 0%, rgba(240, 210, 140, 0.22), transparent 65%),
-    var(--psc-surface, #fffdf8);
-  box-shadow: 0 12px 28px -24px rgba(15, 36, 64, 0.45);
-}
-
-.guidance-choice-copy h2 {
-  margin: 0.1rem 0 0.35rem;
-  color: var(--psc-navy, #0f2440);
-  font-size: clamp(1.05rem, 2vw, 1.3rem);
-  line-height: 1.3;
-}
-
-.guidance-choice-copy p {
-  margin: 0;
-  color: var(--psc-muted, #4b5a6e);
-  font-size: 0.9rem;
-  line-height: 1.55;
-}
+/* Local text walkthrough and its compact entry line. */
 
 .guidance-kicker {
   margin: 0 0 0.2rem;
@@ -36,13 +7,6 @@
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-
-.guidance-choice-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 12.5rem;
 }
 
 .dash-button,
@@ -277,19 +241,6 @@
 }
 
 @media (max-width: 760px) {
-  .guidance-choice {
-    grid-template-columns: 1fr;
-  }
-
-  .guidance-choice-actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-
-  .guidance-choice-actions .dash-button {
-    flex: 1 1 12rem;
-  }
 
   .guided-panel {
     grid-template-columns: 1fr;

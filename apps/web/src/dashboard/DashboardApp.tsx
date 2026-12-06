@@ -266,31 +266,9 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
   const copy = useI18n().t.dashboardHome;
   return (
     <>
-      <section className="dash-hero" aria-labelledby="dash-hero-heading">
-        <div className="dash-hero-copy">
-          <p className="dash-eyebrow">
-            <span className="dash-eyebrow-dot" aria-hidden="true" />
-            {copy.eyebrow}
-          </p>
-          <h2 id="dash-hero-heading">{copy.heroHeading}</h2>
-          <p>{copy.heroBody}</p>
-          <div className="dash-hero-actions">
-            <a className="button-link dash-hero-cta" href={pathFor('employment')} onClick={go('employment')}>
-              {copy.heroCta}
-              <DashIcon name="arrow" size={18} />
-            </a>
-            <a className="dash-hero-secondary" href={pathFor('assistant')} onClick={go('assistant')}>
-              {copy.heroSecondary}
-            </a>
-          </div>
-          <p className="dash-hero-note">{copy.heroNote}</p>
-        </div>
-        <div className="dash-hero-art">
-          <MyraPortrait size={132} className="dash-hero-portrait" />
-          <span className="dash-hero-badge">{copy.badge}</span>
-        </div>
-      </section>
-
+      {/* Myra herself is the docked companion card beside this column (or the
+          corner companion on narrower screens); the welcome view adds no
+          second Myra introduction. */}
       <div className="dash-grid">
         <section className="dash-card dash-card--blue" aria-labelledby="dash-card-review">
           <h2 id="dash-card-review">
@@ -316,6 +294,10 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
               <li key={step}>{step}</li>
             ))}
           </ol>
+          <a className="button-link dash-walkthrough-cta" href={pathFor('employment')} onClick={go('employment')}>
+            {copy.walkthroughCta}
+            <DashIcon name="arrow" size={18} />
+          </a>
         </section>
         <section className="dash-card dash-card--green" aria-labelledby="dash-card-assistant">
           <h2 id="dash-card-assistant">

@@ -16,7 +16,8 @@ describe('PageGuidance', () => {
     vi.stubGlobal('fetch', fetchSpy);
     render(<PageGuidance />);
 
-    expect(screen.getByRole('heading', { name: /create an account or sign in/i })).toBeInTheDocument();
+    expect(screen.getByText(/page guidance is available if you want it/i)).toBeInTheDocument();
+    expect(screen.queryByText(/would you like me to guide you/i)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /guide me on this page/i }));
     expect(screen.getByRole('heading', { name: /create an account or sign in/i })).toHaveFocus();
     expect(screen.getByText(/step 1 of 5/i)).toBeInTheDocument();
@@ -64,17 +65,19 @@ describe('PageGuidance', () => {
     expect(screen.getByText(/step 1 of 5/i)).toBeInTheDocument();
   });
 
-  it('can switch to independent exploration without losing the choice', async () => {
+  it('can switch to independent exploration and back without a choice question', async () => {
     window.history.replaceState(null, '', '/legal');
     render(<PageGuidance />);
     expect(screen.getByRole('link', { name: /open the legal support center/i })).toHaveAttribute(
       'href',
       '/dashboard/legal-support',
     );
+    await userEvent.click(screen.getByRole('button', { name: /guide me on this page/i }));
+    expect(screen.getByRole('heading', { name: /legal information/i })).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: /explore on my own/i }));
     expect(screen.getByLabelText(/page guidance available/i)).toHaveFocus();
     expect(screen.getByText(/page guidance is available if you want it/i)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /show page guidance/i }));
+    await userEvent.click(screen.getByRole('button', { name: /guide me on this page/i }));
     expect(screen.getByRole('heading', { name: /legal information/i })).toHaveFocus();
   });
 });
@@ -126,7 +129,6 @@ describe('PageGuidance browser read-aloud attribution', () => {
     await userEvent.click(screen.getByRole('button', { name: /explore on my own/i }));
     expect(speech.cancel).toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: /show page guidance/i }));
     await userEvent.click(screen.getByRole('button', { name: /guide me on this page/i }));
     await userEvent.click(screen.getByRole('button', { name: /read this step aloud with the browser voice/i }));
     speech.cancel.mockClear();

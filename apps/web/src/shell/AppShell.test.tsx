@@ -415,29 +415,15 @@ describe('Myra video companion presentation', () => {
     expect(consent).toBeChecked();
   });
 
-  it('persists and applies the size choice', async () => {
-    installNetwork();
-    const user = userEvent.setup();
-    const { unmount } = render(<AppShell renderPage={testPages} />);
-    await expand(user);
-    expect(companion()).toHaveAttribute('data-size', 'medium');
-
-    const large = within(companion()).getByRole('button', { name: 'Large' });
-    await user.click(large);
-    expect(companion()).toHaveAttribute('data-size', 'large');
-    expect(large).toHaveAttribute('aria-pressed', 'true');
-    expect(window.localStorage.getItem('psc.myraCompanion.size')).toBe('large');
-    unmount();
-
-    render(<AppShell renderPage={testPages} />);
-    expect(companion()).toHaveAttribute('data-size', 'large');
-  });
-
-  it('ignores a tampered stored size', () => {
+  it('ignores a size left in storage by the removed size control', async () => {
     installNetwork();
     window.localStorage.setItem('psc.myraCompanion.size', 'huge;position:static');
+    const user = userEvent.setup();
     render(<AppShell renderPage={testPages} />);
-    expect(companion()).toHaveAttribute('data-size', 'medium');
+    await expand(user);
+    expect(companion()).not.toHaveAttribute('data-size');
+    expect(within(companion()).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
+    expect(Array.from(document.body.classList).some((name) => name.startsWith('myra-companion-size-'))).toBe(false);
   });
 
   it('uses a collapsed bottom bar and an expanded sheet on a narrow viewport, padding the page to match', async () => {
@@ -450,7 +436,7 @@ describe('Myra video companion presentation', () => {
     expect(host).toHaveAttribute('data-state', 'minimised');
     expect(document.body).toHaveClass('has-myra-companion', 'myra-companion-sheet');
     expect(document.body).not.toHaveClass('myra-companion-expanded');
-    // Size is a desktop picture-in-picture control; the sheet does not offer it.
+    // There is no size control in any layout.
     expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
 
     await expand(user);
@@ -478,8 +464,8 @@ describe('Myra video companion presentation', () => {
     expect(host).toHaveAttribute('data-layout', 'docked');
     expect(host).toHaveAttribute('data-state', 'expanded');
     expect(document.body).toHaveClass('myra-companion-docked');
-    // Size and Minimise are first-class in the docked card.
-    expect(within(host).getByRole('group', { name: /companion size/i })).toBeInTheDocument();
+    // Minimise is first-class in the docked card; there is no size control.
+    expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
     expect(within(host).getByRole('button', { name: /minimi[sz]e myra/i })).toBeInTheDocument();
     // Docking is presentation only: nothing starts and nothing is fetched.
     expect(network.fetch).not.toHaveBeenCalled();
@@ -529,7 +515,7 @@ describe('Myra video companion presentation', () => {
     expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
   });
 
-  it('operates minimise, expand and size by keyboard and exposes the captions region', async () => {
+  it('operates minimise and expand by keyboard and exposes the captions region', async () => {
     installNetwork();
     const user = userEvent.setup();
     render(<AppShell renderPage={testPages} />);
@@ -540,13 +526,8 @@ describe('Myra video companion presentation', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(toggle).toHaveAccessibleName(/minimi[sz]e myra/i);
 
-    const small = within(companion()).getByRole('button', { name: 'Small' });
-    small.focus();
-    await user.keyboard(' ');
-    expect(companion()).toHaveAttribute('data-size', 'small');
-
     // Escape minimises from inside the companion and returns focus to the toggle.
-    within(companion()).getByRole('button', { name: 'Medium' }).focus();
+    within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }).focus();
     await user.keyboard('{Escape}');
     expect(companion()).toHaveAttribute('data-state', 'minimised');
     expect(toggle).toHaveFocus();

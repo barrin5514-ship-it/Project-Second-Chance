@@ -15,7 +15,10 @@ interface GuidanceAssistantProps {
 const STEP_VIEWS: readonly DashboardView[] = ['review', 'review', 'action-plan', 'legal-support', 'privacy'];
 
 /**
- * Universal guidance choice and local guided walkthrough.
+ * Local guided walkthrough, offered without asking. Working independently is
+ * the default: the dashboard shows one compact line that starts the guided
+ * steps, and never asks a guided-vs-independent question on each visit. An
+ * onboarding or voice request for guided mode opens the steps directly.
  *
  * This deliberately does not start a live avatar, request the microphone or
  * contact an AI provider. The guided steps are shown as text and this
@@ -24,7 +27,7 @@ const STEP_VIEWS: readonly DashboardView[] = ['review', 'review', 'action-plan',
  * remains optional and separately consent-gated.
  */
 export default function GuidanceAssistant({ currentView, navigate, initialMode }: GuidanceAssistantProps): JSX.Element {
-  const [mode, setMode] = useState<'unset' | 'guided' | 'independent'>(initialMode ?? 'unset');
+  const [mode, setMode] = useState<'guided' | 'independent'>(initialMode ?? 'independent');
   const [stepIndex, setStepIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
   const completionHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -56,34 +59,14 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
     return () => window.removeEventListener('psc-guidance-mode', onVoiceMode);
   }, []);
 
-  if (mode === 'unset') {
-    return (
-      <section className="guidance-choice" aria-labelledby="guidance-choice-heading">
-        <div className="guidance-choice-copy">
-          <p className="guidance-kicker">{copy.kicker}</p>
-          <h2 id="guidance-choice-heading">{copy.question}</h2>
-          <p>{copy.body}</p>
-        </div>
-        <div className="guidance-choice-actions">
-          <button type="button" className="dash-button guidance-primary" onClick={() => choose('guided')}>
-            {copy.guideMe}
-          </button>
-          <button type="button" className="dash-button guidance-secondary" onClick={() => choose('independent')}>
-            {copy.exploreChoice}
-          </button>
-        </div>
-      </section>
-    );
-  }
-
   if (mode === 'independent') {
     return (
       <aside className="guidance-reopen" aria-label={copy.availableLabel}>
         <p>
           <DashIcon name="sparkle" size={18} /> {copy.available}
         </p>
-        <button type="button" className="dash-link-button" onClick={() => setMode('unset')}>
-          {copy.show}
+        <button type="button" className="dash-link-button" onClick={() => choose('guided')}>
+          {copy.guideMe}
         </button>
       </aside>
     );

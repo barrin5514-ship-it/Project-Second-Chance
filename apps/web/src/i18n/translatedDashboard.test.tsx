@@ -49,14 +49,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('dashboard guidance choice', () => {
-  it('asks the onboarding question and offers both choices in Spanish', () => {
+describe('dashboard guidance entry', () => {
+  it('offers the compact guidance entry in Spanish without asking the guided-vs-independent question', () => {
     useLanguage('es');
     renderHome();
-    const choice = screen.getByRole('region', { name: '¿Quiere que le guíe en esto o prefiere hacerlo por su cuenta?' });
-    expect(within(choice).getByText('Usted elige')).toBeInTheDocument();
-    expect(within(choice).getByRole('button', { name: 'Guíeme paso a paso' })).toBeEnabled();
-    expect(within(choice).getByRole('button', { name: 'Exploraré por mi cuenta' })).toBeEnabled();
+    const reminder = screen.getByRole('complementary', { name: 'Guía disponible' });
+    expect(within(reminder).getByText(/La guía está disponible cuando la quiera\./)).toBeInTheDocument();
+    expect(within(reminder).getByRole('button', { name: 'Guíeme paso a paso' })).toBeEnabled();
+    expect(screen.queryByText('Usted elige')).not.toBeInTheDocument();
+    expect(screen.queryByText(/¿Quiere que le guíe/)).not.toBeInTheDocument();
     expect(screen.queryByText('Guide me step by step')).not.toBeInTheDocument();
     expect(screen.queryByText(/Would you like me to guide you/)).not.toBeInTheDocument();
   });
@@ -85,24 +86,20 @@ describe('dashboard guidance choice', () => {
     expect(screen.getByRole('link', { name: 'Abrir Myra en vivo' })).toHaveAttribute('href', '/myra');
   });
 
-  it('shows the independent reminder in Spanish', async () => {
+  it('returns to the compact Spanish entry after leaving the guided steps', async () => {
     useLanguage('es');
     const user = userEvent.setup();
     renderHome();
-    await user.click(screen.getByRole('button', { name: 'Exploraré por mi cuenta' }));
+    await user.click(screen.getByRole('button', { name: 'Guíeme paso a paso' }));
+    await user.click(screen.getByRole('button', { name: 'Explorar por mi cuenta' }));
     const reminder = screen.getByRole('complementary', { name: 'Guía disponible' });
-    expect(within(reminder).getByText(/La guía está disponible cuando la quiera\./)).toBeInTheDocument();
-    expect(within(reminder).getByRole('button', { name: 'Mostrar las opciones de guía' })).toBeInTheDocument();
+    expect(within(reminder).getByRole('button', { name: 'Guíeme paso a paso' })).toBeInTheDocument();
   });
 
   it('stays English by default', async () => {
     const user = userEvent.setup();
     renderHome();
-    expect(
-      screen.getByRole('heading', {
-        name: 'Would you like me to guide you through this, or would you prefer to do it yourself?',
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Guidance is available whenever you want it.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Guide me step by step' }));
     expect(screen.getByRole('heading', { name: 'Start with the fictional notice' })).toBeInTheDocument();
     expect(screen.getByText('Step 1 of 5 · Text guide')).toBeInTheDocument();
