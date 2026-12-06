@@ -206,6 +206,47 @@ export const es: Messages = {
     send: 'Enviar',
     regionLabel: 'Avatar de Myra en vivo',
     videoLabel: 'Myra, un avatar de IA en vivo',
+    placeholderConnecting: 'Conectando a Myra en vivo...',
+    placeholderEnding: 'Terminando la conversación en vivo...',
+    placeholderIdle: 'Myra en vivo no está conectada',
+    detailsHeading: 'Lo que Anam recibe y conserva',
+    detailsSummary:
+      'Cuando inicia una conversación en vivo, Anam recibe el audio de su micrófono y los mensajes que escriba para crear la voz y la cara animada de Myra. Su cámara permanece apagada. Esta aplicación le pide a Anam que desactive la grabación de la sesión y las transcripciones, pero eso no es la Retención de Datos Cero (Zero Data Retention) de Anam. Anam indica que aún puede conservar el resto del informe de la sesión, los datos analíticos y los datos operativos. Se aplican la Política de Privacidad y los Términos de Servicio de Anam.',
+    detailsItems: [
+      'Anam recibe el audio del micrófono mientras la sesión está conectada y el micrófono no está silenciado, además de cualquier texto que envíe.',
+      'Esta aplicación no enciende su cámara. El video que ve es el avatar generado de Myra.',
+      'Esta aplicación le pide a Anam que desactive la grabación y las transcripciones. La documentación de Anam explica que esto no es Retención de Datos Cero (Zero Data Retention) y que es posible que se conserve otra información de la sesión.',
+      'Project Second Chance no guarda en sus servidores el audio, el video ni los subtítulos en vivo. Los subtítulos permanecen en esta pestaña del navegador hasta que los borre o salga de la página.',
+      'El avatar en vivo no conoce su caso: no recibe los detalles de su caso, sus documentos ni sus permisos desde la guía de texto local.',
+    ],
+    policiesBefore: 'Lea la ',
+    privacyPolicy: 'Política de Privacidad',
+    policiesBetweenFirst: ', los ',
+    terms: 'Términos de Servicio',
+    policiesBetweenSecond: ' y el ',
+    dpa: 'Anexo de Tratamiento de Datos',
+    policiesAfter:
+      ' de Anam (en inglés). Las políticas de Anam se aplican además de las reglas de esta aplicación de usar solo datos sintéticos.',
+    textPlaceholder: 'Pregunte sobre un aviso o qué hacer después',
+    actionHeading: 'Myra pide hacer un cambio',
+    actionNote:
+      'Nada cambia hasta que usted confirme. Puede responder hablando, pero la aplicación aún le pide que revise y pulse Confirmar el cambio. También puede cancelar.',
+    actionCancel: 'Cancelar',
+    actionConfirm: 'Confirmar el cambio',
+    voiceConfirm: 'Escuché una posible confirmación. Revise la acción y pulse Confirmar el cambio.',
+    voiceCancel: 'Se canceló por voz. No se cambió nada.',
+    voiceCorrection:
+      'Escuché una solicitud para cambiar esta acción. No se aplicó nada. Myra puede proponer una versión corregida.',
+    captionsLabel: 'Subtítulos de Myra en vivo',
+    captionYou: 'Usted: ',
+    captionMyra: 'Myra: ',
+    clearTranscript: 'Borrar la transcripción en vivo',
+    limitsTextLead: 'Guía de texto local:',
+    limitsText:
+      ' la guía escrita de abajo usa respuestas preescritas o simuladas localmente, y no usa su micrófono ni se comunica con Anam. ',
+    limitsLiveLead: 'Avatar en vivo:',
+    limitsLive:
+      ' solo se inicia si marca la casilla y pulsa Iniciar. Terminar la sesión en vivo detiene el envío de audio nuevo y cierra la conexión, pero no puede borrar la información que Anam ya recibió. No comparta información personal real.',
   },
   legal: {
     heading: 'Investigación de información legal',
@@ -249,6 +290,28 @@ export const es: Messages = {
     errorPassword: 'Escriba su contraseña para confirmar que es usted.',
     errorConfirm: 'Escriba DELETE en mayúsculas para confirmar.',
     errorAcknowledge: 'Marque la casilla para confirmar que entiende que la eliminación no se puede deshacer.',
+    errorNotReady: 'La página no está lista. Recárguela y vuelva a intentarlo.',
+    failure: {
+      unconfirmed:
+        'No pudimos confirmar si se recibió la solicitud de eliminación. Es posible que su acceso ya se haya retirado. Escriba su contraseña y confirme de nuevo para reenviar la misma solicitud, o recargue la página para comprobarlo.',
+      stillUnconfirmed:
+        'No se pudo confirmar la solicitud de eliminación anterior, así que es posible que su acceso ya se haya retirado. Recargue la página para comprobar si su sesión sigue iniciada.',
+      retryRateLimited: 'Demasiados intentos. Espere unos minutos antes de volver a intentarlo.',
+      retryPasswordRejected: 'Su contraseña no se aceptó en este reintento.',
+      retryPasswordUnchecked: 'No se pudo comprobar su contraseña en este momento.',
+      retryRefused: 'Este reintento no se aceptó.',
+      passwordRateLimited: 'Demasiados intentos. Espere unos minutos y vuelva a intentarlo. No se eliminó nada.',
+      passwordRejected: 'Su contraseña no se aceptó. No se eliminó nada. Revísela y vuelva a intentarlo.',
+      passwordUnchecked:
+        'No se pudo comprobar su contraseña en este momento. No se eliminó nada. Vuelva a intentarlo dentro de poco.',
+      requestRateLimited:
+        'Demasiados intentos. La solicitud de eliminación se rechazó. Espere unos minutos y vuelva a intentarlo.',
+      requestIncomplete: 'La solicitud de eliminación estaba incompleta y se rechazó.',
+      requestRejected:
+        'La solicitud de eliminación se rechazó porque su contraseña no se aceptó o terminó el plazo de confirmación de cinco minutos. Vuelva a intentarlo.',
+      requestConflict:
+        'Esta cuenta ya tiene otra solicitud de eliminación o su estado cambió. Recargue la página para ver el estado actual.',
+    },
     result: {
       heading: 'Se solicitó la eliminación de la cuenta',
       announcement: 'Se solicitó la eliminación de la cuenta. Se cerró su sesión y esta cuenta ya no se puede usar.',

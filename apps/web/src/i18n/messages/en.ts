@@ -203,6 +203,48 @@ export const en = {
     send: 'Send',
     regionLabel: 'Live Myra avatar',
     videoLabel: 'Myra, a live AI avatar',
+    placeholderConnecting: 'Connecting live Myra...',
+    placeholderEnding: 'Ending live conversation...',
+    placeholderIdle: 'Live Myra is not connected',
+    detailsHeading: 'What Anam receives and keeps',
+    /** Must match ANAM_PLAIN_LANGUAGE_SUMMARY in myra/anamDisclosure.ts. */
+    detailsSummary:
+      "When you start a live conversation, Anam receives your microphone audio and any typed messages so it can create Myra's voice and animated face. Your camera stays off. This app asks Anam to turn off session recording and transcripts, but that is not Anam's Zero Data Retention. Anam says it may still keep the rest of the session report, analytics and operational data. Anam's Privacy Policy and Terms of Service apply.",
+    detailsItems: [
+      'Anam receives microphone audio while the session is connected and unmuted, plus any text you send.',
+      'This app does not turn on your camera. The video you see is Myra’s generated avatar.',
+      'This app asks Anam to turn off recording and transcripts. Anam’s documentation explains that this is not Zero Data Retention and that other session information may still be kept.',
+      'Project Second Chance does not save live audio, video or captions on its servers. Captions stay in this browser tab until you clear them or leave the page.',
+      'The live avatar is not case-aware: it does not receive your case details, documents or permissions from the local text guide.',
+    ],
+    /** The policy sentence is assembled around the three links, in this order. */
+    policiesBefore: 'Read Anam’s ',
+    privacyPolicy: 'Privacy Policy',
+    policiesBetweenFirst: ', ',
+    terms: 'Terms of Service',
+    policiesBetweenSecond: ' and ',
+    dpa: 'Data Processing Addendum',
+    policiesAfter: '. Anam’s policies apply in addition to this app’s synthetic-only rules.',
+    textPlaceholder: 'Ask about a notice or what to do next',
+    actionHeading: 'Myra is asking to make a change',
+    actionNote:
+      'Nothing changes until you confirm. You can speak your answer, but the app still asks you to review and press Confirm change. You can also cancel.',
+    actionCancel: 'Cancel',
+    actionConfirm: 'Confirm change',
+    /** Shown after a spoken reply to a pending change; must name actionConfirm. */
+    voiceConfirm: 'I heard a possible confirmation. Review the action and press Confirm change.',
+    voiceCancel: 'Cancelled by voice. Nothing was changed.',
+    voiceCorrection: 'I heard a request to change this action. Nothing was applied. Myra can propose a corrected version.',
+    captionsLabel: 'Live Myra captions',
+    captionYou: 'You: ',
+    captionMyra: 'Myra: ',
+    clearTranscript: 'Clear live transcript',
+    limitsTextLead: 'Local text guide:',
+    limitsText:
+      ' the written guide below uses pre-written or local simulated answers and does not use your microphone or contact Anam. ',
+    limitsLiveLead: 'Live avatar:',
+    limitsLive:
+      ' only starts if you tick the box and press Start. Ending the live session stops new audio and closes the connection, but it cannot erase information Anam already received. Do not share real personal information.',
   },
   legal: {
     heading: 'Legal information research',
@@ -247,6 +289,32 @@ export const en = {
     errorPassword: 'Enter your password to confirm it is you.',
     errorConfirm: 'Type DELETE in capital letters to confirm.',
     errorAcknowledge: 'Check the box to confirm that you understand deletion cannot be undone.',
+    errorNotReady: 'The page is not ready. Refresh and try again.',
+    /**
+     * Failure text. "Nothing was deleted" appears only before any deletion
+     * request may have been sent; once one may have reached the server without
+     * a confirmed outcome, every later message keeps that uncertainty.
+     */
+    failure: {
+      unconfirmed:
+        'We could not confirm whether the deletion request was received. Your access may already be removed. Enter your password and confirm again to resend the same request, or refresh the page to check.',
+      stillUnconfirmed:
+        'The earlier deletion request could not be confirmed, so your access may already be removed. Refresh the page to check whether you are still signed in.',
+      /** Each retry lead below is followed by stillUnconfirmed. */
+      retryRateLimited: 'Too many attempts. Wait a few minutes before trying again.',
+      retryPasswordRejected: 'Your password was not accepted on this retry.',
+      retryPasswordUnchecked: 'Your password could not be checked right now.',
+      retryRefused: 'This retry was not accepted.',
+      passwordRateLimited: 'Too many attempts. Wait a few minutes, then try again. Nothing was deleted.',
+      passwordRejected: 'Your password was not accepted. Nothing was deleted. Check it and try again.',
+      passwordUnchecked: 'Your password could not be checked right now. Nothing was deleted. Try again shortly.',
+      requestRateLimited: 'Too many attempts. The deletion request was refused. Wait a few minutes, then try again.',
+      requestIncomplete: 'The deletion request was incomplete and was refused.',
+      requestRejected:
+        'The deletion request was refused because your password was not accepted or the five-minute confirmation window ended. Try again.',
+      requestConflict:
+        'This account already has a different deletion request or its state changed. Refresh the page to see the current status.',
+    },
     /** The post-request status: accepted, never claimed complete. */
     result: {
       heading: 'Account deletion requested',
