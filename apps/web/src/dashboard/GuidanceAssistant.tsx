@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import DashIcon from './DashIcon';
 import type { DashboardView } from './DashboardApp';
+import { format, useI18n } from '../i18n/useI18n';
 import './guidance.css';
 
 interface GuidanceAssistantProps {
@@ -10,45 +11,8 @@ interface GuidanceAssistantProps {
   initialMode?: 'guided' | 'independent';
 }
 
-interface GuidanceStep {
-  readonly title: string;
-  readonly body: string;
-  readonly view: DashboardView;
-  readonly action: string;
-}
-
-const STEPS: readonly GuidanceStep[] = [
-  {
-    title: 'Start with the fictional notice',
-    body: 'We will use the fictional employment notice in this preview. Open the document review when you are ready. You stay in control and can switch to exploring on your own at any time.',
-    view: 'review',
-    action: 'Open document review',
-  },
-  {
-    title: 'Check what the review found',
-    body: 'Each detail shows the page it came from. You can confirm it, correct it, or say it is not there. Nothing is sent or filed.',
-    view: 'review',
-    action: 'Take me to the review',
-  },
-  {
-    title: 'Turn the review into next steps',
-    body: 'When you have checked the details, open the action plan. It shows practical steps and where qualified human help may be appropriate. It never promises an outcome.',
-    view: 'action-plan',
-    action: 'Open the action plan',
-  },
-  {
-    title: 'Find qualified human support',
-    body: 'The Legal Support Center lists official civil legal-aid, public-defender and lawyer-referral directories. The separate court records page explains official court lookup. A directory or name match is not proof of eligibility or representation.',
-    view: 'legal-support',
-    action: 'Open legal support',
-  },
-  {
-    title: 'Review your privacy choices',
-    body: 'This page separates the local text guide from the optional live Anam avatar, explains consent and shows what you control. You can stop at any time.',
-    view: 'privacy',
-    action: 'Open privacy and my data',
-  },
-];
+/** The page each guided step opens, in order; the copy comes from the catalog. */
+const STEP_VIEWS: readonly DashboardView[] = ['review', 'review', 'action-plan', 'legal-support', 'privacy'];
 
 /**
  * Universal guidance choice and local guided walkthrough.
@@ -64,7 +28,9 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
   const [stepIndex, setStepIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
   const completionHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const step = STEPS[stepIndex] ?? STEPS[0]!;
+  const copy = useI18n().t.dashboardGuidance;
+  const steps = STEP_VIEWS.map((view, index) => ({ ...copy.steps[index]!, view }));
+  const step = steps[stepIndex] ?? steps[0]!;
 
   useEffect(() => {
     if (completed) completionHeadingRef.current?.focus();
@@ -94,19 +60,16 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
     return (
       <section className="guidance-choice" aria-labelledby="guidance-choice-heading">
         <div className="guidance-choice-copy">
-          <p className="guidance-kicker">Your choice</p>
-          <h2 id="guidance-choice-heading">Would you like me to guide you through this, or would you prefer to do it yourself?</h2>
-          <p>
-            Either way, you can change your mind later. No one needs to tell us anything about how you prefer to read,
-            write, type or use technology.
-          </p>
+          <p className="guidance-kicker">{copy.kicker}</p>
+          <h2 id="guidance-choice-heading">{copy.question}</h2>
+          <p>{copy.body}</p>
         </div>
         <div className="guidance-choice-actions">
           <button type="button" className="dash-button guidance-primary" onClick={() => choose('guided')}>
-            Guide me step by step
+            {copy.guideMe}
           </button>
           <button type="button" className="dash-button guidance-secondary" onClick={() => choose('independent')}>
-            I&rsquo;ll explore on my own
+            {copy.exploreChoice}
           </button>
         </div>
       </section>
@@ -115,12 +78,12 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
 
   if (mode === 'independent') {
     return (
-      <aside className="guidance-reopen" aria-label="Guidance available">
+      <aside className="guidance-reopen" aria-label={copy.availableLabel}>
         <p>
-          <DashIcon name="sparkle" size={18} /> Guidance is available whenever you want it.
+          <DashIcon name="sparkle" size={18} /> {copy.available}
         </p>
         <button type="button" className="dash-link-button" onClick={() => setMode('unset')}>
-          Show guidance choices
+          {copy.show}
         </button>
       </aside>
     );
@@ -133,21 +96,20 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
           <DashIcon name="plan" size={30} />
         </div>
         <div>
-          <p className="guidance-kicker">Guided tour complete</p>
-          <h2 id="guided-complete-heading" ref={completionHeadingRef} tabIndex={-1}>You worked through the guided steps.</h2>
-          <p className="guided-panel-copy">
-            Nothing was submitted, filed or sent, and no live avatar session was started. You can restart the tour,
-            explore on your own, or open the live Myra avatar separately when you are ready.
-          </p>
+          <p className="guidance-kicker">{copy.completeKicker}</p>
+          <h2 id="guided-complete-heading" ref={completionHeadingRef} tabIndex={-1}>
+            {copy.completeHeading}
+          </h2>
+          <p className="guided-panel-copy">{copy.completeBody}</p>
           <div className="guided-panel-actions">
             <button type="button" className="dash-button guidance-primary" onClick={() => choose('guided')}>
-              Restart guided tour
+              {copy.restart}
             </button>
             <button type="button" className="dash-button guidance-secondary" onClick={() => choose('independent')}>
-              Explore on my own
+              {copy.explore}
             </button>
             <a className="guided-complete-link" href="/myra">
-              Open live Myra <DashIcon name="arrow" size={16} />
+              {copy.openLive} <DashIcon name="arrow" size={16} />
             </a>
           </div>
         </div>
@@ -160,15 +122,15 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
     <section className="guided-panel" aria-labelledby="guided-panel-heading">
       <div className="guided-panel-media">
         <img src="/myra-avatar.png" alt="" width="160" height="160" className="guided-panel-portrait" />
-        <span className="guided-panel-badge">Guided help</span>
+        <span className="guided-panel-badge">{copy.badge}</span>
       </div>
       <div className="guided-panel-body">
         <div className="guided-panel-topline">
           <p className="guidance-kicker">
-            Step {stepIndex + 1} of {STEPS.length} &middot; Text guide
+            {format(copy.stepOf, { current: stepIndex + 1, total: steps.length })}
           </p>
           <button type="button" className="guided-switch" onClick={() => choose('independent')}>
-            Explore on my own
+            {copy.explore}
           </button>
         </div>
         <h2 id="guided-panel-heading">{step.title}</h2>
@@ -177,7 +139,7 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
           <button type="button" className="dash-button guidance-primary" onClick={() => navigate(step.view)}>
             {step.action}
           </button>
-          {!isAtStepView ? <span className="guided-hint">You are not on this step&rsquo;s page yet.</span> : null}
+          {!isAtStepView ? <span className="guided-hint">{copy.notOnStep}</span> : null}
         </div>
         <div className="guided-panel-footer">
           <button
@@ -188,26 +150,26 @@ export default function GuidanceAssistant({ currentView, navigate, initialMode }
             }}
             disabled={stepIndex === 0}
           >
-            Previous step
+            {copy.previous}
           </button>
           <button
             type="button"
             className="dash-button guidance-next"
             onClick={() => {
-              if (stepIndex === STEPS.length - 1) {
+              if (stepIndex === steps.length - 1) {
                 setCompleted(true);
               } else {
-                setStepIndex((index) => Math.min(STEPS.length - 1, index + 1));
+                setStepIndex((index) => Math.min(steps.length - 1, index + 1));
               }
             }}
           >
-            {stepIndex === STEPS.length - 1 ? 'Finish guided tour' : 'Next step'}
+            {stepIndex === steps.length - 1 ? copy.finish : copy.next}
           </button>
         </div>
         <p className="guided-note" role="note">
-          These guided steps are text. This guide does not read its steps aloud and does not start the live avatar.
-          Browser read-aloud controls elsewhere on the page are labelled and are not Myra. For Myra&rsquo;s live
-          Anam voice and avatar, use <a href="/myra">the separate consent-gated Myra page</a>.
+          {copy.noteBefore}
+          <a href="/myra">{copy.noteLink}</a>
+          {copy.noteAfter}
         </p>
       </div>
     </section>
