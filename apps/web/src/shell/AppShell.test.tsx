@@ -52,6 +52,7 @@ vi.mock('@anam-ai/js-sdk', () => ({
 }));
 
 import AppShell, { type ShellRoute } from './AppShell';
+import { useCompanion } from './companionContext';
 import AccountPage from '../account/AccountPage';
 import type { AccountClient } from '../account/accountClient';
 import MyraPage from '../myra/MyraPage';
@@ -93,6 +94,22 @@ function testPages(route: ShellRoute): ReactNode {
   );
 }
 
+/** A page that offers the companion a dock slot, like the dashboard welcome column. */
+function DockingPage({ label }: { label: string }): JSX.Element {
+  const { registerDockSlot } = useCompanion();
+  return (
+    <main>
+      <h1>{`Test page ${label}`}</h1>
+      <div ref={registerDockSlot} data-testid="dock-slot" />
+      <a href="/legal">Legal</a>
+    </main>
+  );
+}
+
+function pagesWithDock(route: ShellRoute): ReactNode {
+  return route.key === 'dashboard' ? <DockingPage label={route.key} /> : testPages(route);
+}
+
 function companion(): HTMLElement {
   const host = document.querySelector<HTMLElement>('[data-myra-companion]');
   if (host === null) throw new Error('companion host missing');
@@ -118,11 +135,11 @@ async function startLiveSession(user = userEvent.setup()): Promise<void> {
   await waitFor(() => expect(livePanel()).toHaveAttribute('data-anam-phase', 'live'));
 }
 
-function mockMatchMedia(sheet: boolean): void {
+function mockMatchMedia(sheet: boolean, dock = false): void {
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
-      matches: sheet && query.includes('max-width'),
+      matches: (sheet && query.includes('max-width')) || (dock && query.includes('min-width')),
       media: query,
       onchange: null,
       addEventListener: vi.fn(),
@@ -448,6 +465,68 @@ describe('Myra video companion presentation', () => {
     render(<AppShell renderPage={testPages} />);
     expect(companion()).toHaveAttribute('data-layout', 'pip');
     expect(document.body).toHaveClass('myra-companion-pip');
+  });
+
+  it('docks over a page slot on a wide screen, folds to a compact corner control elsewhere, and returns without remounting', async () => {
+    const network = installNetwork();
+    mockMatchMedia(false, true);
+    window.history.replaceState(null, '', '/dashboard');
+    const user = userEvent.setup();
+    render(<AppShell renderPage={pagesWithDock} />);
+    const host = companion();
+    const panel = livePanel();
+    expect(host).toHaveAttribute('data-layout', 'docked');
+    expect(host).toHaveAttribute('data-state', 'expanded');
+    expect(document.body).toHaveClass('myra-companion-docked');
+    // Size and Minimise are first-class in the docked card.
+    expect(within(host).getByRole('group', { name: /companion size/i })).toBeInTheDocument();
+    expect(within(host).getByRole('button', { name: /minimi[sz]e myra/i })).toBeInTheDocument();
+    // Docking is presentation only: nothing starts and nothing is fetched.
+    expect(network.fetch).not.toHaveBeenCalled();
+    expect(sdk.createClient).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('link', { name: 'Legal' }));
+    expect(companion()).toBe(host);
+    expect(host).toHaveAttribute('data-layout', 'pip');
+    expect(host).toHaveAttribute('data-state', 'minimised');
+
+    act(() => {
+      window.history.replaceState(null, '', '/dashboard');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(companion()).toBe(host);
+    expect(livePanel()).toBe(panel);
+    expect(host).toHaveAttribute('data-layout', 'docked');
+    expect(network.fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps a live docked session expanded as picture-in-picture after leaving the page, without a new token', async () => {
+    const network = installNetwork();
+    mockMatchMedia(false, true);
+    window.history.replaceState(null, '', '/dashboard');
+    const user = userEvent.setup();
+    render(<AppShell renderPage={pagesWithDock} />);
+    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
+    await waitFor(() => expect(livePanel()).toHaveAttribute('data-anam-phase', 'live'));
+    expect(network.mint()).toBe(1);
+
+    await user.click(screen.getByRole('link', { name: 'Legal' }));
+    expect(companion()).toHaveAttribute('data-layout', 'pip');
+    expect(companion()).toHaveAttribute('data-state', 'expanded');
+    expect(livePanel()).toHaveAttribute('data-anam-phase', 'live');
+
+    act(() => {
+      window.history.replaceState(null, '', '/dashboard');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(companion()).toHaveAttribute('data-layout', 'docked');
+    expect(livePanel()).toHaveAttribute('data-anam-phase', 'live');
+    expect(network.mint()).toBe(1);
+    expect(sdk.createClient).toHaveBeenCalledTimes(1);
+    expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
   });
 
   it('operates minimise, expand and size by keyboard and exposes the captions region', async () => {

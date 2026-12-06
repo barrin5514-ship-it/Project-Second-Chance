@@ -1,4 +1,13 @@
-import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import AssistantPanel from '../dashboard/AssistantPanel';
 import MyraPortrait from '../dashboard/MyraPortrait';
 import AnamMyraPanel from './AnamMyraPanel';
@@ -11,7 +20,7 @@ import './myraSitewideDock.css';
 import './myraCompanion.css';
 
 export type CompanionSize = 'small' | 'medium' | 'large';
-type CompanionLayout = 'pip' | 'sheet';
+type CompanionLayout = 'pip' | 'sheet' | 'docked';
 
 export interface MyraCompanionHandle {
   /** Expands the companion and moves focus into its content. Never starts a session. */
@@ -22,6 +31,8 @@ const SIZES: readonly { value: CompanionSize }[] = [{ value: 'small' }, { value:
 
 export const COMPANION_SIZE_KEY = 'psc.myraCompanion.size';
 const SHEET_QUERY = '(max-width: 47.99rem)';
+/** Wide enough for the dashboard's three zones: sidebar, main column and the companion column. */
+const DOCK_QUERY = '(min-width: 75rem)';
 
 function readStoredSize(): CompanionSize {
   try {
@@ -40,24 +51,30 @@ function storeSize(size: CompanionSize): void {
   }
 }
 
-function sheetQuery(): MediaQueryList | null {
-  return typeof window.matchMedia === 'function' ? window.matchMedia(SHEET_QUERY) : null;
+function mediaQuery(query: string): MediaQueryList | null {
+  return typeof window.matchMedia === 'function' ? window.matchMedia(query) : null;
 }
 
-function useCompanionLayout(): CompanionLayout {
-  const [layout, setLayout] = useState<CompanionLayout>(() => (sheetQuery()?.matches ? 'sheet' : 'pip'));
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => mediaQuery(query)?.matches ?? false);
   useEffect(() => {
-    const query = sheetQuery();
-    if (query === null) return undefined;
-    const update = () => setLayout(query.matches ? 'sheet' : 'pip');
-    if (typeof query.addEventListener === 'function') {
-      query.addEventListener('change', update);
-      return () => query.removeEventListener('change', update);
+    const list = mediaQuery(query);
+    if (list === null) return undefined;
+    const update = () => setMatches(list.matches);
+    if (typeof list.addEventListener === 'function') {
+      list.addEventListener('change', update);
+      return () => list.removeEventListener('change', update);
     }
-    query.addListener?.(update);
-    return () => query.removeListener?.(update);
-  }, []);
-  return layout;
+    list.addListener?.(update);
+    return () => list.removeListener?.(update);
+  }, [query]);
+  return matches;
+}
+
+interface DockBox {
+  readonly top: number;
+  readonly left: number;
+  readonly width: number;
 }
 
 /**
@@ -67,15 +84,22 @@ function useCompanionLayout(): CompanionLayout {
  * presentation only: they never mount or unmount the live panel. Ending a live
  * session is always the panel's explicit "End live conversation" control.
  * Nothing starts automatically; the panel's consent gate and session cap apply.
+ *
+ * When a page offers a dock slot (the dashboard welcome column) on a wide
+ * screen, the expanded companion is positioned over that slot as an in-layout
+ * card and the slot reserves the card's height. It stays the same element in
+ * the same place in the tree, so leaving the page turns it back into the
+ * corner picture-in-picture without touching the session.
  */
 const MyraCompanionHost = forwardRef<
   MyraCompanionHandle,
   {
     hidden?: boolean;
     pageLabel?: string;
+    dockSlot?: HTMLElement | null;
     onActiveChange?: (active: boolean) => void;
   }
->(function MyraCompanionHost({ hidden = false, pageLabel, onActiveChange }, ref): JSX.Element {
+>(function MyraCompanionHost({ hidden = false, pageLabel, dockSlot = null, onActiveChange }, ref): JSX.Element {
   const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   // The companion's content mounts the first time the companion is shown and is
@@ -85,7 +109,12 @@ const MyraCompanionHost = forwardRef<
   const [focusBody, setFocusBody] = useState(false);
   const [size, setSize] = useState<CompanionSize>(readStoredSize);
   const [active, setActive] = useState(false);
-  const layout = useCompanionLayout();
+  const sheet = useMediaQuery(SHEET_QUERY);
+  const wide = useMediaQuery(DOCK_QUERY);
+  const canDock = dockSlot !== null && wide && !hidden;
+  const layout: CompanionLayout = canDock && expanded ? 'docked' : sheet ? 'sheet' : 'pip';
+  const [dockBox, setDockBox] = useState<DockBox | null>(null);
+  const hostRef = useRef<HTMLElement | null>(null);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const bodyId = useId();
@@ -103,10 +132,32 @@ const MyraCompanionHost = forwardRef<
     if (!hidden) setContentMounted(true);
   }, [hidden]);
 
+  // Arriving on a page that offers a dock slot shows the integrated card. This
+  // changes presentation only; the consent gate still guards any live session.
+  // A card opened only because of the dock folds back to the compact corner
+  // control when the page is left, unless a live session is showing video;
+  // an explicit Expand/Minimise by the user always wins.
+  const autoExpandedRef = useRef(false);
+  const activeRef = useRef(false);
+  activeRef.current = active;
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  useEffect(() => {
+    if (canDock) {
+      if (!expandedRef.current) autoExpandedRef.current = true;
+      setContentMounted(true);
+      setExpanded(true);
+      return;
+    }
+    if (autoExpandedRef.current && !activeRef.current) setExpanded(false);
+    autoExpandedRef.current = false;
+  }, [canDock]);
+
   useImperativeHandle(
     ref,
     () => ({
       open: () => {
+        autoExpandedRef.current = false;
         setContentMounted(true);
         setExpanded(true);
         setFocusBody(true);
@@ -121,7 +172,7 @@ const MyraCompanionHost = forwardRef<
     bodyRef.current?.focus();
   }, [expanded, focusBody, hidden]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (hidden) return undefined;
     const classes = [
       'has-myra-companion',
@@ -133,18 +184,60 @@ const MyraCompanionHost = forwardRef<
     return () => document.body.classList.remove(...classes);
   }, [expanded, hidden, layout, size]);
 
+  // Docked: follow the slot's position and width, and let the slot reserve the
+  // card's height so the page flows beside the card rather than under it.
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    if (layout !== 'docked' || dockSlot === null || host === null) {
+      setDockBox(null);
+      return undefined;
+    }
+    const place = () => {
+      const rect = dockSlot.getBoundingClientRect();
+      const next = { top: rect.top + window.scrollY, left: rect.left + window.scrollX, width: rect.width };
+      setDockBox((previous) =>
+        previous !== null && previous.top === next.top && previous.left === next.left && previous.width === next.width
+          ? previous
+          : next,
+      );
+    };
+    const reserve = () => {
+      dockSlot.style.minHeight = `${host.offsetHeight}px`;
+    };
+    reserve();
+    place();
+    const observer =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => {
+            reserve();
+            place();
+          })
+        : null;
+    observer?.observe(dockSlot);
+    observer?.observe(host);
+    observer?.observe(document.body);
+    window.addEventListener('resize', place);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', place);
+      dockSlot.style.minHeight = '';
+    };
+  }, [dockSlot, layout]);
+
   const chooseSize = (next: CompanionSize) => {
     setSize(next);
     storeSize(next);
   };
 
   const minimise = () => {
+    autoExpandedRef.current = false;
     setExpanded(false);
     toggleRef.current?.focus();
   };
 
   return (
     <aside
+      ref={hostRef}
       data-myra-companion=""
       className="myra-companion"
       data-layout={layout}
@@ -152,6 +245,7 @@ const MyraCompanionHost = forwardRef<
       data-size={size}
       aria-labelledby={titleId}
       hidden={hidden}
+      style={layout === 'docked' && dockBox !== null ? dockBox : undefined}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && expanded) {
           event.stopPropagation();
@@ -160,37 +254,48 @@ const MyraCompanionHost = forwardRef<
       }}
     >
       <div className="myra-companion-bar">
-        <MyraPortrait size={32} decorative />
-        <h2 id={titleId} className="myra-companion-title">
-          {t.companion.title}
-        </h2>
-        <span className={`myra-companion-status${active ? ' is-active' : ''}`}>
-          {active ? t.companion.live : t.companion.notConnected}
-        </span>
-        {layout === 'pip' && expanded ? (
-          <div className="myra-companion-sizes" role="group" aria-label={t.companion.sizeGroup}>
-            {SIZES.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={size === option.value}
-                onClick={() => chooseSize(option.value)}
-              >
-                {t.companion.sizes[option.value]}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <button
-          ref={toggleRef}
-          type="button"
-          className="myra-companion-toggle"
-          aria-expanded={expanded}
-          aria-controls={bodyId}
-          onClick={() => (expanded ? minimise() : setExpanded(true))}
-        >
-          {expanded ? t.companion.minimise : t.companion.expand}
-        </button>
+        <div className="myra-companion-heading">
+          <MyraPortrait size={layout === 'docked' ? 40 : 32} decorative />
+          <h2 id={titleId} className="myra-companion-title">
+            {t.companion.title}
+          </h2>
+          <span className={`myra-companion-status${active ? ' is-active' : ''}`}>
+            {active ? t.companion.live : t.companion.notConnected}
+          </span>
+        </div>
+        <div className="myra-companion-controls">
+          {layout !== 'sheet' && expanded ? (
+            <div className="myra-companion-sizes" role="group" aria-label={t.companion.sizeGroup}>
+              {SIZES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={size === option.value}
+                  onClick={() => chooseSize(option.value)}
+                >
+                  {t.companion.sizes[option.value]}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <button
+            ref={toggleRef}
+            type="button"
+            className="myra-companion-toggle"
+            aria-expanded={expanded}
+            aria-controls={bodyId}
+            onClick={() => {
+              if (expanded) {
+                minimise();
+                return;
+              }
+              autoExpandedRef.current = false;
+              setExpanded(true);
+            }}
+          >
+            {expanded ? t.companion.minimise : t.companion.expand}
+          </button>
+        </div>
       </div>
 
       <div

@@ -13,6 +13,12 @@ export interface CompanionState {
   readonly arrivedByNavigation: boolean;
   /** Expands the shell's Myra video companion and moves focus into it. */
   readonly openCompanion: () => void;
+  /**
+   * A page may offer an in-layout column for the companion (the dashboard
+   * welcome area). The companion is positioned over that column on wide
+   * screens; it is never re-parented or remounted, so a live session survives.
+   */
+  readonly registerDockSlot?: (element: HTMLElement | null) => void;
 }
 
 const OUTSIDE_SHELL: CompanionState = {

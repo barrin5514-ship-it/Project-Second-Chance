@@ -75,6 +75,7 @@ export default function AppShell({
   const [companionActive, setCompanionActive] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [pageLabel, setPageLabel] = useState<string | undefined>(undefined);
+  const [dockSlot, setDockSlot] = useState<HTMLElement | null>(null);
   const slotRef = useRef<HTMLDivElement | null>(null);
   const companionRef = useRef<MyraCompanionHandle | null>(null);
   const openCompanion = useCallback(() => companionRef.current?.open(), []);
@@ -166,7 +167,13 @@ export default function AppShell({
   }, [route]);
 
   const context = useMemo(
-    () => ({ inShell: true, companionActive, arrivedByNavigation: route.announce, openCompanion }),
+    () => ({
+      inShell: true,
+      companionActive,
+      arrivedByNavigation: route.announce,
+      openCompanion,
+      registerDockSlot: setDockSlot,
+    }),
     [companionActive, route.announce, openCompanion],
   );
   // Never hide a companion whose session may still hold the microphone.
@@ -184,6 +191,7 @@ export default function AppShell({
         ref={companionRef}
         hidden={hideCompanion}
         pageLabel={pageLabel}
+        dockSlot={dockSlot}
         onActiveChange={setCompanionActive}
       />
     </CompanionContext.Provider>
