@@ -1430,6 +1430,10 @@
 }
 
 .myra-auth-card {
+  /* The page has no global border-box reset; without this the card's padding
+     and border add ~54px outside its "width: min(100%, 42rem)" and overflow a
+     375px viewport. */
+  box-sizing: border-box;
   width: min(100%, 42rem);
   padding: clamp(1.5rem, 4vw, 2.5rem);
   border: 1px solid rgba(240, 210, 140, 0.62);
