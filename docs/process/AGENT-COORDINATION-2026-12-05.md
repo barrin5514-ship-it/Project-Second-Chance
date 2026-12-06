@@ -292,3 +292,72 @@ The backend branch and the UI branch diverge by **356 commits (backend-only) and
 contains the other's half: the backend branch has no deletion UI, and the UI branch has no account routes, so the
 deletion flow cannot be exercised end to end. Producing an integrated acceptance candidate requires a merge, which
 still needs separate owner approval. Do not describe the two verified branches as an integrated candidate.
+
+## Integration — 2026-12-05 (owner-approved controlled local integration)
+
+**Worktree:** `%PUBLIC%\PSC-Integration-2026-12-05\ProjectSecondChance`, branch
+`integration/e1-s3-ui-2026-12-05`. Both source branches and every protected checkpoint are untouched:
+`0e074c4` (backend) and `2f30553` (UI) were integrated by merge, never moved. No push, deployment or merge into a
+source branch occurred.
+
+**Dry-run assessment.** Merge base `2572a5b`. Since the base: 261 backend-side files, 141 UI-side files, **3
+overlaps**. `git merge-tree` predicted two content conflicts, both confirmed.
+
+**Merge `dd44dbc` — conflict resolutions:**
+
+| File | Resolution |
+| --- | --- |
+| `apps/server/src/private/testFixtures/containment/descendant.mjs` | Both sides made the same containment-fixture change. Took the UI side. Codex measured the only difference from the backend blob as a missing final newline in the backend version, so the merge message's "byte-identical" wording is one newline too strong; behaviour is identical. |
+| `tests/e2e/foundation.spec.ts` | The backend side only corrupted an em dash into mojibake in an expected string; the UI side rewrote the test for the current landing and Myra product. Took the UI version. |
+| `vitest.config.ts` | Auto-merged; retains the server `testTimeout: 20_000`, sequential workers and the `server-native` extraction group. |
+
+**Dependency alignment.** Merged `package.json` and `package-lock.json` are byte-identical to the UI branch, which adds
+`@anam-ai/js-sdk@4.30.1`; the integration `node_modules` was aligned to that set.
+
+**Follow-up commits.** `b61f5c8` corrects a truthfulness mismatch found by frontend review: immediate-mode
+`permanentDeletionAt` equals `requestedAt`, so the result screen had labelled the request instant as the seven-day
+maximum. The row is now the service-reported purge target, explicitly not a completion confirmation. `4bd74a4` adds
+`docs/presentation/PRESENTATION-REFRESH-2026-12-05.md` and a dated runbook addendum.
+
+### Verification of the integrated candidate
+
+- **Codex, commit `4bd74a4`:** typecheck exit 0; full unit suite **1,758/1,758 tests across 123 files**, exit 0; build
+  exit 0; publication scan exit 1 solely from the injected `.pw-browsers` locale artifact. Real-server probes
+  **32/32 assertions, exit 0**: immediate deletion removed access and purged the account/case rows and ledger to
+  `deleted`; a legacy `recovery_pending` account past its deadline was purged while a future-dated one stayed
+  `recovery_pending` and was **not** accelerated.
+- **Codex browser run at that time:** observed but **uncertified** — the injected browser set lacked the full
+  Chromium channel used by two back/forward-cache tests, the run ended without a natural exit, and one mobile
+  assertion failed in both projects.
+- **Environment gap closed:** `npx playwright install chromium` added `chromium-1255`, `ffmpeg-1013` and
+  `winldd-1007` to `.pw-browsers` (tooling only, no application change).
+- **Builder browser re-run after that install:** **64 passed, 2 failed, 2 skipped**, natural summary and exit 1 in
+  2.3 minutes — the earlier teardown hang did not recur. The legal back/forward-cache tests now pass. The only
+  failure is the legacy phone-viewport assertion at `tests/e2e/foundation.spec.ts:102`, which requires the footer
+  disclosure to be inside the initial 375×667 viewport.
+
+### Open decision blocking browser PASS
+
+The failing assertion was introduced for the pre-refinement landing and carried forward; the owner-approved landing
+reference and the implemented landing both place that disclosure in the footer. Two options, neither to be applied
+unilaterally:
+
+1. **Recommended:** update the obsolete assertion to verify the disclosure exists and the legal page is reachable,
+   matching the approved footer design. This changes an acceptance assertion, so it needs owner approval.
+2. Add a compact above-the-fold disclosure on phone, changing the approved design.
+
+### Live Myra verification — blocked, not started
+
+**0 sessions, 0 provider requests, 0 minutes, $0.** No `ANAM_API_KEY` exists in this environment: the canonical
+repository has only `.env.example`, and the key is absent from the process, user and machine scopes. Free-tier
+allowance therefore cannot be confirmed, which the owner's condition requires before starting. The only key found
+sits in the ignored `.env` of the isolated Documents clone; it was **not** read or reused. The three Client Tools
+(`navigate_to_section`, `propose_draft_response`, `propose_review_correction`) and the saved persona are present in
+code, but the provider-side persona/tool configuration cannot be verified from here.
+
+### Estimates
+
+- Owner decision on the phone disclosure: immediate.
+- Re-run and certify the browser suite after that decision: about 10 minutes.
+- Fresh Codex verification of the final commit: about 30–45 minutes (unit suite dominates).
+- Live Myra session, once a key and confirmed allowance exist: under 3 minutes of session plus setup.

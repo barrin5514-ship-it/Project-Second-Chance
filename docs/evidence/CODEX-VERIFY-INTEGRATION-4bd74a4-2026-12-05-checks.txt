@@ -1,0 +1,465 @@
+Independent verification 2026-12-05; HEAD 4bd74a4193d26ff236855fb7a8670cb1ad0b6322
+COMMAND: npm.cmd run typecheck
+
+> project-second-chance@0.0.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+EXIT: 0; DURATION_SECONDS: 20.4675646
+COMMAND: npx.cmd vitest run --no-cache
+
+ RUN  v4.1.12 <worktree>
+
+npx.cmd : (node:5852) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+At line:2 char:204
++ ... ct -FilePath $log -Append; npx.cmd vitest run --no-cache 2>&1 | Tee-O ...
++                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:5852) Exp...s not provided.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24604) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25520) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6556) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  123 passed (123)
+      Tests  1758 passed (1758)
+   Start at  19:34:56
+   Duration  741.71s (transform 5.79s, setup 67.25s, import 57.24s, tests 483.66s, environment 68.43s)
+
+EXIT: 0; DURATION_SECONDS: 745.9981358
+
+Log normalized to UTF-8; absolute worktree paths replaced with <worktree>.
+COMMAND: npm.cmd run build
+
+> project-second-chance@0.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 135 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) <worktree>/apps/web/src/myra/myraConversationClient.ts is dynamically imported by <worktree>/apps/web/src/main.tsx but also statically imported by <worktree>/apps/web/src/dashboard/AssistantPanel.tsx, <worktree>/apps/web/src/myra/MyraPage.tsx, dynamic import will not move module into another chunk.
+System.Management.Automation.RemoteException
+computing gzip size...
+../../dist/web/index.html                              0.66 kB │ gzip:   0.40 kB
+../../dist/web/assets/DashboardApp-Db0Fimbc.css       12.18 kB │ gzip:   3.04 kB
+../../dist/web/assets/index-DJmIMJaa.css              73.99 kB │ gzip:  14.32 kB
+../../dist/web/assets/MyraPage-BuY1Pn3n.js            18.06 kB │ gzip:   5.77 kB
+../../dist/web/assets/DashboardLivePage-CpDVgCZ5.js   18.48 kB │ gzip:   6.07 kB
+../../dist/web/assets/DashboardApp-EkYR97rj.js        93.05 kB │ gzip:  26.37 kB
+../../dist/web/assets/index-Xz-HUGVO.js              409.87 kB │ gzip: 118.17 kB
+✓ built in 1.28s
+EXIT: 0; DURATION_SECONDS: 3.5791399
+COMMAND: node scripts/check-publication-safety.mjs
+publication-safety: .pw-browsers\chromium_headless_shell-1255\chrome-headless-shell-win64\locales\nl.pak: generic-secret-token
+EXIT: 1; DURATION_SECONDS: 4.3705375
+
+COMMAND: PLAYWRIGHT_BROWSERS_PATH=<worktree>/.pw-browsers npx.cmd playwright test --config playwright.config.ts
+BOUND: 15 minutes total or 90 seconds after printed final totals.
+[WebServer] (node:22004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:21764) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:19976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [api] No usable NUANCE_API_KEY. The historical avatar route will answer 503.
+[WebServer] (node:2300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 68 tests using 1 worker
+
+(node:17704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\e2e\auth.spec.ts:54:3 › fictional-demo accounts › creates, signs in, survives reload, signs out and leaves no credential in the URL (1.8s)
+  ok  2 [chromium] › tests\e2e\auth.spec.ts:75:3 › fictional-demo accounts › keeps two independent browser contexts isolated (4.2s)
+  ok  3 [chromium] › tests\e2e\auth.spec.ts:99:3 › fictional-demo accounts › rejects a logged-out session cookie replay (2.1s)
+  ok  4 [chromium] › tests\e2e\auth.spec.ts:123:3 › fictional-demo accounts › rejects an account mutation without a CSRF token (181ms)
+  ok  5 [chromium] › tests\e2e\auth.spec.ts:132:3 › fictional-demo accounts › keeps account pages form-operable on a narrow viewport without horizontal scrolling (756ms)
+  ok  6 [chromium] › tests\e2e\auth.spec.ts:151:3 › fictional-demo accounts › does not contact Nuance or any external origin during account activity (1.2s)
+  ok  7 [chromium] › tests\e2e\avatar.spec.ts:9:3 › retired Nuance route › sends /mira visitors to the current Myra page (694ms)
+  ok  8 [chromium] › tests\e2e\avatar.spec.ts:14:3 › retired Nuance route › current Myra page does not show Nuance provider links (780ms)
+  ok  9 [chromium] › tests\e2e\foundation.spec.ts:12:3 › foundation landing › states the fictional boundary and links demo accounts without a landing form (890ms)
+  ok 10 [chromium] › tests\e2e\foundation.spec.ts:30:3 › foundation landing › reports the health contract and makes only foundation API requests (906ms)
+  ok 11 [chromium] › tests\e2e\foundation.spec.ts:52:3 › foundation landing › shows an actionable keyboard retry after API failure and recovers (989ms)
+  ok 12 [chromium] › tests\e2e\foundation.spec.ts:84:3 › foundation landing › treats a malformed health body as unavailable (897ms)
+  x  13 [chromium] › tests\e2e\foundation.spec.ts:97:3 › foundation landing › is readable and operable on a phone viewport without horizontal scrolling (5.8s)
+(node:6708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 14 [chromium] › tests\e2e\foundation.spec.ts:109:3 › foundation landing › keeps the current Myra live avatar on an explicit page (1.6s)
+
+READ-ONLY COMMAND: git rev-parse HEAD
+4bd74a4193d26ff236855fb7a8670cb1ad0b6322
+EXIT: 0
+
+READ-ONLY COMMAND: git symbolic-ref -q HEAD
+EXIT: 1
+
+READ-ONLY COMMAND: git rev-parse dd44dbc^1:apps/server/src/private/testFixtures/containment/descendant.mjs dd44dbc^2:apps/server/src/private/testFixtures/containment/descendant.mjs dd44dbc:apps/server/src/private/testFixtures/containment/descendant.mjs
+ea2b47e7b42703c588ef254bf5fa2476a0da655b
+ff474b0d26e1c858478174c881fbfef3fa3d9de6
+ff474b0d26e1c858478174c881fbfef3fa3d9de6
+EXIT: 0
+
+READ-ONLY COMMAND: git diff dd44dbc^1 dd44dbc^2 -- apps/server/src/private/testFixtures/containment/descendant.mjs
+diff --git a/apps/server/src/private/testFixtures/containment/descendant.mjs b/apps/server/src/private/testFixtures/containment/descendant.mjs
+index ea2b47e..ff474b0 100644
+--- a/apps/server/src/private/testFixtures/containment/descendant.mjs
++++ b/apps/server/src/private/testFixtures/containment/descendant.mjs
+@@ -18,4 +18,4 @@ try {
+   c.on('spawn', () => clearInterval(keepAlive));
+ } catch {
+   // Keep alive until the launcher observes the Job Object event/terminates the job.
+-}
+\ No newline at end of file
++}
+EXIT: 0
+
+READ-ONLY COMMAND: git rev-parse dd44dbc:tests/e2e/foundation.spec.ts 2f30553:tests/e2e/foundation.spec.ts
+bda009b5f366e0e4fb3ec274cdd5c756f5d082e9
+bda009b5f366e0e4fb3ec274cdd5c756f5d082e9
+EXIT: 0
+
+READ-ONLY COMMAND: git diff 2f30553 HEAD -- package.json package-lock.json
+EXIT: 0
+  ok 15 [chromium] › tests\e2e\legal.spec.ts:115:3 › legal workflow in a real browser (A7) › signs in, searches and shows a server-supported synthetic claim with its citation metadata (2.0s)
+
+READ-ONLY COMMAND: git diff 0e074c4 HEAD -- apps/server
+diff --git a/apps/server/src/private/testFixtures/containment/descendant.mjs b/apps/server/src/private/testFixtures/containment/descendant.mjs
+index ea2b47e..ff474b0 100644
+--- a/apps/server/src/private/testFixtures/containment/descendant.mjs
++++ b/apps/server/src/private/testFixtures/containment/descendant.mjs
+@@ -18,4 +18,4 @@ try {
+   c.on('spawn', () => clearInterval(keepAlive));
+ } catch {
+   // Keep alive until the launcher observes the Job Object event/terminates the job.
+-}
+\ No newline at end of file
++}
+EXIT: 0
+
+READ-ONLY COMMAND: git show --format=medium b61f5c8 --
+commit b61f5c8823d171021e152e6d36774a715c19e2d3
+Author: Brandon Arrington <barrin5514@gmail.com>
+Date:   Sat Dec 5 19:30:40 2026 -0500
+
+    fix(account): stop labelling the immediate-mode purge target as the 7-day maximum
+    
+    The integrated backend (0e074c4) returns permanentDeletionAt equal to
+    requestedAt for mode=immediate (contract: "current/queued purge target for
+    immediate"). The result screen showed that value as "Complete deletion due by
+    (maximum)", so the demo would present the request instant as the seven-day
+    maximum. Relabel the row as the service-reported purge target and state that
+    it is not a completion confirmation. The seven-day maximum stays as prose.
+    
+    TDD: new behaviour test with the backend's real shape failed on the old label
+    (1 failed | 19 passed), then passed after the relabel (20 passed).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+diff --git a/apps/web/src/account/AccountDeletion.test.tsx b/apps/web/src/account/AccountDeletion.test.tsx
+index 6366bb4..b9b69fe 100644
+--- a/apps/web/src/account/AccountDeletion.test.tsx
++++ b/apps/web/src/account/AccountDeletion.test.tsx
+@@ -155,6 +155,32 @@ describe('account deletion (OD-61)', () => {
+     ).toBe(true);
+   });
+ 
++  it('does not present the backend immediate-mode purge target as the seven-day maximum', async () => {
++    // Integrated backend 0e074c4 returns permanentDeletionAt equal to requestedAt
++    // for mode=immediate (contract: "current/queued purge target for immediate").
++    const requestedAt = '2026-12-05T15:00:00.000Z';
++    const deletionClient = makeDeletionClient({
++      requestDeletion: vi.fn(async (_password: string, id: string) =>
++        lifecycle(id, { requestedAt, permanentDeletionAt: requestedAt }),
++      ),
++    });
++    const { user } = await renderSignedIn(deletionClient);
++    const dialog = await openDialog(user);
++
++    await confirmInDialog(user, dialog);
++
++    const heading = await screen.findByRole('heading', { name: /account deletion requested/i });
++    const result = heading.closest('section')!;
++    const terms = Array.from(result.querySelectorAll('dt')).map((term) => term.textContent ?? '');
++    expect(terms.some((term) => /due by|maximum/i.test(term))).toBe(false);
++    const purgeTerm = terms.find((term) => /purge target reported by the service/i.test(term));
++    expect(purgeTerm).toBeDefined();
++    expect(purgeTerm).toMatch(/not a completion confirmation/i);
++    expect(result).toHaveTextContent(/requested, not yet completed/i);
++    expect(result).toHaveTextContent(/within seven calendar days at most/i);
++    expect(result).not.toHaveTextContent(/\b(erased|compliant|compliance verified|deletion complete)\b/i);
++  });
++
+   async function confirmInDialog(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement): Promise<void> {
+     await user.type(within(dialog).getByLabelText(/^password$/i), PASSWORD);
+     const confirmText = within(dialog).getByLabelText(/type delete to confirm/i);
+diff --git a/apps/web/src/account/AccountDeletionSection.tsx b/apps/web/src/account/AccountDeletionSection.tsx
+index 1e96678..d3c1f3b 100644
+--- a/apps/web/src/account/AccountDeletionSection.tsx
++++ b/apps/web/src/account/AccountDeletionSection.tsx
+@@ -344,7 +344,9 @@ export function AccountDeletionResult({ lifecycle }: { readonly lifecycle: Delet
+         <dd>
+           <Timestamp value={lifecycle.requestedAt} />
+         </dd>
+-        <dt>Complete deletion due by (maximum)</dt>
++        {/* For immediate mode the service reports its current/queued purge
++            target here, not the seven-day maximum stated above. */}
++        <dt>Purge target reported by the service (not a completion confirmation)</dt>
+         <dd>
+           <Timestamp value={lifecycle.permanentDeletionAt} />
+         </dd>
+EXIT: 0
+
+READ-ONLY COMMAND: git diff --name-only 4bd74a4^ 4bd74a4
+docs/presentation/DEMO-DAY-RUNBOOK-2026-12-04.md
+docs/presentation/PRESENTATION-REFRESH-2026-12-05.md
+EXIT: 0
+
+READ-ONLY COMMAND: git rev-parse HEAD:package.json 2f30553:package.json HEAD:package-lock.json 2f30553:package-lock.json
+65721b9748747b942c7783f6e1889c98122a61b5
+65721b9748747b942c7783f6e1889c98122a61b5
+60b41ae9a882f894b39653d3910a8542c666678c
+60b41ae9a882f894b39653d3910a8542c666678c
+EXIT: 0
+
+SOURCE INSPECTION (not behavior tests): {"server20s":true,"nativeGroup":true,"nativeTests":true,"reauthentication":true,"immediateDeletion":true,"recoveryVerifyRegistered":false}
+  ok 16 [chromium] › tests\e2e\legal.spec.ts:156:3 › legal workflow in a real browser (A7) › withholds unsupported, conflicting and untrusted claims evaluated by the server (2.1s)
+  ok 17 [chromium] › tests\e2e\legal.spec.ts:185:3 › legal workflow in a real browser (A7) › shows abstention and unavailable states without inventing an answer (1.9s)
+  ok 18 [chromium] › tests\e2e\legal.spec.ts:204:3 › legal workflow in a real browser (A7) › rejects tampered responses and renders source text inertly (2.0s)
+  ok 19 [chromium] › tests\e2e\legal.spec.ts:234:3 › legal workflow in a real browser (A7) › clears a displayed result in another tab as soon as the account signs out there (2.2s)
+  ok 20 [chromium] › tests\e2e\legal.spec.ts:246:3 › legal workflow in a real browser (A7) › never shows a pending result after sign-out while the response was in flight (2.5s)
+  ok 21 [chromium] › tests\e2e\legal.spec.ts:276:3 › legal workflow in a real browser (A7) › switches between two fictional accounts and back without showing the earlier result (4.5s)
+  ok 22 [chromium] › tests\e2e\legal.spec.ts:306:3 › legal workflow in a real browser (A7) › keeps simultaneous tabs and windows consistent with the session (5.3s)
+  ok 23 [chromium] › tests\e2e\legal.spec.ts:330:3 › legal workflow in a real browser (A7) › re-verifies after a real background/foreground transition and clears a revoked session (2.4s)
+  ok 24 [chromium] › tests\e2e\legal.spec.ts:366:3 › legal workflow in a real browser (A7) › clears the result when the session cookie is lost and on the periodic check after revocation (3.6s)
+  ok 25 [chromium] › tests\e2e\legal.spec.ts:389:3 › legal workflow in a real browser (A7) › bounds a stalled session check and clears the result instead of showing it indefinitely (1.6s)
+  ok 26 [chromium] › tests\e2e\legal.spec.ts:406:3 › legal workflow in a real browser (A7) › bounds a stalled retrieval (1.4s)
+  ok 27 [chromium] › tests\e2e\legal.spec.ts:423:3 › legal workflow in a real browser (A7) › marks background session checks as passive so they cannot extend the idle lifetime (1.5s)
+  ok 28 [chromium] › tests\e2e\legal.spec.ts:446:3 › legal workflow in a real browser (A7) › does not restore an earlier account result or phrase through back/forward history (4.2s)
+  x  29 [chromium] › tests\e2e\legal.spec.ts:500:5 › legal workflow in a real browser (A7) › back/forward cache restoration › a page restored from the back/forward cache shows no earlier result or phrase (8ms)
+(node:14468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  30 [chromium] › tests\e2e\legal.spec.ts:521:5 › legal workflow in a real browser (A7) › back/forward cache restoration › a page restored after the browser changed to another account shows nothing from the earlier account (7ms)
+(node:13012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 31 [chromium] › tests\e2e\legal.spec.ts:557:3 › legal workflow in a real browser (A7) › does not contact any external origin or provider during the legal workflow (6.2s)
+[WebServer] (node:19976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 32 [chromium] › tests\e2e\private-documents.spec.ts:44:3 › private cases and encrypted documents › creates a case, uploads/downloads a PDF, and performs confirmed live deletion (5.5s)
+  ok 33 [chromium] › tests\e2e\private-documents.spec.ts:87:3 › private cases and encrypted documents › keeps two accounts and their private cases isolated (3.7s)
+  ok 34 [chromium] › tests\e2e\private-documents.spec.ts:114:3 › private cases and encrypted documents › keeps the private case forms operable on a narrow viewport without horizontal scrolling (2.0s)
+(node:25944) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 35 [chromium-narrow] › tests\e2e\auth.spec.ts:54:3 › fictional-demo accounts › creates, signs in, survives reload, signs out and leaves no credential in the URL (2.3s)
+  ok 36 [chromium-narrow] › tests\e2e\auth.spec.ts:75:3 › fictional-demo accounts › keeps two independent browser contexts isolated (3.5s)
+  ok 37 [chromium-narrow] › tests\e2e\auth.spec.ts:99:3 › fictional-demo accounts › rejects a logged-out session cookie replay (2.1s)
+  ok 38 [chromium-narrow] › tests\e2e\auth.spec.ts:123:3 › fictional-demo accounts › rejects an account mutation without a CSRF token (208ms)
+  ok 39 [chromium-narrow] › tests\e2e\auth.spec.ts:132:3 › fictional-demo accounts › keeps account pages form-operable on a narrow viewport without horizontal scrolling (863ms)
+  ok 40 [chromium-narrow] › tests\e2e\auth.spec.ts:151:3 › fictional-demo accounts › does not contact Nuance or any external origin during account activity (1.2s)
+  ok 41 [chromium-narrow] › tests\e2e\avatar.spec.ts:9:3 › retired Nuance route › sends /mira visitors to the current Myra page (1.0s)
+  ok 42 [chromium-narrow] › tests\e2e\avatar.spec.ts:14:3 › retired Nuance route › current Myra page does not show Nuance provider links (889ms)
+  ok 43 [chromium-narrow] › tests\e2e\foundation.spec.ts:12:3 › foundation landing › states the fictional boundary and links demo accounts without a landing form (1.4s)
+  ok 44 [chromium-narrow] › tests\e2e\foundation.spec.ts:30:3 › foundation landing › reports the health contract and makes only foundation API requests (1.5s)
+  ok 45 [chromium-narrow] › tests\e2e\foundation.spec.ts:52:3 › foundation landing › shows an actionable keyboard retry after API failure and recovers (1.3s)
+  ok 46 [chromium-narrow] › tests\e2e\foundation.spec.ts:84:3 › foundation landing › treats a malformed health body as unavailable (1.4s)
+  x  47 [chromium-narrow] › tests\e2e\foundation.spec.ts:97:3 › foundation landing › is readable and operable on a phone viewport without horizontal scrolling (6.3s)
+(node:18020) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 48 [chromium-narrow] › tests\e2e\foundation.spec.ts:109:3 › foundation landing › keeps the current Myra live avatar on an explicit page (1.2s)
+  ok 49 [chromium-narrow] › tests\e2e\legal.spec.ts:115:3 › legal workflow in a real browser (A7) › signs in, searches and shows a server-supported synthetic claim with its citation metadata (1.6s)
+  ok 50 [chromium-narrow] › tests\e2e\legal.spec.ts:156:3 › legal workflow in a real browser (A7) › withholds unsupported, conflicting and untrusted claims evaluated by the server (1.9s)
+  ok 51 [chromium-narrow] › tests\e2e\legal.spec.ts:185:3 › legal workflow in a real browser (A7) › shows abstention and unavailable states without inventing an answer (2.0s)
+  ok 52 [chromium-narrow] › tests\e2e\legal.spec.ts:204:3 › legal workflow in a real browser (A7) › rejects tampered responses and renders source text inertly (1.8s)
+  ok 53 [chromium-narrow] › tests\e2e\legal.spec.ts:234:3 › legal workflow in a real browser (A7) › clears a displayed result in another tab as soon as the account signs out there (2.2s)
+  ok 54 [chromium-narrow] › tests\e2e\legal.spec.ts:246:3 › legal workflow in a real browser (A7) › never shows a pending result after sign-out while the response was in flight (2.6s)
+  ok 55 [chromium-narrow] › tests\e2e\legal.spec.ts:276:3 › legal workflow in a real browser (A7) › switches between two fictional accounts and back without showing the earlier result (4.3s)
+  ok 56 [chromium-narrow] › tests\e2e\legal.spec.ts:306:3 › legal workflow in a real browser (A7) › keeps simultaneous tabs and windows consistent with the session (5.1s)
+  ok 57 [chromium-narrow] › tests\e2e\legal.spec.ts:330:3 › legal workflow in a real browser (A7) › re-verifies after a real background/foreground transition and clears a revoked session (2.8s)
+  ok 58 [chromium-narrow] › tests\e2e\legal.spec.ts:366:3 › legal workflow in a real browser (A7) › clears the result when the session cookie is lost and on the periodic check after revocation (3.7s)
+  ok 59 [chromium-narrow] › tests\e2e\legal.spec.ts:389:3 › legal workflow in a real browser (A7) › bounds a stalled session check and clears the result instead of showing it indefinitely (1.6s)
+  ok 60 [chromium-narrow] › tests\e2e\legal.spec.ts:406:3 › legal workflow in a real browser (A7) › bounds a stalled retrieval (1.4s)
+  ok 61 [chromium-narrow] › tests\e2e\legal.spec.ts:423:3 › legal workflow in a real browser (A7) › marks background session checks as passive so they cannot extend the idle lifetime (1.6s)
+  ok 62 [chromium-narrow] › tests\e2e\legal.spec.ts:446:3 › legal workflow in a real browser (A7) › does not restore an earlier account result or phrase through back/forward history (3.8s)
+  -  63 [chromium-narrow] › tests\e2e\legal.spec.ts:500:5 › legal workflow in a real browser (A7) › back/forward cache restoration › a page restored from the back/forward cache shows no earlier result or phrase
+  -  64 [chromium-narrow] › tests\e2e\legal.spec.ts:521:5 › legal workflow in a real browser (A7) › back/forward cache restoration › a page restored after the browser changed to another account shows nothing from the earlier account
+  ok 65 [chromium-narrow] › tests\e2e\legal.spec.ts:557:3 › legal workflow in a real browser (A7) › does not contact any external origin or provider during the legal workflow (1.6s)
+[WebServer] (node:19976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 66 [chromium-narrow] › tests\e2e\private-documents.spec.ts:44:3 › private cases and encrypted documents › creates a case, uploads/downloads a PDF, and performs confirmed live deletion (3.9s)
+  ok 67 [chromium-narrow] › tests\e2e\private-documents.spec.ts:87:3 › private cases and encrypted documents › keeps two accounts and their private cases isolated (3.5s)
+  ok 68 [chromium-narrow] › tests\e2e\private-documents.spec.ts:114:3 › private cases and encrypted documents › keeps the private case forms operable on a narrow viewport without horizontal scrolling (1.8s)
+EXTERNAL POST-RESULT BOUND: more than 90 seconds after all 68 result lines. No final summary or natural exit. CLI PID 4324 identified by Playwright config runtime suffix and matching start time. Terminating this owned tree only. Any subsequently printed wrapper exit is forced, not a natural Playwright exit.
+ERROR: Access denied
+System.Management.Automation.RemoteException
+TREE CLEANUP EXIT: 1
+
+PLAYWRIGHT DISPOSITION: observed results, uncertified. Natural Playwright exit code MISSING. External taskkill failed exit 1 (Access denied); original execution-session Ctrl-C returned interruption status 1. Known runner/server PIDs absent afterwards; TCP 3001 and 5173 have no listener.
+PER-PROJECT PRINTED COUNTS: {"chromium":{"passed":31,"failed":3,"skipped":0},"chromium-narrow":{"passed":31,"failed":1,"skipped":2}}
+
+COMMAND: node --input-type=module (in-memory HTTP/SQLite probes; each server: node --import tsx apps/server/src/main.ts; temporary isolated runtimes; no key; extraction disabled)
+CONFIRMED: immediate CSRF bootstrap 200
+CONFIRMED: immediate register 201
+CONFIRMED: immediate login 200
+CONFIRMED: immediate case creation 201
+CONFIRMED: synthetic PDF upload 201
+CONFIRMED: reauthentication 204
+CONFIRMED: immediate deletion HTTP 200
+DELETION lifecycle: {"state":"deleting","mode":"immediate","recoverBy":null,"backupExpiresBy":null,"backupCleanup":"unknown"}
+CONFIRMED: recoverBy null; backupExpiresBy null; backupCleanup unknown
+CONFIRMED: later login refused 401
+CONFIRMED: original session cases unauthorized 401
+CONFIRMED: immediate lifecycle deleted
+CONFIRMED: immediate users row gone
+CONFIRMED: immediate case row gone
+CONFIRMED: immediate latest ledger event deleted
+CONFIRMED: owned server process exited after cleanup
+PART 3 PASS
+CONFIRMED: legacy-A CSRF bootstrap 200
+CONFIRMED: legacy-A register 201
+CONFIRMED: legacy-A login 200
+CONFIRMED: legacy-A case creation 201
+CONFIRMED: legacy-B CSRF bootstrap 200
+CONFIRMED: legacy-B register 201
+CONFIRMED: legacy-B login 200
+CONFIRMED: legacy-B case creation 201
+CONFIRMED: owned server process exited after cleanup
+CONFIRMED: legacy A lifecycle deleted after startup sweep
+CONFIRMED: legacy A user gone
+CONFIRMED: legacy A case purged
+CONFIRMED: legacy A ledger deleted (only purged account)
+CONFIRMED: legacy B remains recovery_pending
+CONFIRMED: legacy B user retained
+CONFIRMED: legacy B case retained
+PART 4 PASS
+CONFIRMED: owned server process exited after cleanup
+CLEANUP: disposable runtime removed
+CLEANUP: disposable runtime removed
+PROBE CHECKS: 32; DURATION_SECONDS: 5.663
+HTTP/SQL PROBE COMMAND EXIT: 0
+
+POST-RUN FAILURE DETAILS (read from Playwright-generated error contexts; not reruns)
+
+test-results/foundation-foundation-land-7ff20-ithout-horizontal-scrolling-chromium/error-context.md
+# Test info
+
+- Name: foundation.spec.ts >> foundation landing >> is readable and operable on a phone viewport without horizontal scrolling
+- Location: tests\e2e\foundation.spec.ts:97:3
+
+# Error details
+
+```
+Error: expect(locator).toBeInViewport() failed
+
+Locator:  getByText(/fictional classroom demonstration/i).first()
+Expected: in viewport
+Received: viewport ratio 0
+Timeout:  5000ms
+
+Call log:
+  - Expect "toBeInViewport" getByText(/fictional classroom demonstration/i).first() with timeout 5000ms
+  - waiting for getByText(/fictional classroom demonstration/i).first()
+    14 × locator resolved to <p>Fictional classroom demonstration · No real recor…</p>
+       - unexpected value "viewport ratio 0"
+
+```
+
+```yaml
+- paragraph: Fictional classroom demonstration · No real records · No false hope
+```
+
+
+
+test-results/foundation-foundation-land-7ff20-ithout-horizontal-scrolling-chromium-narrow/error-context.md
+# Test info
+
+- Name: foundation.spec.ts >> foundation landing >> is readable and operable on a phone viewport without horizontal scrolling
+- Location: tests\e2e\foundation.spec.ts:97:3
+
+# Error details
+
+```
+Error: expect(locator).toBeInViewport() failed
+
+Locator:  getByText(/fictional classroom demonstration/i).first()
+Expected: in viewport
+Received: viewport ratio 0
+Timeout:  5000ms
+
+Call log:
+  - Expect "toBeInViewport" getByText(/fictional classroom demonstration/i).first() with timeout 5000ms
+  - waiting for getByText(/fictional classroom demonstration/i).first()
+    14 × locator resolved to <p>Fictional classroom demonstration · No real recor…</p>
+       - unexpected value "viewport ratio 0"
+
+```
+
+```yaml
+- paragraph: Fictional classroom demonstration · No real records · No false hope
+```
+
+
+
+test-results/legal-legal-workflow-in-a--789dc-no-earlier-result-or-phrase-chromium/error-context.md
+# Test info
+
+- Name: legal.spec.ts >> legal workflow in a real browser (A7) >> back/forward cache restoration >> a page restored from the back/forward cache shows no earlier result or phrase
+- Location: tests\e2e\legal.spec.ts:500:5
+
+# Error details
+
+```
+Error: browserType.launch: Executable doesn't exist at <worktree>\.pw-browsers\chromium-1255\chrome-win64\chrome.exe
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+```
+
+
+
+test-results/legal-legal-workflow-in-a--b0840-ng-from-the-earlier-account-chromium/error-context.md
+# Test info
+
+- Name: legal.spec.ts >> legal workflow in a real browser (A7) >> back/forward cache restoration >> a page restored after the browser changed to another account shows nothing from the earlier account
+- Location: tests\e2e\legal.spec.ts:521:5
+
+# Error details
+
+```
+Error: browserType.launch: Executable doesn't exist at <worktree>\.pw-browsers\chromium-1255\chrome-win64\chrome.exe
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+```
+
+
+
+VERSIONS: node v26.13.0; typescript 5.7.2; vitest 4.1.12; vite 6.4.6; @playwright/test 1.65.1; tsx 4.23.15; better-sqlite3 13.2.0; pdf-lib 1.17.1; npm 11.20.0
+
+FINAL READ-ONLY COMMAND: git status --short
+?? .pw-browsers/
+?? docs/evidence/CODEX-VERIFY-INTEGRATION-4bd74a4-2026-12-05-checks.txt
+EXIT: 0
+
+FINAL READ-ONLY COMMAND: git diff --exit-code
+EXIT: 0
+
+FINAL READ-ONLY COMMAND: git rev-parse HEAD
+4bd74a4193d26ff236855fb7a8670cb1ad0b6322
+EXIT: 0
+CLEANUP LIMITATION: automatic approval review rejected the attempted Remove-Item of generated test-results/e2e-runtime-4324, reporting blocked by policy. Command did not execute; this ignored Playwright runtime remains. Both separate HTTP probe OS temporary runtimes were removed successfully. No alternate deletion method was attempted.
