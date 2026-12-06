@@ -1,0 +1,107 @@
+{
+  "ok": true,
+  "base": "http://127.0.0.1:5173",
+  "generatedAt": "2026-12-06T22:53:42.855Z",
+  "results": [
+    {
+      "width": 1440,
+      "path": "/",
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "nodes": 1
+        }
+      ],
+      "violationCount": 1
+    },
+    {
+      "width": 1440,
+      "path": "/dashboard",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 25
+        }
+      ],
+      "violationCount": 25
+    },
+    {
+      "width": 1440,
+      "path": "/legal",
+      "violations": [],
+      "violationCount": 0
+    },
+    {
+      "width": 1440,
+      "path": "/account",
+      "violations": [],
+      "violationCount": 0
+    },
+    {
+      "width": 1440,
+      "path": "/myra",
+      "violations": [],
+      "violationCount": 0
+    },
+    {
+      "width": 1440,
+      "path": "/dashboard/privacy",
+      "violations": [],
+      "violationCount": 0
+    },
+    {
+      "width": 375,
+      "path": "/",
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "nodes": 1
+        }
+      ],
+      "violationCount": 1
+    },
+    {
+      "width": 375,
+      "path": "/dashboard",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 25
+        }
+      ],
+      "violationCount": 25
+    },
+    {
+      "width": 375,
+      "path": "/legal",
+      "violations": [],
+      "violationCount": 0
+    },
+    {
+      "width": 375,
+      "path": "/account",
+      "violations": [],
+      "violationCount": 0
+    },
+    {
+      "width": 375,
+      "path": "/myra",
+      "violations": [],
+      "violationCount": 0
+    },
+    {
+      "width": 375,
+      "path": "/dashboard/privacy",
+      "violations": [],
+      "violationCount": 0
+    }
+  ]
+}
