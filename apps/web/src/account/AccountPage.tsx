@@ -1,15 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useBrowserSpeech } from '../voice/browserSpeech';
+import BrowserSpeechNote from '../voice/BrowserSpeechNote';
 import {
   AccountRequestError,
   accountClient,
   type AccountClient,
   type AccountUser,
 } from './accountClient';
+import {
+  accountDeletionClient,
+  type AccountDeletionClient,
+  type DeletionLifecycle,
+} from './accountDeletionClient';
+import AccountDeletionSection, { AccountDeletionResult } from './AccountDeletionSection';
 import './account.css';
 
 interface AccountPageProps {
   /** Injected by tests; production uses the validated same-origin client. */
   client?: AccountClient;
+  /** Injected by tests; production uses the same-origin OD-61 deletion client. */
+  deletionClient?: AccountDeletionClient;
 }
 
 type Busy = 'create' | 'signin' | 'logout' | null;
@@ -51,7 +61,10 @@ function needsAuthoritativeCheck(error: unknown): boolean {
  * same-origin API, never placed in URLs or browser storage. No email is sent,
  * no recovery exists, and signing in does not grant AI consent.
  */
-export default function AccountPage({ client = accountClient }: AccountPageProps): JSX.Element {
+export default function AccountPage({
+  client = accountClient,
+  deletionClient = accountDeletionClient,
+}: AccountPageProps): JSX.Element {
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
   const [user, setUser] = useState<AccountUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,7 +76,12 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
   const [createPassword, setCreatePassword] = useState('');
   const [signinEmail, setSigninEmail] = useState('');
   const [signinPassword, setSigninPassword] = useState('');
+  const [deletion, setDeletion] = useState<DeletionLifecycle | null>(null);
   const requestId = useRef(0);
+  const onboardingHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const previousSignedInRef = useRef(false);
+  const speech = useBrowserSpeech();
+  const speechNoteId = useId();
   const bootstrapRef = useRef<{
     client: AccountClient;
     attempt: number;
@@ -117,6 +135,27 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
       requestId.current += 1;
     };
   }, [client, attempt]);
+
+  useEffect(() => {
+    if (user !== null && !previousSignedInRef.current) onboardingHeadingRef.current?.focus();
+    previousSignedInRef.current = user !== null;
+  }, [user]);
+
+  function handleDeletionRequested(lifecycle: DeletionLifecycle): void {
+    // The server removed access when it accepted the request.
+    requestId.current += 1;
+    setDeletion(lifecycle);
+    setUser(null);
+    setCsrfToken(null);
+    setBusy(null);
+    setMessage(null);
+  }
+
+  function readOnboardingChoice(): void {
+    speech.speak(
+      'Where would you like to start? Guide me step by step on the dashboard, or explore on my own on the dashboard.',
+    );
+  }
 
   async function handleCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -282,7 +321,8 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
   }
 
   return (
-    <main className="account-page">
+    <main id="account-main" className="account-page" tabIndex={-1}>
+      <a className="psc-skip-link" href="#account-content">Skip to main content</a>
       <header className="account-header">
         <p className="account-banner">Fictional demo accounts only</p>
         <h1>Account</h1>
@@ -295,6 +335,7 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
         </p>
       </header>
 
+      <div id="account-content" tabIndex={-1}>
       {loading ? (
         <p role="status" aria-live="polite">
           Loading account…
@@ -317,20 +358,54 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
           <p>
             Signed in as <strong>{user.email}</strong>.
           </p>
-          <p>
-            This account can be used for the fictional demo. Private cases are available through
-            the link below; legal features and AI consent are not part of this slice.
-          </p>
+          <div className="account-start">
+            <h3 ref={onboardingHeadingRef} tabIndex={-1}>Where would you like to start?</h3>
+            <p>
+              Choose how you want to begin. You do not need to tell us anything about how you read, write, type or
+              use technology.
+            </p>
+            <div className="account-start-actions">
+              <a className="account-start-primary" href="/dashboard?guidance=guided">
+                Guide me step by step on the dashboard
+              </a>
+              <a className="account-start-secondary" href="/dashboard?guidance=independent">
+                Explore on my own on the dashboard
+              </a>
+            </div>
+            {speech.speaking ? (
+              <button type="button" className="account-read-choice" onClick={speech.stop}>
+                Stop reading
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="account-read-choice"
+                onClick={readOnboardingChoice}
+                disabled={!speech.supported || speech.myraSpeaking}
+                aria-describedby={speechNoteId}
+              >
+                Read this choice aloud with the browser voice
+              </button>
+            )}
+            <BrowserSpeechNote id={speechNoteId} className="account-read-note" myraSpeaking={speech.myraSpeaking} />
+          </div>
           <p>
             <a href="/cases">Open private cases</a>
           </p>
           <button type="button" onClick={() => void handleLogout()} disabled={busy !== null}>
             {busy === 'logout' ? 'Signing out…' : 'Sign out'}
           </button>
+          <AccountDeletionSection
+            client={deletionClient}
+            csrfToken={csrfToken}
+            onRequested={handleDeletionRequested}
+          />
         </section>
       ) : null}
 
-      {!loading && !loadError && user === null ? (
+      {deletion !== null ? <AccountDeletionResult lifecycle={deletion} /> : null}
+
+      {!loading && !loadError && user === null && deletion === null ? (
         <>
           <section className="account-panel" aria-labelledby="create-heading">
             <h2 id="create-heading">Create a fictional account</h2>
@@ -415,6 +490,7 @@ export default function AccountPage({ client = accountClient }: AccountPageProps
       <footer className="account-footer">
         <p>Local fictional-data demonstration only. No real records, legal advice or recovery.</p>
       </footer>
+      </div>
     </main>
   );
 }

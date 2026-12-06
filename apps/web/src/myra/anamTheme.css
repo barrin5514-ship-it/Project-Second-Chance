@@ -1,0 +1,286 @@
+/* Live Anam Myra panel. Works inside the dashboard (.dash) and the sitewide
+   Myra helper (.dash wrapper). */
+.anam-live {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid #ddd3c2;
+  border-top: 3px solid #b8893f;
+  border-radius: 0.9rem;
+  background: #fffdf8;
+  color: #14243b;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  min-width: 0;
+}
+
+.anam-live-disclosure {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-left: 4px solid #b8893f;
+  border-radius: 0.3rem;
+  background: #fdf1d8;
+  color: #5a4315;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.anam-live-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.7rem;
+  overflow: hidden;
+  background: linear-gradient(135deg, #102946 0%, #245071 100%);
+}
+
+.anam-live-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #102946;
+}
+
+.anam-live-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: #f6e7c4;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.anam-live-status {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #4b5a6e;
+}
+
+.anam-live-error {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-left: 3px solid #9b1c1c;
+  border-radius: 0.25rem;
+  background: #fdeeee;
+  color: #7a1515;
+  font-size: 0.85rem;
+}
+
+.anam-live-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.anam-live-details {
+  border: 1px solid #d9d0c0;
+  border-radius: 0.45rem;
+  padding: 0.5rem 0.65rem;
+  background: #fbf9f4;
+  color: #27364a;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.anam-live-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #1d3348;
+}
+
+.anam-live-details p,
+.anam-live-details ul {
+  margin: 0.45rem 0 0;
+}
+
+.anam-live-details ul {
+  padding-left: 1.1rem;
+}
+
+.anam-live-details a {
+  color: #1f5d7a;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.anam-live-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid #ddd3c2;
+  border-left: 4px solid #b8893f;
+  border-radius: 0.45rem;
+  background: #f7f4ec;
+  color: #27364a;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.anam-live-consent input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.1rem;
+  accent-color: #1f6a5a;
+}
+
+.anam-live-consent label {
+  cursor: pointer;
+}
+
+.anam-live-controls button {
+  width: auto;
+}
+
+.anam-live-text {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+
+.anam-live-text label {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.anam-live-text-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.anam-live-text-row input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #c9bda9;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #14243b;
+  font: inherit;
+}
+
+.anam-live-text-row button {
+  width: auto;
+  flex: none;
+}
+
+.anam-live-captions {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 12rem;
+  overflow-y: auto;
+  padding: 0.5rem;
+  border: 1px solid #ddd3c2;
+  border-radius: 0.5rem;
+  background: #f7f4ec;
+}
+
+.anam-live-captions p {
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 92%;
+}
+
+.anam-live-caption-user {
+  justify-self: end;
+  background: #e7f2ed;
+}
+
+.anam-live-caption-myra {
+  justify-self: start;
+  background: #fff;
+  border: 1px solid #ddd3c2;
+}
+
+.anam-live-limits {
+  margin: 0;
+  color: #4b5a6e;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 30rem) {
+  .anam-live {
+    padding: 0.55rem;
+  }
+}
+
+.anam-live-action {
+  margin: 0.7rem 0;
+  padding: 0.75rem;
+  border: 1px solid #d8b46a;
+  border-left: 4px solid #b8893f;
+  border-radius: 0.45rem;
+  background: #fff8e8;
+  color: #14243b;
+}
+
+.anam-live-action h3 {
+  margin: 0 0 0.3rem;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.05rem;
+}
+
+.anam-live-action p {
+  margin: 0 0 0.4rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.anam-live-action-preview {
+  margin: 0.45rem 0;
+  padding: 0.5rem;
+  border-left: 3px solid #b8893f;
+  background: #fffdf8;
+  color: #2f4054;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.anam-live-action-note {
+  color: #5d6b7d !important;
+  font-size: 0.76rem !important;
+}
+
+.anam-live-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.anam-live-voice-notice {
+  margin: 0.55rem 0;
+  padding: 0.5rem 0.65rem;
+  border-left: 3px solid #b8893f;
+  background: #fdf8ec;
+  color: #3d4e61;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.anam-live-placeholder {
+  align-content: center;
+  gap: 0.8rem;
+}
+
+.anam-live-placeholder-portrait {
+  width: min(34%, 11.5rem);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 2px solid rgba(240, 210, 140, 0.7);
+  border-radius: 50%;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  background: #0b2340;
+}

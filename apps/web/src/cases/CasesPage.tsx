@@ -501,7 +501,8 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
 
   if (loading) {
     return (
-      <main className="cases-page">
+      <main id="cases-main" className="cases-page" tabIndex={-1}>
+      <a className="psc-skip-link" href="#cases-main">Skip to main content</a>
         <p role="status">Loading private cases…</p>
       </main>
     );
@@ -509,7 +510,8 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
 
   if (loadError) {
     return (
-      <main className="cases-page">
+      <main id="cases-main" className="cases-page" tabIndex={-1}>
+      <a className="psc-skip-link" href="#cases-main">Skip to main content</a>
         <h1>Private cases</h1>
         <p role="alert">The private case page could not load. Check the session and try again.</p>
         <a href="/account">Return to account</a>
@@ -519,7 +521,8 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
 
   if (user === null) {
     return (
-      <main className="cases-page">
+      <main id="cases-main" className="cases-page" tabIndex={-1}>
+      <a className="psc-skip-link" href="#cases-main">Skip to main content</a>
         <p className="cases-banner">Fictional data only</p>
         <h1>Private cases</h1>
         <p role="alert">You are signed out. Sign in before accessing private cases.</p>
@@ -531,7 +534,8 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
   }
 
   return (
-    <main className="cases-page">
+    <main id="cases-main" className="cases-page" tabIndex={-1}>
+      <a className="psc-skip-link" href="#cases-content">Skip to main content</a>
       <header>
         <p className="cases-banner">Fictional private data only</p>
         <h1>Private cases</h1>
@@ -544,6 +548,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
         </p>
       </header>
 
+      <div id="cases-content" tabIndex={-1}>
       {message !== null ? (
         <p
           role={message.kind === 'error' ? 'alert' : 'status'}
@@ -707,6 +712,7 @@ export default function CasesPage({ client = casesClient }: CasesPageProps): JSX
           Fictional data only.
         </p>
       </footer>
+      </div>
     </main>
   );
 }

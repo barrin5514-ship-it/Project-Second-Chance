@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
+import { setMyraSpeechActive } from '../voice/browserSpeech';
+import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
 import AccountPage from './AccountPage';
 import { AccountRequestError, accountClient, ACCOUNT_REQUEST_BUDGET_MS, type AccountClient } from './accountClient';
 
@@ -235,6 +237,84 @@ describe('account page', () => {
     expect(await screen.findByRole('heading', { name: /you are signed in/i })).toBeInTheDocument();
     expect(screen.getByText('existing@example.test')).toBeInTheDocument();
     expect(screen.queryByLabelText('Email', { selector: '#signin-email' })).not.toBeInTheDocument();
+  });
+
+  it('offers an accessible guided or independent starting choice after sign-in', async () => {
+    const client = makeClient({
+      me: vi.fn(async () => ({ id: 'usr_a', email: 'existing@example.test' })),
+    });
+    render(<AccountPage client={client} />);
+
+    expect(await screen.findByRole('heading', { name: /where would you like to start/i })).toBeInTheDocument();
+    expect(screen.getByText(/you do not need to tell us anything about how you read, write, type or use technology/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /guide me step by step on the dashboard/i })).toHaveAttribute(
+      'href',
+      '/dashboard?guidance=guided',
+    );
+    expect(screen.getByRole('link', { name: /explore on my own on the dashboard/i })).toHaveAttribute(
+      'href',
+      '/dashboard?guidance=independent',
+    );
+  });
+
+  it('reads the onboarding choice aloud and focuses its heading after sign-in', async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    class FakeUtterance {
+      text: string;
+      rate = 1;
+      constructor(text: string) { this.text = text; }
+    }
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { speak, cancel },
+    });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: FakeUtterance,
+    });
+    const user = userEvent.setup();
+    const client = makeClient({
+      me: vi.fn(async () => ({ id: 'usr_a', email: 'existing@example.test' })),
+    });
+    render(<AccountPage client={client} />);
+
+    const heading = await screen.findByRole('heading', { name: /where would you like to start/i });
+    expect(heading).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: /read this choice aloud/i }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0]?.[0]?.text).toMatch(/guide me step by step/i);
+  });
+
+  it('labels the onboarding read-aloud as local browser speech and stops it on unmount or Myra', async () => {
+    const speech = installFakeSpeech();
+    try {
+      const user = userEvent.setup();
+      const client = makeClient({
+        me: vi.fn(async () => ({ id: 'usr_a', email: 'existing@example.test' })),
+      });
+      const { unmount } = render(<AccountPage client={client} />);
+      await screen.findByRole('heading', { name: /where would you like to start/i });
+      expect(screen.getByText(/local browser read-aloud, not myra/i)).toBeInTheDocument();
+      const read = () => screen.getByRole('button', { name: /read this choice aloud with the browser voice/i });
+
+      await user.click(read());
+      expect(speech.speak).toHaveBeenCalledTimes(1);
+      speech.cancel.mockClear();
+      act(() => setMyraSpeechActive('account-test', true));
+      expect(speech.cancel).toHaveBeenCalled();
+      expect(read()).toBeDisabled();
+      act(() => setMyraSpeechActive('account-test', false));
+
+      await user.click(read());
+      expect(speech.speak).toHaveBeenCalledTimes(2);
+      speech.cancel.mockClear();
+      unmount();
+      expect(speech.cancel).toHaveBeenCalled();
+    } finally {
+      setMyraSpeechActive('account-test', false);
+      speech.uninstall();
+    }
   });
 
   it('disables both account actions while a sign-in is pending', async () => {

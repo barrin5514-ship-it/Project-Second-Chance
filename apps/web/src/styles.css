@@ -1,8 +1,24 @@
+:root {
+  --psc-navy: #0f2440;
+  --psc-ink: #14243b;
+  --psc-muted: #4b5a6e;
+  --psc-cream: #f5f0e6;
+  --psc-surface: #fffdf8;
+  --psc-line: #ddd3c2;
+  --psc-teal: #1f6a5a;
+  --psc-teal-dark: #154c41;
+  --psc-gold: #b8893f;
+  --psc-gold-soft: #fdf1d8;
+  --psc-radius: 1rem;
+}
+
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   line-height: 1.55;
-  color: #10231f;
-  background: #f7faf8;
+  color: var(--psc-ink);
+  background:
+    radial-gradient(110rem 60rem at 85% -10%, rgba(227, 189, 120, 0.16), transparent 60%),
+    var(--psc-cream);
   margin: 0;
 }
 
@@ -16,33 +32,36 @@ h1 {
   font-size: 1.5rem;
   line-height: 1.25;
   margin: 0 0 0.5rem;
+  color: var(--psc-navy);
 }
 
 h2 {
   font-size: 1.1rem;
   margin: 0 0 0.5rem;
+  color: var(--psc-navy);
 }
 
 .tagline {
   font-size: 1rem;
   margin: 0 0 1.25rem;
-  color: #29443d;
+  color: var(--psc-muted);
 }
 
 .panel {
-  background: #fff;
-  border: 1px solid #cfe0d9;
-  border-radius: 0.6rem;
+  background: var(--psc-surface);
+  border: 1px solid var(--psc-line);
+  border-radius: var(--psc-radius);
   padding: 1rem;
   margin-bottom: 1rem;
+  box-shadow: 0 1px 2px rgba(15, 36, 64, 0.05), 0 14px 30px -26px rgba(15, 36, 64, 0.45);
 }
 
 .status {
   font-size: 1.05rem;
   margin: 0 0 0.75rem;
   padding: 0.6rem 0.75rem;
-  background: #eef6f2;
-  border-left: 4px solid #2f7d63;
+  background: #edf6f0;
+  border-left: 4px solid var(--psc-teal);
   border-radius: 0.25rem;
 }
 
@@ -69,7 +88,7 @@ h2 {
   aspect-ratio: 4 / 3;
   margin-top: 0.75rem;
   border-radius: 0.5rem;
-  background: #10231f;
+  background: var(--psc-navy);
 }
 
 .conversation audio {
@@ -81,20 +100,20 @@ button {
   font: inherit;
   font-weight: 600;
   padding: 0.65rem 1.15rem;
-  border-radius: 0.4rem;
-  border: 1px solid #266b56;
-  background: #2f7d63;
+  border-radius: 0.55rem;
+  border: 1px solid var(--psc-teal);
+  background: var(--psc-teal);
   color: #fff;
   cursor: pointer;
 }
 
 button:hover {
-  background: #266b56;
+  background: var(--psc-teal-dark);
 }
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #17618c;
+  outline: 3px solid #1b5fd1;
   outline-offset: 2px;
 }
 
@@ -104,8 +123,8 @@ a {
 
 footer {
   font-size: 0.9rem;
-  color: #40584f;
-  border-top: 1px solid #cfe0d9;
+  color: var(--psc-muted);
+  border-top: 1px solid var(--psc-line);
   padding-top: 0.75rem;
 }
 
@@ -130,8 +149,8 @@ footer {
     z-index: 10;
     margin: 0;
     padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
-    background: #f7faf8;
-    border-top: 1px solid #cfe0d9;
+    background: var(--psc-cream);
+    border-top: 1px solid var(--psc-line);
   }
 
   body {
@@ -145,16 +164,208 @@ footer {
 }
 
 /* MYRA-L1 legal synthetic interface */
-.legal-page { max-width: 68rem; margin: 0 auto; padding: 1.25rem; }
-.legal-form { display: grid; gap: 0.75rem; margin: 1.5rem 0; }
-.legal-form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
-.legal-form label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
-.legal-form textarea, .legal-form input, .legal-form select { width: 100%; padding: 0.5rem; font: inherit; }
-.legal-boundary { background: #fff8e6; border-left: 4px solid #a46b00; padding: 0.6rem; }
-.legal-uncertainty { background: #f2f6ff; border-left: 4px solid #315a9a; padding: 0.6rem; }
-.legal-match-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
-.legal-match { border: 1px solid #ccc; padding: 1rem; }
-.legal-match blockquote { margin: 0.75rem 0; padding-left: 0.75rem; border-left: 3px solid #666; }
-.legal-citation, .legal-source-url { overflow-wrap: anywhere; }
-.legal-synthetic-badge { font-weight: 700; letter-spacing: 0.04em; color: #6b3f00; }
-@media (max-width: 40rem) { .legal-form-row { flex-direction: column; } }
+.legal-page {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+  color: var(--psc-ink);
+}
+
+.legal-form {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+.legal-form-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.legal-form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.legal-form textarea,
+.legal-form input,
+.legal-form select {
+  width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid #c9bda9;
+  border-radius: 0.45rem;
+  background: var(--psc-surface);
+}
+
+.legal-boundary {
+  background: #fff8e6;
+  border-left: 4px solid #a46b00;
+  padding: 0.6rem;
+}
+
+.legal-uncertainty {
+  background: #f2f6ff;
+  border-left: 4px solid #315a9a;
+  padding: 0.6rem;
+}
+
+.legal-match-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.legal-match {
+  border: 1px solid var(--psc-line);
+  border-top: 3px solid var(--psc-gold);
+  border-radius: var(--psc-radius);
+  padding: 1rem;
+  background: var(--psc-surface);
+}
+
+.legal-match blockquote {
+  margin: 0.75rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid #666;
+}
+
+.legal-citation,
+.legal-source-url {
+  overflow-wrap: anywhere;
+}
+
+.legal-synthetic-badge {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #6b3f00;
+}
+
+@media (max-width: 40rem) {
+  .legal-form-row {
+    flex-direction: column;
+  }
+}
+
+/* Owner-approved navy, gold and cream application shell for legal information. */
+.legal-page {
+  border-top: 6px solid var(--psc-gold, #b8893f);
+}
+
+.legal-page h1 {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  color: var(--psc-navy, #0f2440);
+}
+
+.legal-form button {
+  border-color: var(--psc-gold, #b8893f);
+  background: linear-gradient(150deg, #f4dc9c, #d9ab50);
+  color: #102237;
+}
+
+.legal-form button:hover {
+  background: linear-gradient(150deg, #ffe9b2, #e5ba63);
+}
+
+/* Approved navy/gold/cream header band for private-cases and legal pages.
+   Page content stays cream and functional; only the identity treatment changes. */
+.cases-page > header,
+.legal-page > header {
+  padding: clamp(1.15rem, 2.4vw, 1.6rem);
+  margin-bottom: 1.15rem;
+  border: 1px solid rgba(240, 210, 140, 0.52);
+  border-radius: 1rem;
+  background:
+    radial-gradient(34rem 16rem at 88% -30%, rgba(43, 100, 145, 0.3), transparent 62%),
+    linear-gradient(145deg, #071a2f, #0b2340 58%, #0a203a);
+  box-shadow: 0 18px 36px -28px rgba(7, 26, 47, 0.75);
+  color: #fbf6ea;
+}
+
+.cases-page > header h1,
+.legal-page > header h1 {
+  color: #fbf6ea;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  letter-spacing: -0.015em;
+}
+
+.cases-page > header p,
+.legal-page > header p {
+  color: #dbe4ee;
+}
+
+.cases-page > header a,
+.legal-page > header a {
+  color: #f0d28c;
+  font-weight: 650;
+}
+
+.cases-page > header .cases-banner {
+  color: #102237;
+  background: linear-gradient(150deg, #f4dc9c, #d9ab50);
+  border-color: #f0d9a7;
+}
+
+.legal-page > header .legal-boundary {
+  margin: 0.65rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid #d9ab50;
+  background: rgba(255, 253, 248, 0.08);
+  color: #fbf6ea;
+}
+
+.cases-page,
+.legal-page {
+  border-top: 0;
+}
+
+/* Public-page skip link. It remains visually hidden until keyboard focus. */
+.psc-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2147483647;
+  padding: 0.7rem 1rem;
+  border: 2px solid #f0d28c;
+  border-radius: 0.5rem;
+  background: #071a2f;
+  color: #fbf6ea;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.psc-skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
+
+/* WCAG text-resize reflow fixes: default intrinsic form widths otherwise
+   exceed a 320px viewport when the visitor doubles text size. */
+.account-panel,
+.account-panel form,
+.account-panel input,
+.account-panel button,
+.legal-page,
+.legal-form,
+.legal-form textarea,
+.legal-form input,
+.legal-form select,
+.legal-form button,
+.legal-form-row,
+.legal-form-row > div {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.account-panel input,
+.legal-form textarea,
+.legal-form input,
+.legal-form select,
+.legal-form button {
+  width: 100%;
+}

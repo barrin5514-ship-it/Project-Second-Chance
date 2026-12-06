@@ -1,0 +1,323 @@
+/* Local application voice control. Navy/gold to sit inside Myra panels. */
+.voice-control {
+  --voice-gold: #e7c47a;
+  --voice-cream: #fbf6ea;
+  --voice-muted: #c9d6e6;
+  --voice-navy: #071a2f;
+  margin: 0.7rem 0;
+  padding: 0.85rem;
+  border: 1px solid rgba(231, 196, 122, 0.55);
+  border-radius: 0.85rem;
+  background:
+    radial-gradient(24rem 12rem at 100% 0%, rgba(231, 196, 122, 0.12), transparent 70%),
+    rgba(7, 26, 47, 0.9);
+  color: var(--voice-cream);
+}
+
+.voice-control-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.voice-control-head > div {
+  min-width: 0;
+}
+
+.voice-control-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid rgba(231, 196, 122, 0.5);
+  border-radius: 50%;
+  color: var(--voice-gold);
+}
+
+.voice-control h3 {
+  margin: 0;
+  color: var(--voice-gold);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.1rem;
+}
+
+.voice-control-head p,
+.voice-control-note,
+.voice-control-speech-note,
+.voice-control-hint,
+.voice-control-transcript,
+.voice-control-status,
+.voice-control-warning {
+  margin: 0.25rem 0 0;
+  color: var(--voice-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.voice-control-note,
+.voice-control-speech-note,
+.voice-control-hint,
+.voice-control-transcript {
+  margin-top: 0.55rem;
+}
+
+.voice-control-warning {
+  padding: 0.45rem 0.55rem;
+  border-left: 3px solid #e4b45c;
+  background: rgba(228, 180, 92, 0.1);
+  color: var(--voice-cream);
+}
+
+.voice-control-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.voice-control button {
+  min-height: 2.4rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.voice-control button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.voice-control-primary {
+  border: 1px solid #f0d9a7;
+  background: linear-gradient(150deg, #f1d697, #d9ab50);
+  color: #102237;
+}
+
+.voice-control-stop {
+  border: 1px solid #f2c4a0;
+  background: #763b26;
+  color: #fff8ef;
+}
+
+.voice-control-secondary {
+  border: 1px solid rgba(231, 196, 122, 0.55);
+  background: rgba(255, 253, 248, 0.05);
+  color: var(--voice-cream);
+}
+
+.voice-control-secondary:hover {
+  background: rgba(231, 196, 122, 0.12);
+}
+
+.voice-control-status {
+  min-height: 1.2rem;
+  color: var(--voice-cream);
+}
+
+.voice-control-status[data-error='true'] {
+  color: #ffd2ac;
+}
+
+.voice-control-listening {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: 0.4rem;
+  color: var(--voice-gold);
+  font-weight: 700;
+}
+
+.voice-control-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #e7c47a;
+  box-shadow: 0 0 0 4px rgba(231, 196, 122, 0.16);
+  animation: voice-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes voice-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.voice-control-form {
+  margin-top: 0.65rem;
+}
+
+.voice-control-form label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--voice-muted);
+  font-size: 0.72rem;
+}
+
+.voice-control-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.voice-control-form input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 2.4rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid rgba(231, 196, 122, 0.55);
+  border-radius: 0.4rem;
+  background: rgba(255, 253, 248, 0.06);
+  color: var(--voice-cream);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.voice-control-form input::placeholder {
+  color: #9fb2c8;
+}
+
+.voice-control-transcript {
+  color: var(--voice-cream);
+}
+
+.voice-target-highlight {
+  outline: 3px solid #f2d492 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgba(242, 212, 146, 0.22) !important;
+}
+
+.voice-pointer {
+  position: fixed;
+  z-index: 10000;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: -1.1rem 0 0 -1.1rem;
+  pointer-events: none;
+  border: 2px solid #f2d492;
+  border-radius: 50%;
+  background: rgba(7, 26, 47, 0.82);
+  box-shadow: 0 0 0 7px rgba(242, 212, 146, 0.18);
+  animation: voice-pointer-bob 1.2s ease-in-out infinite;
+}
+
+.voice-pointer-arrow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform: translate(-50%, -50%);
+  border-left: 0.45rem solid transparent;
+  border-right: 0.45rem solid transparent;
+  border-top: 0.7rem solid #f2d492;
+}
+
+@keyframes voice-pointer-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-control-dot,
+  .voice-pointer {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .voice-control {
+    padding: 0.7rem;
+  }
+
+  .voice-control-actions button {
+    flex: 1 1 auto;
+  }
+}
+
+.voice-control--collapsed {
+  padding: 0.65rem;
+}
+
+.voice-control-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.voice-control-compact .voice-control-head {
+  flex: 1 1 auto;
+}
+
+.voice-control-compact .voice-control-head p {
+  margin-top: 0.15rem;
+}
+
+.voice-control-compact > button {
+  flex: none;
+  min-height: 2.4rem;
+}
+
+.voice-control-collapse {
+  margin-top: 0.65rem;
+}
+
+@media (max-width: 520px) {
+  .voice-control-compact {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .voice-control-compact > button {
+    width: 100%;
+  }
+}
+
+.voice-answer {
+  margin-top: 0.35rem;
+}
+
+.voice-answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.voice-answer-status {
+  margin: 0.3rem 0 0;
+  color: var(--landing-muted, #536070);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.voice-answer-status[data-error='true'] {
+  color: #9a3c1f;
+}
+
+.voice-answer-stop {
+  border-color: #b35a3a !important;
+  color: #8a341c !important;
+}
+
+.voice-answer-warning {
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0.45rem;
+  border-left: 3px solid #b35a3a;
+  background: rgba(179, 90, 58, 0.08);
+  color: #6f2c17;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}

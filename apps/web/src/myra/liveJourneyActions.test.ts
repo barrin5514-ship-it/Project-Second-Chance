@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  LIVE_SECTIONS,
+  describeLiveAction,
+  dispatchLiveAction,
+  isAllowedSection,
+  liveJourneyTools,
+  subscribeLiveAction,
+} from './liveJourneyActions';
+
+describe('live guided actions', () => {
+  it('exposes only allowlisted sections and validates unknown values', () => {
+    expect(Object.keys(LIVE_SECTIONS)).toEqual([
+      'dashboard',
+      'document_review',
+      'employment_notice',
+      'action_plan',
+      'legal_support',
+      'privacy',
+      'myra',
+    ]);
+    expect(isAllowedSection('document_review')).toBe(true);
+    expect(isAllowedSection('external_url')).toBe(false);
+    expect(isAllowedSection('')).toBe(false);
+  });
+
+  it('publishes client tool definitions with constrained parameters', () => {
+    const tools = liveJourneyTools();
+    expect(tools.map((tool) => tool.name)).toEqual([
+      'navigate_to_section',
+      'propose_draft_response',
+      'propose_review_correction',
+    ]);
+    const navigate = tools[0] as { parameters: { properties: { section: { enum: string[] } } } };
+    expect(navigate.parameters.properties.section.enum).toContain('legal_support');
+    const draft = tools[1] as { parameters: { properties: { text: { maxLength: number } } } };
+    expect(draft.parameters.properties.text.maxLength).toBe(4000);
+  });
+
+  it('dispatches a confirmed action to a subscriber and reports handling', () => {
+    const seen: unknown[] = [];
+    const unsubscribe = subscribeLiveAction((request) => {
+      seen.push(request.action);
+      return request.action.type === 'navigate';
+    });
+    try {
+      expect(
+        dispatchLiveAction({
+          action: { type: 'navigate', section: 'privacy' },
+          description: 'Open privacy',
+        }),
+      ).toBe(true);
+      expect(seen).toEqual([{ type: 'navigate', section: 'privacy' }]);
+      expect(describeLiveAction({ type: 'navigate', section: 'privacy' })).toBe('Open Privacy and your data');
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('refuses an action when no page can handle it', () => {
+    expect(
+      dispatchLiveAction({
+        action: { type: 'fill-draft-response', text: 'Fictional text' },
+        description: 'Fill draft',
+      }),
+    ).toBe(false);
+  });
+});

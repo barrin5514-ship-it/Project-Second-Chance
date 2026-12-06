@@ -1,0 +1,182 @@
+.legal-support-boundary {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.85rem;
+  border-left: 4px solid var(--dash-gold, #b8893f);
+  border-radius: 0.35rem;
+  background: #fdf5e4;
+  color: #554622;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.legal-support-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+  padding: 1rem;
+  border: 1px solid rgba(15, 36, 64, 0.14);
+  border-top: 3px solid var(--dash-gold, #b8893f);
+  border-radius: 0.65rem;
+  background: linear-gradient(145deg, #fffdf8, #fbf2df);
+}
+
+.legal-support-intro h2 {
+  margin: 0.1rem 0 0.35rem;
+  color: var(--dash-navy, #0f2440);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+}
+
+.legal-support-intro p:last-child {
+  max-width: 62ch;
+  margin: 0;
+  color: #4b5a6e;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.dash-button.legal-read {
+  border: 1px solid rgba(15, 36, 64, 0.22);
+  background: #fffdf8;
+  color: var(--dash-navy, #0f2440);
+}
+
+.legal-read-controls {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 22rem;
+}
+
+.legal-read-note {
+  margin: 0;
+  color: #3f5063;
+  font-size: 0.78rem;
+}
+
+.legal-support-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.legal-resource {
+  padding: 0.9rem;
+  border: 1px solid rgba(15, 36, 64, 0.14);
+  border-radius: 0.6rem;
+  background: #fffdf8;
+  box-shadow: 0 12px 24px -24px rgba(15, 36, 64, 0.5);
+}
+
+.legal-resource-heading {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  margin-bottom: 0.55rem;
+}
+
+.legal-resource-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid rgba(184, 137, 63, 0.45);
+  border-radius: 50%;
+  background: #fbf2df;
+  color: #7a551b;
+}
+
+.legal-resource h3 {
+  margin: 0;
+  color: var(--dash-navy, #0f2440);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.legal-resource-official {
+  margin: 0.15rem 0 0;
+  color: #8a6322;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.legal-resource > p {
+  margin: 0 0 0.45rem;
+  color: #4b5a6e;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.legal-resource-limit {
+  color: #6a5a42 !important;
+}
+
+.legal-resource a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #1d5c8a;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-underline-offset: 0.14em;
+}
+
+.legal-prep {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(15, 36, 64, 0.14);
+  border-radius: 0.6rem;
+  background: #f8f1e3;
+}
+
+.legal-prep h2 {
+  margin: 0 0 0.5rem;
+  color: var(--dash-navy, #0f2440);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.25rem;
+}
+
+.legal-prep ul {
+  margin: 0 0 0.6rem;
+  padding-left: 1.2rem;
+  color: #46586d;
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.legal-prep p {
+  margin: 0;
+  color: #4b5a6e;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.legal-source-note {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(15, 36, 64, 0.14);
+  color: #5d6b7d;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.legal-source-note h2 {
+  margin: 0 0 0.3rem;
+  color: var(--dash-navy, #0f2440);
+  font-size: 0.95rem;
+}
+
+.legal-source-note p {
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .legal-support-grid {
+    grid-template-columns: 1fr;
+  }
+}

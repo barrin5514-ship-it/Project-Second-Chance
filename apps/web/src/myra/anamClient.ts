@@ -1,0 +1,85 @@
+const BOOTSTRAP_PATH = '/api/avatar/bootstrap';
+const TOKEN_PATH = '/api/anam/session-token';
+const LIFECYCLE_PATH = '/api/avatar/attempt-lifecycle';
+
+export interface AnamTokenGrant {
+  readonly token: string;
+  readonly attemptId: string;
+  readonly csrf: string;
+}
+
+/** Generic provider/connection error: never contains a key or provider body. */
+export class AnamUnavailableError extends Error {
+  constructor() {
+    super('Live avatar unavailable');
+    this.name = 'AnamUnavailableError';
+  }
+}
+
+async function readJson(response: Response): Promise<Record<string, unknown> | null> {
+  try {
+    const value: unknown = await response.json();
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Exchanges the server-held Anam key for one short-lived browser session token.
+ * The API key never reaches this module or the browser.
+ */
+export async function requestAnamToken(fetchImpl: typeof fetch = fetch): Promise<AnamTokenGrant> {
+  const bootstrap = await fetchImpl(BOOTSTRAP_PATH, {
+    method: 'GET',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  });
+  const bootstrapBody = await readJson(bootstrap);
+  const csrf = typeof bootstrapBody?.['csrfToken'] === 'string' ? bootstrapBody['csrfToken'] : '';
+  if (!bootstrap.ok || csrf.length === 0) throw new AnamUnavailableError();
+
+  const minted = await fetchImpl(TOKEN_PATH, {
+    method: 'POST',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'x-psc-csrf': csrf,
+    },
+    body: JSON.stringify({}),
+  });
+  const mintedBody = await readJson(minted);
+  const token = typeof mintedBody?.['token'] === 'string' ? mintedBody['token'] : '';
+  const attemptId = typeof mintedBody?.['attemptId'] === 'string' ? mintedBody['attemptId'] : '';
+  if (!minted.ok || token.length < 20 || attemptId.length === 0) throw new AnamUnavailableError();
+  return { token, attemptId, csrf };
+}
+
+/**
+ * Reports browser-reported lifecycle to release the one-attempt slot. It never
+ * contacts Anam and never creates a session token.
+ */
+export async function reportAnamAttempt(
+  input: { attemptId: string; action: 'started' | 'stop'; csrf: string },
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  try {
+    const response = await fetchImpl(LIFECYCLE_PATH, {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'x-psc-csrf': input.csrf,
+      },
+      body: JSON.stringify({ attemptId: input.attemptId, action: input.action }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}

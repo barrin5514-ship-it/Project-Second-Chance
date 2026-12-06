@@ -31,7 +31,7 @@ export class AccountRequestError extends Error {
   }
 }
 
-type JsonBody = Record<string, unknown>;
+export type JsonBody = Record<string, unknown>;
 
 function timeoutError(): AccountRequestError {
   return new AccountRequestError(0, 'timeout');
@@ -71,7 +71,7 @@ async function readBody(response: Response): Promise<JsonBody> {
   }
 }
 
-interface AccountResponse {
+export interface AccountResponse {
   readonly response: Response;
   readonly body: JsonBody;
 }
@@ -89,7 +89,7 @@ async function request(path: string, init: RequestInit): Promise<AccountResponse
   });
 }
 
-function fail(response: Response, body: JsonBody): never {
+export function fail(response: Response, body: JsonBody): never {
   const code = typeof body['error'] === 'string' ? body['error'] : 'request-failed';
   throw new AccountRequestError(response.status, code);
 }
@@ -128,9 +128,10 @@ async function getMe(): Promise<AccountUser | null> {
   };
 }
 
-async function postJson(
+/** Same-origin JSON POST with the CSRF header; shared by the deletion client. */
+export async function postJson(
   path: string,
-  body: Record<string, string>,
+  body: Record<string, string | boolean>,
   csrfToken: string,
 ): Promise<AccountResponse> {
   return request(path, {

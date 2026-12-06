@@ -1,0 +1,147 @@
+/* Sitewide Myra helper: used on pages outside the dashboard shell. */
+.myra-site-dock,
+.myra-site-dock *,
+.myra-site-dock *::before,
+.myra-site-dock *::after {
+  box-sizing: border-box;
+}
+
+.myra-site-dock {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
+  max-width: min(26rem, calc(100vw - 2rem));
+}
+
+.myra-site-dock-launcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.35rem 1rem 0.35rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid #b8893f;
+  background: #0f2440;
+  color: #fffdf8;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 14px 30px -16px rgba(15, 36, 64, 0.65);
+  cursor: pointer;
+}
+
+.myra-site-dock-launcher:hover {
+  background: #173454;
+}
+
+.myra-site-dock-launcher:focus-visible {
+  outline: 3px solid #1b5fd1;
+  outline-offset: 3px;
+}
+
+.myra-site-dock-panel {
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: min(72vh, 40rem);
+  overflow-y: auto;
+  padding: 0.9rem;
+  background: #fffdf8;
+  color: #14243b;
+  border: 1px solid #ddd3c2;
+  border-top: 3px solid #b8893f;
+  border-radius: 1rem;
+  box-shadow: 0 24px 60px -24px rgba(15, 36, 64, 0.55);
+}
+
+.myra-site-dock-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.myra-site-dock-header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.05rem;
+  color: #0f2440;
+}
+
+.myra-site-dock-pill {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #fdf1d8;
+  border: 1px solid #dfc08a;
+  color: #6b4b12;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.myra-site-dock-close {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.55rem;
+  border: 1px solid #ddd3c2;
+  background: transparent;
+  color: #154c41;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.myra-site-dock-close:hover {
+  background: #eef6f2;
+}
+
+.myra-site-dock-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: #4b5a6e;
+}
+
+/* The assistant's shared styles are scoped under .dash. This wrapper provides
+   those tokens without turning the panel into a page grid. */
+.myra-site-dock-scope {
+  display: block;
+  min-height: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.myra-site-dock-scope .assistant-boundary,
+.myra-site-dock-scope .assistant-chat-note {
+  font-size: 0.86rem;
+}
+
+body.has-myra-site-dock {
+  padding-bottom: 5.5rem;
+}
+
+@media (max-width: 30rem) {
+  .myra-site-dock {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    max-width: none;
+    align-items: stretch;
+  }
+
+  .myra-site-dock-launcher {
+    justify-content: center;
+  }
+
+  .myra-site-dock-panel {
+    width: 100%;
+    max-height: 74vh;
+  }
+
+  .myra-site-dock-header {
+    flex-wrap: wrap;
+  }
+}

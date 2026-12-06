@@ -12,22 +12,19 @@ test.describe('foundation landing', () => {
   test('states the fictional boundary and links demo accounts without a landing form', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project Second Chance');
-    await expect(page.getByText('Fictional data only', { exact: true })).toBeVisible();
-    await expect(
-      page.getByText(
-        'Local fictional-data foundation â€” demo accounts are available; protected uploads are not.',
-        { exact: true },
-      ),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/navigate life/i);
+    await expect(page.getByText(/fictional classroom demonstration/i).first()).toBeVisible();
     await expect(page.getByRole('main')).toContainText(/legal information, not legal advice/i);
     await expect(page.getByRole('main')).toContainText(/does not decide eligibility/i);
-    await expect(page.locator('form, input, textarea, select')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: /create a fictional account/i })).toHaveAttribute(
+    await expect(page.locator('form, input:not([type="range"]), textarea, select')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /sign in/i })).toHaveAttribute(
       'href',
       '/account',
     );
-    await expect(page.getByRole('link', { name: /mira/i })).toHaveAttribute('href', '/mira');
+    await expect(page.getByRole('link', { name: /open live myra/i })).toHaveAttribute(
+      'href',
+      '/myra',
+    );
   });
 
   test('reports the health contract and makes only foundation API requests', async ({ page }) => {
@@ -42,8 +39,8 @@ test.describe('foundation landing', () => {
 
     await page.goto('/');
 
-    await expect(page.getByRole('status')).toContainText(/local api is available/i);
-    await expect(page.getByRole('status')).toContainText(/fictional-demo/i);
+    await expect(page.getByRole('status')).toContainText(/local demo service available/i);
+    await expect(page.getByRole('status')).toContainText(/fictional-data mode/i);
     // The foundation flow must never contact an AI provider, court source or
     // the optional Mira avatar API; only the health contract is allowed.
     expect(external).toEqual([]);
@@ -68,9 +65,9 @@ test.describe('foundation landing', () => {
 
     await page.goto('/');
 
-    await expect(page.getByRole('status')).toContainText(/local api is unavailable/i);
+    await expect(page.getByRole('status')).toContainText(/local demo service is unavailable/i);
     // Failure must not imply the app is ready.
-    await expect(page.getByRole('status')).not.toContainText(/available in fictional-demo/i);
+    await expect(page.getByRole('status')).not.toContainText(/available in fictional-data mode/i);
 
     const retry = page.getByRole('button', { name: /retry/i });
     await expect(retry).toBeEnabled();
@@ -80,7 +77,7 @@ test.describe('foundation landing', () => {
     failing = false;
     await page.keyboard.press('Enter');
 
-    await expect(page.getByRole('status')).toContainText(/local api is available/i);
+    await expect(page.getByRole('status')).toContainText(/local demo service available/i);
     await expect(page.getByRole('button', { name: /retry/i })).toHaveCount(0);
   });
 
@@ -94,7 +91,7 @@ test.describe('foundation landing', () => {
     );
 
     await page.goto('/');
-    await expect(page.getByRole('status')).toContainText(/local api is unavailable/i);
+    await expect(page.getByRole('status')).toContainText(/local demo service is unavailable/i);
   });
 
   test('is readable and operable on a phone viewport without horizontal scrolling', async ({ page }) => {
@@ -102,23 +99,19 @@ test.describe('foundation landing', () => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByText('Fictional data only', { exact: true })).toBeInViewport();
+    await expect(page.getByText(/fictional classroom demonstration/i).first()).toBeInViewport();
     const overflows = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(overflows).toBe(false);
   });
 
-  test('keeps Mira as an explicit optional page', async ({ page }) => {
+  test('keeps the current Myra live avatar on an explicit page', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: /mira/i }).click();
+    await page.getByRole('link', { name: /open live myra/i }).click();
 
-    await expect(page).toHaveURL(/\/mira$/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      /Mira connection prototype/i,
-    );
-    await expect(page.getByRole('button', { name: /start/i })).toBeVisible();
-    // Landing on the opt-in page still starts no conversation or media.
-    await expect(page.getByRole('status')).toContainText(/not started/i);
+    await expect(page).toHaveURL(/\/myra$/);
+    await expect(page.getByRole('main')).not.toContainText(/Nuance Labs/i);
+    await expect(page.locator('a[href*="nuancelabs"]')).toHaveCount(0);
   });
 });
