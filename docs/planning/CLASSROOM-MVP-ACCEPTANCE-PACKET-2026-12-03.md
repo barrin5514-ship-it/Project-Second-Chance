@@ -290,6 +290,28 @@ browser coverage and Spanish layout at 375 px are not yet exercised by Playwrigh
 the recorded intro video/captions, live captions/voice, legal search form labels and several page bodies remain
 English.
 
+### Independent verification — Codex PASS at `48b2da6` (2026-12-06)
+
+`docs/evidence/CODEX-VERIFY-I18N-RAG-48b2da6-2026-12-06.md`
+
+| Check | Result |
+| --- | --- |
+| Unit suite | **1,853 / 1,853, 135 files, exit 0** |
+| Typecheck / build / publication | 0 / 0 / 0 findings |
+| Browser suite | **73 passed / 0 failed / 3 skipped, NATURAL exit 0** (Chromium 38; narrow 35/3) |
+| i18n | Spanish/English selection and persistence, translated landing text, keyboard access and accessible names verified |
+| RAG | Spanish official cards, safe catalog links, six-scenario coverage and synthetic separation verified |
+| Security | Live local Host/auth/Origin/CSRF/media-type/size/malformed/rate-limit rejections passed |
+| Targeted probes | 14/14 (initial probe fixture error preserved as a classification, not a pass) |
+
+**Uncertified by the verifier:** narrow-project skipped combinations, live providers, source reachability and legal
+accuracy on the live web, complete accessibility/translation review, publication history, and production readiness.
+Translation remains partial: the recorded intro video and captions, live captions/voice, legal search form labels and
+several page bodies stay English.
+
+**Live Myra:** still not run — no usage API exists to confirm the free-tier allowance, so the single authorized
+session remains unused (0 minutes, $0). Owner acceptance is not yet recorded.
+
 ## Final consolidated scope — requirement coverage classification (2026-12-05)
 
 This classification follows an inspection of the integrated tree at `affa5a4` / implementation `b157cd9`. It records
