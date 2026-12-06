@@ -361,3 +361,39 @@ code, but the provider-side persona/tool configuration cannot be verified from h
 - Re-run and certify the browser suite after that decision: about 10 minutes.
 - Fresh Codex verification of the final commit: about 30–45 minutes (unit suite dominates).
 - Live Myra session, once a key and confirmed allowance exist: under 3 minutes of session plus setup.
+
+## Myra sitewide video companion — round 1 (2026-12-05)
+
+Owner requirement recorded in `docs/planning/CLASSROOM-MVP-ACCEPTANCE-PACKET-2026-12-03.md` (M1–M10, all PENDING).
+Architecture assessment: `docs/evidence/MYRA-SITEWIDE-COMPANION-ARCHITECTURE-2026-12-05.md`.
+
+**Baseline that still passes independent verification:** `d9f9e92` (the integration record commit). Browser state there:
+64 passed / 2 failed / 2 skipped, the two failures being the known phone-footer assertion that awaits an owner decision.
+
+**Round-1 implementation:** `77b7f16` on `integration/e1-s3-ui-2026-12-05` (Claude). It introduces `AppShell`
+(client-side internal navigation with pushState/popstate), a single never-unmounted `MyraCompanionHost` wrapping
+`AnamMyraPanel`, desktop picture-in-picture with small/medium/large sizes persisted locally, a mobile bar/sheet, and
+router-driven `navigate_to_section` and voice navigation. Typecheck and build pass; no existing test file or assertion
+was modified.
+
+**Independent verdict: CHANGES_REQUIRED** — `docs/evidence/CODEX-VERIFY-MYRA-COMPANION-77b7f16-2026-12-05.md`.
+
+- Custom browser probe: 14 passed, 3 failed, 1 uncertified. Failures: the panel body overlays the pointer size
+  controls; the expanded mobile sheet covers the primary action after scrolling; settled focus lands on the account
+  onboarding H3 instead of the new H1 because `AccountPage`'s async effect refocuses after the shell.
+- Native Playwright regression: **10 passed / 56 failed / 2 skipped**, teardown stalled, no natural exit. 52 failures
+  are strict-mode ambiguity from a second exposed `role="status"` added by the shell; 2 are the landing no-form
+  assertion seeing the hidden mounted companion's controls; 2 are the known phone-footer assertion. Most authenticated
+  security scenarios therefore never reached their substantive assertions and remain uncertified.
+- Full unit suite stalled with no totals; interrupted and uncertified.
+- Source finding: a session started on `/myra` still belongs to that page's own panel and ends on navigation; shell
+  ownership is one-directional today.
+
+**Open work, in order:** (1) fix pointer stacking for the size controls; (2) mobile sheet sizing/padding so a primary
+action can be scrolled clear; (3) coordinate shell heading focus with account's asynchronous focus; (4) make `/myra`
+use the shell-owned companion or move its session into the host; (5) correct the status/form locator collisions in the
+existing tests without weakening their behavioural protection; (6) diagnose the unit-suite stall; (7) re-run the full
+unit suite and a certified browser regression, then Codex re-verification.
+
+Do not treat `77b7f16` as an accepted candidate. The owner's pending decision on the legacy phone-viewport disclosure
+assertion is unchanged, and no provider session or spend occurred.

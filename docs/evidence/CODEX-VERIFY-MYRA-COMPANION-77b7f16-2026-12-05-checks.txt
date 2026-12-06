@@ -1,0 +1,400 @@
+Independent verification 2026-12-05; HEAD 77b7f16943b31df706c73ce5f300814c4f9c4a18; initial status: only untracked .pw-browsers/
+v26.13.0
+11.20.0
+COMMAND: npm.cmd run typecheck
+
+> project-second-chance@0.0.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+EXIT: 0
+COMMAND: npx.cmd vitest run --no-cache
+
+ RUN  v4.1.12 <verification-worktree>
+
+INTERRUPTED: Vitest emitted banner only; targeted exec session Ctrl-C, tool exit 1; no completed test totals or natural runner exit available.
+COMMAND: npm.cmd run build
+
+> project-second-chance@0.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+' 140 modules transformed.
+rendering chunks...
+npm.cmd : [plugin vite:reporter] 
+At line:2 char:396
++ ... npm.cmd run build' | Add-Content $log; npm.cmd run build 2>&1 | Tee-O ...
++                                            ~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([plugin vite:reporter] :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(!) <verification-worktree>/apps/web/src/myra/myraConversationClient.ts is 
+dynamically imported by 
+<verification-worktree>/apps/web/src/shell/appRoutes.tsx but also 
+statically imported by 
+<verification-worktree>/apps/web/src/dashboard/AssistantPanel.tsx, 
+<verification-worktree>/apps/web/src/myra/MyraPage.tsx, dynamic import will 
+not move module into another chunk.
+
+computing gzip size...
+../../dist/web/index.html                              0.66 kB % gzip:   0.40 kB
+../../dist/web/assets/DashboardApp-Db0Fimbc.css       12.18 kB % gzip:   3.04 kB
+../../dist/web/assets/index-CVvoy1cL.css              77.05 kB % gzip:  14.91 kB
+../../dist/web/assets/MyraPage-B2b7nD3h.js            18.35 kB % gzip:   5.89 kB
+../../dist/web/assets/DashboardLivePage-CfiijIw3.js   18.48 kB % gzip:   6.07 kB
+../../dist/web/assets/DashboardApp-CFlTyC_K.js        93.08 kB % gzip:  26.39 kB
+../../dist/web/assets/index-DsrD1GVj.js              415.72 kB % gzip: 120.22 kB
+' built in 1.47s
+EXIT: 0
+COMMAND: node scripts/check-publication-safety.mjs
+node : publication-safety: .pw-browsers\.links\551b574392581fb17eeed220abbcdee5baaf4d31: absolute-user-path
+At line:2 char:154
++ ... -Content $log; node scripts/check-publication-safety.mjs 2>&1 | Tee-O ...
++                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (publication-saf...olute-user-path:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+publication-safety: .pw-browsers\chromium-1255\chrome-win64\locales\nl.pak: generic-secret-token
+publication-safety: .pw-browsers\chromium_headless_shell-1255\chrome-headless-shell-win64\locales\nl.pak: 
+generic-secret-token
+EXIT: 1
+CUSTOM BROWSER SCRIPT EXIT: 1
+Owned Vite PID 26940
+VITE 
+  VITE v6.4.6  ready in 522 ms
+
+
+VITE   ➜  Local:   http://127.0.0.1:5183/
+
+{"name":"desktop legal visible","pass":true,"details":{"x":880,"y":684.8125,"width":384,"height":99.1875}}
+BROWSER BLOCKER locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('[data-myra-companion]').getByRole('button', { name: 'Small', exact: true })
+    - locator resolved to <button type="button" aria-pressed="false">Small</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <section class="anam-live" data-anam-phase="idle" aria-label="Live Myra avatar">…</section> from <div id=":r2:" class="myra-companion-body">…</div> subtree intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <section class="anam-live" data-anam-phase="idle" aria-label="Live Myra avatar">…</section> from <div id=":r2:" class="myra-companion-body">…</div> subtree intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    58 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <section class="anam-live" data-anam-phase="idle" aria-label="Live Myra avatar">…</section> from <div id=":r2:" class="myra-companion-body">…</div> subtree intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+    at <os-temp-script>:33:118
+Owned Vite kill requested; exitCode null
+Owned Vite PID 29164
+VITE 
+  VITE v6.4.6  ready in 485 ms
+
+
+VITE   ➜  Local:   http://127.0.0.1:5183/
+
+Continuation setup: fresh browser for previously unrun checks; desktop pointer-size failure remains.
+{"name":"desktop rendered sizes","pass":true,"details":{"Small":288,"Medium":384,"Large":512}}
+{"name":"reload size persistence","pass":true,"details":{"x":752,"y":16,"width":512,"height":768}}
+{"name":"consent gate","pass":true,"details":{"avatarRequests":0,"phase":"idle"}}
+{"name":"minimise restore same DOM and state","pass":true,"details":{"document":true,"host":true,"marker":"same-companion","panel":true,"consented":true,"avatarRequests":0}}
+Navigation uses temporary probe anchor: signed-in legal has no account link.
+{"name":"client legal to account","pass":true,"details":{"document":true,"host":true,"marker":"same-companion","panel":true,"avatarRequests":0,"active":"<h3 tabindex=\"-1\">Where would you like to start?</h3>","announcement":"Page changed: Account"}}
+{"name":"navigation heading focus and announcement","pass":false,"details":"<h3 tabindex=\"-1\">Where would you like to start?</h3>"}
+{"name":"desktop account visible","pass":true,"details":{"x":752,"y":16,"width":512,"height":768}}
+{"name":"back same document and node","pass":true,"details":{"document":true,"host":true,"marker":"same-companion","panel":true}}
+{"name":"forward same document and node","pass":true,"details":{"document":true,"host":true,"marker":"same-companion","panel":true,"requests":["/api/auth/csrf","/api/auth/me","/api/auth/csrf","/api/auth/me"]}}
+{"name":"keyboard reaches sizes and toggle","pass":true,"details":[{"text":"Guide me step by step on the dashboard","tag":"A","inHost":false},{"text":"Explore on my own on the dashboard","tag":"A","inHost":false},{"text":"Read this choice aloud with the browser voice","tag":"BUTTON","inHost":false},{"text":"Open private cases","tag":"A","inHost":false},{"text":"Sign out","tag":"BUTTON","inHost":false},{"text":"Start deleting this account","tag":"BUTTON","inHost":false},{"text":"Small","tag":"BUTTON","inHost":true},{"text":"Medium","tag":"BUTTON","inHost":true},{"text":"Large","tag":"BUTTON","inHost":true},{"text":"Minimise Myra","tag":"BUTTON","inHost":true}]}
+{"name":"keyboard exits companion","pass":true,"details":"<body class=\"has-myra-companion myra-companion-pip myra-companion-size-large myra-companion-expanded\">\n    <div id=\"root\"><div class=\"app-shell-page\"><main id=\"account-main\" class=\"account-page\" tabindex=\"-1\"><a class=\"psc-skip-link\" href=\"#account-content\">Skip to main content</a><header class=\"account-header\"><p class=\"account-banner\">Fictional demo accounts only</p><h1 tabindex=\"-1\">Account</h1><p>This local demonstration uses fictional identities and has no email delivery or password recovery. Signing in does not grant AI consent or access to protected documents.</p><p><a href=\"/\">Back to the foundation page</a></p></header><div id=\"account-content\" tabindex=\"-1\"><section class=\"account-panel\" aria-labelledby=\"signed-in-heading\"><h2 id=\"signed-in-heading\">You are signed in</h2><p>Signed in as <strong>verifier@example.test</strong>.</p><div class=\"account-start\"><h3 tabindex=\"-1\">Where would you like to start?</h3><p>Choose how you want to begin. You do not need to tell us anything about how you read, write, type or use technology.</p><div class=\"account-start-actions\"><a class=\"account-start-primary\" href=\"/dashboard?guidance=guided\">Guide me step by step on the dashboard</a><a class=\"account-start-secondary\" href=\"/dashboard?guidance=independent\">Explore on my own on the dashboard</a></div><button type=\"button\" class=\"account-read-choice\" aria-describedby=\":rv:\">Read this choice aloud with the browser voice</button><p id=\":rv:\" class=\"account-read-note\">Local browser read-aloud, not Myra. It uses this browser’s speech-synthesis voice, which may be a remote voice depending on the browser.</p></div><p><a href=\"/cases\">Open private cases</a></p><button type=\"button\">Sign out</button><section class=\"account-delete\" aria-labelledby=\"account-delete-heading\"><h3 id=\"account-delete-heading\">Delete this account</h3><button type=\"button\" class=\"account-delete-start\">Start deleting this account</button></section></section><footer class=\"account-footer\"><p>Local fictional-data demonstration only. No real records, legal advice or recovery.</p></footer></div></main></div><p class=\"visually-hidden\" role=\"status\" aria-live=\"polite\" data-testid=\"shell-route-announcer\">Page changed: Account</p><aside data-myra-companion=\"\" class=\"myra-companion\" data-layout=\"pip\" data-state=\"expanded\" data-size=\"large\" aria-labelledby=\":r3:\"><div class=\"myra-companion-bar\"><img src=\"/myra-avatar.png\" width=\"32\" height=\"32\" class=\"myra-portrait\" aria-hidden=\"true\" alt=\"\"><h2 id=\":r3:\" class=\"myra-companion-title\">Myra video companion</h2><span class=\"myra-companion-status\">Not connected</span><div class=\"myra-companion-sizes\" role=\"group\" aria-label=\"Companion size\"><button type=\"button\" aria-pressed=\"false\">Small</button><button type=\"button\" aria-pressed=\"false\">Medium</button><button type=\"button\" aria-pressed=\"true\">Large</button></div><button type=\"button\" class=\"myra-companion-toggle\" aria-expanded=\"true\" aria-controls=\":r2:\">Minimise Myra</button></div><div id=\":r2:\" class=\"myra-companion-body\"><div class=\"dash myra-site-dock-scope\"><section class=\"anam-live\" aria-label=\"Live Myra avatar\" data-anam-phase=\"idle\"><p class=\"anam-live-disclosure\"><strong>Live Anam AI avatar</strong> · Myra’s face and voice are generated by Anam AI Ltd. The microphone is used only after you press Start. Your camera stays off. Synthetic demonstration only; legal information, not legal advice. Free-tier session capped at 2:30.</p><div class=\"anam-live-stage\"><video class=\"anam-live-video\" id=\"anam-myra-r6\" autoplay=\"\" playsinline=\"\" aria-label=\"Myra, a live AI avatar\"></video><div class=\"anam-live-placeholder\" aria-hidden=\"true\"><img class=\"anam-live-placeholder-portrait\" src=\"/myra-avatar.png\" alt=\"\" width=\"196\" height=\"196\"><span>Live Myra is not connected</span></div></div><p class=\"anam-live-status\" role=\"status\" aria-live=\"polite\">Not connected. Starting is your choice.</p><details class=\"anam-live-details\" open=\"\"><summary>What Anam receives and keeps</summary><p>When you start a live conversation, Anam receives your microphone audio and any typed messages so it can create Myra's voice and animated face. Your camera stays off. This app asks Anam to turn off session recording and transcripts, but that is not Anam's Zero Data Retention. Anam says it may still keep the rest of the session report, analytics and operational data. Anam's Privacy Policy and Terms of Service apply.</p><ul><li>Anam receives microphone audio while the session is connected and unmuted, plus any text you send.</li><li>This app does not turn on your camera. The video you see is Myra’s generated avatar.</li><li>This app asks Anam to turn off recording and transcripts. Anam’s documentation explains that this is not Zero Data Retention and that other session information may still be kept.</li><li>Project Second Chance does not save live audio, video or captions on its servers. Captions stay in this browser tab until you clear them or leave the page.</li><li>The live avatar is not case-aware: it does not receive your case details, documents or permissions from the local text guide.</li></ul><p>Read Anam’s <a href=\"https://anam.ai/privacy-policy\" rel=\"noreferrer noopener\" target=\"_blank\">Privacy Policy</a>, <a href=\"https://anam.ai/terms-of-service\" rel=\"noreferrer noopener\" target=\"_blank\">Terms of Service</a> and <a href=\"https://anam.ai/data-processing\" rel=\"noreferrer noopener\" target=\"_blank\">Data Processing Addendum</a>. Anam’s policies apply in addition to this app’s synthetic-only rules.</p></details><div class=\"anam-live-consent\"><input id=\"anam-myra-r6-consent\" type=\"checkbox\"><label for=\"anam-myra-r6-consent\">I agree to a live Anam avatar session. I understand that Anam receives my microphone audio and typed messages to create Myra’s voice and animated face; my camera stays off; this is an AI, not a person; I will use synthetic information only and will not enter real personal or legal information; and I can end the session at any time.</label></div><div class=\"anam-live-controls\"><button type=\"button\">Start live conversation</button></div><p class=\"anam-live-limits\"><strong>Local text guide:</strong> the written guide below uses pre-written or local simulated answers and does not use your microphone or contact Anam. <strong>Live avatar:</strong> only starts if you tick the box and press Start. Ending the live session stops new audio and closes the connection, but it cannot erase information Anam already received. Do not share real personal information.</p></section></div><p class=\"myra-site-dock-note\">The live avatar is optional. It uses your microphone only after you tick consent and press Start, and Anam receives that audio. Your camera stays off. It stays connected while you move between pages; minimising does not end it. Use End live conversation to stop it. Page guidance and the short text guide are local: they use pre-written steps or a simulation, cannot see your case or documents, and do not start the live avatar.</p><section class=\"page-guidance page-guidance-choice\" aria-label=\"Page guidance choice\"><p class=\"page-guidance-kicker\">Local page guidance</p><h3 tabindex=\"-1\">Create an account or sign in</h3><p>Would you like me to guide you through this page, or would you prefer to do it yourself?</p><div class=\"page-guidance-actions\"><button type=\"button\" class=\"page-guidance-button\">Guide me on this page</button><button type=\"button\" class=\"page-guidance-button\">I’ll explore on my own</button></div></section><section class=\"voice-control\" aria-labelledby=\":rf:\"><div class=\"voice-control-head\"><span class=\"voice-control-icon\" aria-hidden=\"true\"><svg class=\"dash-icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z\"></path><path d=\"M6.5 11.5a5.5 5.5 0 0 0 11 0\"></path><path d=\"M12 17v3.5M8.5 20.5h7\"></path></svg></span><div><h3 id=\":rf:\" tabindex=\"-1\">Voice help</h3><p>Browser speech service. Your browser vendor may process audio; no Anam or Project Second Chance provider session.</p></div></div><p class=\"voice-control-note\">You are on: Account. Start listening only when you choose. You can stop at any time. The browser speech service may send this microphone audio to the browser vendor for processing; Project Second Chance does not send it to Anam or its application server. Typed commands stay in this browser. Read-aloud uses the browser’s speech-synthesis service, which may use a remote voice depending on the browser. Never say passwords, sign-in codes, account numbers, government identifiers or other secrets. Voice help cannot submit, delete, pay, file or enter passwords.</p><div class=\"voice-control-actions\"><button type=\"button\" class=\"voice-control-primary\">Start listening</button><button type=\"button\" class=\"voice-control-secondary\" aria-describedby=\":rh:\">Read this page with the browser voice</button><button type=\"button\" class=\"voice-control-secondary\">What can I say?</button><button type=\"button\" class=\"voice-control-secondary\" aria-pressed=\"false\">Pause guidance</button></div><p id=\":rh:\" class=\"voice-control-speech-note\">Local browser read-aloud, not Myra. It uses this browser’s speech-synthesis voice, which may be a remote voice depending on the browser.</p><p class=\"voice-control-status\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></p><div class=\"voice-control-form\" role=\"group\" aria-label=\"Typed voice command\"><label for=\":rg:\">Type a command if you prefer not to use the microphone</label><div class=\"voice-control-form-row\"><input id=\":rg:\" placeholder=\"For example: read this page\" maxlength=\"500\" value=\"\"><button type=\"button\" class=\"voice-control-secondary\">Run command</button></div></div><p class=\"voice-control-hint\">Try “read this page”, “scroll down”, “highlight the buttons”, “open the dashboard”, “guide me”, “on demand” or “stop reading”.</p></section><div class=\"dash myra-site-dock-scope\"><div class=\"assistant-panel is-compact\"><p class=\"assistant-boundary\">I’m an AI guide. My quick answers here are pre-written: I’m not connected to an AI service on this page, and I can’t give legal advice. The optional chat below is also a local simulation.</p><div class=\"assistant-topics\" role=\"group\" aria-label=\"Questions you can ask\"><button type=\"button\" class=\"assistant-topic\">What does the review screen show?</button><button type=\"button\" class=\"assistant-topic\">Why were some pages not read?</button><button type=\"button\" class=\"assistant-topic\">Is a date in my notice a deadline?</button><button type=\"button\" class=\"assistant-topic\">What happens to my information?</button></div><div role=\"log\" aria-live=\"polite\" aria-label=\"Conversation with Myra\" class=\"assistant-log\"><p class=\"assistant-empty\">Choose a question above, or type a question below, and I’ll answer here.</p></div><form class=\"assistant-chat\" aria-label=\"Ask Myra a simulated question\"><label for=\":rk:\">Type a question for the simulated Myra</label><div class=\"assistant-chat-row\"><input id=\":rk:\" maxlength=\"200\" autocomplete=\"off\" placeholder=\"For example: what does a notice usually say?\" aria-describedby=\":rl:\" value=\"\"><button type=\"submit\" disabled=\"\">Send</button></div><p id=\":rl:\" class=\"assistant-chat-note\">Simulated chat: replies are pre-scripted on this device. No AI service is connected for this text guide, and nothing you type here leaves this page. The optional live Anam avatar above is separate.</p></form><p class=\"assistant-boundary\"><a href=\"/myra\">Open full Myra guidance</a> for local synthetic legal sources and, with your explicit permission, details from one of your cases. This text guide does not send anything to an AI service. The optional live Anam avatar above is separate.</p></div></div></div></aside></div>\n    <noscript>This application needs JavaScript to run. It uses fictional data only.</noscript>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  \n\n</body>"}
+{"name":"truthful no-key response fallback","pass":true,"details":{"phase":"error","status":"Live avatar unavailable. The text guide below remains available.","avatarRequests":2}}
+{"name":"captions browser limitation","pass":null,"details":"No live captions or typed live input without a session; source and mocked unit evidence only."}
+{"name":"mobile collapsed reachability","pass":true,"details":{"primary":{"x":20,"y":504.875,"width":335,"height":53.984375},"companion":{"x":0,"y":567.8125,"width":375,"height":99.1875},"hit":true,"scrollWidth":375,"clientWidth":375,"paddingBottom":"64px"}}
+{"name":"mobile expanded reachability","pass":false,"details":{"primary":{"x":20,"y":504.875,"width":335,"height":53.984375},"companion":{"x":0,"y":253.46875,"width":375,"height":413.53125},"hit":false,"scrollWidth":375,"clientWidth":375,"paddingBottom":"413.54px"}}
+{"name":"no external attempts","pass":true,"details":{"external":[],"apiRequests":["/api/auth/csrf","/api/auth/me","/api/auth/csrf","/api/auth/me","/api/avatar/bootstrap","/api/anam/session-token"]}}
+BROWSER CONTINUATION SUMMARY {"pass":13,"fail":2,"uncertified":1}
+Owned Vite kill requested; exitCode null
+COMMAND: npx.cmd playwright test --config playwright.config.ts; PLAYWRIGHT_BROWSERS_PATH=<verification-worktree>/.pw-browsers
+npx.cmd : [WebServer] (node:24248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:2 char:330
++ ... oding utf8; npx.cmd playwright test --config playwright.config.ts 2>& ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:25428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [api] No usable NUANCE_API_KEY. The historical avatar route will answer 503.
+[WebServer] (node:22916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 68 tests using 1 worker
+
+(node:20488) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   1 [chromium] › tests\e2e\auth.spec.ts:54:3 › fictional-demo accounts › creates, signs in, survives reload, signs out and leaves no credential in the URL (1.0s)
+(node:5696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   2 [chromium] › tests\e2e\auth.spec.ts:75:3 › fictional-demo accounts › keeps two independent browser contexts isolated (905ms)
+(node:29596) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   3 [chromium] › tests\e2e\auth.spec.ts:99:3 › fictional-demo accounts › rejects a logged-out session cookie replay (946ms)
+(node:18196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  4 [chromium] › tests\e2e\auth.spec.ts:123:3 › fictional-demo accounts › rejects an account mutation without a CSRF token (644ms)
+  ok  5 [chromium] › tests\e2e\auth.spec.ts:132:3 › fictional-demo accounts › keeps account pages form-operable on a narrow viewport without horizontal scrolling (702ms)
+  x   6 [chromium] › tests\e2e\auth.spec.ts:151:3 › fictional-demo accounts › does not contact Nuance or any external origin during account activity (898ms)
+(node:7412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 [chromium] › tests\e2e\avatar.spec.ts:9:3 › retired Nuance route › sends /mira visitors to the current Myra page (797ms)
+  ok  8 [chromium] › tests\e2e\avatar.spec.ts:14:3 › retired Nuance route › current Myra page does not show Nuance provider links (670ms)
+  x   9 [chromium] › tests\e2e\foundation.spec.ts:12:3 › foundation landing › states the fictional boundary and links demo accounts without a landing form (5.9s)
+(node:4068) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  10 [chromium] › tests\e2e\foundation.spec.ts:30:3 › foundation landing › reports the health contract and makes only foundation API requests (1.2s)
+(node:19352) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  11 [chromium] › tests\e2e\foundation.spec.ts:52:3 › foundation landing › shows an actionable keyboard retry after API failure and recovers (1.1s)
+(node:24776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  12 [chromium] › tests\e2e\foundation.spec.ts:84:3 › foundation landing › treats a malformed health body as unavailable (1.0s)
+(node:28508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  13 [chromium] › tests\e2e\foundation.spec.ts:97:3 › foundation landing › is readable and operable on a phone viewport without horizontal scrolling (6.0s)
+(node:24656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 14 [chromium] › tests\e2e\foundation.spec.ts:109:3 › foundation landing › keeps the current Myra live avatar on an explicit page (1.0s)
+  x  15 [chromium] › tests\e2e\legal.spec.ts:115:3 › legal workflow in a real browser (A7) › signs in, searches and shows a server-supported synthetic claim with its citation metadata (993ms)
+(node:23728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  16 [chromium] › tests\e2e\legal.spec.ts:156:3 › legal workflow in a real browser (A7) › withholds unsupported, conflicting and untrusted claims evaluated by the server (1.0s)
+(node:27856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  17 [chromium] › tests\e2e\legal.spec.ts:185:3 › legal workflow in a real browser (A7) › shows abstention and unavailable states without inventing an answer (978ms)
+(node:12040) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  18 [chromium] › tests\e2e\legal.spec.ts:204:3 › legal workflow in a real browser (A7) › rejects tampered responses and renders source text inertly (972ms)
+(node:23872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  19 [chromium] › tests\e2e\legal.spec.ts:234:3 › legal workflow in a real browser (A7) › clears a displayed result in another tab as soon as the account signs out there (1.1s)
+(node:28028) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  20 [chromium] › tests\e2e\legal.spec.ts:246:3 › legal workflow in a real browser (A7) › never shows a pending result after sign-out while the response was in flight (944ms)
+(node:21804) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  21 [chromium] › tests\e2e\legal.spec.ts:276:3 › legal workflow in a real browser (A7) › switches between two fictional accounts and back without showing the earlier result (1.2s)
+(node:28912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  22 [chromium] › tests\e2e\legal.spec.ts:306:3 › legal workflow in a real browser (A7) › keeps simultaneous tabs and windows consistent with the session (1.0s)
+(node:24656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  23 [chromium] › tests\e2e\legal.spec.ts:330:3 › legal workflow in a real browser (A7) › re-verifies after a real background/foreground transition and clears a revoked session (1.1s)
+(node:22088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  24 [chromium] › tests\e2e\legal.spec.ts:366:3 › legal workflow in a real browser (A7) › clears the result when the session cookie is lost and on the periodic check after revocation (1.3s)
+(node:9024) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  25 [chromium] › tests\e2e\legal.spec.ts:389:3 › legal workflow in a real browser (A7) › bounds a stalled session check and clears the result instead of showing it indefinitely (2.7s)
+(node:26188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  26 [chromium] › tests\e2e\legal.spec.ts:406:3 › legal workflow in a real browser (A7) › bounds a stalled retrieval (1.1s)
+(node:27352) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  27 [chromium] › tests\e2e\legal.spec.ts:423:3 › legal workflow in a real browser (A7) › marks background session checks as passive so they cannot extend the idle lifetime (1.2s)
+(node:26280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  28 [chromium] › tests\e2e\legal.spec.ts:446:3 › legal workflow in a real browser (A7) › does not restore an earlier account result or phrase through back/forward history (2.2s)
+(node:25496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  29 [chromium] › tests\e2e\legal.spec.ts:500:5 › legal workflow in a real browser (A7) › back/forward cache restoration › a page restored from the back/forward cache shows no earlier result or phrase (5.2s)
+(node:27284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  30 [chromium] › tests\e2e\legal.spec.ts:521:5 › legal workflow in a real browser (A7) › back/forward cache restoration › a page restored after the browser changed to another account shows nothing from the earlier account (2.9s)
+(node:3928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  31 [chromium] › tests\e2e\legal.spec.ts:557:3 › legal workflow in a real browser (A7) › does not contact any external origin or provider during the legal workflow (1.4s)
+(node:28308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  32 [chromium] › tests\e2e\private-documents.spec.ts:44:3 › private cases and encrypted documents › creates a case, uploads/downloads a PDF, and performs confirmed live deletion (951ms)
+(node:24976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  33 [chromium] › tests\e2e\private-documents.spec.ts:87:3 › private cases and encrypted documents › keeps two accounts and their private cases isolated (1.0s)
+(node:14848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  34 [chromium] › tests\e2e\private-documents.spec.ts:114:3 › private cases and encrypted documents › keeps the private case forms operable on a narrow viewport without horizontal scrolling (1.6s)
+(node:27972) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  35 [chromium-narrow] › tests\e2e\auth.spec.ts:54:3 › fictional-demo accounts › creates, signs in, survives reload, signs out and leaves no credential in the URL (1.4s)
+(node:6896) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  36 [chromium-narrow] › tests\e2e\auth.spec.ts:75:3 › fictional-demo accounts › keeps two independent browser contexts isolated (1.3s)
+(node:12668) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  37 [chromium-narrow] › tests\e2e\auth.spec.ts:99:3 › fictional-demo accounts › rejects a logged-out session cookie replay (1.4s)
+(node:11500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 38 [chromium-narrow] › tests\e2e\auth.spec.ts:123:3 › fictional-demo accounts › rejects an account mutation without a CSRF token (479ms)
+  ok 39 [chromium-narrow] › tests\e2e\auth.spec.ts:132:3 › fictional-demo accounts › keeps account pages form-operable on a narrow viewport without horizontal scrolling (1.1s)
+  x  40 [chromium-narrow] › tests\e2e\auth.spec.ts:151:3 › fictional-demo accounts › does not contact Nuance or any external origin during account activity (1.2s)
+(node:28780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 41 [chromium-narrow] › tests\e2e\avatar.spec.ts:9:3 › retired Nuance route › sends /mira visitors to the current Myra page (1.1s)
+  ok 42 [chromium-narrow] › tests\e2e\avatar.spec.ts:14:3 › retired Nuance route › current Myra page does not show Nuance provider links (1.0s)
+  x  43 [chromium-narrow] › tests\e2e\foundation.spec.ts:12:3 › foundation landing › states the fictional boundary and links demo accounts without a landing form (6.5s)
+(node:22904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  44 [chromium-narrow] › tests\e2e\foundation.spec.ts:30:3 › foundation landing › reports the health contract and makes only foundation API requests (1.4s)
+(node:22936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  45 [chromium-narrow] › tests\e2e\foundation.spec.ts:52:3 › foundation landing › shows an actionable keyboard retry after API failure and recovers (1.6s)
+(node:28676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  46 [chromium-narrow] › tests\e2e\foundation.spec.ts:84:3 › foundation landing › treats a malformed health body as unavailable (1.7s)
+(node:29076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  47 [chromium-narrow] › tests\e2e\foundation.spec.ts:97:3 › foundation landing › is readable and operable on a phone viewport without horizontal scrolling (6.2s)
+(node:9256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 48 [chromium-narrow] › tests\e2e\foundation.spec.ts:109:3 › foundation landing › keeps the current Myra live avatar on an explicit page (1.0s)
+  x  49 [chromium-narrow] › tests\e2e\legal.spec.ts:115:3 › legal workflow in a real browser (A7) › signs in, searches and shows a server-supported synthetic claim with its citation metadata (10.6s)
+(node:28944) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  50 [chromium-narrow] › tests\e2e\legal.spec.ts:156:3 › legal workflow in a real browser (A7) › withholds unsupported, conflicting and untrusted claims evaluated by the server (979ms)
+(node:3032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  51 [chromium-narrow] › tests\e2e\legal.spec.ts:185:3 › legal workflow in a real browser (A7) › shows abstention and unavailable states without inventing an answer (1.0s)
+(node:11844) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  52 [chromium-narrow] › tests\e2e\legal.spec.ts:204:3 › legal workflow in a real browser (A7) › rejects tampered responses and renders source text inertly (1.1s)
+(node:26692) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  53 [chromium-narrow] › tests\e2e\legal.spec.ts:234:3 › legal workflow in a real browser (A7) › clears a displayed result in another tab as soon as the account signs out there (1.1s)
+(node:4332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  54 [chromium-narrow] › tests\e2e\legal.spec.ts:246:3 › legal workflow in a real browser (A7) › never shows a pending result after sign-out while the response was in flight (1.2s)
+(node:22156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  55 [chromium-narrow] › tests\e2e\legal.spec.ts:276:3 › legal workflow in a real browser (A7) › switches between two fictional accounts and back without showing the earlier result (1.4s)
+(node:29344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  56 [chromium-narrow] › tests\e2e\legal.spec.ts:306:3 › legal workflow in a real browser (A7) › keeps simultaneous tabs and windows consistent with the session (1.2s)
+(node:19476) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  57 [chromium-narrow] › tests\e2e\legal.spec.ts:330:3 › legal workflow in a real browser (A7) › re-verifies after a real background/foreground transition and clears a revoked session (1.6s)
+(node:11952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  58 [chromium-narrow] › tests\e2e\legal.spec.ts:366:3 › legal workflow in a real browser (A7) › clears the result when the session cookie is lost and on the periodic check after revocation (1.1s)
+(node:27744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  59 [chromium-narrow] › tests\e2e\legal.spec.ts:389:3 › legal workflow in a real browser (A7) › bounds a stalled session check and clears the result instead of showing it indefinitely (1.2s)
+(node:26172) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  60 [chromium-narrow] › tests\e2e\legal.spec.ts:406:3 › legal workflow in a real browser (A7) › bounds a stalled retrieval (1.2s)
+(node:20152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  61 [chromium-narrow] › tests\e2e\legal.spec.ts:423:3 › legal workflow in a real browser (A7) › marks background session checks as passive so they cannot extend the idle lifetime (1.2s)
+(node:27620) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  62 [chromium-narrow] › tests\e2e\legal.spec.ts:446:3 › legal workflow in a real browser (A7) › does not restore an earlier account result or phrase through back/forward history (1.2s)
+(node:12044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  -  63 [chromium-narrow] › tests\e2e\legal.spec.ts:500:5 › legal workflow in a real browser (A7) › back/forward cache restoration › a page restored from the back/forward cache shows no earlier result or phrase
+  -  64 [chromium-narrow] › tests\e2e\legal.spec.ts:521:5 › legal workflow in a real browser (A7) › back/forward cache restoration › a page restored after the browser changed to another account shows nothing from the earlier account
+  x  65 [chromium-narrow] › tests\e2e\legal.spec.ts:557:3 › legal workflow in a real browser (A7) › does not contact any external origin or provider during the legal workflow (1.2s)
+(node:22648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  66 [chromium-narrow] › tests\e2e\private-documents.spec.ts:44:3 › private cases and encrypted documents › creates a case, uploads/downloads a PDF, and performs confirmed live deletion (1.2s)
+(node:25880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  67 [chromium-narrow] › tests\e2e\private-documents.spec.ts:87:3 › private cases and encrypted documents › keeps two accounts and their private cases isolated (1.4s)
+(node:29552) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  68 [chromium-narrow] › tests\e2e\private-documents.spec.ts:114:3 › private cases and encrypted documents › keeps the private case forms operable on a narrow viewport without horizontal scrolling (1.3s)
+
+NATIVE PLAYWRIGHT COMPLETION: all 68 case outcomes recorded; then teardown stalled with no final summary/natural exit. Targeted exec-session Ctrl-C returned tool exit 1. No native runner exit code available. No rerun.
+CASE COUNTS (parsed from all 68 reporter rows): chromium passed=5 failed=29 skipped=0; chromium-narrow passed=5 failed=27 skipped=2; total passed=10 failed=56 skipped=2.
+ERROR CONTEXT GROUPS {"ambiguous-status":52,"known-footer-viewport":2,"foundation-hidden-form-count":2}
+ERROR CONTEXT EXAMPLE ambiguous-status test-results\auth-fictional-demo-accoun-66026-d-out-session-cookie-replay-chromium\error-context.md
+
+
+```
+Error: expect(locator).toContainText(expected) failed
+
+Locator: getByRole('status')
+Expected pattern: /account request accepted/i
+Error: strict mode violation: getByRole('status') resolved to 2 elements:
+    1) <p role="status" aria-live="polite" class="account-message account-message--status">Account request accepted. If this fictional accou…</p> aka getByText('Account request accepted. If')
+    2) <p role="status" aria-live="polite" class="visually-hidden" data-testid="shell-route-announcer"></p> aka getByTestId('shell-route-announcer')
+
+Call log:
+  - Expect "toContainText" getByRole('status') with timeout 5000ms
+  - waiting for getByRole('status')
+    - locator resolved to <p role="status" aria-live="polite" class="visually-hidden" data-testid="shell-route-announcer"></p>
+    - unexpected value ""
+
+```
+
+
+ERROR CONTEXT EXAMPLE known-footer-viewport test-results\foundation-foundation-land-7ff20-ithout-horizontal-scrolling-chromium\error-context.md
+
+
+```
+Error: expect(locator).toBeInViewport() failed
+
+Locator:  getByText(/fictional classroom demonstration/i).first()
+Expected: in viewport
+Received: viewport ratio 0
+Timeout:  5000ms
+
+Call log:
+  - Expect "toBeInViewport" getByText(/fictional classroom demonstration/i).first() with timeout 5000ms
+  - waiting for getByText(/fictional classroom demonstration/i).first()
+    14 × locator resolved to <p>Fictional classroom demonstration · No real recor…</p>
+       - unexpected value "viewport ratio 0"
+
+```
+
+```yaml
+- paragraph: Fictional classroom demonstration · No real records · No false hope
+```
+
+
+ERROR CONTEXT EXAMPLE foundation-hidden-form-count test-results\foundation-foundation-land-acc1a-unts-without-a-landing-form-chromium\error-context.md
+
+
+```
+Error: expect(locator).toHaveCount(expected) failed
+
+Locator:  locator('form, input:not([type="range"]), textarea, select')
+Expected: 0
+Received: 4
+Timeout:  5000ms
+
+Call log:
+  - Expect "toHaveCount" locator('form, input:not([type="range"]), textarea, select') with timeout 5000ms
+  - waiting for locator('form, input:not([type="range"]), textarea, select')
+    14 × locator resolved to 4 elements
+       - unexpected value "4"
+
+```
+
+
+
+SETUP FAILURE TRANSCRIPT: initial temporary script failed before server/browser launch with ERR_UNSUPPORTED_ESM_URL_SCHEME, protocol c:, Node.js v26.13.0, exit 1. Temporary import corrected to file:/// URL; no source edit.
+CUSTOM BROWSER first actual attempt: exit 1 (Small pointer timeout); continuation exit 0 (13 true, 2 false, 1 uncertified observations; collector exit is not gate PASS).
+INSPECTION: git diff HEAD^ HEAD --name-status showed 16 changed paths, including 3 added test files and no modified existing test files. One shell host outside keyed page slot. appNavigation.ts retains assign/replace fallback. Dedicated MyraPage panel remains page-owned.
+FINAL: git rev-parse HEAD = 77b7f16943b31df706c73ce5f300814c4f9c4a18, exit 0; git diff --exit-code exit 0. git status: only pre-existing .pw-browsers/ and requested report/raw output untracked. No listeners observed on 3001/5173/5183. Node process inventory returned to the same three pre-existing PIDs (15920,23416,23620); owned runners/Vite no longer present. CIM ancestry query was denied; no sandbox bypass.

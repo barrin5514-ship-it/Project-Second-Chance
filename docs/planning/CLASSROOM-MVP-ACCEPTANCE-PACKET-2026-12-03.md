@@ -187,3 +187,39 @@ it implemented or accepted.
 Requirement recorded 2026-12-05 on the integration line `integration/e1-s3-ui-2026-12-05`. Architecture assessment,
 implementation and independent verification are outstanding; the pending owner decision on the legacy phone-viewport
 disclosure assertion is tracked separately in `docs/process/AGENT-COORDINATION-2026-12-05.md`.
+
+## Myra sitewide companion — implementation round 1 verification (2026-12-05)
+
+Commit `77b7f16` implements the persistent shell and companion host. Independent Codex verification returned
+**CHANGES_REQUIRED**; evidence `docs/evidence/CODEX-VERIFY-MYRA-COMPANION-77b7f16-2026-12-05.md`.
+
+| Check | Result |
+| --- | --- |
+| Typecheck / build | exit 0 / exit 0 |
+| Full unit suite | **stalled, no completed totals** — interrupted, uncertified |
+| Publication scanner | exit 1; three findings all inside the injected `.pw-browsers` artifact |
+| Custom companion browser probe | 14 observations passed, 3 failed, 1 uncertified |
+| Native Playwright regression | **10 passed / 56 failed / 2 skipped**; teardown stalled, no natural exit |
+
+| Item | Round-1 disposition |
+| --- | --- |
+| M1 desktop PiP + size | Visible; keyboard sizes 288/384/512 px persisted. **Pointer size control obstructed by the panel body.** |
+| M2 mobile unobstructed | Bar, sheet, padding and width verified at 375×667; **expanded sheet covers the primary action** |
+| M3 Mia/Dana | Code unchanged; identity **uncertified** (no provider contact) |
+| M4 continuity | Same host/panel/document across mocked legal↔account and history; **`/myra` sessions remain page-owned**; live continuity uncertified |
+| M5 minimise/expand/restore | Same nodes, marker, consent and zero avatar requests; live transcript uncertified |
+| M6 voice-first | **Uncertified** — no microphone or provider used |
+| M7 captions/keyboard/manual | Named controls, keyboard sizing and announcement observed; **settled H1 focus fails**; live captions uncertified |
+| M8 consent/security | No auto-start; consent gate preserved and persisted; full regression uncertified |
+| M9 truthful fallback | Explicit unavailable fallback observed; real backend contract uncertified |
+| M10 no navigation restart | Zero bootstrap/token requests during navigation, history and minimise; `/myra` exception open |
+
+**Defects to fix:** pointer access to the size controls; expanded mobile sheet covering a primary action; shell heading
+focus overwritten by the account page's asynchronous focus; page-owned `/myra` session; a second exposed `role="status"`
+that breaks unscoped existing status assertions (52 of the 56 browser failures); and hidden mounted companion controls
+that break the landing no-form assertion (2 failures). The remaining 2 failures are the known, unwaived phone-footer
+assertion awaiting an owner decision. Existing assertions must keep their behavioural protection when the status and
+form locators are corrected.
+
+**Status: PENDING.** No item above is accepted, no provider session exists, and the regression must be fixed and
+independently re-verified before this requirement can be reported as met.

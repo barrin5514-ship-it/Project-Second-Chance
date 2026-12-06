@@ -1,0 +1,104 @@
+# Independent verification: Myra companion at 77b7f16
+
+**Verdict: CHANGES_REQUIRED.** Codex independent verification, 2026-12-05 (America/New_York). Exact checkpoint: `77b7f16943b31df706c73ce5f300814c4f9c4a18`.
+
+The first command was `git rev-parse HEAD`, exit 0, matching the required checkpoint. This detached verification worktree initially had no tracked modifications; only the pre-existing untracked `.pw-browsers/` artifact. No application, test, configuration, package or browser-cache edits were made. No Git write, push, merge, migration, deployment or provider contact was performed. No environment-file contents were inspected. This is Codex testing/source inspection, not Claude review or owner acceptance.
+
+Raw output: [CODEX-VERIFY-MYRA-COMPANION-77b7f16-2026-12-05-checks.txt](CODEX-VERIFY-MYRA-COMPANION-77b7f16-2026-12-05-checks.txt). Owner/worktree/temp absolute paths are redacted in that output. Initial PowerShell mixed-encoding output was normalized; some decorative build glyphs were damaged, while command text, counts and exit records remain readable.
+
+## Command results
+
+Each requested CLI check was invoked once, sequentially. Environment: Node `v26.13.0`, npm `11.20.0`, Vitest `4.1.12`, Vite `6.4.6`, installed Playwright `1.65.1`; existing local Chromium cache used without installation/change.
+
+| Check | Result | Exit / counts |
+|---|---|---|
+| `npm.cmd run typecheck` | Passed | 0 |
+| `npx.cmd vitest run --no-cache` | Incomplete: startup banner only, no file/test results; stopped through its own exec session after several minutes without results | Tool exit 1 following Ctrl-C; natural Vitest exit unavailable; zero completed tests reported, suite total unknown |
+| `npm.cmd run build` | Passed | 0; 140 modules; 1.47 s; nonfatal static/dynamic import warning for `myraConversationClient.ts` |
+| `node scripts/check-publication-safety.mjs` | Failed, artifact findings only | 1; three findings, all under pre-existing untracked `.pw-browsers/` |
+| Custom browser probe | Blocking pointer failure; remaining checks continued separately | Initial browser attempt exit 1; continuation script exit 0 despite two explicitly logged failed checks (it is an evidence collector, not an all-assertions-pass runner) |
+| `npx.cmd playwright test --config playwright.config.ts` | See completion addendum below | Run once, native config and isolated synthetic runtime, no provider key |
+
+Publication artifact findings: one absolute-user-path marker in `.pw-browsers/.links/551b574392581fb17eeed220abbcdee5baaf4d31`, and one generic-secret-token marker in each Chromium/headless-shell `locales/nl.pak`. No code finding was returned by this scanner invocation. This does not certify reachable Git history or the subsequently completed evidence files; no history check, publication unit tests or history unit tests were run. Nothing was staged or published.
+
+The stalled unit run was not rerun, and its mocked SDK tests are not certified passing. Process ancestry inspection via CIM was denied; this was not bypassed. Interrupting only the owned exec session removed its two observed runner Node processes; unrelated pre-existing Node processes remained.
+
+## Blocking findings
+
+1. **Expanded companion body covers its own header controls (M1/M5/M7).** At 1280x800, default medium size, expansion succeeded but clicking `Small` timed out after 30 seconds. Playwright repeatedly reported `.anam-live` inside `.myra-companion-body` intercepting pointer events. The inspected screenshot visibly shows the body covering the size/minimise row. Keyboard activation worked as a diagnostic alternative, not a pointer-pass claim. The mobile screenshot also shows the sheet body covering the toggle row. Relevant source: `apps/web/src/myra/myraCompanion.css:39` (wrapping bar), `:105` (scrolling body) and fixed/max-height host layout. Correct layout containment and verify every header control is unobscured; do not force-click through the overlay.
+
+2. **Expanded mobile sheet covers the primary page action at the tested scroll position (M2).** At 375x667, after `scrollIntoViewIfNeeded()` on `Search synthetic sources`, its rectangle was x=20, y=504.875, w=335, h=53.984375. The expanded sheet occupied y=253.46875 through 667; center-point hit testing hit the sheet, not the button. Body bottom padding was applied (413.54 px), and there was no horizontal overflow (375/375). The collapsed bar allowed the same button to be hit. This demonstrates overlap after ordinary target scrolling; it does not prove additional manual scrolling could never reveal the button. Manual scroll-to-end recovery, account-page mobile primary actions and a second narrower mobile viewport were not tested. Relevant source: `myraCompanion.css:154` onward.
+
+3. **Page-heading focus is overwritten after account data loads (M7).** Legal-to-account navigation announced `Page changed: Account`, but settled focus was the account onboarding H3, `Where would you like to start?`, rather than the new H1. `AppShell.tsx:143` focuses the H1; the account's existing asynchronous signed-in effect at `AccountPage.tsx:139` subsequently focuses the H3. The production-page integration therefore fails the requested heading-focus check even though the simplified shell unit fixture tests the intended H1 behavior.
+
+4. **Existing browser regression gates fail beyond the known footer assertion.** The shell always adds a second exposed `role="status"` (`AppShell.tsx:175`). Existing account, foundation and legal/private workflow tests use an unscoped status locator and fail strictness before their substantive scenarios. Separately, the foundation no-form assertion now finds four elements because the hidden mounted companion contains controls/forms. These are current integration/test-contract regressions, not proof of an authentication vulnerability. They prevent certification of the downstream security scenarios. Existing assertions must retain their behavioral protection when corrected; this verifier changed none.
+
+5. **A session started on `/myra` is still page-owned, not shell-owned (M4/M10; source finding).** `appRoutes.tsx:37` hides the idle shell companion on `/myra`; `MyraPage.tsx:525` renders its own `AnamMyraPanel` while `companionActive` is false. That panel does not report activity to the shell. The keyed page slot (`AppShell.tsx:172`) unmounts it when navigating away, invoking the panel's teardown cleanup. Keeping an already-active shell session visible on `/myra` covers the opposite direction only. Thus a live session originating on `/myra` does not have the claimed sitewide ownership. No provider session was started to reproduce this live; the finding follows the actual mount/cleanup path and existing `companionPages.test.tsx` expectations.
+
+## Browser method and observations
+
+The custom probe started Vite itself using `node node_modules/vite/bin/vite.js --port 5183 --strictPort`, outside the main config's webServer. Playwright imported from this worktree's `node_modules`; temporary scripts/screenshots lived only in OS temp. Requests outside loopback were intercepted and blocked. All `/api/` requests were fulfilled by synthetic browser routes: fictional authenticated identity and CSRF, and an explicit 503 token response for fallback. No owner API/runtime was accessed by this custom probe. These mocks do not establish server authorization correctness.
+
+A first script launch failed before Vite/browser startup because the temporary Windows ESM import lacked a `file:///` URL (exit 1). Correcting only that temporary import allowed the first actual browser attempt. That attempt verified desktop visibility, expanded, and stopped on the pointer-size failure. A separate continuation collected previously unrun checks with keyboard activation of companion buttons. No CLI suite was rerun; the pointer failure remains a failure. Initial browser attempt logged one successful visibility check followed by the blocker. Continuation logged **13 true, 2 false, 1 uncertified** observations. Its zero process exit is not a PASS verdict.
+
+- Desktop companion visible on both `/legal` and `/account`. Keyboard-activated Small/Medium/Large widths were **288 / 384 / 512 px**. Large persisted across a full reload (512 px after restoring expansion). Size choice, rather than expanded state, was the persistence requirement tested. Pointer size operation failed as above.
+- Before minimising, the probe stored both a window marker and the companion/panel DOM references and set a marker property on the host node. After minimise/restore, all references/markers survived and checked consent remained checked. No document reload occurred and avatar bootstrap/token counts stayed **0**. No live session or transcript existed, so their persistence is uncertified.
+- `/legal` has no signed-in `/account` link. A temporary probe anchor to `/account` was inserted in the browser DOM to exercise the production delegated click handler; it was not written to source. Activating the anchor swapped actual page content without reloading the document; host and live-panel nodes were identical, and bootstrap/token counts stayed **0**. This is a handler probe, not evidence of an existing legal-page account navigation affordance.
+- Back and forward swapped actual page content and preserved window, host and panel identity. The account page refetched `/api/auth/csrf` and `/api/auth/me` on each remount; the legal page's existing passive session reconciliation remains in source. No avatar bootstrap/token requests occurred during these transitions.
+- Keyboard Tab reached all three named size buttons and `Minimise Myra`; Space/Enter changed size and minimised/restored. Tab eventually left the companion, so this tested route was not trapped. Controls expose text names, size pressed state, toggle expanded state and controls association. Heading announcement worked, but settled heading focus failed as above.
+- Collapsed mobile bar visible: x=0, y=567.8125, w=375, h=99.1875, body bottom padding 64 px. Search button center remained hit-testable. Expanded sheet: h=413.53125 (62% viewport), body padding 413.54 px, no horizontal overflow, but primary action hit testing failed. Only `/legal` at 375x667 received this custom mobile check.
+- Before explicit action, Start was disabled, consent unchecked, phase idle and avatar bootstrap/token count **0**. Checking consent alone, expansion, minimisation, navigation and history did not start anything. The probe never started browser speech or a microphone.
+- Only for the explicit fallback check, consent plus Start produced **one intercepted bootstrap and one intercepted token request**; the synthetic 503 token response produced phase `error` and visible `Live avatar unavailable. The text guide below remains available.` No SDK/provider session was created; total external request attempts **0**. This proves UI failure rendering under the supplied no-key response, not the real API's no-key contract.
+- Live caption/transcript keyboard access and live typed input were unavailable without a session. Source renders a named polite live-caption container when captions exist; the full unit attempt did not certify its mocked tests. No live captions, voice turn, voice dictation, provider-side actions, actual session continuity or media playback is certified.
+
+## M1-M10 disposition
+
+| Item | Independent evidence and remaining limitation | Disposition |
+|---|---|---|
+| M1 desktop PiP and size | Visible at 1280x800 on legal/account; keyboard widths 288/384/512; Large survives reload. Body intercepts pointer size control. No animated provider video without a key. | CHANGES_REQUIRED / live video uncertified |
+| M2 mobile unobstructed | 375x667 bar and sheet, padding and 375/375 width verified; primary search action covered after expansion/target scrolling. Narrower and account mobile checks absent. | CHANGES_REQUIRED |
+| M3 Mia avatar / Dana voice | This commit changes no server persona configuration, identifiers or stock overrides. No secret/config contents read or provider/owner voice confirmation performed. Placeholder portrait is not persona proof. | UNCERTIFIED |
+| M4 authenticated continuity | Same host/panel/document across mocked signed-in legal/account and history. Actual live continuity unavailable; `/myra` origin remains page-owned. | CHANGES_REQUIRED / live continuity uncertified |
+| M5 minimise/expand/restore | Same nodes, marker, document and checked-consent state; zero bootstrap/mint during toggling. Header pointer access defect; actual session/transcript preservation unavailable. | PARTIAL / CHANGES_REQUIRED |
+| M6 voice-first interactions | No microphone/provider permitted. Existing voice/action/refusal source was inspected; full unit regression incomplete and integrated security scenarios blocked. | UNCERTIFIED |
+| M7 alternatives/accessibility | Named controls, Tab/Space/Enter, size/toggle operation, exit from companion and announcement observed. Settled H1 focus failed; pointer obstruction; no live-caption browser check or full screen-reader audit. | CHANGES_REQUIRED |
+| M8 consent/privacy/security | No auto-start; unchecked/disabled consent gate verified; consent stayed required and persisted through same-session UI changes. Confirmation handlers not weakened by diff. Full security behavior not certified because regression scenarios fail early and unit suite incomplete. | PARTIAL |
+| M9 truthful fallback | Idle says not connected; intercepted 503 shows explicit unavailable/local-guide fallback, never live. No stock provider substitution started. Real no-key backend contract not reached by custom probe. | UI failure-path verified; backend/live UNCERTIFIED |
+| M10 no navigation restart/remint | Zero bootstrap/token requests during shell navigation/history/minimise. No live session existed; `/myra` page-owned panel remains a source-level exception. | PARTIAL / CHANGES_REQUIRED |
+
+## Inspection and dependency inventory
+
+Required implementation inventory: all 13 non-test paths in `git diff HEAD^ HEAD --name-status`: `apps/web/src/main.tsx`; `dashboard/DashboardApp.tsx`; `myra/{AnamMyraPanel.tsx,MyraCompanionHost.tsx,MyraPage.tsx,PageGuidance.tsx,liveJourneyActions.ts,myraCompanion.css}`; `shell/{AppShell.tsx,appNavigation.ts,appRoutes.tsx,companionContext.ts}`; `voice/VoiceControl.tsx` (paths after the first share `apps/web/src/`). Source dependencies include existing account/legal/cases pages and clients, session signals, voice services, Anam client/disclosures, dashboard local assistant/portrait and existing CSS. These were used from the committed snapshot, with no application overlay.
+
+Required test inventory: new committed `shell/{AppShell.test.tsx,appNavigation.test.ts,companionPages.test.tsx}`, all maintained `apps/{server,web}/**/*.test.*`, `tests/setup.ts`, `vitest.config.ts`, and the existing 68-test main `tests/e2e`/`playwright.config.ts` regression set. Dependency/config inventory: committed `package.json`, `package-lock.json`, TypeScript and Vite config; pre-existing installed `node_modules`, local browser cache; SDK `@anam-ai/js-sdk` 4.30.1. The installed dependency tree/browser binaries were not freshly reinstalled or independently hash-audited. All source/test changes belong to this exact commit; `git diff HEAD^ HEAD --numstat` shows three added test files and **no modification/removal of any existing test file or assertion**. TDD chronology is not certified by this verification.
+
+The shell renders one `MyraCompanionHost` outside the keyed page slot. Page swaps do not key/remount this host; visibility and minimise use `hidden`, not conditional mounting. Actual browser identity checks support that finding. Initial React development StrictMode effect replay is not a navigation remount. The additional dedicated `/myra` page panel is the ownership exception described above.
+
+Internal delegated links and confirmed Myra/voice actions use shell navigation and History APIs. **`window.location.assign` has not been removed entirely**: `shell/appNavigation.ts:25` retains it as the explicit fallback when no shell navigator handles a path; `location.replace` also remains. It was not called during the tested shell transitions. New-tab/download/external/unknown links intentionally retain native browser handling.
+
+The keyed page slot remounts navigated pages, so their existing loading/auth effects rerun. The account browser request inventory demonstrates this. Pages retain their existing data fetching rather than relying on stale shell snapshots; downstream real protected-data behavior remains uncertified due to the regression failures.
+
+## Completion addendum
+
+Native browser totals, cleanup and final Git state are appended below after the single run finishes. No acceptance/merge/publication gate is waived by any result in this report.
+### Single native Playwright run: final observed outcomes
+
+| Project | Passed | Failed | Skipped | Total |
+|---|---:|---:|---:|---:|
+| chromium | 5 | 29 | 0 | 34 |
+| chromium-narrow | 5 | 27 | 2 | 34 |
+| **Total** | **10** | **56** | **2** | **68** |
+
+All 68 list-reporter rows were parsed from the saved output. **66 cases executed; 2 existing narrow bfcache cases skipped.** The runner then stalled during teardown, with no final summary, `.last-run.json` completion record or natural exit code. Only its owned exec session was interrupted with Ctrl-C; the tool returned **exit 1**. This is not represented as a natural Playwright failure exit or certified clean normal teardown. The suite was not rerun.
+
+All 56 generated error contexts were inspected/classified: **52 ambiguous-status failures**, **2 foundation hidden-form-count failures**, **2 known phone-footer viewport failures**. Thus there are **54 failures beyond the known expected assertion**. The known case is `tests/e2e/foundation.spec.ts:102` (`toBeInViewport`, case declared at line 97), once in each project. It still awaits owner decision, is not a new regression, and has not been waived or edited. Most authenticated scenarios never reached their substantive assertions because their registration helper stopped at the ambiguous status locator. Their security outcomes remain uncertified, rather than being inferred from setup failures.
+
+The custom browser collection had **14 successful observations**, **3 observed failures** (pointer-size control, settled H1 focus, expanded-mobile action hit test), and **1 explicitly uncertified caption check**, combining the first actual attempt and continuation. Scripts exited 1 then 0; the temporary import-only setup failure also exited 1 before any browser check. These observation counts do not imply M1-M10 acceptance.
+
+Final read-only checks: HEAD remained `77b7f16943b31df706c73ce5f300814c4f9c4a18`; `git diff --exit-code` returned **0**. Status contained only the original untracked `.pw-browsers/` and these two requested evidence files. No application/test/configuration/package/browser-cache writes or Git writes occurred. The explicitly requested build and native test commands produced their ordinary ignored build/test artifacts; no such artifacts were staged or published.
+
+No listeners were observed on **3001, 5173 or 5183**. The Node process inventory returned to the same three pre-existing processes (PIDs 15920, 23416 and 23620); custom Vite PIDs 26940/29164 and the native test runners were absent. The Vite collector's immediate kill message showed `exitCode null`; later process/listener inspection, rather than that message, supports cleanup. CIM ancestry inspection was denied, so ancestry-based cleanup certification is not claimed.
+
+Remaining unrun/uncertified work: completed full unit regression; normal native Playwright teardown/exit; all scenarios blocked by registration/status failures; skipped bfcache cases; real authenticated backend continuity beyond the probe's mocked identity; live animated video/audio/session/transcript and caption keyboard behavior; Mia/Dana identity and owner confirmation; all supported voice interactions/refusals in an integrated browser; mobile account controls, a narrower viewport and manual scrolling recovery; complete screen-reader/WCAG/cross-browser audit; publication/history revalidation of final evidence; Claude review and owner acceptance. No provider access is authorized by this report.
+
+**Final disposition: CHANGES_REQUIRED.** Fix the observed control overlap, mobile action obstruction/focus integration, page-owned `/myra` session exception and new browser regression failures, then independently verify a new committed correction. The incomplete unit/teardown evidence also remains open. No production, merge or publication approval is implied.
