@@ -32,7 +32,7 @@ async function createAccount(page: Page, email: string): Promise<void> {
   await page.locator('#create-email').fill(email);
   await page.locator('#create-password').fill(PASSWORD);
   await page.getByRole('button', { name: /create account/i }).click();
-  await expect(page.getByRole('status')).toContainText(/account request accepted/i);
+  await expect(page.getByRole('main').getByRole('status')).toContainText(/account request accepted/i);
 }
 
 async function signIn(page: Page, email: string): Promise<void> {
@@ -506,7 +506,10 @@ test.describe('legal workflow in a real browser (A7)', () => {
         const page = await (await bfcacheContext(browser)).newPage();
         await newAccount(page, 'legal-bfcache');
         await showNoticeResult(page);
-        await page.getByRole('link', { name: /back to the foundation page/i }).click();
+        // In-app links swap pages inside the persistent shell (the history test
+        // above covers that path), so leave with a document navigation to put
+        // this page into the back/forward cache.
+        await page.goto('/');
         await page.waitForURL(`${BASE}/`);
         // A restored page fires no load event.
         await page.goBack({ waitUntil: 'commit' });
@@ -528,7 +531,8 @@ test.describe('legal workflow in a real browser (A7)', () => {
         const page = await context.newPage();
         await newAccount(page, 'legal-bfcache-a');
         await showNoticeResult(page);
-        await page.getByRole('link', { name: /back to the foundation page/i }).click();
+        // A document navigation, so this page enters the back/forward cache (see above).
+        await page.goto('/');
         await page.waitForURL(`${BASE}/`);
 
         // Account B signs in elsewhere and its session cookie replaces A's in

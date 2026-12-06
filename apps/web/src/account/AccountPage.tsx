@@ -13,6 +13,7 @@ import {
   type DeletionLifecycle,
 } from './accountDeletionClient';
 import AccountDeletionSection, { AccountDeletionResult } from './AccountDeletionSection';
+import { useCompanion } from '../shell/companionContext';
 import './account.css';
 
 interface AccountPageProps {
@@ -80,6 +81,11 @@ export default function AccountPage({
   const requestId = useRef(0);
   const onboardingHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const previousSignedInRef = useRef(false);
+  // After an in-document shell navigation the shell moves focus to this page's
+  // h1, so the first authoritative load must not pull focus to the onboarding
+  // heading. A later sign-in still moves focus there; direct loads are unchanged.
+  const { arrivedByNavigation } = useCompanion();
+  const keepShellFocusRef = useRef(arrivedByNavigation);
   const speech = useBrowserSpeech();
   const speechNoteId = useId();
   const bootstrapRef = useRef<{
@@ -120,12 +126,17 @@ export default function AccountPage({
     entry.promise.then(
       ([token, currentUser]) => {
         if (!active) return;
+        if (keepShellFocusRef.current) {
+          keepShellFocusRef.current = false;
+          previousSignedInRef.current = currentUser !== null;
+        }
         setCsrfToken(token);
         setUser(currentUser);
         setLoading(false);
       },
       () => {
         if (!active) return;
+        keepShellFocusRef.current = false;
         setLoading(false);
         setLoadError(true);
       },

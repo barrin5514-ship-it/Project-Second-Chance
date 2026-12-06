@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import MyraCompanionHost from '../myra/MyraCompanionHost';
+import MyraCompanionHost, { type MyraCompanionHandle } from '../myra/MyraCompanionHost';
 import { APP_NAVIGATION_EVENT, setAppNavigator } from './appNavigation';
 import { companionHiddenWhenIdle, renderAppPage, routeKeyForPath, type RouteKey, type ShellRoute } from './appRoutes';
 import { CompanionContext } from './companionContext';
@@ -76,6 +76,8 @@ export default function AppShell({
   const [announcement, setAnnouncement] = useState('');
   const [pageLabel, setPageLabel] = useState<string | undefined>(undefined);
   const slotRef = useRef<HTMLDivElement | null>(null);
+  const companionRef = useRef<MyraCompanionHandle | null>(null);
+  const openCompanion = useCallback(() => companionRef.current?.open(), []);
 
   const navigate = useCallback((path: string, options?: { replace?: boolean }): boolean => {
     let url: URL;
@@ -163,7 +165,10 @@ export default function AppShell({
     };
   }, [route]);
 
-  const context = useMemo(() => ({ inShell: true, companionActive }), [companionActive]);
+  const context = useMemo(
+    () => ({ inShell: true, companionActive, arrivedByNavigation: route.announce, openCompanion }),
+    [companionActive, route.announce, openCompanion],
+  );
   // Never hide a companion whose session may still hold the microphone.
   const hideCompanion = companionHiddenWhenIdle(route.key) && !companionActive;
 
@@ -175,7 +180,12 @@ export default function AppShell({
       <p className="visually-hidden" role="status" aria-live="polite" data-testid="shell-route-announcer">
         {announcement}
       </p>
-      <MyraCompanionHost hidden={hideCompanion} pageLabel={pageLabel} onActiveChange={setCompanionActive} />
+      <MyraCompanionHost
+        ref={companionRef}
+        hidden={hideCompanion}
+        pageLabel={pageLabel}
+        onActiveChange={setCompanionActive}
+      />
     </CompanionContext.Provider>
   );
 }

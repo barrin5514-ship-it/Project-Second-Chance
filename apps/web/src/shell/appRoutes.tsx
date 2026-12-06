@@ -29,9 +29,14 @@ export function routeKeyForPath(pathname: string): RouteKey | null {
   return null;
 }
 
-/** Routes where the dedicated page already owns Myra, so the idle companion stays out of the way. */
+/**
+ * Routes where the idle companion stays out of the way. The landing page has its
+ * own local Myra introduction and no live panel. The /myra page shows the
+ * companion: it is the only live Myra panel everywhere, so a session started
+ * from /myra keeps running when the visitor moves on.
+ */
 export function companionHiddenWhenIdle(key: RouteKey): boolean {
-  return key === 'landing' || key === 'myra' || key === 'mira';
+  return key === 'landing';
 }
 
 const MyraRoute = lazy(() =>

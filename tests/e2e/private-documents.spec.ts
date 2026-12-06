@@ -20,7 +20,7 @@ async function createAccount(page: Page, email: string): Promise<void> {
   await page.locator('#create-email').fill(email);
   await page.locator('#create-password').fill(PASSWORD);
   await page.getByRole('button', { name: /create account/i }).click();
-  await expect(page.getByRole('status')).toContainText(/account request accepted/i);
+  await expect(page.getByRole('main').getByRole('status')).toContainText(/account request accepted/i);
   await page.locator('#signin-email').fill(email);
   await page.locator('#signin-password').fill(PASSWORD);
   await page.getByRole('button', { name: /^Sign in$/ }).click();
@@ -57,7 +57,7 @@ test.describe('private cases and encrypted documents', () => {
       buffer: file,
     });
     await page.getByRole('button', { name: /upload encrypted document/i }).click();
-    await expect(page.getByRole('status')).toContainText(/document uploaded and encrypted/i);
+    await expect(page.getByRole('main').getByRole('status')).toContainText(/document uploaded and encrypted/i);
     await expect(page.getByText(/fictional\.pdf/)).toBeVisible();
 
     const downloadPromise = page.waitForEvent('download');

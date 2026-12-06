@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import AssistantPanel from '../dashboard/AssistantPanel';
 import MyraPortrait from '../dashboard/MyraPortrait';
 import AnamMyraPanel from './AnamMyraPanel';
@@ -10,6 +10,11 @@ import './myraCompanion.css';
 
 export type CompanionSize = 'small' | 'medium' | 'large';
 type CompanionLayout = 'pip' | 'sheet';
+
+export interface MyraCompanionHandle {
+  /** Expands the companion and moves focus into its content. Never starts a session. */
+  open: () => void;
+}
 
 const SIZES: readonly { value: CompanionSize; label: string }[] = [
   { value: 'small', label: 'Small' },
@@ -65,20 +70,25 @@ function useCompanionLayout(): CompanionLayout {
  * session is always the panel's explicit "End live conversation" control.
  * Nothing starts automatically; the panel's consent gate and session cap apply.
  */
-export default function MyraCompanionHost({
-  hidden = false,
-  pageLabel,
-  onActiveChange,
-}: {
-  hidden?: boolean;
-  pageLabel?: string;
-  onActiveChange?: (active: boolean) => void;
-}): JSX.Element {
+const MyraCompanionHost = forwardRef<
+  MyraCompanionHandle,
+  {
+    hidden?: boolean;
+    pageLabel?: string;
+    onActiveChange?: (active: boolean) => void;
+  }
+>(function MyraCompanionHost({ hidden = false, pageLabel, onActiveChange }, ref): JSX.Element {
   const [expanded, setExpanded] = useState(false);
+  // The companion's content mounts the first time the companion is shown and is
+  // then never unmounted. An idle companion that has only ever been hidden (a
+  // direct load of the landing page) therefore adds no controls to the page.
+  const [contentMounted, setContentMounted] = useState(!hidden);
+  const [focusBody, setFocusBody] = useState(false);
   const [size, setSize] = useState<CompanionSize>(readStoredSize);
   const [active, setActive] = useState(false);
   const layout = useCompanionLayout();
   const toggleRef = useRef<HTMLButtonElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const bodyId = useId();
   const titleId = useId();
 
@@ -89,6 +99,28 @@ export default function MyraCompanionHost({
     },
     [onActiveChange],
   );
+
+  useEffect(() => {
+    if (!hidden) setContentMounted(true);
+  }, [hidden]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      open: () => {
+        setContentMounted(true);
+        setExpanded(true);
+        setFocusBody(true);
+      },
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!focusBody || !expanded || hidden) return;
+    setFocusBody(false);
+    bodyRef.current?.focus();
+  }, [expanded, focusBody, hidden]);
 
   useEffect(() => {
     if (hidden) return undefined;
@@ -162,23 +194,35 @@ export default function MyraCompanionHost({
         </button>
       </div>
 
-      <div id={bodyId} className="myra-companion-body" hidden={!expanded}>
-        <div className="dash myra-site-dock-scope">
-          <AnamMyraPanel compact onActiveChange={reportActive} />
-        </div>
-        <p className="myra-site-dock-note">
-          The live avatar is optional. It uses your microphone only after you tick consent and press Start, and Anam
-          receives that audio. Your camera stays off. It stays connected while you move between pages; minimising
-          does not end it. Use End live conversation to stop it. Page guidance and the short text guide are local:
-          they use pre-written steps or a simulation, cannot see your case or documents, and do not start the live
-          avatar.
-        </p>
-        <PageGuidance />
-        <VoiceControl pageLabel={pageLabel} />
-        <div className="dash myra-site-dock-scope">
-          <AssistantPanel compact />
-        </div>
+      <div
+        id={bodyId}
+        ref={bodyRef}
+        className="myra-companion-body"
+        hidden={!expanded}
+        tabIndex={-1}
+      >
+        {contentMounted ? (
+          <>
+            <div className="dash myra-site-dock-scope">
+              <AnamMyraPanel compact onActiveChange={reportActive} />
+            </div>
+            <p className="myra-site-dock-note">
+              The live avatar is optional. It uses your microphone only after you tick consent and press Start, and Anam
+              receives that audio. Your camera stays off. It stays connected while you move between pages; minimising
+              does not end it. Use End live conversation to stop it. Page guidance and the short text guide are local:
+              they use pre-written steps or a simulation, cannot see your case or documents, and do not start the live
+              avatar.
+            </p>
+            <PageGuidance />
+            <VoiceControl pageLabel={pageLabel} />
+            <div className="dash myra-site-dock-scope">
+              <AssistantPanel compact />
+            </div>
+          </>
+        ) : null}
       </div>
     </aside>
   );
-}
+});
+
+export default MyraCompanionHost;

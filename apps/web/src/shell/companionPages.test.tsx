@@ -35,7 +35,12 @@ function renderMyraPage(state: CompanionState): void {
 
 describe('pages inside the persistent shell', () => {
   it('the dashboard does not render its own Anam panel or Ask Myra dock inside the shell', () => {
-    render(inShell({ inShell: true, companionActive: false }, <DashboardApp initialView="home" />));
+    render(
+      inShell(
+        { inShell: true, companionActive: false, arrivedByNavigation: false, openCompanion: vi.fn() },
+        <DashboardApp initialView="home" />,
+      ),
+    );
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /ask myra/i })).not.toBeInTheDocument();
     expect(document.querySelector('section[aria-label="Live Myra avatar"]')).toBeNull();
@@ -46,14 +51,35 @@ describe('pages inside the persistent shell', () => {
     expect(screen.getByRole('button', { name: /ask myra/i })).toBeInTheDocument();
   });
 
-  it('the /myra page keeps its own live panel while the shell companion is idle', async () => {
-    renderMyraPage({ inShell: true, companionActive: false });
-    expect(await screen.findByRole('region', { name: 'Live Myra avatar' })).toBeInTheDocument();
+  it('the /myra page inside the shell never renders its own live panel and opens the shell companion instead', async () => {
+    const openCompanion = vi.fn();
+    renderMyraPage({ inShell: true, companionActive: false, arrivedByNavigation: false, openCompanion });
+    const open = await screen.findByRole('button', { name: /open the myra video companion/i });
+    expect(screen.queryByRole('region', { name: 'Live Myra avatar' })).not.toBeInTheDocument();
+    open.click();
+    expect(openCompanion).toHaveBeenCalledTimes(1);
   });
 
-  it('the /myra page defers to an active shell companion instead of showing a second live control', async () => {
-    renderMyraPage({ inShell: true, companionActive: true });
-    expect(await screen.findByText(/live Myra session is already open in the Myra video companion/i)).toBeInTheDocument();
+  it('the /myra page reports an active shell companion session instead of showing a second live control', async () => {
+    renderMyraPage({ inShell: true, companionActive: true, arrivedByNavigation: false, openCompanion: vi.fn() });
+    expect(await screen.findByText(/live Myra session is open in the Myra video companion/i)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Live Myra avatar' })).not.toBeInTheDocument();
+  });
+
+  it('the /myra page outside the shell keeps its own live panel', async () => {
+    render(
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [] }}
+        client={{
+          getConsent: vi.fn(async () => false),
+          grantConsent: vi.fn(async () => true),
+          revokeConsent: vi.fn(async () => true),
+          guidance: vi.fn(),
+          sessionReference: vi.fn(async () => 'sessref-test'),
+        }}
+      />,
+    );
+    expect(await screen.findByRole('region', { name: 'Live Myra avatar' })).toBeInTheDocument();
   });
 });

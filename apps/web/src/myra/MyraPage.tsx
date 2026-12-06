@@ -65,7 +65,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const sendSeq = useRef(0);
   const queryRef = useRef<HTMLTextAreaElement | null>(null);
   const logId = useId();
-  const { companionActive } = useCompanion();
+  const { inShell, companionActive, openCompanion } = useCompanion();
   const queryId = useId();
   const logRef = useRef<HTMLDivElement | null>(null);
   const userRef = useRef<string | null>(null);
@@ -522,13 +522,21 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
 
       <section className="dash-card" aria-labelledby={`${logId}-chat`}>
         <h2 id={`${logId}-chat`}>Talk with Myra</h2>
-        {companionActive ? (
-          // One live Myra control at a time: a session started elsewhere keeps
-          // running in the shell companion rather than in a second panel here.
-          <p className="dash-sidebar-note" role="note">
-            A live Myra session is already open in the Myra video companion at the edge of the screen. Use its End
-            live conversation control to stop it; you can then start a live session here.
-          </p>
+        {inShell ? (
+          // One live Myra panel everywhere: inside the shell the companion owns
+          // it, so a session started from this page survives navigation.
+          <>
+            <p className="dash-sidebar-note" role="note">
+              {companionActive
+                ? 'A live Myra session is open in the Myra video companion at the edge of the screen. It keeps running while you move between pages; use its End live conversation control to stop it.'
+                : 'The live avatar runs in the Myra video companion at the edge of the screen, so a conversation you start keeps running while you move between pages. Nothing starts until you tick consent and press Start there.'}
+            </p>
+            <div className="field-actions">
+              <button type="button" onClick={openCompanion}>
+                {companionActive ? 'Show the Myra video companion' : 'Open the Myra video companion'}
+              </button>
+            </div>
+          </>
         ) : (
           <AnamMyraPanel />
         )}

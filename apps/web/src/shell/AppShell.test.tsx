@@ -52,6 +52,9 @@ vi.mock('@anam-ai/js-sdk', () => ({
 }));
 
 import AppShell, { type ShellRoute } from './AppShell';
+import AccountPage from '../account/AccountPage';
+import type { AccountClient } from '../account/accountClient';
+import MyraPage from '../myra/MyraPage';
 
 /** Network double: counts the bootstrap and token-mint requests the real anamClient makes. */
 function installNetwork(): { bootstrap: () => number; mint: () => number; fetch: ReturnType<typeof vi.fn> } {
@@ -258,7 +261,95 @@ describe('persistent application shell', () => {
   });
 });
 
+function signedInAccountClient(): AccountClient {
+  return {
+    csrf: vi.fn(async () => 'csrf-1'),
+    me: vi.fn(async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' })),
+    register: vi.fn(async () => undefined),
+    login: vi.fn(async () => ({ user: { id: 'usr_fictional', email: 'synthetic@example.test' }, csrfToken: 'csrf-2' })),
+    logout: vi.fn(async () => undefined),
+  };
+}
+
+/** Synthetic pages, except that /account and /myra render the real pages with fake clients. */
+function pagesWithReal(route: ShellRoute): ReactNode {
+  if (route.key === 'account') return <AccountPage client={signedInAccountClient()} />;
+  if (route.key === 'myra') {
+    return (
+      <MyraPage
+        account={{ me: async () => ({ id: 'usr_fictional', email: 'synthetic@example.test' }) }}
+        cases={{ listCases: async () => [] }}
+        client={{
+          getConsent: vi.fn(async () => false),
+          grantConsent: vi.fn(async () => true),
+          revokeConsent: vi.fn(async () => true),
+          guidance: vi.fn(),
+          sessionReference: vi.fn(async () => 'sessref-test'),
+        }}
+      />
+    );
+  }
+  return testPages(route);
+}
+
+describe('page focus after shell navigation', () => {
+  it('settles focus on the new page H1 even after the account page finishes loading a signed-in user', async () => {
+    installNetwork();
+    window.history.replaceState(null, '', '/legal');
+    const user = userEvent.setup();
+    render(<AppShell renderPage={pagesWithReal} />);
+
+    await user.click(screen.getByRole('link', { name: 'Account' }));
+
+    // Wait until the signed-in content (and its onboarding heading) has rendered.
+    await screen.findByRole('heading', { name: /where would you like to start/i });
+    await waitFor(() => expect(screen.getByTestId('shell-route-announcer')).toHaveTextContent('Page changed: Account'));
+    expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toHaveFocus();
+  });
+});
+
+describe('the /myra page inside the shell', () => {
+  it('uses the shell companion as the only live panel and keeps a session started there across navigation', async () => {
+    const network = installNetwork();
+    window.history.replaceState(null, '', '/myra');
+    const user = userEvent.setup();
+    render(<AppShell renderPage={pagesWithReal} />);
+
+    expect(await screen.findByRole('heading', { name: 'Talk with Myra' })).toBeInTheDocument();
+    // One live panel in the whole document, and it belongs to the companion.
+    expect(document.querySelectorAll('section[aria-label="Live Myra avatar"]')).toHaveLength(1);
+    expect(companion()).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: /open the myra video companion/i }));
+    expect(companion()).toHaveAttribute('data-state', 'expanded');
+    expect(companion().contains(document.activeElement)).toBe(true);
+
+    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
+    await waitFor(() => expect(livePanel()).toHaveAttribute('data-anam-phase', 'live'));
+
+    act(() => {
+      window.history.pushState(null, '', '/legal');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.getByRole('heading', { level: 1, name: 'Test page legal' })).toBeInTheDocument();
+    expect(livePanel()).toHaveAttribute('data-anam-phase', 'live');
+    expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
+    expect(network.mint()).toBe(1);
+  });
+});
+
 describe('production routes inside the shell', () => {
+  it('an idle companion on a direct landing load contributes no form controls', () => {
+    installNetwork();
+    window.history.replaceState(null, '', '/');
+    render(<AppShell renderPage={testPages} />);
+    expect(companion()).not.toBeVisible();
+    expect(document.querySelectorAll('form, input:not([type="range"]), textarea, select')).toHaveLength(0);
+  });
+
   it('a direct /dashboard deep link renders the real dashboard with exactly one live Myra panel', async () => {
     installNetwork();
     window.history.replaceState(null, '', '/dashboard/privacy');
@@ -393,13 +484,14 @@ describe('Myra video companion presentation', () => {
     expect(captions).toHaveAttribute('aria-live', 'polite');
   });
 
-  it('hides the idle shell companion on the dedicated /myra page so only one Myra control shows', async () => {
+  it('shows the idle shell companion on the dedicated /myra page, which owns no live panel of its own', async () => {
     installNetwork();
     const user = userEvent.setup();
     render(<AppShell renderPage={testPages} />);
     await user.click(screen.getByRole('link', { name: 'Myra page' }));
     expect(window.location.pathname).toBe('/myra');
-    expect(companion()).not.toBeVisible();
+    expect(companion()).toBeVisible();
+    expect(document.querySelectorAll('section[aria-label="Live Myra avatar"]')).toHaveLength(1);
   });
 
   it('keeps an active shell session visible on /myra instead of hiding a live microphone', async () => {

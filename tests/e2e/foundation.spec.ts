@@ -39,8 +39,8 @@ test.describe('foundation landing', () => {
 
     await page.goto('/');
 
-    await expect(page.getByRole('status')).toContainText(/local demo service available/i);
-    await expect(page.getByRole('status')).toContainText(/fictional-data mode/i);
+    await expect(page.getByRole('main').getByRole('status')).toContainText(/local demo service available/i);
+    await expect(page.getByRole('main').getByRole('status')).toContainText(/fictional-data mode/i);
     // The foundation flow must never contact an AI provider, court source or
     // the optional Mira avatar API; only the health contract is allowed.
     expect(external).toEqual([]);
@@ -65,9 +65,9 @@ test.describe('foundation landing', () => {
 
     await page.goto('/');
 
-    await expect(page.getByRole('status')).toContainText(/local demo service is unavailable/i);
+    await expect(page.getByRole('main').getByRole('status')).toContainText(/local demo service is unavailable/i);
     // Failure must not imply the app is ready.
-    await expect(page.getByRole('status')).not.toContainText(/available in fictional-data mode/i);
+    await expect(page.getByRole('main').getByRole('status')).not.toContainText(/available in fictional-data mode/i);
 
     const retry = page.getByRole('button', { name: /retry/i });
     await expect(retry).toBeEnabled();
@@ -77,7 +77,7 @@ test.describe('foundation landing', () => {
     failing = false;
     await page.keyboard.press('Enter');
 
-    await expect(page.getByRole('status')).toContainText(/local demo service available/i);
+    await expect(page.getByRole('main').getByRole('status')).toContainText(/local demo service available/i);
     await expect(page.getByRole('button', { name: /retry/i })).toHaveCount(0);
   });
 
@@ -91,7 +91,7 @@ test.describe('foundation landing', () => {
     );
 
     await page.goto('/');
-    await expect(page.getByRole('status')).toContainText(/local demo service is unavailable/i);
+    await expect(page.getByRole('main').getByRole('status')).toContainText(/local demo service is unavailable/i);
   });
 
   test('is readable and operable on a phone viewport without horizontal scrolling', async ({ page }) => {
