@@ -55,6 +55,30 @@
   border-radius: inherit;
 }
 
+.myra-companion-heading {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.myra-companion-controls {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Expanded: the size row and Minimise sit on their own line under the header. */
+.myra-companion[data-state='expanded'] .myra-companion-controls {
+  flex-basis: 100%;
+}
+
+.myra-companion[data-state='expanded'] .myra-companion-toggle {
+  margin-left: auto;
+}
 .myra-companion-title {
   flex: 1 1 auto;
   min-width: 0;
@@ -71,6 +95,16 @@
   color: #33475e;
   font-size: 0.72rem;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The companion is already the card: the live panel inside it drops its own
+   frame so the hierarchy is one card, not a card inside a card. */
+.myra-companion .anam-live {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .myra-companion-status.is-active {
@@ -137,6 +171,55 @@
 .myra-companion-body .anam-live-video {
   width: 100%;
   height: auto;
+}
+
+/* Dashboard welcome column (>= 75rem): an in-layout card. The shell sets top,
+   left and width from the page's slot; the slot reserves the card's height, so
+   the card scrolls with the page and never covers page content. */
+.myra-companion[data-layout='docked'] {
+  position: absolute;
+  z-index: 5;
+  border-radius: 1.25rem;
+  border-color: #e6dccb;
+  border-top: 3px solid #b8893f;
+  box-shadow:
+    0 1px 2px rgba(15, 36, 64, 0.05),
+    0 22px 44px -34px rgba(15, 36, 64, 0.6);
+}
+
+.myra-companion[data-layout='docked'] .myra-companion-bar {
+  gap: 0.6rem;
+  padding: 1rem 1.15rem 0.75rem;
+  border-bottom: 1px solid #efe7d8;
+}
+
+.myra-companion[data-layout='docked'] .myra-companion-title {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.08rem;
+  line-height: 1.25;
+}
+
+/* A tall card the height of the viewport: the video stage and disclosures are
+   in view, and the longer local guidance below scrolls inside the card rather
+   than stretching the page far past the main column. */
+.myra-companion[data-layout='docked'] {
+  max-height: max(32rem, calc(100vh - 6.5rem));
+}
+
+@supports (height: 1dvh) {
+  .myra-companion[data-layout='docked'] {
+    max-height: max(32rem, calc(100dvh - 6.5rem));
+  }
+}
+
+.myra-companion[data-layout='docked'] .myra-companion-body {
+  padding: 0.85rem 1.15rem 1.15rem;
+}
+
+.myra-companion[data-layout='docked'] .myra-companion-sizes button,
+.myra-companion[data-layout='docked'] .myra-companion-toggle {
+  min-height: 2.4rem;
+  padding: 0.3rem 0.65rem;
 }
 
 /* Desktop picture-in-picture: fixed bottom-right, beside the page. */

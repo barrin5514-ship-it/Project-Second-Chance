@@ -415,6 +415,25 @@ function AssistantDock({ hidden = false, pageLabel }: { hidden?: boolean; pageLa
 }
 
 /**
+ * The welcome-area column for the shell's single Myra companion. It holds no
+ * Myra content: on wide screens the shell positions the persistent companion
+ * over it and this column reserves the card's space. Because the companion
+ * follows the page in reading order, the first control here (visible on focus)
+ * takes keyboard users straight into the card.
+ */
+function CompanionSlot(): JSX.Element {
+  const { registerDockSlot, openCompanion } = useCompanion();
+  const copy = useI18n().t.companion;
+  return (
+    <div ref={registerDockSlot} className="dash-companion-slot" data-myra-dock-slot="">
+      <button type="button" className="dash-companion-jump" onClick={openCompanion}>
+        {copy.jumpTo}
+      </button>
+    </div>
+  );
+}
+
+/**
  * Dashboard Option 3: sidebar navigation, a welcoming Myra presence, the
  * document review screen, the employment-notice journey, a dedicated
  * assistant page and a docked "Ask Myra" assistant. UI-only with fictional data.
@@ -545,45 +564,52 @@ export default function DashboardApp({
         <h1 ref={headingRef} tabIndex={-1}>
           {t.dashboard.titles[view]}
         </h1>
-        <GuidanceAssistant currentView={view} navigate={navigate} initialMode={guidanceModeFromLocation()} />
-        {view === 'home' ? <HomeView go={go} /> : null}
-        {view === 'review' ? (
-          <ReviewView
-            client={reviewClient}
-            {...(caseId === undefined ? {} : { caseId })}
-            {...(documentId === undefined ? {} : { documentId })}
-          />
-        ) : null}
-        {view === 'employment' ? (
-          <EmploymentJourney
-            client={reviewClient}
-            {...(caseId === undefined ? {} : { caseId })}
-            {...(documentId === undefined ? {} : { documentId })}
-          />
-        ) : null}
-        {view === 'action-plan' ? (
-          <ActionPlan
-            client={reviewClient}
-            hrefFor={pathFor}
-            onNavigate={(to, event) => go(to)(event)}
-            {...(caseId === undefined ? {} : { caseId })}
-            {...(documentId === undefined ? {} : { documentId })}
-          />
-        ) : null}
-        {view === 'court-records' ? <CourtResources /> : null}
-        {view === 'legal-support' ? <LegalSupportCenter /> : null}
-        {view === 'privacy' ? (
-          <PrivacyControls
-            onClearPreview={canClear ? () => setGeneration((n) => n + 1) : undefined}
-            live={reviewClient.mode === 'api'}
-          />
-        ) : null}
-        {view === 'assistant' ? (
-          <section className="assistant-page" aria-label={t.dashboardHome.assistantRegion}>
-            <MyraPortrait size={120} />
-            <AssistantPanel />
-          </section>
-        ) : null}
+        {/* The wrapper is always rendered so switching views never remounts the
+            guidance or view content; only the welcome view adds the column. */}
+        <div className="dash-main-layout">
+          {inShell && view === 'home' ? <CompanionSlot /> : null}
+          <div className="dash-main-primary">
+            <GuidanceAssistant currentView={view} navigate={navigate} initialMode={guidanceModeFromLocation()} />
+            {view === 'home' ? <HomeView go={go} /> : null}
+            {view === 'review' ? (
+              <ReviewView
+                client={reviewClient}
+                {...(caseId === undefined ? {} : { caseId })}
+                {...(documentId === undefined ? {} : { documentId })}
+              />
+            ) : null}
+            {view === 'employment' ? (
+              <EmploymentJourney
+                client={reviewClient}
+                {...(caseId === undefined ? {} : { caseId })}
+                {...(documentId === undefined ? {} : { documentId })}
+              />
+            ) : null}
+            {view === 'action-plan' ? (
+              <ActionPlan
+                client={reviewClient}
+                hrefFor={pathFor}
+                onNavigate={(to, event) => go(to)(event)}
+                {...(caseId === undefined ? {} : { caseId })}
+                {...(documentId === undefined ? {} : { documentId })}
+              />
+            ) : null}
+            {view === 'court-records' ? <CourtResources /> : null}
+            {view === 'legal-support' ? <LegalSupportCenter /> : null}
+            {view === 'privacy' ? (
+              <PrivacyControls
+                onClearPreview={canClear ? () => setGeneration((n) => n + 1) : undefined}
+                live={reviewClient.mode === 'api'}
+              />
+            ) : null}
+            {view === 'assistant' ? (
+              <section className="assistant-page" aria-label={t.dashboardHome.assistantRegion}>
+                <MyraPortrait size={120} />
+                <AssistantPanel />
+              </section>
+            ) : null}
+          </div>
+        </div>
       </main>
     </div>
   );

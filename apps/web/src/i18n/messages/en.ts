@@ -171,6 +171,7 @@ export const en = {
     sizes: { small: 'Small', medium: 'Medium', large: 'Large' },
     expand: 'Expand Myra',
     minimise: 'Minimise Myra',
+    jumpTo: 'Go to the Myra video companion',
     note: 'The live avatar is optional. It uses your microphone only after you tick consent and press Start, and Anam receives that audio. Your camera stays off. It stays connected while you move between pages; minimising does not end it. Use End live conversation to stop it. Page guidance and the short text guide are local: they use pre-written steps or a simulation, cannot see your case or documents, and do not start the live avatar.',
   },
   live: {

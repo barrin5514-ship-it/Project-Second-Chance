@@ -174,6 +174,7 @@ export const es: Messages = {
     sizes: { small: 'Pequeño', medium: 'Mediano', large: 'Grande' },
     expand: 'Ampliar Myra',
     minimise: 'Minimizar Myra',
+    jumpTo: 'Ir a la compañera de video Myra',
     note: 'El avatar en vivo es opcional. Usa su micrófono solo después de que marque la casilla de consentimiento y pulse Iniciar, y Anam recibe ese audio. Su cámara permanece apagada. Sigue conectado mientras usted cambia de página; minimizarlo no lo termina. Use Terminar la conversación en vivo para detenerlo. La guía de la página y la guía breve de texto son locales: usan pasos ya escritos o una simulación, no pueden ver su caso ni sus documentos y no inician el avatar en vivo.',
   },
   live: {
