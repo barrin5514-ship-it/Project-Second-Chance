@@ -397,3 +397,24 @@ unit suite and a certified browser regression, then Codex re-verification.
 
 Do not treat `77b7f16` as an accepted candidate. The owner's pending decision on the legacy phone-viewport disclosure
 assertion is unchanged, and no provider session or spend occurred.
+
+## Myra companion round 2 — correction verified (2026-12-05)
+
+Claude correction `b157cd9` on top of `46ca423` fixes all seven round-1 findings: pointer-safe size controls, a shorter
+mobile sheet with matching page padding, shell/page focus coordination, single `/myra` session ownership, scoped
+status locators, lazy companion content so the landing contributes no form controls, and unit-suite slowness
+diagnosed as reporter buffering rather than a hang.
+
+**Independent verdict: CHANGES_REQUIRED solely from the pending phone-footer decision** —
+`docs/evidence/CODEX-VERIFY-COMPANION-b157cd9-2026-12-05.md`.
+
+- Typecheck 0; **unit 1,785/1,785 tests, 126 files, exit 0**; build 0.
+- Browser regression: Chromium 37/1, narrow 34/1/3 — the only failures are the two known phone-footer assertions.
+  Zero status-ambiguity and zero hidden-form failures remain.
+- All six targeted corrections were independently re-verified with synthetic browser evidence. No E2E assertion was
+  weakened or removed; test edits scope queries or change the bfcache navigation method with unchanged assertions.
+- Verifier browser teardown stalled again in its environment (no natural exit); Claude's final run exited naturally.
+
+**Remaining gates, in order:** (1) owner decision on `foundation.spec.ts:102`; (2) independent re-run of a final
+certified browser pass once that decision lands; (3) live Mia/Dana and the three-minute voice-guided journey, which
+cannot run here because no `ANAM_API_KEY` exists and automation has no microphone; (4) final owner acceptance.

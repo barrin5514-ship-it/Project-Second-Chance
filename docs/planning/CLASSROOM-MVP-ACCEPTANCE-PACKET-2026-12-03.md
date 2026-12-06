@@ -223,3 +223,44 @@ form locators are corrected.
 
 **Status: PENDING.** No item above is accepted, no provider session exists, and the regression must be fixed and
 independently re-verified before this requirement can be reported as met.
+
+## Myra sitewide companion — implementation round 2 verification (2026-12-05)
+
+Claude's correction `b157cd9` addresses all seven round-1 findings. Independent Codex verification returned
+**CHANGES_REQUIRED solely because of the pending phone-footer decision**; evidence
+`docs/evidence/CODEX-VERIFY-COMPANION-b157cd9-2026-12-05.md`.
+
+| Check | Result |
+| --- | --- |
+| Typecheck / build | exit 0 / exit 0 |
+| Full unit suite | **1,785/1,785 tests, 126 files, exit 0** — round-1 stall resolved |
+| Publication scanner | exit 1; three findings, all inside the injected `.pw-browsers` artifact |
+| Browser regression | Chromium 37 passed / 1 failed; narrow 34 passed / 1 failed / 3 skipped |
+| Remaining failures | **Only the two known phone-footer assertions**, one per project; **zero status-ambiguity and zero hidden-form failures** |
+| Browser teardown | stalled after results in the verifier's environment; Claude's final run exited naturally |
+
+Targeted synthetic browser evidence confirms each correction: pointer-safe size/minimise/expand controls, mobile
+sheet clearance with no overflow, settled H1 focus after client-side navigation, single `/myra` session ownership with
+one token mint and no stop, persistent companion/panel nodes across navigation and history with zero avatar requests,
+and consent-gated truthful 503 fallback.
+
+| Item | Round-2 disposition |
+| --- | --- |
+| M1 desktop PiP + size | Correction verified with real pointer hit-testing |
+| M2 mobile unobstructed | Correction verified at 375×667; no overflow |
+| M3 Mia/Dana | **Uncertified** — no provider contact; owner-side identity confirmation still required |
+| M4 continuity | Verified with mocked transport and real node identity; live session continuity not reproducible without a key |
+| M5 minimise/expand/restore | Correction verified; same nodes, no remint |
+| M6 voice-first | **Partial** — command/routing code and refusals pass unit coverage; no live voice turn possible here |
+| M7 captions/keyboard/focus | Correction verified; settled focus lands on the new H1; live caption audio uncertified |
+| M8 consent/security | Scoped regression evidence; nothing auto-starts |
+| M9 truthful fallback | Explicit 503 fallback verified; never pretends a session exists |
+| M10 no navigation restart | Zero token/bootstrap requests during navigation, toggling and history |
+
+No E2E assertion was weakened or removed; the only test edits scope existing queries or change the bfcache test's
+navigation method with unchanged assertions. Two obsolete unit ownership expectations were replaced and documented.
+
+**Remaining gate:** the owner decision on `tests/e2e/foundation.spec.ts:102`, which requires the footer disclosure to
+be inside the initial 375×667 viewport while the owner-approved landing reference places it in the footer. The live
+three-minute Myra journey also remains undemonstrated because no `ANAM_API_KEY` exists in this environment and
+automation has no microphone. Final owner acceptance is therefore not yet recorded.
