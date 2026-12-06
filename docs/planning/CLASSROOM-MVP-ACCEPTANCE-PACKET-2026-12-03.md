@@ -151,3 +151,39 @@ Codex independently **PASSED** `0bf618af29d33d4a56d9e692b091e83d4bd983ef` via BG
 - Final owner-selected persona `e2e06a71-3bef-40c6-abe3-629c212c01e8` / avatar `e9d42cb2-cfb1-479e-ada5-2b45150d024e` configured; backend saved-persona mode; token JWT personaId exact; no stock overrides; no live minutes.
 - Independent **Codex PASS** and **Claude PASS** at `e224aec`, plus a parallel direct Claude review PASS. Full backend suite 1226/1226. Low notes: Lab-side Dana/expressivity/prompt cannot be read with the API key; owner hands-on test remains required.
 - Evidence: `docs/evidence/MYRA-FINAL-PERSONA-2026-12-04.md`. Avatar integration is still not marked complete pending owner confirmation.
+
+## Myra sitewide video companion — owner requirement (2026-12-05)
+
+**Owner clarification recorded here immediately:** Myra must be a persistent, voice-first, **animated video companion
+throughout the application**, not a floating chatbot. This is now part of MVP acceptance. Recording it does not mark
+it implemented or accepted.
+
+### Acceptance checklist (all items currently PENDING)
+
+| # | Requirement | Acceptance evidence needed | Status |
+|---|---|---|---|
+| M1 | **Desktop:** persistent picture-in-picture avatar alongside the main application, with adjustable size | Browser evidence on a desktop viewport showing the video companion present on authenticated pages and a size control that resizes it | PENDING |
+| M2 | **Mobile:** responsive video companion positioned so it does not obstruct important content | Browser evidence at 375×667 and a narrow viewport showing no overlap with primary controls and no horizontal overflow | PENDING |
+| M3 | Approved **Mia** avatar and **Dana** voice retained | Persona/avatar identifiers unchanged; no stock override; provider-side voice identity confirmed by the owner | PENDING |
+| M4 | **Continuity across authenticated pages** | One session survives client-side navigation between authenticated pages without reconnecting or re-minting a token | PENDING |
+| M5 | **Minimize, expand, restore** without unnecessarily restarting the session | Browser evidence that minimise/expand/restore keeps the same session and transcript state | PENDING |
+| M6 | **Voice-first** navigation, dictation, document assistance, explanations, form guidance and action planning | Browser evidence of each supported voice interaction, with the existing safe refusals for deletion/passwords/submission intact | PENDING |
+| M7 | Typing, **captions**, keyboard navigation and manual controls as accessible alternatives | Unit/browser evidence for captions, keyboard operability, focus order and accessible names | PENDING |
+| M8 | Explicit **consent**, privacy controls and mandatory security confirmations preserved | Existing consent tests plus browser evidence that no session starts without consent and no confirmation is bypassed | PENDING |
+| M9 | **Truthful fallback** when the live avatar or information retrieval is unavailable | Evidence of an explicit, non-deceptive fallback state that never substitutes a stock avatar/voice or claims an action occurred | PENDING |
+| M10 | No session restart on page navigation; no unnecessary provider token mints | Probe or browser evidence counting token mints across navigation | PENDING |
+
+### Boundaries that still apply
+
+- Synthetic-only data; no real or untrusted documents; no additional live provider sessions without separate owner
+  approval; existing provider spending limits unchanged.
+- No weakening of consent, privacy, accessibility, security confirmations or existing test assertions to satisfy these
+  items. No redesign beyond what the requirement needs.
+- The presence of the requirement does not change the standing classroom-MVP limitation that no full screen-reader or
+  cross-browser audit exists.
+
+### Status
+
+Requirement recorded 2026-12-05 on the integration line `integration/e1-s3-ui-2026-12-05`. Architecture assessment,
+implementation and independent verification are outstanding; the pending owner decision on the legacy phone-viewport
+disclosure assertion is tracked separately in `docs/process/AGENT-COORDINATION-2026-12-05.md`.
