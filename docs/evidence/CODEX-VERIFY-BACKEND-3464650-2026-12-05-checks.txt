@@ -1,0 +1,124 @@
+Independent Codex verification, part B; target 346465019b51a5d6a2827c26bfdfd5bfe4a43ddb
+COMMAND: npm.cmd run typecheck
+
+> project-second-chance@0.0.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+EXIT: 0; DURATION_SECONDS: 19.326
+COMMAND: npx.cmd vitest run --no-cache
+
+ RUN  v4.1.12 [verification-worktree]
+
+npx.cmd : (node:27040) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+At line:2 char:217
++ ... Path $reportLog -Append; & npx.cmd vitest run --no-cache 2>&1 | Tee-O ...
++                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:27040) Ex...s not provided.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  89 passed (89)
+      Tests  1228 passed (1228)
+   Start at  18:33:07
+   Duration  513.32s (transform 4.03s, setup 37.50s, import 30.79s, tests 376.08s, environment 27.15s)
+
+EXIT: 0; DURATION_SECONDS: 518.711
+COMMAND: npm.cmd run build
+
+> project-second-chance@0.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 46 modules transformed.
+rendering chunks...
+computing gzip size...
+../../dist/web/index.html                   0.66 kB │ gzip:   0.40 kB
+../../dist/web/assets/index-epj9eQqS.css    7.70 kB │ gzip:   1.80 kB
+../../dist/web/assets/sdk-C45RHlCG.js       0.76 kB │ gzip:   0.45 kB
+../../dist/web/assets/App-Dse0BGo-.js       9.93 kB │ gzip:   3.91 kB
+../../dist/web/assets/index-BFm3JKt5.js   192.07 kB │ gzip:  59.47 kB
+../../dist/web/assets/js-sdk-CB7CmVvE.js  664.16 kB │ gzip: 176.74 kB
+npm.cmd : 
+At line:2 char:205
++ ... Object -FilePath $reportLog -Append; & npm.cmd run build 2>&1 | Tee-O ...
++                                          ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: 
+https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.50s
+EXIT: 0; DURATION_SECONDS: 8.598
+
+Evidence formatting: mixed PowerShell output normalized to UTF-8; absolute worktree path replaced by [verification-worktree]. No command results changed.
+COMMAND: node scripts/check-publication-safety.mjs
+publication-safety: no prohibited content found in tracked/untracked working files.
+EXIT: 0; DURATION_SECONDS: 2.239
+COMMAND: supplemental in-memory probe via node --import tsx --input-type=module (stdin)
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+System.Management.Automation.RemoteException
+AssertionError [ERR_ASSERTION]: synthetic registration
+System.Management.Automation.RemoteException
+403 !== 201
+System.Management.Automation.RemoteException
+    at status (file:///[verification-worktree]/[eval1]:20:77)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///[verification-worktree]/[eval1]:23:2 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 403,
+  expected: 201,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+System.Management.Automation.RemoteException
+Node.js v26.13.0
+EXIT: 1; DURATION_SECONDS: 2.270
+SUPPLEMENTAL PROBE CORRECTION: initial injected clock exceeded real cookie expiry, so bootstrap session was immediately pruned. Initial assertion failed 403 versus 201; 0 checks passed. Corrected fixture starts at Date.now(). Required checks were not repeated.
+COMMAND: node --import tsx --input-type=module (corrected synthetic in-memory probe, stdin)
+PASS synthetic registration: 201
+PASS synthetic login: 200
+PASS loopback Host: 403
+PASS exact Origin: 403
+PASS CSRF: 403
+PASS authentication: 401
+PASS JSON content-type: 415
+PASS 4 KiB bound: 413
+PASS missing reauthentication: 403
+PASS wrong reauthentication password: 403
+PASS valid reauthentication: 204
+PASS five minutes plus 1 ms: 403
+PASS exact five-minute boundary: 200
+PASS deletion password verification: 403
+PASS valid immediate deletion: 200
+PASS recovery mode refused: 400
+PASS legacy fields refused: 400
+PASS tenth counted deletion attempt: 200
+PASS rate limiting: 429
+PASS removed /api/account/recovery/verify: 404
+PASS removed /API/ACCOUNT/RECOVERY/VERIFY/: 404
+PASS stale lookup/enable/recover/ledger/session callbacks: 0; no deletion side effect
+PASS immediate expiry persisted SQL NULL
+PASS recovery expiry unchanged: 30 days
+PASS no accelerated legacy purge; deleting selected
+PASS failed purge retry and legacy purge at recorded deadline
+PROBE SUMMARY: 26 passed, 0 failed; memory databases; no external requests
+EXIT: 0; DURATION_SECONDS: 1.887
+COMMAND: final read-only identity/status and evidence-text inspection (not a repeat of required publication check)
+HEAD: 346465019b51a5d6a2827c26bfdfd5bfe4a43ddb
+TRACKED_STATUS: 
+SYMBOLIC_REF_EXIT: 1 (1 means detached)
+?? docs/evidence/CODEX-VERIFY-2b9be2e-9e2ec45-2026-12-05-checks.txt
+?? docs/evidence/CODEX-VERIFY-2b9be2e-9e2ec45-2026-12-05.md
+?? docs/evidence/CODEX-VERIFY-BACKEND-3464650-2026-12-05-checks.txt
+?? docs/evidence/CODEX-VERIFY-BACKEND-3464650-2026-12-05.md
+FINAL ARTIFACT TEXT CHECK: docs/evidence/CODEX-VERIFY-BACKEND-3464650-2026-12-05.md: 0 findings
+FINAL ARTIFACT TEXT CHECK: docs/evidence/CODEX-VERIFY-BACKEND-3464650-2026-12-05-checks.txt: 0 findings
+FINAL ARTIFACT CHECK EXIT: 0; 2 files checked

@@ -1,0 +1,62 @@
+Output note: shell output preserved with encoding normalized to UTF-8 and absolute worktree paths redacted.
+Independent verification of abfc0de85527ea572aaed8746232ad9ca063ab97
+COMMAND: npm.cmd run typecheck
+
+> project-second-chance@0.0.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+EXIT_CODE: 0
+DURATION_SECONDS: 17.200
+COMMAND: npx.cmd vitest run --no-cache
+
+ RUN  v4.1.12 <verification-worktree>
+
+npx.cmd : (node:18692) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+At line:2 char:195
++ ...  -FilePath $log -Append; & npx.cmd vitest run --no-cache 2>&1 | Tee-O ...
++                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:18692) Ex...s not provided.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27404) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7872) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7444) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  97 passed (97)
+      Tests  1487 passed (1487)
+   Start at  18:54:36
+   Duration  243.51s (transform 12.87s, setup 122.74s, import 105.02s, tests 403.10s, environment 196.54s)
+
+EXIT_CODE: 0
+DURATION_SECONDS: 252.282
+COMMAND: npm.cmd run build
+
+> project-second-chance@0.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 135 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) <verification-worktree>/apps/web/src/myra/myraConversationClient.ts is dynamically imported by <verification-worktree>/apps/web/src/main.tsx but also statically imported by <verification-worktree>/apps/web/src/dashboard/AssistantPanel.tsx, <verification-worktree>/apps/web/src/myra/MyraPage.tsx, dynamic import will not move module into another chunk.
+System.Management.Automation.RemoteException
+computing gzip size...
+../../dist/web/index.html                              0.66 kB │ gzip:   0.40 kB
+../../dist/web/assets/DashboardApp-Db0Fimbc.css       12.18 kB │ gzip:   3.04 kB
+../../dist/web/assets/index-DJmIMJaa.css              73.99 kB │ gzip:  14.32 kB
+../../dist/web/assets/MyraPage-L_jYz0kF.js            18.06 kB │ gzip:   5.77 kB
+../../dist/web/assets/DashboardLivePage-BPbCNHQE.js   18.48 kB │ gzip:   6.07 kB
+../../dist/web/assets/DashboardApp-VyzuwUa-.js        93.05 kB │ gzip:  26.37 kB
+../../dist/web/assets/index-1K-Gj0SG.js              408.83 kB │ gzip: 117.91 kB
+✓ built in 1.88s
+EXIT_CODE: 0
+DURATION_SECONDS: 4.625
+COMMAND: node scripts/check-publication-safety.mjs
+publication-safety: .pw-browsers\chromium_headless_shell-1255\chrome-headless-shell-win64\locales\nl.pak: generic-secret-token
+EXIT_CODE: 1
+DURATION_SECONDS: 5.066
