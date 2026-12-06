@@ -128,3 +128,26 @@ Do not switch to a stock avatar, stock voice or ephemeral persona without explic
 - Landing intro evidence: `docs/evidence/MYRA-INTRO-VIDEO-2026-12-04.md`
 - Accessibility evidence: `docs/evidence/APP-WIDE-VISUAL-2026-12-04.md`
 - Consolidated status: `docs/planning/CONSOLIDATED-STATUS-REPORT-2026-12-04.md`
+
+## Addendum — 2026-12-05 (integrated candidate)
+
+Appended; the sections above are historical and unchanged. These steps changed for the integrated candidate on
+`integration/e1-s3-ui-2026-12-05` (backend `0e074c4` + UI `2f30553`, merge `dd44dbc`, frontend fix `b61f5c8`).
+Full demo path and claims table: `docs/presentation/PRESENTATION-REFRESH-2026-12-05.md`.
+
+- **§2 and §10 superseded for deletion.** An immediate-only account deletion *request* now exists (OD-61). It is
+  not "deletion complete". The screen shows *requested, not yet completed*, seven calendar days **as a maximum**
+  (not verified) and backup retention **unverified**. There is no recovery, undo or cancellation. Make no
+  compliance, physical/third-party erasure, backup-deletion or seven-day-verification claim.
+- **§3 startup.** Backend and UI are now one tree; run the checks from the integrated worktree. Integrated full
+  suite, Playwright and independent review are pending; do not quote combined totals for this candidate.
+- **§4 accounts.** Register one extra **disposable** fictional account (`@example.test`, 15+ character password)
+  before class for the deletion beat. Never delete one of the six seeded accounts. A deleted account cannot be
+  restored; register a new one to rehearse again.
+- **§5 flow.** Add the Ask Myra dock and page guidance (1:05–2:30) and the deletion request (4:05–4:45), as
+  timed in the refresh. Total length is unchanged.
+- **§6 live Myra.** At most **one** owner-authorized live session, at most three minutes (the panel caps it at
+  2:30). Use it only after the owner has confirmed the free-tier allowance on the provider dashboard before class.
+  Otherwise use the §7 fallback.
+- **Checklist additions.** [ ] Disposable deletion account registered. [ ] Free-tier allowance confirmed by owner,
+  or live segment skipped. [ ] Live session ended and the microphone released before moving on.
