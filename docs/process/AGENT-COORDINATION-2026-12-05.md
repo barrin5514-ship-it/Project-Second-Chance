@@ -540,3 +540,29 @@ results come only from the new route and are labelled `origin: authoritative`, `
   **1,881/1,881**. The only uncertified item is the verifier's old-panel mutation assertion, blocked because a
   whole-file substitution does not compile against the newer module surface; no safe targeted mutation was run.
 - No provider contact, spend, push, merge into a source branch or deployment. Owner design review remains the gate.
+
+## Overnight authorized work — 2026-12-06/07
+
+Owner authorization covered routine, reversible work inside approved scope. The UI/UX refinement package, the legal
+navigator expansion and the justice-system addendum remain **gated**: they require owner approval/source allowlists, so
+their assessments were recorded and no code was written for them.
+
+Completed:
+
+- **Spanish completeness** (Claude, `9961175`..`e95486b`, merged at `f0508bb`): deletion result panel, deletion dialog
+  failure messages with the "nothing deleted" vs "may already be removed" distinction preserved, `/dashboard/live`,
+  live-panel labels and all eight live-panel alerts, privacy page, and shell page-load fallbacks. Myra-bound and
+  server-provided English is tagged `lang="en"`; DELETE stays literal; behaviour unchanged.
+- **Authoritative source audit** (`33b76ed`): all six catalog URLs returned HTTP 200 with their expected authority
+  titles. No catalog change; the record states reachability is not legal-accuracy, eligibility, contact or future
+  availability proof.
+- **Nightly accessibility/responsiveness probe**: 6 pages × 2 viewports, measuring horizontal overflow, visible H1
+  count, document language, companion presence and console errors. Found `/myra` overflowing by ~5px at 375px because
+  `.myra-auth-card` used content-box sizing. Fixed in `be16b1a` with a Playwright regression test (RED in both
+  projects first). Re-probe: **0 overflow pages / 12**.
+- **Regression:** unit **1,930/1,930, 141 files, exit 0**; browser **75 passed / 0 failed / 3 skipped, natural exit 0**;
+  typecheck, build and publication clean.
+
+Not started, by design: banner removal, steppers, correction redesign, draft editor, legal-support redesign, adaptive
+interaction modes, legal-navigator expansion, justice-system/document-type expansion, saved resources.
+No provider session, spend, push, protected-branch merge or deployment occurred.

@@ -368,6 +368,20 @@ control wraps its title on two lines.
 compile against the newer module surface, and no safe targeted mutation was run); live audio/video/continuity; full
 screen-reader and cross-browser audit; publication history; owner acceptance.
 
+## Overnight status — multilingual completeness, source audit, responsiveness (2026-12-06/07)
+
+- **Spanish coverage completed and merged (`f0508bb`):** deletion result panel, deletion dialog failure messages
+  (uncertainty distinction preserved), `/dashboard/live`, live-panel labels and alerts, privacy page, shell
+  page-load fallbacks. Server/Myra-bound English is tagged `lang="en"`; behaviour unchanged.
+- **Authoritative catalog re-audited (`33b76ed`):** six of six URLs HTTP 200 with expected authority titles; no
+  catalog change and no new claim.
+- **Narrow-layout defect found and fixed (`be16b1a`):** `/myra` overflowed 5px at 375px from content-box sizing;
+  now border-box with a Playwright regression test. Nightly probe across 6 pages × 2 viewports: **12/12 clean**
+  (one visible H1, no horizontal overflow, companion present, no unexpected console errors).
+- **Regression:** unit **1,930/1,930**; browser **75/0/3 natural exit 0**; typecheck/build/publication clean.
+- **Still gated pending owner approval:** UI/UX refinement package, legal navigator expansion, justice-system and
+  document-type addendum. Assessments are recorded; no code was written for them.
+
 ## Final consolidated scope — requirement coverage classification (2026-12-05)
 
 This classification follows an inspection of the integrated tree at `affa5a4` / implementation `b157cd9`. It records
