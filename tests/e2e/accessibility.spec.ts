@@ -19,4 +19,17 @@ test.describe('accessibility', () => {
       'controls whose accessible name omits their visible label',
     ).toEqual([]);
   });
+
+  test('the dashboard has no colour-contrast violations', async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.waitForLoadState('networkidle');
+    const scan = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    const contrast = scan.violations.filter((violation) => violation.id === 'color-contrast');
+    expect(
+      contrast.flatMap((violation) => violation.nodes.map((node) => node.target.join(' '))),
+      'elements below the 4.5:1 contrast threshold',
+    ).toEqual([]);
+  });
 });

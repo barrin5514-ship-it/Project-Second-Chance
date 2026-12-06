@@ -65,6 +65,14 @@
   border-color: rgba(184, 137, 63, 0.55);
 }
 
+/* The dashboard's shared control rule (.dash button) is more specific than the
+   class alone and painted these cards teal, leaving the dark labels at 1.15-2.42
+   contrast. Restore the cream surface and ink colour for every state. */
+.dash .demo-case-card {
+  background: var(--psc-surface, #fffdf8);
+  color: var(--psc-ink, #14243b);
+}
+
 .demo-case-card.is-selected {
   border-color: var(--dash-gold, #b8893f);
   background: linear-gradient(150deg, #fff8e8, #fffdf8);
@@ -101,7 +109,8 @@
   flex-wrap: wrap;
   gap: 0.2rem 0.55rem;
   margin-top: auto;
-  color: #6b7a8c;
+  /* 4.31:1 at the old #6b7a8c; the shared muted token clears 4.5:1 at 11.2px. */
+  color: #4b5a6e;
   font-size: 0.7rem;
 }
 
