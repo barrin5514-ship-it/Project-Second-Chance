@@ -508,3 +508,20 @@ publication clean. Independent Codex verification of the combined candidate is p
 
 **Deliberate separation:** the synthetic retrieval route is unchanged and still `syntheticOnly: true`; authoritative
 results come only from the new route and are labelled `origin: authoritative`, `synthetic: false`.
+
+## Translation completion and confirmation PASS — `5c5ec3f` (2026-12-06)
+
+- Claude completed the remaining page coverage (`fd017ac`) and, after an independent finding, the dashboard guidance
+  and fictional-case controls (`3b8fbeb`); both merged cleanly (`24f4fd7`, `5c5ec3f`).
+- Codex first returned **CHANGES_REQUIRED at `24f4fd7`** because Spanish `/dashboard` still rendered English
+  onboarding and fictional-case controls while inheriting `lang="es"`. That report is preserved.
+- **Codex PASS at `5c5ec3f`:** unit **1,878/1,878, 137 files, exit 0**; typecheck/build/publication 0; browser
+  **73/0/3 with a NATURAL exit 0**; dashboard Spanish recheck passed (English fixture text correctly tagged
+  `lang="en"`, no 375×667 overflow); Spanish spot checks and catalog parity 501/501 passed; no assertion weakened.
+- **Native containment:** investigated, not patched — `docs/evidence/NATIVE-CONTAINMENT-AND-TEARDOWN-INVESTIGATION-2026-12-06.md`.
+  The verifier's error 6 is a handle-snapshot race during launcher teardown; the same file passes 18/18 twice in
+  isolation and the full suite passed in the final confirmation run with no timeout.
+- **Browser teardown:** resolved by the external-server mode; both builder and verifier obtained natural exits.
+- **BGLAD:** availability confirmed by `preflight` (Codex/Claude/DSH authenticated). No BGLAD `run` was executed, so
+  this remains direct-agent coordination, not verified BGLAD execution.
+- **Live Myra:** not started; the owner will confirm free-tier allowance separately. 0 minutes, $0.

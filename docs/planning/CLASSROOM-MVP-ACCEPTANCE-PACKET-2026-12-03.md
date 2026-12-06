@@ -312,6 +312,31 @@ several page bodies stay English.
 **Live Myra:** still not run — no usage API exists to confirm the free-tier allowance, so the single authorized
 session remains unused (0 minutes, $0). Owner acceptance is not yet recorded.
 
+### Translation completion and final PASS — `5c5ec3f` (2026-12-06)
+
+Claude completed the remaining high-value Spanish coverage: legal search form and result labels, account page, cases
+page including destructive confirmations, Myra page, dashboard home/navigation, and — after Codex's finding — the
+dashboard guidance choice, guided walkthrough, completion/opt-out panels and fictional-case controls. Synthetic case
+content stays English and is marked `lang="en"` so screen readers do not treat it as Spanish.
+
+| Check | Result |
+| --- | --- |
+| Unit suite | **1,878 / 1,878, 137 files, exit 0** |
+| Typecheck / build / publication | 0 / 0 / 0 findings |
+| Browser suite | **73 passed / 0 failed / 3 skipped, NATURAL exit 0** (desktop 38; narrow 35/3) |
+| Dashboard Spanish recheck | Passed: Spanish controls, English fixture tags (`lang="en"`), no overflow at 375×667 |
+| Spanish spot checks | Legal labels and official cards, account headings, cases actions and literal DELETE gate, all passed |
+| Catalog parity | 501 / 501 English–Spanish keys; no empty Spanish strings |
+| Assertion integrity | No existing assertion weakened (verifier-confirmed) |
+
+Codex's intermediate run on `24f4fd7` returned CHANGES_REQUIRED for the dashboard gap; that report is preserved and
+the corrected commit passed. Probe-defect outputs from the verifier are preserved separately from the result.
+
+**Certified scope:** the approved multilingual core and the authoritative official-source RAG for the six scenarios,
+with synthetic/authoritative separation intact. **Uncertified:** live provider behaviour, source reachability and legal
+accuracy on the live web, publication history, production readiness, and narrow-project execution of the three
+project-targeted skips. Live Myra remains unused pending the owner's allowance confirmation.
+
 ## Final consolidated scope — requirement coverage classification (2026-12-05)
 
 This classification follows an inspection of the integrated tree at `affa5a4` / implementation `b157cd9`. It records
