@@ -525,3 +525,18 @@ results come only from the new route and are labelled `origin: authoritative`, `
 - **BGLAD:** availability confirmed by `preflight` (Codex/Claude/DSH authenticated). No BGLAD `run` was executed, so
   this remains direct-agent coordination, not verified BGLAD execution.
 - **Live Myra:** not started; the owner will confirm free-tier allowance separately. 0 minutes, $0.
+
+## Owner-approved visual direction — `057acbd` (2026-12-06)
+
+- `0b7e4c2` docked the single persistent companion as the dashboard's right-hand card (>=75rem), with fold-back to
+  the corner PiP when leaving and restore without remount. Claude's first run hit its **weekly usage limit** mid-task;
+  the uncommitted work was preserved and the round resumed after the 4am reset — no work was lost or restarted.
+- Codex on `aae7ba0`: CHANGES_REQUIRED — consent sat below provider details and out of view; the card overflowed the
+  viewport by ~50px; the mobile sheet overlaid content.
+- `3be72f6` regrouped consent/Start/disclosure at the top, fitted the card to the viewport and unified mobile sheet
+  height with page padding; merged at `057acbd`. Measurements: consent 1232→454px, card bottom 950→884px, mobile
+  375px with ≥103px clearance.
+- Codex re-check: publication 0 in a clean tree, **visual probe 37/37**, browser **73/0/3 natural exit 0**, unit
+  **1,881/1,881**. The only uncertified item is the verifier's old-panel mutation assertion, blocked because a
+  whole-file substitution does not compile against the newer module surface; no safe targeted mutation was run.
+- No provider contact, spend, push, merge into a source branch or deployment. Owner design review remains the gate.

@@ -1,0 +1,825 @@
+Codex focused visual confirmation | 2026-12-06
+HEAD (first command): 057acbd8c7e2b4cab6b3e0572a03070c2009757e
+
+COMMAND: node scripts/check-publication-safety.mjs
+publication-safety: no prohibited content found in tracked/untracked working files.
+EXIT: 0; executed once, before this confirmation evidence was written.
+
+COMMAND: node <os-temp>/psc-057acbd-confirm-probe.mjs
+Existing local servers: API 3001, web 5173; lifecycle untouched.
+Playwright 1.65.1; Chromium; viewports 1440x900 and 375x667.
+Probe derived from prior temporary probe. Changes: exclude psc-skip-link from main-control enumeration; screenshots only in OS temp; preserve numeric size width separately from documentWidth.
+No application/test/config edits. Start never pressed. External HTTP and WebSocket traffic blocked before transmission; avatar/token/bootstrap routes blocked.
+NATURAL EXIT: 0
+SUMMARY: {
+  "total": 37,
+  "passed": 37,
+  "failed": 0,
+  "primaryControls": 28,
+  "primaryPassed": 28,
+  "minimumClearance": 103.015625
+}
+FULL PROBE JSON:
+{
+  "checks": [
+    {
+      "name": "card inside 900",
+      "pass": true
+    },
+    {
+      "name": "gate visible together without scroll",
+      "pass": true
+    },
+    {
+      "name": "unchecked disabled idle",
+      "pass": true
+    },
+    {
+      "name": "tick enables Start",
+      "pass": true
+    },
+    {
+      "name": "untick disables Start",
+      "pass": true
+    },
+    {
+      "name": "idle folds to pip",
+      "pass": true
+    },
+    {
+      "name": "same host panel video",
+      "pass": true
+    },
+    {
+      "name": "pointer Small",
+      "pass": true
+    },
+    {
+      "name": "pointer Large",
+      "pass": true
+    },
+    {
+      "name": "pointer Medium",
+      "pass": true
+    },
+    {
+      "name": "focus Small",
+      "pass": true,
+      "focused": true,
+      "visible": true,
+      "outline": "solid",
+      "width": "3px"
+    },
+    {
+      "name": "keyboard Small",
+      "pass": true
+    },
+    {
+      "name": "focus Large",
+      "pass": true,
+      "focused": true,
+      "visible": true,
+      "outline": "solid",
+      "width": "3px"
+    },
+    {
+      "name": "keyboard Large",
+      "pass": true
+    },
+    {
+      "name": "focus Medium",
+      "pass": true,
+      "focused": true,
+      "visible": true,
+      "outline": "solid",
+      "width": "3px"
+    },
+    {
+      "name": "keyboard Medium",
+      "pass": true
+    },
+    {
+      "name": "pointer minimise",
+      "pass": true
+    },
+    {
+      "name": "pointer expand",
+      "pass": true
+    },
+    {
+      "name": "focus Minimise Myra",
+      "pass": true,
+      "focused": true,
+      "visible": true,
+      "outline": "solid",
+      "width": "3px"
+    },
+    {
+      "name": "keyboard minimise",
+      "pass": true
+    },
+    {
+      "name": "focus Expand Myra",
+      "pass": true,
+      "focused": true,
+      "visible": true,
+      "outline": "solid",
+      "width": "3px"
+    },
+    {
+      "name": "keyboard expand",
+      "pass": true
+    },
+    {
+      "name": "Spanish truthful English voice",
+      "pass": true
+    },
+    {
+      "name": "focus English",
+      "pass": true,
+      "focused": true,
+      "visible": true,
+      "outline": "solid",
+      "width": "3px"
+    },
+    {
+      "name": "English restored",
+      "pass": true
+    },
+    {
+      "name": "consent focus visible",
+      "pass": true
+    },
+    {
+      "name": "targeted accessible names",
+      "pass": true
+    },
+    {
+      "name": "375px open closed",
+      "pass": true
+    },
+    {
+      "name": "/dashboard width",
+      "pass": true
+    },
+    {
+      "name": "/legal width",
+      "pass": true
+    },
+    {
+      "name": "/account width",
+      "pass": true
+    },
+    {
+      "name": "all main controls scroll clear",
+      "pass": true
+    },
+    {
+      "name": "focus Minimise Myra",
+      "pass": true,
+      "focused": true,
+      "visible": true,
+      "outline": "solid",
+      "width": "3px"
+    },
+    {
+      "name": "phone keyboard minimise",
+      "pass": true
+    },
+    {
+      "name": "zero avatar requests",
+      "pass": true
+    },
+    {
+      "name": "zero external attempts",
+      "pass": true
+    },
+    {
+      "name": "zero page errors",
+      "pass": true
+    }
+  ],
+  "measurements": {
+    "desktop": {
+      "card": {
+        "x": 1019.203125,
+        "top": 153.953125,
+        "bottom": 883.953125,
+        "width": 388.796875,
+        "height": 730
+      },
+      "disclosure": {
+        "x": 1038.59375,
+        "top": 337.125,
+        "bottom": 445,
+        "width": 350.015625,
+        "height": 107.875
+      },
+      "consent": {
+        "x": 1056.1875,
+        "top": 465.1875,
+        "bottom": 483.578125,
+        "width": 18.390625,
+        "height": 18.390625
+      },
+      "consentBlock": {
+        "x": 1038.59375,
+        "top": 453.796875,
+        "bottom": 598.734375,
+        "width": 350.015625,
+        "height": 144.9375
+      },
+      "start": {
+        "x": 1038.59375,
+        "top": 607.53125,
+        "bottom": 651.921875,
+        "width": 189.15625,
+        "height": 44.390625
+      },
+      "body": {
+        "x": 1020.203125,
+        "top": 273.9375,
+        "bottom": 882.953125,
+        "width": 386.796875,
+        "height": 609.015625
+      },
+      "scrollTop": 0,
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      },
+      "detailsOpen": true
+    },
+    "pip": {
+      "card": {
+        "x": 1040,
+        "top": 814.40625,
+        "bottom": 884,
+        "width": 384,
+        "height": 69.59375
+      },
+      "layout": "pip",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    "identity": {
+      "host": true,
+      "panel": true,
+      "video": true
+    },
+    "sizes": [
+      {
+        "mode": "pointer",
+        "size": "Small",
+        "x": 1120,
+        "top": 153.953125,
+        "bottom": 883.953125,
+        "width": 288,
+        "height": 730,
+        "documentWidth": {
+          "client": 1440,
+          "scroll": 1440
+        }
+      },
+      {
+        "mode": "pointer",
+        "size": "Large",
+        "x": 928,
+        "top": 153.953125,
+        "bottom": 883.953125,
+        "width": 480,
+        "height": 730,
+        "documentWidth": {
+          "client": 1440,
+          "scroll": 1440
+        }
+      },
+      {
+        "mode": "pointer",
+        "size": "Medium",
+        "x": 1019.203125,
+        "top": 153.953125,
+        "bottom": 883.953125,
+        "width": 388.796875,
+        "height": 730,
+        "documentWidth": {
+          "client": 1440,
+          "scroll": 1440
+        }
+      },
+      {
+        "mode": "keyboard",
+        "size": "Small",
+        "x": 1120,
+        "top": 153.953125,
+        "bottom": 883.953125,
+        "width": 288,
+        "height": 730,
+        "documentWidth": {
+          "client": 1440,
+          "scroll": 1440
+        }
+      },
+      {
+        "mode": "keyboard",
+        "size": "Large",
+        "x": 928,
+        "top": 153.953125,
+        "bottom": 883.953125,
+        "width": 480,
+        "height": 730,
+        "documentWidth": {
+          "client": 1440,
+          "scroll": 1440
+        }
+      },
+      {
+        "mode": "keyboard",
+        "size": "Medium",
+        "x": 1019.203125,
+        "top": 153.953125,
+        "bottom": 883.953125,
+        "width": 388.796875,
+        "height": 730,
+        "documentWidth": {
+          "client": 1440,
+          "scroll": 1440
+        }
+      }
+    ],
+    "spanish": {
+      "lang": "es",
+      "note": "La voz del avatar en vivo de Myra está en inglés hasta que se apruebe una persona en español. La guía de texto y la lectura del navegador siguen el idioma que eligió."
+    },
+    "consentFocus": {
+      "focused": true,
+      "visible": true,
+      "outline": "3px solid rgb(27, 95, 209)"
+    },
+    "names": [
+      {
+        "tag": "BUTTON",
+        "name": "Small"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Medium"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Large"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Minimise Myra"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "English"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Español"
+      },
+      {
+        "tag": "INPUT",
+        "name": "I agree to a live Anam avatar session. I understand that Anam receives my microphone audio and typed messages to create Myra’s voice and animated face; my camera stays off; this is an AI, not a person; I will use synthetic information only and will not enter real personal or legal information; and I can end the session at any time."
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Start live conversation"
+      },
+      {
+        "tag": "VIDEO",
+        "name": "Myra, a live AI avatar"
+      },
+      {
+        "tag": "SUMMARY",
+        "name": "What Anam receives and keeps"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Guide me on this page"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "I’ll explore on my own"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Start listening"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Read this page with the browser voice"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "What can I say?"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Pause guidance"
+      },
+      {
+        "tag": "INPUT",
+        "name": "Type a command if you prefer not to use the microphone"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Run command"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "What does the review screen show?"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Why were some pages not read?"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Is a date in my notice a deadline?"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "What happens to my information?"
+      },
+      {
+        "tag": "INPUT",
+        "name": "Type a question for the simulated Myra"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Send"
+      }
+    ],
+    "mobileClosed": {
+      "card": {
+        "x": 0,
+        "top": 597.40625,
+        "bottom": 667,
+        "width": 375,
+        "height": 69.59375
+      },
+      "width": {
+        "client": 375,
+        "scroll": 375
+      }
+    },
+    "mobileOpen": {
+      "card": {
+        "x": 0,
+        "top": 333.5,
+        "bottom": 667,
+        "width": 375,
+        "height": 333.5
+      },
+      "width": {
+        "client": 375,
+        "scroll": 375
+      },
+      "padding": "349.5px",
+      "scrollPadding": "349.5px"
+    },
+    "mobileControls": [
+      {
+        "route": "/dashboard",
+        "name": "Guide me step by step",
+        "top": 136.328125,
+        "bottom": 180.71875,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "I’ll explore on my own",
+        "top": 136.71875,
+        "bottom": 181.109375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "Start the employment notice walkthrough",
+        "top": 123.765625,
+        "bottom": 192.953125,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "Talk with Myra",
+        "top": 136.34375,
+        "bottom": 180.34375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "Open document review",
+        "top": 138.640625,
+        "bottom": 178.640625,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "Open the assistant",
+        "top": 138.78125,
+        "bottom": 178.78125,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "Reset demo view",
+        "top": 136.640625,
+        "bottom": 181.03125,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "JordanEmploymentEmployment denial review3 fictional documents60% preview progressIn progress",
+        "top": 87.421875,
+        "bottom": 230.046875,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "MarcusCourt appearanceCourt notice and hearing preparation2 fictional documents35% preview progressReview needed",
+        "top": 87.234375,
+        "bottom": 229.859375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "TaylorRecord expungement inquiryExpungement information gathering3 fictional documents45% preview progressPlanning next steps",
+        "top": 87.046875,
+        "bottom": 229.671875,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "AlexReentry assistanceFirst weeks after release3 fictional documents70% preview progressIn progress",
+        "top": 87.859375,
+        "bottom": 230.484375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "MorganHousingRental denial follow-up2 fictional documents30% preview progressReview needed",
+        "top": 87.671875,
+        "bottom": 230.296875,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "CameronProbation requirementsSupervision appointments and tasks3 fictional documents55% preview progressIn progress",
+        "top": 87.484375,
+        "bottom": 230.109375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/dashboard",
+        "name": "main content end",
+        "bottom": 317.875,
+        "sheetTop": 333.5,
+        "pass": true
+      },
+      {
+        "route": "/legal",
+        "name": "← Back to the foundation page",
+        "top": 56.390625,
+        "bottom": 77.390625,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/legal",
+        "name": "English",
+        "top": 104.1875,
+        "bottom": 140.1875,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/legal",
+        "name": "Español",
+        "top": 104.1875,
+        "bottom": 140.1875,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/legal",
+        "name": "Question or search phrase",
+        "top": 112.703125,
+        "bottom": 205.09375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/legal",
+        "name": "Georgia (synthetic)Nebraska (synthetic)",
+        "top": 137.890625,
+        "bottom": 178.890625,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/legal",
+        "name": "As of date",
+        "top": 136.6875,
+        "bottom": 181.484375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/legal",
+        "name": "Search synthetic sources",
+        "top": 131.875,
+        "bottom": 185.859375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/legal",
+        "name": "Find official sources",
+        "top": 142.296875,
+        "bottom": 196.28125,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/legal",
+        "name": "main content end",
+        "bottom": 317.0625,
+        "sheetTop": 333.5,
+        "pass": true
+      },
+      {
+        "route": "/account",
+        "name": "Back to the foundation page",
+        "top": 148.359375,
+        "bottom": 169.359375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/account",
+        "name": "Email",
+        "top": 137.515625,
+        "bottom": 179.109375,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/account",
+        "name": "Password",
+        "top": 138.078125,
+        "bottom": 179.671875,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/account",
+        "name": "Create account",
+        "top": 137.234375,
+        "bottom": 180.03125,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/account",
+        "name": "Email",
+        "top": 137.59375,
+        "bottom": 179.1875,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/account",
+        "name": "Password",
+        "top": 138.15625,
+        "bottom": 179.75,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/account",
+        "name": "Sign in",
+        "top": 137.53125,
+        "bottom": 180.328125,
+        "sheetTop": 333.5,
+        "hit": true,
+        "pass": true
+      },
+      {
+        "route": "/account",
+        "name": "main content end",
+        "bottom": 317.15625,
+        "sheetTop": 333.5,
+        "pass": true
+      }
+    ]
+  },
+  "external": [],
+  "avatar": [],
+  "errors": []
+}
+
+SUPPLEMENTAL EXACT-ROUTE CHECK (outside the 37-check aggregate)
+First link-based attempt: EXIT 1, locator timeout; dashboard has no a[href="/legal"]. No identity assertion ran on that attempt.
+{
+  "checks": [],
+  "measurements": {},
+  "external": [],
+  "avatar": [],
+  "errors": [],
+  "error": "TimeoutError: locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('a[href=\"/legal\"]').first()\u001b[22m\n"
+}
+Changed navigation mechanism to browser history pushState plus popstate, matching the shell's documented event handling; no page reload. No repetition of the nonexistent-link approach.
+COMMAND: node <os-temp>/psc-057acbd-confirm-route.mjs
+NATURAL EXIT: 0
+{
+  "checks": [
+    {
+      "name": "exact /legal continuity",
+      "pass": true
+    }
+  ],
+  "measurements": {},
+  "external": [],
+  "avatar": [],
+  "errors": [],
+  "legal": {
+    "path": "/legal",
+    "state": "minimised",
+    "layout": "pip",
+    "identity": {
+      "host": true,
+      "panel": true,
+      "video": true
+    }
+  },
+  "dashboard": {
+    "path": "/dashboard",
+    "layout": "docked",
+    "identity": {
+      "host": true,
+      "panel": true,
+      "video": true
+    }
+  }
+}
+
+COMMAND: node node_modules/vitest/vitest.mjs run --config <os-temp>/psc-057acbd-old-panel.config.mts --no-cache --reporter=verbose -t 'groups the consent gate and Start with the disclosure'
+EXIT: 1, startup failure; no assertion executed.
+Diagnostic excerpts (machine paths omitted):
+X [ERROR] Cannot read directory <restricted-parent-directory>: Access is denied.
+X [ERROR] Could not resolve <worktree>/vitest.config.ts
+failed to load config from <os-temp>/psc-057acbd-old-panel.config.mts
+Error: Build failed with 2 errors.
+Old-panel mutation remains sandbox-blocked and UNCERTIFIED. This is not an expected assertion failure or TDD RED.
+
+SOURCE STATE BEFORE EVIDENCE WRITES
+HEAD unchanged; git diff --quiet EXIT 0; git diff --cached --quiet EXIT 0.
+Earlier untracked evidence/captures preserved. Only two requested confirmation evidence files added by this run.
+No Git writes, application/test/config edits, provider requests, server lifecycle actions, push, merge or deployment.

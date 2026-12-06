@@ -337,6 +337,37 @@ with synthetic/authoritative separation intact. **Uncertified:** live provider b
 accuracy on the live web, publication history, production readiness, and narrow-project execution of the three
 project-targeted skips. Live Myra remains unused pending the owner's allowance confirmation.
 
+## Owner-approved visual direction — `057acbd` (2026-12-06)
+
+The dashboard now follows the owner reference: three zones with Myra docked as the right-hand welcome card. Claude
+implemented the layout; a first independent pass found three issues, and the corrected commit passes their re-check.
+
+| Check | Result |
+| --- | --- |
+| Unit suite | **1,881 / 1,881, 137 files, exit 0** |
+| Typecheck / build | 0 / 0 |
+| Publication scan (clean verifier tree) | 0 findings |
+| Browser suite | **73 passed / 0 failed / 3 skipped, NATURAL exit 0** |
+| Visual probe after fix | **37 / 37 checks**, mobile controls 28/28 |
+| Consent block | moved from y≈1232 (out of view) to **y≈454**, grouped with disclosure and Start |
+| Docked card height | bottom **950px → 884px**, inside the 1440×900 viewport |
+| Mobile | **375px** wide open and closed; every primary control clears the sheet by ≥103px |
+| Continuity | same companion element across dashboard → page → dashboard, **zero avatar requests** |
+| Security/consent | unchanged; Start disabled until consent; no auto-start; zero provider requests |
+
+Evidence: `docs/evidence/CODEX-VERIFY-VISUAL-057acbd-2026-12-06.md`, its CONFIRM addendum, the earlier
+`aae7ba0` CHANGES_REQUIRED report (imported with absolute paths redacted for publication safety), and screenshots in
+`docs/presentation/design/2026-12-06-after/`.
+
+**Remaining differences from the stylised reference:** hero art, the "Meet Myra / Talk to Myra" promo, the progress
+tracker, Quick Actions and Case Overview were not part of this bounded round; the card's lower details scroll inside
+the card; the mobile sheet overlays content by design while every control can be scrolled clear; the small corner
+control wraps its title on two lines.
+
+**Uncertified:** the verifier's old-panel mutation assertion (whole-file substitution of the previous panel does not
+compile against the newer module surface, and no safe targeted mutation was run); live audio/video/continuity; full
+screen-reader and cross-browser audit; publication history; owner acceptance.
+
 ## Final consolidated scope — requirement coverage classification (2026-12-05)
 
 This classification follows an inspection of the integrated tree at `affa5a4` / implementation `b157cd9`. It records
