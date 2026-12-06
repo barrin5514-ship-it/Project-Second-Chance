@@ -201,6 +201,8 @@ export const en = {
     textFormLabel: 'Send a text message to the live Myra',
     textLabel: 'Type to Myra instead of speaking',
     send: 'Send',
+    regionLabel: 'Live Myra avatar',
+    videoLabel: 'Myra, a live AI avatar',
   },
   legal: {
     heading: 'Legal information research',
@@ -245,6 +247,21 @@ export const en = {
     errorPassword: 'Enter your password to confirm it is you.',
     errorConfirm: 'Type DELETE in capital letters to confirm.',
     errorAcknowledge: 'Check the box to confirm that you understand deletion cannot be undone.',
+    /** The post-request status: accepted, never claimed complete. */
+    result: {
+      heading: 'Account deletion requested',
+      announcement: 'Account deletion requested. You have been signed out and this account can no longer be used.',
+      status: 'Status: requested, not yet completed.',
+      statusDetail: 'The local service accepted the request. It has not reported that deletion is complete.',
+      maximum:
+        'Complete deletion is promised within seven calendar days at most. That is a maximum, not a verified result. There is no recovery, undo or cancellation.',
+      requestedAt: 'Requested at',
+      purgeTarget: 'Purge target reported by the service (not a completion confirmation)',
+      reference: 'Request reference',
+      notProvided: 'Not provided by the service',
+      backupLimitation:
+        'Limitation: backup retention limits have not been verified, so this page cannot say when any backup copy stops existing.',
+    },
   },
   legalSearch: {
     queryLabel: 'Question or search phrase',
@@ -652,6 +669,26 @@ export const en = {
     completed: 'Completed',
     notCompleted: 'Not completed',
     resetNote: 'Demo view reset. No real account data was changed.',
+  },
+  dashboardLive: {
+    loading: 'Loading your local dashboard…',
+    signedOutHeading: 'Sign in to open the live dashboard',
+    signedOutBody: 'This dashboard reads only your own synthetic local cases.',
+    goSignIn: 'Go to sign in',
+    noCasesHeading: 'No cases yet',
+    noCasesBody: 'Create a synthetic case and upload a synthetic document first.',
+    goCases: 'Go to cases',
+    unavailableHeading: 'Live dashboard unavailable',
+    unavailableBody: 'The local API could not be reached. Nothing was changed.',
+    openPreview: 'Open the UI-only preview',
+    selectionLabel: 'Live case and document selection',
+    heading: 'Live document review (local, synthetic)',
+    intro: 'Signed in as a local synthetic account. Records are read from the local API for this case only.',
+    caseLabel: 'Case',
+    documentLabel: 'Document',
+    noDocuments: 'No documents in this case. Upload a synthetic document to this case first.',
+    switchError: 'Myra could not open that case. Your previous selection is unchanged.',
+    note: 'Local synthetic data only. No legal advice, filing or automatic external transmission. The optional live Anam avatar sends microphone audio only after you explicitly consent and press Start.',
   },
 };
 

@@ -650,7 +650,7 @@ export default function AnamMyraPanel({
   };
 
   return (
-    <section className="anam-live" aria-label="Live Myra avatar" data-anam-phase={phase}>
+    <section className="anam-live" aria-label={t.live.regionLabel} data-anam-phase={phase}>
       {/* Consent sits with the disclosure it answers, so the gate and Start are in
           view before the longer provider details; nothing starts without both. */}
       <div className="anam-live-gate">
@@ -720,7 +720,7 @@ export default function AnamMyraPanel({
           id={videoId}
           autoPlay
           playsInline
-          aria-label="Myra, a live AI avatar"
+          aria-label={t.live.videoLabel}
         />
         {phase !== 'live' ? (
           <div className="anam-live-placeholder" aria-hidden="true">

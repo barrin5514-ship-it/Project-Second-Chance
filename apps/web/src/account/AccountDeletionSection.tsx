@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useBrowserSpeech } from '../voice/browserSpeech';
 import BrowserSpeechNote from '../voice/BrowserSpeechNote';
-import { useI18n } from '../i18n/useI18n';
+import { SPEECH_TAGS, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
 import { AccountRequestError } from './accountClient';
 import type { AccountDeletionClient, DeletionLifecycle } from './accountDeletionClient';
@@ -292,15 +292,16 @@ export default function AccountDeletionSection({
   );
 }
 
-function formatTimestamp(iso: string): string {
+function formatTimestamp(iso: string, locale: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return `${date.toLocaleString('en-US', { timeZone: 'UTC', dateStyle: 'long', timeStyle: 'short' })} UTC`;
+  return `${date.toLocaleString(locale, { timeZone: 'UTC', dateStyle: 'long', timeStyle: 'short' })} UTC`;
 }
 
 function Timestamp({ value }: { readonly value: string | null }): JSX.Element {
-  if (value === null) return <>Not provided by the service</>;
-  return <time dateTime={value}>{formatTimestamp(value)}</time>;
+  const { lang, t } = useI18n();
+  if (value === null) return <>{t.deletion.result.notProvided}</>;
+  return <time dateTime={value}>{formatTimestamp(value, SPEECH_TAGS[lang])}</time>;
 }
 
 /**
@@ -308,6 +309,8 @@ function Timestamp({ value }: { readonly value: string | null }): JSX.Element {
  * reported completion, and nothing here claims erasure or compliance.
  */
 export function AccountDeletionResult({ lifecycle }: { readonly lifecycle: DeletionLifecycle }): JSX.Element {
+  const { t } = useI18n();
+  const copy = t.deletion.result;
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
@@ -317,39 +320,32 @@ export function AccountDeletionResult({ lifecycle }: { readonly lifecycle: Delet
   return (
     <section className="account-panel account-delete-result" aria-labelledby="account-delete-result-heading">
       <h2 id="account-delete-result-heading" ref={headingRef} tabIndex={-1}>
-        Account deletion requested
+        {copy.heading}
       </h2>
       <p role="status" aria-live="polite">
-        Account deletion requested. You have been signed out and this account can no longer be used.
+        {copy.announcement}
       </p>
       <p>
-        <strong>Status: requested, not yet completed.</strong> The local service accepted the request. It has
-        not reported that deletion is complete.
+        <strong>{copy.status}</strong> {copy.statusDetail}
       </p>
-      <p>
-        Complete deletion is promised within seven calendar days at most. That is a maximum, not a verified
-        result. There is no recovery, undo or cancellation.
-      </p>
+      <p>{copy.maximum}</p>
       <dl className="account-delete-times">
-        <dt>Requested at</dt>
+        <dt>{copy.requestedAt}</dt>
         <dd>
           <Timestamp value={lifecycle.requestedAt} />
         </dd>
         {/* For immediate mode the service reports its current/queued purge
             target here, not the seven-day maximum stated above. */}
-        <dt>Purge target reported by the service (not a completion confirmation)</dt>
+        <dt>{copy.purgeTarget}</dt>
         <dd>
           <Timestamp value={lifecycle.permanentDeletionAt} />
         </dd>
-        <dt>Request reference</dt>
+        <dt>{copy.reference}</dt>
         <dd>
           <code>{lifecycle.deletionRequestId}</code>
         </dd>
       </dl>
-      <p>
-        Limitation: backup retention limits have not been verified, so this page cannot say when any backup copy
-        stops existing.
-      </p>
+      <p>{copy.backupLimitation}</p>
     </section>
   );
 }

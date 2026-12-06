@@ -204,6 +204,8 @@ export const es: Messages = {
     textFormLabel: 'Enviar un mensaje de texto a Myra en vivo',
     textLabel: 'Escríbale a Myra en lugar de hablar',
     send: 'Enviar',
+    regionLabel: 'Avatar de Myra en vivo',
+    videoLabel: 'Myra, un avatar de IA en vivo',
   },
   legal: {
     heading: 'Investigación de información legal',
@@ -247,6 +249,20 @@ export const es: Messages = {
     errorPassword: 'Escriba su contraseña para confirmar que es usted.',
     errorConfirm: 'Escriba DELETE en mayúsculas para confirmar.',
     errorAcknowledge: 'Marque la casilla para confirmar que entiende que la eliminación no se puede deshacer.',
+    result: {
+      heading: 'Se solicitó la eliminación de la cuenta',
+      announcement: 'Se solicitó la eliminación de la cuenta. Se cerró su sesión y esta cuenta ya no se puede usar.',
+      status: 'Estado: solicitada, aún no completada.',
+      statusDetail: 'El servicio local aceptó la solicitud. No ha informado que la eliminación esté completa.',
+      maximum:
+        'Se promete la eliminación completa en un máximo de siete días naturales. Es un máximo, no un resultado verificado. No hay recuperación, no se puede deshacer y no se puede cancelar.',
+      requestedAt: 'Fecha de la solicitud',
+      purgeTarget: 'Fecha de purga indicada por el servicio (no es una confirmación de que se completó)',
+      reference: 'Referencia de la solicitud',
+      notProvided: 'El servicio no la proporcionó',
+      backupLimitation:
+        'Limitación: los límites de conservación de las copias de seguridad no se han verificado, así que esta página no puede decir cuándo deja de existir cualquier copia de seguridad.',
+    },
   },
   legalSearch: {
     queryLabel: 'Pregunta o frase de búsqueda',
@@ -663,5 +679,26 @@ export const es: Messages = {
     completed: 'Completado',
     notCompleted: 'No completado',
     resetNote: 'Se restableció la vista de demostración. No se cambió ningún dato real de la cuenta.',
+  },
+  dashboardLive: {
+    loading: 'Cargando su panel local…',
+    signedOutHeading: 'Inicie sesión para abrir el panel en vivo',
+    signedOutBody: 'Este panel lee solo sus propios casos locales sintéticos.',
+    goSignIn: 'Ir a iniciar sesión',
+    noCasesHeading: 'Todavía no hay casos',
+    noCasesBody: 'Primero cree un caso sintético y suba un documento sintético.',
+    goCases: 'Ir a los casos',
+    unavailableHeading: 'El panel en vivo no está disponible',
+    unavailableBody: 'No se pudo conectar con la API local. No se cambió nada.',
+    openPreview: 'Abrir la vista previa solo de interfaz',
+    selectionLabel: 'Selección del caso y del documento en vivo',
+    heading: 'Revisión de documentos en vivo (local, sintética)',
+    intro:
+      'Sesión iniciada con una cuenta local sintética. Los registros se leen desde la API local solo para este caso.',
+    caseLabel: 'Caso',
+    documentLabel: 'Documento',
+    noDocuments: 'No hay documentos en este caso. Primero suba un documento sintético a este caso.',
+    switchError: 'Myra no pudo abrir ese caso. Su selección anterior no cambió.',
+    note: 'Solo datos locales sintéticos. Sin asesoría legal, presentación de documentos ni envío externo automático. El avatar opcional de Anam en vivo envía el audio del micrófono solo después de que usted dé su consentimiento explícito y pulse Iniciar.',
   },
 };
