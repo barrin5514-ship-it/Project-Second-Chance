@@ -27,22 +27,53 @@ const CONSEQUENCES: readonly string[] = [
   'This is a fictional local demonstration account. Do not use real records.',
 ];
 
-const SPOKEN_CONFIRMATION = `Delete this account permanently? ${CONSEQUENCES.join(' ')} To continue, type your password yourself, type the word DELETE in capital letters, check the box, then select Delete my account permanently. To keep your account, select Cancel and keep my account or press Escape.`;
+const SPOKEN_INSTRUCTIONS =
+  'To continue, type your password yourself, type the word DELETE in capital letters, check the box, then select Delete my account permanently.';
+
+function spokenConfirmation(uncertain: boolean): string {
+  const dismiss = uncertain
+    ? 'An earlier deletion request could not be confirmed, so your access may already be removed. To close this dialog, select Close this dialog or press Escape.'
+    : 'To keep your account, select Cancel and keep my account or press Escape.';
+  return `Delete this account permanently? ${CONSEQUENCES.join(' ')} ${SPOKEN_INSTRUCTIONS} ${dismiss}`;
+}
 
 const UNCONFIRMED =
   'We could not confirm whether the deletion request was received. Your access may already be removed. Enter your password and confirm again to resend the same request, or refresh the page to check.';
 
-/** Truthful failure text. It never includes the password or the request body. */
-function failureMessage(step: Stage, error: unknown): string {
+const STILL_UNCONFIRMED =
+  'The earlier deletion request could not be confirmed, so your access may already be removed. Refresh the page to check whether you are still signed in.';
+
+/** A deletion failure the server answered definitively; anything else may have been received. */
+function isDefinitiveRefusal(status: number): boolean {
+  return status === 400 || status === 403 || status === 409 || status === 429;
+}
+
+/**
+ * Truthful failure text. It never includes the password or the request body.
+ * "Nothing was deleted" is said only when no deletion request has ever been
+ * sent from this confirmation; once one may have reached the server without a
+ * confirmed outcome, every later failure keeps that uncertainty.
+ */
+function failureMessage(step: Stage, error: unknown, uncertain: boolean): string {
   const status = error instanceof AccountRequestError ? error.status : -1;
-  if (status === 429) return 'Too many attempts. Wait a few minutes, then try again. Nothing was deleted.';
+  if (uncertain) {
+    if (step === 'sending' && !isDefinitiveRefusal(status)) return UNCONFIRMED;
+    if (status === 429) return `Too many attempts. Wait a few minutes before trying again. ${STILL_UNCONFIRMED}`;
+    if (step === 'verifying') {
+      if (status === 403) return `Your password was not accepted on this retry. ${STILL_UNCONFIRMED}`;
+      return `Your password could not be checked right now. ${STILL_UNCONFIRMED}`;
+    }
+    return `This retry was not accepted. ${STILL_UNCONFIRMED}`;
+  }
   if (step === 'verifying') {
+    if (status === 429) return 'Too many attempts. Wait a few minutes, then try again. Nothing was deleted.';
     if (status === 403) return 'Your password was not accepted. Nothing was deleted. Check it and try again.';
     return 'Your password could not be checked right now. Nothing was deleted. Try again shortly.';
   }
-  if (status === 400) return 'The deletion request was incomplete and was not accepted. Nothing was deleted.';
+  if (status === 429) return 'Too many attempts. The deletion request was refused. Wait a few minutes, then try again.';
+  if (status === 400) return 'The deletion request was incomplete and was refused.';
   if (status === 403) {
-    return 'The deletion request was refused because your password was not accepted or the five-minute confirmation window ended. Nothing was deleted. Try again.';
+    return 'The deletion request was refused because your password was not accepted or the five-minute confirmation window ended. Try again.';
   }
   if (status === 409) {
     return 'This account already has a different deletion request or its state changed. Refresh the page to see the current status.';
@@ -66,10 +97,14 @@ export default function AccountDeletionSection({
   const [acknowledged, setAcknowledged] = useState(false);
   const [error, setError] = useState<{ field: FieldError; text: string } | null>(null);
   const [stage, setStage] = useState<Stage>('idle');
+  // True once a deletion request may have reached the server without a
+  // confirmed outcome. It never resets on a later failure or on close.
+  const [uncertain, setUncertain] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
   const passwordRef = useRef<HTMLInputElement | null>(null);
-  // One idempotency key per opened confirmation, reused if the owner retries.
+  // One idempotency key per opened confirmation, reused if the owner retries
+  // (and kept across close/reopen while the outcome is uncertain).
   const requestIdRef = useRef<string | null>(null);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -82,7 +117,7 @@ export default function AccountDeletionSection({
   }, [open]);
 
   function openDialog(): void {
-    requestIdRef.current = crypto.randomUUID();
+    if (!uncertain || requestIdRef.current === null) requestIdRef.current = crypto.randomUUID();
     setOpen(true);
   }
 
@@ -94,7 +129,7 @@ export default function AccountDeletionSection({
     setConfirmText('');
     setAcknowledged(false);
     setError(null);
-    requestIdRef.current = null;
+    if (!uncertain) requestIdRef.current = null;
     openerRef.current?.focus();
   }
 
@@ -155,10 +190,13 @@ export default function AccountDeletionSection({
       setOpen(false);
       onRequested(lifecycle);
     } catch (caught) {
+      const status = caught instanceof AccountRequestError ? caught.status : -1;
+      const nowUncertain = uncertain || (step === 'sending' && !isDefinitiveRefusal(status));
+      if (nowUncertain) setUncertain(true);
       // The password is never kept after a failure and never shown in text.
       setPassword('');
       setStage('idle');
-      setError({ field: null, text: failureMessage(step, caught) });
+      setError({ field: null, text: failureMessage(step, caught, nowUncertain) });
       passwordRef.current?.focus();
     }
   }
@@ -173,6 +211,7 @@ export default function AccountDeletionSection({
       <button type="button" ref={openerRef} className="account-delete-start" onClick={openDialog}>
         Start deleting this account
       </button>
+      {uncertain && !open ? <p className="account-message account-message--error">{UNCONFIRMED}</p> : null}
       {open ? (
         <div className="account-dialog-backdrop">
           <div
@@ -198,7 +237,7 @@ export default function AccountDeletionSection({
               ) : (
                 <button
                   type="button"
-                  onClick={() => speech.speak(SPOKEN_CONFIRMATION)}
+                  onClick={() => speech.speak(spokenConfirmation(uncertain))}
                   disabled={!speech.supported || speech.myraSpeaking}
                   aria-describedby={speechNoteId}
                 >
@@ -251,7 +290,7 @@ export default function AccountDeletionSection({
                   {busy ? 'Deleting…' : 'Delete my account permanently'}
                 </button>
                 <button type="button" onClick={closeDialog} disabled={busy}>
-                  Cancel and keep my account
+                  {uncertain ? 'Close this dialog' : 'Cancel and keep my account'}
                 </button>
               </div>
             </form>

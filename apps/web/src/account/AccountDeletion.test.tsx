@@ -206,6 +206,132 @@ describe('account deletion (OD-61)', () => {
     expect(requestDeletion.mock.calls[1]![1]).toBe(requestDeletion.mock.calls[0]![1]);
   });
 
+  const LOST_ANSWER = new AccountRequestError(0, 'timeout');
+
+  it.each([
+    {
+      name: 'reauthentication rejects the password',
+      reauthenticate: () => Promise.reject(new AccountRequestError(403, 'forbidden')),
+      retryDeletion: null,
+    },
+    {
+      name: 'reauthentication cannot reach the service',
+      reauthenticate: () => Promise.reject(new AccountRequestError(0, 'network')),
+      retryDeletion: null,
+    },
+    {
+      name: 'reauthentication is rate limited',
+      reauthenticate: () => Promise.reject(new AccountRequestError(429, 'too many')),
+      retryDeletion: null,
+    },
+    { name: 'the deletion response is 429', reauthenticate: null, retryDeletion: new AccountRequestError(429, 'x') },
+    { name: 'the deletion response is 400', reauthenticate: null, retryDeletion: new AccountRequestError(400, 'x') },
+    { name: 'the deletion response is 403', reauthenticate: null, retryDeletion: new AccountRequestError(403, 'x') },
+    { name: 'the deletion response is 409', reauthenticate: null, retryDeletion: new AccountRequestError(409, 'x') },
+    { name: 'the deletion retry is unreachable', reauthenticate: null, retryDeletion: new AccountRequestError(0, 'x') },
+  ])('keeps the outcome uncertain when a retry after a lost answer fails because $name', async (scenario) => {
+    const reauthenticate = vi.fn<AccountDeletionClient['reauthenticate']>().mockResolvedValueOnce(undefined);
+    if (scenario.reauthenticate !== null) reauthenticate.mockImplementationOnce(scenario.reauthenticate);
+    else reauthenticate.mockResolvedValueOnce(undefined);
+    const requestDeletion = vi.fn<AccountDeletionClient['requestDeletion']>().mockRejectedValueOnce(LOST_ANSWER);
+    if (scenario.retryDeletion !== null) requestDeletion.mockRejectedValueOnce(scenario.retryDeletion);
+    const { user } = await renderSignedIn(makeDeletionClient({ reauthenticate, requestDeletion }));
+    const dialog = await openDialog(user);
+
+    await confirmInDialog(user, dialog);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/could not confirm whether/i);
+
+    await confirmInDialog(user, dialog);
+    await waitFor(() => expect(reauthenticate).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: /delete my account permanently/i })).toBeEnabled(),
+    );
+
+    const alert = within(dialog).getByRole('alert');
+    expect(alert).not.toHaveTextContent(/nothing was deleted/i);
+    expect(alert).not.toHaveTextContent(/not deleted/i);
+    expect(alert).toHaveTextContent(/access may already be removed/i);
+    expect(alert).toHaveTextContent(/refresh the page/i);
+    expect(alert).not.toHaveTextContent(PASSWORD);
+    expect(dialog).not.toHaveTextContent(/keep my account/i);
+    expect(within(dialog).getByRole('button', { name: /close this dialog/i })).toBeInTheDocument();
+    if (scenario.retryDeletion !== null) {
+      expect(requestDeletion.mock.calls[1]![1]).toBe(requestDeletion.mock.calls[0]![1]);
+    } else {
+      expect(requestDeletion).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('offers only a truthful close control after a lost answer and still reads no promise to keep the account', async () => {
+    const speech = installFakeSpeech();
+    try {
+      const requestDeletion = vi
+        .fn<AccountDeletionClient['requestDeletion']>()
+        .mockRejectedValueOnce(LOST_ANSWER)
+        .mockImplementationOnce(async (_password, id) => lifecycle(id));
+      const { user } = await renderSignedIn(makeDeletionClient({ requestDeletion }));
+      const opener = screen.getByRole('button', { name: /start deleting this account/i });
+      let dialog = await openDialog(user);
+
+      await confirmInDialog(user, dialog);
+      await within(dialog).findByRole('alert');
+
+      expect(within(dialog).queryByRole('button', { name: /cancel and keep my account/i })).not.toBeInTheDocument();
+      await user.click(
+        within(dialog).getByRole('button', { name: /read this confirmation aloud with the browser voice/i }),
+      );
+      expect(speech.spoken()[0]).not.toMatch(/keep your account|keep my account/i);
+      await user.click(within(dialog).getByRole('button', { name: /stop reading/i }));
+
+      await user.click(within(dialog).getByRole('button', { name: /close this dialog/i }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(opener).toHaveFocus();
+      expect(screen.getByText(/could not confirm whether the deletion request was received/i)).toBeInTheDocument();
+
+      // Reopening after an uncertain attempt stays uncertain and resends the same request.
+      dialog = await openDialog(user);
+      expect(within(dialog).getByRole('button', { name: /close this dialog/i })).toBeInTheDocument();
+      expect(dialog).not.toHaveTextContent(/keep my account/i);
+      await confirmInDialog(user, dialog);
+      await screen.findByRole('heading', { name: /account deletion requested/i });
+      expect(requestDeletion.mock.calls[1]![1]).toBe(requestDeletion.mock.calls[0]![1]);
+    } finally {
+      speech.uninstall();
+    }
+  });
+
+  it('may say nothing was deleted when the first attempt fails before any deletion request is sent', async () => {
+    const deletionClient = makeDeletionClient({
+      reauthenticate: vi.fn(async () => {
+        throw new AccountRequestError(0, 'network');
+      }),
+    });
+    const { user } = await renderSignedIn(deletionClient);
+    const dialog = await openDialog(user);
+
+    await confirmInDialog(user, dialog);
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/nothing was deleted/i);
+    expect(deletionClient.requestDeletion).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole('button', { name: /cancel and keep my account/i })).toBeInTheDocument();
+  });
+
+  it('does not claim nothing was deleted when the first deletion request itself is refused', async () => {
+    const deletionClient = makeDeletionClient({
+      requestDeletion: vi.fn(async () => {
+        throw new AccountRequestError(403, 'forbidden');
+      }),
+    });
+    const { user } = await renderSignedIn(deletionClient);
+    const dialog = await openDialog(user);
+
+    await confirmInDialog(user, dialog);
+
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent(/refused/i);
+    expect(alert).not.toHaveTextContent(/nothing was deleted/i);
+  });
+
   it('keeps keyboard focus inside the dialog and restores it to the opener on Escape or Cancel', async () => {
     const { user, deletionClient } = await renderSignedIn();
     const opener = screen.getByRole('button', { name: /start deleting this account/i });
