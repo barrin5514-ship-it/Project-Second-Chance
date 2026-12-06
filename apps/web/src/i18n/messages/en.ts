@@ -564,6 +564,94 @@ export const en = {
       'no-readable-text': 'No readable text',
     },
   },
+  dashboardGuidance: {
+    kicker: 'Your choice',
+    question: 'Would you like me to guide you through this, or would you prefer to do it yourself?',
+    body: 'Either way, you can change your mind later. No one needs to tell us anything about how you prefer to read, write, type or use technology.',
+    guideMe: 'Guide me step by step',
+    exploreChoice: 'I’ll explore on my own',
+    explore: 'Explore on my own',
+    availableLabel: 'Guidance available',
+    available: 'Guidance is available whenever you want it.',
+    show: 'Show guidance choices',
+    completeKicker: 'Guided tour complete',
+    completeHeading: 'You worked through the guided steps.',
+    completeBody:
+      'Nothing was submitted, filed or sent, and no live avatar session was started. You can restart the tour, explore on your own, or open the live Myra avatar separately when you are ready.',
+    restart: 'Restart guided tour',
+    openLive: 'Open live Myra',
+    badge: 'Guided help',
+    stepOf: 'Step {current} of {total} · Text guide',
+    notOnStep: 'You are not on this step’s page yet.',
+    previous: 'Previous step',
+    next: 'Next step',
+    finish: 'Finish guided tour',
+    noteBefore:
+      'These guided steps are text. This guide does not read its steps aloud and does not start the live avatar. Browser read-aloud controls elsewhere on the page are labelled and are not Myra. For Myra’s live Anam voice and avatar, use ',
+    noteLink: 'the separate consent-gated Myra page',
+    noteAfter: '.',
+    /** One entry per guided step, in order; views are fixed in the component. */
+    steps: [
+      {
+        title: 'Start with the fictional notice',
+        body: 'We will use the fictional employment notice in this preview. Open the document review when you are ready. You stay in control and can switch to exploring on your own at any time.',
+        action: 'Open document review',
+      },
+      {
+        title: 'Check what the review found',
+        body: 'Each detail shows the page it came from. You can confirm it, correct it, or say it is not there. Nothing is sent or filed.',
+        action: 'Take me to the review',
+      },
+      {
+        title: 'Turn the review into next steps',
+        body: 'When you have checked the details, open the action plan. It shows practical steps and where qualified human help may be appropriate. It never promises an outcome.',
+        action: 'Open the action plan',
+      },
+      {
+        title: 'Find qualified human support',
+        body: 'The Legal Support Center lists official civil legal-aid, public-defender and lawyer-referral directories. The separate court records page explains official court lookup. A directory or name match is not proof of eligibility or representation.',
+        action: 'Open legal support',
+      },
+      {
+        title: 'Review your privacy choices',
+        body: 'This page separates the local text guide from the optional live Anam avatar, explains consent and shows what you control. You can stop at any time.',
+        action: 'Open privacy and my data',
+      },
+    ],
+  },
+  demoCases: {
+    eyebrow: 'Fictional demonstration',
+    heading: 'Six synthetic cases for rehearsals',
+    intro:
+      'These are fictional examples for classroom testing only. They are isolated in this UI preview, contain no real records and do not represent real people, eligibility or outcomes.',
+    reset: 'Reset demo view',
+    listLabel: 'Fictional demo cases',
+    documentCount: '{count} fictional documents',
+    progress: '{percent}% preview progress',
+    status: {
+      'In progress': 'In progress',
+      'Review needed': 'Review needed',
+      'Planning next steps': 'Planning next steps',
+    },
+    detailLabel: '{person} fictional demo details',
+    recordBadge: 'Fictional demonstration record',
+    documentsHeading: 'Documents',
+    tasksHeading: 'Next steps',
+    resourcesHeading: 'Saved fictional resources',
+    kinds: {
+      PDF: 'PDF',
+      Screenshot: 'Screenshot',
+      'Scanned page': 'Scanned page',
+    },
+    documentStates: {
+      'Reviewed and confirmed': 'Reviewed and confirmed',
+      'Not yet reviewed': 'Not yet reviewed',
+      'Needs a closer look': 'Needs a closer look',
+    },
+    completed: 'Completed',
+    notCompleted: 'Not completed',
+    resetNote: 'Demo view reset. No real account data was changed.',
+  },
 };
 
 /** The shape every catalog must match, with string leaves. */
