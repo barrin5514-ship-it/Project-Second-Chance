@@ -9,6 +9,12 @@ const isolatedRuntime = resolve(
   `e2e-runtime-${process.pid}`,
 );
 
+// Independent verifiers can start the API and web dev servers under their own
+// process control and disable Playwright's webServer lifecycle, which has
+// repeatedly failed to terminate under some Windows sandboxes and left the run
+// without a natural exit code. Assertions and projects are unchanged.
+const externalServer = process.env.PSC_E2E_EXTERNAL_SERVER === '1';
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
@@ -47,7 +53,7 @@ export default defineConfig({
       use: { ...devices['Pixel 5'], browserName: 'chromium' },
     },
   ],
-  webServer: [
+  webServer: externalServer ? undefined : [
     {
       // Starts the API with a deliberately ABSENT key so no live provider call
       // and no credit spend can occur during the automated suite.
