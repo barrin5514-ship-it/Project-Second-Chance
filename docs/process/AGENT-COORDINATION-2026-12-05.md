@@ -443,3 +443,32 @@ an extension. The verified core and the companion remain on track once the foote
 are supplied.
 
 No provider session, spend, push, protected-branch merge or deployment occurred.
+
+## Closeout checkpoint `651192b` (2026-12-05)
+
+- **Owner decision applied:** the obsolete phone-viewport disclosure assertion now checks presence, readability,
+  scroll-into-view, "No real records", the `/legal` link and no horizontal overflow. Recorded in
+  `docs/evidence/OWNER-APPROVED-LANDING-ASSERTION-2026-12-05.md`; no other assertion changed.
+- **Publication artifact resolved** by ignoring the generated `.pw-browsers/` cache; the scanner source is unchanged.
+- **Browser suite:** 73 passed, 0 failed, 3 skipped, **natural exit 0**. Skips are project targeting only (two bfcache
+  tests run on the full Chromium channel, one desktop PiP test skipped on the narrow project).
+- **Anam:** key valid; token mint HTTP 200 with persona `e2e06a71-3bef-40c6-abe3-629c212c01e8`; no stock overrides;
+  no usage API exists, so free-tier allowance could not be confirmed and **the live session was not started**
+  (0 minutes, $0). Evidence: `docs/evidence/ANAM-VERIFICATION-2026-12-05.md`.
+- **Owner testing:** `docs/presentation/OWNER-HANDS-ON-TESTING-2026-12-05.md`.
+- Final independent verification of `651192b` is recorded in `docs/evidence/CODEX-VERIFY-FINAL-651192b-2026-12-05.md`.
+
+Remaining gates: live Mia/Dana and voice-journey verification (owner dashboard allowance check, then one three-minute
+session), multilingual usability, authoritative RAG, and final owner acceptance.
+
+### Final verification detail
+
+- **Codex on `651192b`: CHANGES_REQUIRED** for one native-containment unit failure (`launcher handle duplication
+  error 6`) and a stalled browser teardown with no natural exit. Everything else it ran passed: typecheck 0, build 0,
+  publication 0 findings, browser 73/0/3, disclosure and scanner inspection confirmed, zero Anam requests.
+- **Flake characterised:** `extractionNativeIndependent.test.ts` passed **18/18 twice in isolation**, and a clean
+  builder full-suite run on the identical commit passed **1,785/1,785, 126 files, exit 0** (444.6 s). The commit
+  changes no native code. The verifier's teardown stall has recurred only in its environment; the builder run of the
+  same browser suite completed naturally with exit 0 in 2.3 minutes.
+- No product check is failing in a clean run. One confirmation Codex run before owner acceptance is advisable, but
+  acceptance is not declared here.

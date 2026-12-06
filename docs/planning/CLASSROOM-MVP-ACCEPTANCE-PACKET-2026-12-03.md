@@ -330,3 +330,40 @@ extension. Everything else is implemented, and the companion is one owner decisi
 3. **Scope decision** — are multilingual usability and authoritative RAG required before December 14 acceptance, or
    may they be deferred while the verified core ships for Demo Day? Name the target languages and the authorized
    official sources if they are in scope.
+
+## Closeout — 2026-12-05 (integration `651192b`)
+
+| Item | Result |
+| --- | --- |
+| Owner decision, mobile disclosure | **Option 1 applied.** The obsolete above-the-fold assertion was replaced with presence, readability, scroll-into-view, "No real records" text, `/legal` link and no-overflow checks. Recorded in `docs/evidence/OWNER-APPROVED-LANDING-ASSERTION-2026-12-05.md`. |
+| Browser suite | **73 passed, 0 failed, 3 skipped, natural exit 0**, 2.3 minutes. The three skips are intentional project targeting: two legal back/forward-cache tests run only in the full Chromium channel (and passed there), and one desktop picture-in-picture companion test is skipped on the narrow project. |
+| Publication safety | Clean. `.pw-browsers/` is now ignored as generated tooling; the scanner itself is unchanged. |
+| Anam key | Authorized key read programmatically only; never printed, committed or copied into the repository. A session-token mint succeeded (HTTP 200) with the saved persona **`e2e06a71-3bef-40c6-abe3-629c212c01e8`** exactly, and no stock overrides. |
+| Free-tier confirmation | **Not possible.** Anam exposes no usage API (`/v1/me`, `/v1/usage`, `/v1/account`, `/v1/account/usage` all 404). Per the owner's stop condition, **no live session was started**: 0 minutes, $0. |
+| Mia avatar, Dana voice, three Client Tools | **Unverified** — these require a live conversation. |
+| Owner hands-on guide | `docs/presentation/OWNER-HANDS-ON-TESTING-2026-12-05.md` (startup, URL, synthetic accounts, walkthrough, limitations, acceptance checklist). |
+
+Final owner acceptance is not recorded. Multilingual usability and authoritative RAG remain outstanding; the
+companion, deletion, document workflow and privacy controls are implemented and independently exercised apart from the
+live provider path.
+
+### Final independent verification, `651192b`
+
+Codex verified the exact commit and returned **CHANGES_REQUIRED** for two residual reasons, neither attributable to
+this commit's changes (`docs/evidence/CODEX-VERIFY-FINAL-651192b-2026-12-05.md`):
+
+- A single unit failure in `apps/server/src/private/extractionNativeIndependent.test.ts` — `launcher handle
+  duplication error 6` — in its full-suite run. **Characterised as contention flake:** the same test file passed
+  **18/18 twice in isolation**, and a clean builder full-suite re-run on the identical commit passed **1,785/1,785,
+  126 files, exit 0** in 444.6 s. The commit changes no native code.
+- Browser results were **73 passed / 0 failed / 3 skipped**, but its runner's teardown stalled after results with no
+  natural exit. A builder run of the same suite on the same commit completed naturally with exit 0 in 2.3 minutes.
+
+Codex confirmed the disclosure assertions, the preserved footer placement, the unchanged safety scanner, the
+cache-only ignore addition, and **zero Anam requests**. Uncertified by the verifier: browser teardown completion,
+descendant cleanup, live provider behaviour, publication history, supplementary suites, manual visual/accessibility
+review and owner acceptance.
+
+**Disposition:** the candidate is green on every executed check in a clean run; the verifier's two residual items are
+environmental and independently evidenced as such. A final Codex confirmation run remains desirable before owner
+acceptance is declared, but no failed product check is outstanding.
