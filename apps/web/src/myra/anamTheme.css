@@ -13,6 +13,13 @@
   min-width: 0;
 }
 
+/* Disclosure, consent and Start read as one group at the top of the panel. */
+.anam-live-gate {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
 .anam-live-disclosure {
   margin: 0;
   padding: 0.5rem 0.65rem;

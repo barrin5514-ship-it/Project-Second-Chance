@@ -75,7 +75,13 @@ interface DockBox {
   readonly top: number;
   readonly left: number;
   readonly width: number;
+  readonly maxHeight: number;
 }
+
+/** Space kept under the docked card so its bottom edge stays inside the viewport. */
+const DOCK_BOTTOM_GAP = 16;
+/** Below this the card scrolls with the page rather than shrinking further. */
+const DOCK_MIN_HEIGHT = 320;
 
 /**
  * The single, persistent Myra video companion. The shell mounts it once per
@@ -194,9 +200,18 @@ const MyraCompanionHost = forwardRef<
     }
     const place = () => {
       const rect = dockSlot.getBoundingClientRect();
-      const next = { top: rect.top + window.scrollY, left: rect.left + window.scrollX, width: rect.width };
+      const top = rect.top + window.scrollY;
+      // Fit the card between the slot's top (below the header) and the bottom
+      // of the first screen, so every control, consent and Start included, is
+      // reachable inside the card without the card running off the viewport.
+      const maxHeight = Math.max(DOCK_MIN_HEIGHT, Math.floor(window.innerHeight - top - DOCK_BOTTOM_GAP));
+      const next = { top, left: rect.left + window.scrollX, width: rect.width, maxHeight };
       setDockBox((previous) =>
-        previous !== null && previous.top === next.top && previous.left === next.left && previous.width === next.width
+        previous !== null &&
+        previous.top === next.top &&
+        previous.left === next.left &&
+        previous.width === next.width &&
+        previous.maxHeight === next.maxHeight
           ? previous
           : next,
       );

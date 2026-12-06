@@ -651,14 +651,68 @@ export default function AnamMyraPanel({
 
   return (
     <section className="anam-live" aria-label="Live Myra avatar" data-anam-phase={phase}>
-      <p className="anam-live-disclosure">
-        <strong>{t.live.disclosureLead}</strong>
-        {format(t.live.disclosure, { provider: ANAM_PROVIDER_NAME })}
-      </p>
-      {t.live.voiceLanguageNote.length > 0 ? (
-        // The live persona (Dana voice) speaks English only; never imply otherwise.
-        <p className="anam-live-language-note">{t.live.voiceLanguageNote}</p>
-      ) : null}
+      {/* Consent sits with the disclosure it answers, so the gate and Start are in
+          view before the longer provider details; nothing starts without both. */}
+      <div className="anam-live-gate">
+        <p className="anam-live-disclosure">
+          <strong>{t.live.disclosureLead}</strong>
+          {format(t.live.disclosure, { provider: ANAM_PROVIDER_NAME })}
+        </p>
+        {t.live.voiceLanguageNote.length > 0 ? (
+          // The live persona (Dana voice) speaks English only; never imply otherwise.
+          <p className="anam-live-language-note">{t.live.voiceLanguageNote}</p>
+        ) : null}
+
+        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
+          <div className="anam-live-consent">
+            <input
+              id={`${videoId}-consent`}
+              type="checkbox"
+              checked={consented}
+              onChange={(event) => setConsented(event.target.checked)}
+            />
+            <label htmlFor={`${videoId}-consent`}>{t.live.consent}</label>
+          </div>
+        ) : null}
+
+        <div className="anam-live-controls">
+          {phase === 'live' ? (
+            <>
+              <button type="button" className="button-secondary" onClick={toggleMute}>
+                {muted ? t.live.unmute : t.live.mute}
+              </button>
+              <button type="button" onClick={() => void stopInternal('stopped')}>
+                {t.live.end}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void start()}
+              disabled={!consented || phase === 'connecting' || phase === 'stopping' || guardHeld}
+            >
+              {phase === 'connecting'
+                ? t.live.connecting
+                : phase === 'stopping'
+                  ? t.live.ending
+                  : phase === 'error' || phase === 'stopped'
+                    ? t.live.startNew
+                    : t.live.start}
+            </button>
+          )}
+        </div>
+
+        <p className="anam-live-status" role="status" aria-live="polite">
+          {phase === 'idle' && t.live.statusIdle}
+          {phase === 'connecting' && t.live.statusConnecting}
+          {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn, seconds: remaining })}
+          {phase === 'stopping' && t.live.statusStopping}
+          {phase === 'stopped' && t.live.statusStopped}
+          {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
+        </p>
+
+        {error !== null ? <p role="alert" className="anam-live-error">{error}</p> : null}
+      </div>
 
       <div className="anam-live-stage">
         <video
@@ -679,17 +733,6 @@ export default function AnamMyraPanel({
           </div>
         ) : null}
       </div>
-
-      <p className="anam-live-status" role="status" aria-live="polite">
-        {phase === 'idle' && t.live.statusIdle}
-        {phase === 'connecting' && t.live.statusConnecting}
-        {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn, seconds: remaining })}
-        {phase === 'stopping' && t.live.statusStopping}
-        {phase === 'stopped' && t.live.statusStopped}
-        {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
-      </p>
-
-      {error !== null ? <p role="alert" className="anam-live-error">{error}</p> : null}
 
       <details className="anam-live-details" open>
         <summary>What Anam receives and keeps</summary>
@@ -726,45 +769,6 @@ export default function AnamMyraPanel({
           . Anam&rsquo;s policies apply in addition to this app&rsquo;s synthetic-only rules.
         </p>
       </details>
-
-      {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
-        <div className="anam-live-consent">
-          <input
-            id={`${videoId}-consent`}
-            type="checkbox"
-            checked={consented}
-            onChange={(event) => setConsented(event.target.checked)}
-          />
-          <label htmlFor={`${videoId}-consent`}>{t.live.consent}</label>
-        </div>
-      ) : null}
-
-      <div className="anam-live-controls">
-        {phase === 'live' ? (
-          <>
-            <button type="button" className="button-secondary" onClick={toggleMute}>
-              {muted ? t.live.unmute : t.live.mute}
-            </button>
-            <button type="button" onClick={() => void stopInternal('stopped')}>
-              {t.live.end}
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void start()}
-            disabled={!consented || phase === 'connecting' || phase === 'stopping' || guardHeld}
-          >
-            {phase === 'connecting'
-              ? t.live.connecting
-              : phase === 'stopping'
-                ? t.live.ending
-                : phase === 'error' || phase === 'stopped'
-                  ? t.live.startNew
-                  : t.live.start}
-          </button>
-        )}
-      </div>
 
       {phase === 'live' ? (
         <form className="anam-live-text" aria-label={t.live.textFormLabel} onSubmit={sendText}>
