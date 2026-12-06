@@ -199,16 +199,17 @@
   line-height: 1.25;
 }
 
-/* A tall card the height of the viewport: the video stage and disclosures are
-   in view, and the longer local guidance below scrolls inside the card rather
-   than stretching the page far past the main column. */
+/* A card that ends inside the first screen: the shell sets max-height from the
+   slot's top so the header, consent gate and Start are all in view, and the
+   longer provider details and local guidance scroll inside the card. This is
+   only the ceiling used before the shell has measured the slot. */
 .myra-companion[data-layout='docked'] {
-  max-height: max(32rem, calc(100vh - 6.5rem));
+  max-height: calc(100vh - 10.5rem);
 }
 
 @supports (height: 1dvh) {
   .myra-companion[data-layout='docked'] {
-    max-height: max(32rem, calc(100dvh - 6.5rem));
+    max-height: calc(100dvh - 10.5rem);
   }
 }
 
@@ -258,15 +259,17 @@ body.has-myra-companion.myra-companion-pip {
 }
 
 /* Mobile: collapsed bar at the bottom, expanding to a sheet. The page gets
-   matching bottom padding, so every page control can be scrolled clear of the
-   sheet, and matching scroll padding, so focusing or scrolling a control into
-   view places it above the sheet rather than underneath it. */
-.myra-companion {
+   bottom padding of the sheet's own height (one shared variable, so they cannot
+   drift apart), so every page control can be scrolled clear of the sheet, and
+   matching scroll padding, so focusing or scrolling a control into view places
+   it above the sheet rather than underneath it. */
+:root {
   --myra-sheet-height: min(50vh, 26rem);
+  --myra-sheet-clearance: calc(var(--myra-sheet-height) + 1rem + env(safe-area-inset-bottom));
 }
 
 @supports (height: 1dvh) {
-  .myra-companion {
+  :root {
     --myra-sheet-height: min(50dvh, 26rem);
   }
 }
@@ -290,13 +293,7 @@ body.has-myra-companion.myra-companion-sheet {
 }
 
 body.has-myra-companion.myra-companion-sheet.myra-companion-expanded {
-  padding-bottom: calc(min(50vh, 26rem) + 1rem + env(safe-area-inset-bottom));
-}
-
-@supports (height: 1dvh) {
-  body.has-myra-companion.myra-companion-sheet.myra-companion-expanded {
-    padding-bottom: calc(min(50dvh, 26rem) + 1rem + env(safe-area-inset-bottom));
-  }
+  padding-bottom: var(--myra-sheet-clearance);
 }
 
 html:has(body.has-myra-companion.myra-companion-sheet) {
@@ -304,13 +301,7 @@ html:has(body.has-myra-companion.myra-companion-sheet) {
 }
 
 html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
-  scroll-padding-bottom: calc(min(50vh, 26rem) + 1rem + env(safe-area-inset-bottom));
-}
-
-@supports (height: 1dvh) {
-  html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
-    scroll-padding-bottom: calc(min(50dvh, 26rem) + 1rem + env(safe-area-inset-bottom));
-  }
+  scroll-padding-bottom: var(--myra-sheet-clearance);
 }
 
 html:has(body.has-myra-companion.myra-companion-pip) {

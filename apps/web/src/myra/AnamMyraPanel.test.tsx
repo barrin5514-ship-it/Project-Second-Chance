@@ -372,6 +372,23 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(start).toBeEnabled();
   });
 
+  it('groups the consent gate and Start with the disclosure, ahead of the longer provider details', () => {
+    render(<AnamMyraPanel compact />);
+    const disclosure = screen.getByText(/Live Anam AI avatar/i).closest('p') as HTMLElement;
+    const consent = screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i });
+    const start = screen.getByRole('button', { name: 'Start live conversation' });
+    const details = screen.getByText('What Anam receives and keeps').closest('details') as HTMLElement;
+    const gate = disclosure.parentElement as HTMLElement;
+    expect(gate).toContainElement(consent);
+    expect(gate).toContainElement(start);
+    expect(gate).not.toContainElement(details);
+    expect(consent.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(start.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The provider details stay available, open by default.
+    expect(details).toHaveAttribute('open');
+    expect(start).toBeDisabled();
+  });
+
   it('names Anam, links its official policies and does not claim Zero Data Retention', () => {
     render(<AnamMyraPanel />);
     expect(screen.getByText(/Live Anam AI avatar/i)).toBeInTheDocument();
