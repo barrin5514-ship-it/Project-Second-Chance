@@ -418,3 +418,28 @@ diagnosed as reporter buffering rather than a hang.
 **Remaining gates, in order:** (1) owner decision on `foundation.spec.ts:102`; (2) independent re-run of a final
 certified browser pass once that decision lands; (3) live Mia/Dana and the three-minute voice-guided journey, which
 cannot run here because no `ANAM_API_KEY` exists and automation has no microphone; (4) final owner acceptance.
+
+## Final consolidated scope — classification recorded (2026-12-05)
+
+The owner's final MVP scope was assessed by inspection only; **no code was changed in this round**. The full
+requirement classification is in `docs/planning/CLASSROOM-MVP-ACCEPTANCE-PACKET-2026-12-03.md`
+(section "Final consolidated scope — requirement coverage classification").
+
+Headline findings:
+
+- **Verified:** authentication, private encrypted documents/extraction/review, seven-day deletion (backend `3464650`
+  PASS, UI `2f30553` PASS), the integrated baseline `d9f9e92`, synthetic demo cases, privacy/security controls.
+- **Awaiting verification:** the sitewide companion `b157cd9` — six corrections independently verified, blocked only
+  by the pending footer decision; live video/voice uncertified.
+- **Partial:** page-aware guidance, voice navigation and one-field dictation, legal citations over a **synthetic
+  corpus**, resource directory data, deadline wording reconciliation.
+- **Outstanding/blocked:** multilingual usability (absent entirely), authoritative RAG with verified real citations,
+  verified resource telephone/eligibility/application data, the complete voice-guided journey and the live Anam
+  session (no key), and final owner acceptance (footer decision).
+
+**Schedule risk reported immediately:** multilingual usability and authoritative RAG are unimplemented multi-day
+workstreams with external source dependencies; they cannot reach December 10 feature lock without a scope decision or
+an extension. The verified core and the companion remain on track once the footer decision and the Anam credential
+are supplied.
+
+No provider session, spend, push, protected-branch merge or deployment occurred.

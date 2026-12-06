@@ -264,3 +264,69 @@ navigation method with unchanged assertions. Two obsolete unit ownership expecta
 be inside the initial 375×667 viewport while the owner-approved landing reference places it in the footer. The live
 three-minute Myra journey also remains undemonstrated because no `ANAM_API_KEY` exists in this environment and
 automation has no microphone. Final owner acceptance is therefore not yet recorded.
+
+## Final consolidated scope — requirement coverage classification (2026-12-05)
+
+This classification follows an inspection of the integrated tree at `affa5a4` / implementation `b157cd9`. It records
+what exists, what is verified, and what is genuinely missing before any further implementation. No code was changed
+to produce it.
+
+### Implemented and independently verified
+
+| Requirement | Evidence |
+| --- | --- |
+| Registration, authentication, session isolation | E1-S1 verified checkpoints; integrated unit suite |
+| Private encrypted cases/documents, extraction, review, correction | E1-S2 verified checkpoints and later extraction work; integrated suite |
+| Accessible account deletion, immediate and irreversible | `2f30553` Codex PASS; integrated E2E deletion probe |
+| Seven-day deletion backend, recovery endpoint removed, legacy purge on schedule without acceleration | `3464650` Codex PASS, 32/32 probe assertions |
+| Integration of the two verified source branches | `d9f9e92` baseline; unit 1,758/1,758, browser clean apart from the footer case |
+| Six isolated synthetic demo cases and seed tooling | `DemoCases.tsx`, `seed-six-demo-accounts.mjs`, `seed-synthetic-demo.mjs` |
+| Privacy/security controls, consent gating, truthful deletion limits | Verified suites and disclosure record |
+
+### Implemented, awaiting verification
+
+| Requirement | Status |
+| --- | --- |
+| Sitewide persistent adjustable Myra video companion | `b157cd9`: six targeted corrections independently verified; **sole remaining product failure is the pending footer decision**; live video/voice uncertified |
+| Single session owner across pages, minimise/expand without remint | Verified with mocked transport and real node identity |
+| Truthful provider-unavailable fallback | Verified with synthetic 503 |
+
+### Partially implemented
+
+| Requirement | What exists | What is missing |
+| --- | --- | --- |
+| Page-aware guidance and plain-language help | Local deterministic page guides, explanations, refusals | No live-session verification; no adaptive "explain more simply" loop |
+| Voice-first navigation and dictation | Navigation, back, read, explain, scroll, highlight, guidance mode, help; one supported answer field can be dictated | General dictation into forms; voice input for document review fields; multilingual voice |
+| Legal explanations and citations | Retrieval service, source registry/repository, claim-support model, citation display, adversarial and evidence-integrity tests | Grounding is a **synthetic corpus**; no authoritative jurisdiction sources or verified real citations |
+| Resource assistance | Legal-aid, court, employment and reentry content with services and links; limitations stated | Verified telephone numbers, eligibility rules and application instructions are incomplete; no verified-source provenance for every card |
+| Important dates and deadline guidance | Guidance identifies dates and explicitly refuses to calculate deadlines | Must reconcile the new "identify important dates" requirement with the existing safe refusal wording |
+| Document workflow, action plans, accessible onboarding | Implemented and covered by the integrated suite | Owner hands-on confirmation |
+
+### Outstanding or blocked
+
+| Requirement | Reason |
+| --- | --- |
+| **Multilingual usability** — automatic detection, manual selection, preference persisted across pages, multilingual guidance/voice | **Not implemented.** No i18n, no `navigator.language` detection, no language selector, no persisted preference; UI and narration are English only |
+| **Authoritative RAG** with official court/government sources and independently verified claim-to-source accuracy | Architecture exists; authoritative corpus, source authorization and real-citation verification do not |
+| **Verified resource data** (phones, eligibility, application steps) | Requires an approved authoritative source and verification pass |
+| **Complete voice-guided journey demonstration** | Blocked: no `ANAM_API_KEY` in this environment, no microphone in automation |
+| **Live Anam verification** (Mia/Dana, three Client Tools, continuity, consent) | Blocked: key absent, free-tier allowance unconfirmable; the single authorized session remains unused and unspent |
+| **Final owner acceptance** | Blocked on the footer decision and on owner hands-on testing of the integrated build |
+
+### Schedule risk — reported immediately
+
+The final scope adds two substantial workstreams that are not implemented: **multilingual usability** and
+**authoritative, independently verified RAG**. Both need decisions (languages to support; which official sources are
+authorized and how they are licensed/accessed) before implementation can be honest. They cannot be completed and
+independently verified by **December 10** without either a scope decision to defer them past feature lock, or an
+extension. Everything else is implemented, and the companion is one owner decision away from a certified browser pass.
+
+### Decisions required
+
+1. **Footer assertion** — update the obsolete 375×667 viewport assertion to match the approved footer design
+   (recommended), or add an above-the-fold phone disclosure.
+2. **Anam credential** — provide `ANAM_API_KEY` (or authorize `ANAM_ENV_PATH` to a key file) and confirm free-tier
+   allowance, so the single authorized three-minute session can run.
+3. **Scope decision** — are multilingual usability and authoritative RAG required before December 14 acceptance, or
+   may they be deferred while the verified core ships for Demo Day? Name the target languages and the authorized
+   official sources if they are in scope.
