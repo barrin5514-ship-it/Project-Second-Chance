@@ -426,12 +426,12 @@ describe('dashboard home', () => {
   it('translates section titles and primary actions in Spanish', async () => {
     useLanguage('es');
     const { container } = render(<DashboardApp client={createSyntheticExtractionClient()} initialView="home" />);
-    expect(screen.getByRole('heading', { name: 'Hola, soy Myra.' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Comenzar el recorrido por el aviso de empleo' })).toHaveAttribute(
       'href',
       '/dashboard/employment-notice',
     );
-    expect(screen.getByRole('link', { name: 'Hable con Myra' })).toHaveAttribute('href', '/dashboard/assistant');
+    // Myra is the one companion card; the welcome view no longer repeats a hero introduction.
+    expect(screen.queryByRole('heading', { name: 'Hola, soy Myra.' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Revisión de documentos' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir la revisión de documentos' })).toHaveAttribute('href', '/dashboard/review');
     expect(screen.getByRole('heading', { name: 'Cómo funciona el recorrido' })).toBeInTheDocument();
@@ -454,7 +454,7 @@ describe('dashboard home', () => {
 
   it('stays English by default', () => {
     render(<DashboardApp client={createSyntheticExtractionClient()} initialView="home" />);
-    expect(screen.getByRole('heading', { name: "Hi, I'm Myra." })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: "Hi, I'm Myra." })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start the employment notice walkthrough' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ask Myra' })).toBeInTheDocument();
   });

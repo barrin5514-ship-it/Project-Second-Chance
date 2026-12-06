@@ -83,11 +83,15 @@ describe('DashboardApp shell', () => {
 });
 
 describe('Dashboard home', () => {
-  it('welcomes the user with Myra, clearly identified as an AI', () => {
+  // Inside the shell, Myra's identity as an AI is in the one companion card
+  // (see shell/finalUiDirective.test.tsx). Outside it, the single Ask Myra
+  // panel carries the same AI-not-a-person disclosure.
+  it('identifies Myra as an AI, not a person, in its one assistant panel', async () => {
     renderApp();
-    expect(screen.getByRole('img', { name: /myra/i })).toBeInTheDocument();
-    expect(screen.getByText(/i'm myra/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/an ai/i).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('heading', { name: /hi, i.m myra/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^ask myra$/i }));
+    const panel = screen.getByRole('dialog', { name: /ask myra/i });
+    expect(within(panel).getAllByText(/an ai, not a person/i).length).toBeGreaterThan(0);
   });
 
   it('offers the employment-notice journey as a next action', async () => {

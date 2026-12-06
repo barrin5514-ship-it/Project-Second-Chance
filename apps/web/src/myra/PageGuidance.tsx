@@ -35,15 +35,18 @@ function guideFor(pathname: string, t: Messages): PageGuide {
   };
 }
 
-/** Local, page-aware guidance for routes outside the dashboard shell. */
+/**
+ * Local, page-aware guidance inside the Myra companion. It starts as one
+ * compact line that opens the steps; it never asks a guided-vs-independent
+ * question on each page.
+ */
 export default function PageGuidance(): JSX.Element {
   const [pathname, setPathname] = useState(() => (typeof window === 'undefined' ? '/' : window.location.pathname));
-  const [mode, setMode] = useState<'unset' | 'guided' | 'independent' | 'completed'>('unset');
+  const [mode, setMode] = useState<'guided' | 'independent' | 'completed'>('independent');
   const [stepIndex, setStepIndex] = useState(0);
   const speech = useBrowserSpeech();
   const noteId = useId();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const choiceHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const independentRef = useRef<HTMLElement | null>(null);
   const previousModeRef = useRef(mode);
   const headingId = useId();
@@ -66,7 +69,6 @@ export default function PageGuidance(): JSX.Element {
     previousModeRef.current = mode;
     if (mode === 'completed') headingRef.current?.focus();
     else if (mode === 'guided') headingRef.current?.focus();
-    else if (mode === 'unset') choiceHeadingRef.current?.focus();
     else if (mode === 'independent') independentRef.current?.focus();
   }, [mode]);
 
@@ -101,9 +103,14 @@ export default function PageGuidance(): JSX.Element {
         <p>
           <DashIcon name="sparkle" size={16} /> {t.guidance.available}
         </p>
-        <button type="button" className="page-guidance-link" onClick={() => setMode('unset')}>
-          {t.guidance.show}
+        <button type="button" className="page-guidance-link" onClick={() => choose('guided')}>
+          {t.guidance.guideMe}
         </button>
+        {guide.link ? (
+          <a className="page-guidance-destination" href={guide.link.href}>
+            {guide.link.label}
+          </a>
+        ) : null}
       </aside>
     );
   }
@@ -123,29 +130,6 @@ export default function PageGuidance(): JSX.Element {
             {t.guidance.explore}
           </button>
         </div>
-      </section>
-    );
-  }
-
-  if (mode === 'unset') {
-    return (
-      <section className="page-guidance page-guidance-choice" aria-label={t.guidance.choiceLabel}>
-        <p className="page-guidance-kicker">{t.guidance.kicker}</p>
-        <h3 ref={choiceHeadingRef} tabIndex={-1}>{guide.title}</h3>
-        <p>{t.guidance.question}</p>
-        <div className="page-guidance-actions">
-          <button type="button" className="page-guidance-button" onClick={() => choose('guided')}>
-            {t.guidance.guideMe}
-          </button>
-          <button type="button" className="page-guidance-button" onClick={() => choose('independent')}>
-            {t.guidance.exploreChoice}
-          </button>
-        </div>
-        {guide.link ? (
-          <a className="page-guidance-destination" href={guide.link.href}>
-            {guide.link.label}
-          </a>
-        ) : null}
       </section>
     );
   }
