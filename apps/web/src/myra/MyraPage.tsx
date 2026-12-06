@@ -5,6 +5,7 @@ import { subscribeSessionChange } from '../session/sessionSignal';
 import { announceMyraConsentChange, subscribeMyraConsentChange } from './myraConsentSignal';
 import { createMyraClient, type MyraClient, type MyraReply } from './myraClient';
 import AnamMyraPanel from './AnamMyraPanel';
+import { useCompanion } from '../shell/companionContext';
 import {
   toSingleLineQuestion,
   type MyraConversationClient,
@@ -64,6 +65,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
   const sendSeq = useRef(0);
   const queryRef = useRef<HTMLTextAreaElement | null>(null);
   const logId = useId();
+  const { companionActive } = useCompanion();
   const queryId = useId();
   const logRef = useRef<HTMLDivElement | null>(null);
   const userRef = useRef<string | null>(null);
@@ -520,7 +522,16 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
 
       <section className="dash-card" aria-labelledby={`${logId}-chat`}>
         <h2 id={`${logId}-chat`}>Talk with Myra</h2>
-        <AnamMyraPanel />
+        {companionActive ? (
+          // One live Myra control at a time: a session started elsewhere keeps
+          // running in the shell companion rather than in a second panel here.
+          <p className="dash-sidebar-note" role="note">
+            A live Myra session is already open in the Myra video companion at the edge of the screen. Use its End
+            live conversation control to stop it; you can then start a live session here.
+          </p>
+        ) : (
+          <AnamMyraPanel />
+        )}
         <p className="dash-sidebar-note">
           The live avatar is provided by Anam AI Ltd. It sends microphone audio to Anam only after you consent and
           press Start; your camera stays off. Anam&rsquo;s Privacy Policy and Terms of Service links are in the live panel.

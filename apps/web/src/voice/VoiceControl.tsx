@@ -9,6 +9,7 @@ import {
   type VoiceCommand,
 } from './voiceCommands';
 import { rememberVoicePath, voiceBackTarget } from './voiceHistory';
+import { navigateApp } from '../shell/appNavigation';
 import {
   BROWSER_READ_ALOUD_BLOCKED,
   cancelBrowserSpeech,
@@ -361,7 +362,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
           clearHighlight();
           rememberVoicePath(window.location.pathname);
           showStatus(`Opening ${command.destination.label}.`);
-          window.location.assign(command.destination.path);
+          navigateApp(command.destination.path);
           return;
         case 'back': {
           clearHighlight();
@@ -371,7 +372,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
             return;
           }
           showStatus('Going back to the previous supported page.');
-          window.location.assign(target);
+          navigateApp(target);
           return;
         }
         case 'read-page': {

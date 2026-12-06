@@ -24,6 +24,7 @@ import GuidanceAssistant from './GuidanceAssistant';
 import LegalSupportCenter from './LegalSupportCenter';
 import VoiceControl from '../voice/VoiceControl';
 import { LIVE_SECTIONS, subscribeLiveAction } from '../myra/liveJourneyActions';
+import { useCompanion } from '../shell/companionContext';
 import './dashboard.css';
 
 export type DashboardView =
@@ -442,6 +443,7 @@ export default function DashboardApp({
   const canClear = reviewClient.mode === 'ui-only-synthetic';
   const [view, setView] = useState<DashboardView>(initialView);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { inShell } = useCompanion();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const focusedView = useRef<DashboardView>(initialView);
   const navId = useId();
@@ -541,9 +543,11 @@ export default function DashboardApp({
         </p>
       </nav>
 
-      {/* Kept mounted while hidden so an active live session survives internal
-          dashboard view changes (the session is released on close/stop). */}
-      <AssistantDock hidden={view === 'assistant'} pageLabel={TITLES[view]} />
+      {/* Inside the persistent shell the shell-level Myra companion owns the
+          live session, so the dashboard does not add a second Myra control.
+          Outside it, the dock is kept mounted while hidden so an active live
+          session survives internal dashboard view changes. */}
+      {inShell ? null : <AssistantDock hidden={view === 'assistant'} pageLabel={TITLES[view]} />}
 
       <main id="dash-main" className="dash-main">
         <h1 ref={headingRef} tabIndex={-1}>

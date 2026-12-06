@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import DashIcon from '../dashboard/DashIcon';
 import { useBrowserSpeech } from '../voice/browserSpeech';
 import BrowserSpeechNote from '../voice/BrowserSpeechNote';
+import { APP_NAVIGATION_EVENT } from '../shell/appNavigation';
 import './pageGuidance.css';
 
 interface PageGuide {
@@ -86,7 +87,12 @@ export default function PageGuidance(): JSX.Element {
   useEffect(() => {
     const update = () => setPathname(window.location.pathname);
     window.addEventListener('popstate', update);
-    return () => window.removeEventListener('popstate', update);
+    // The persistent shell swaps pages in-document without a popstate.
+    window.addEventListener(APP_NAVIGATION_EVENT, update);
+    return () => {
+      window.removeEventListener('popstate', update);
+      window.removeEventListener(APP_NAVIGATION_EVENT, update);
+    };
   }, []);
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import type { DashboardView } from '../dashboard/DashboardApp';
+import { navigateApp } from '../shell/appNavigation';
 
 /** The only application sections Myra may navigate to. */
 export const LIVE_SECTIONS: Record<string, { view: DashboardView; path: string; label: string }> = {
@@ -39,8 +40,9 @@ export function subscribeLiveAction(listener: Listener): () => void {
 
 /**
  * Dispatch a Myra-initiated action only after the user confirms it in the UI.
- * A listener may handle the action; otherwise a navigation falls back to the
- * allowlisted same-origin path. Unknown actions are refused.
+ * A listener may handle the action; otherwise a navigation goes to the
+ * allowlisted same-origin path through the shell router. Unknown actions are
+ * refused.
  */
 export function dispatchLiveAction(request: LiveActionRequest): boolean {
   let handled = false;
@@ -51,7 +53,9 @@ export function dispatchLiveAction(request: LiveActionRequest): boolean {
   if (request.action.type === 'navigate') {
     const section = LIVE_SECTIONS[request.action.section];
     if (section && typeof window !== 'undefined') {
-      window.location.assign(section.path);
+      // Inside the persistent shell this swaps only the page, keeping the live
+      // session, captions and transcript; it is not a document reload.
+      navigateApp(section.path);
       return true;
     }
   }

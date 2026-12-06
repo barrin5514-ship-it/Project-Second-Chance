@@ -1,0 +1,414 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
+
+const sdk = vi.hoisted(() => {
+  const listeners = new Map<string, ((arg?: unknown) => void)[]>();
+  const toolHandlers = new Map<string, { onStart?: (payload: { arguments?: Record<string, unknown> }) => Promise<string | void> }>();
+  const client = {
+    addListener: vi.fn((event: string, callback: (arg?: unknown) => void) => {
+      const entries = listeners.get(event) ?? [];
+      entries.push(callback);
+      listeners.set(event, entries);
+    }),
+    removeListener: vi.fn(),
+    streamToVideoElement: vi.fn(async (): Promise<void> => undefined),
+    stopStreaming: vi.fn((): Promise<void> => Promise.resolve()),
+    sendUserMessage: vi.fn(),
+    addContext: vi.fn(),
+    registerToolCallHandler: vi.fn((name: string, handler: { onStart?: (payload: { arguments?: Record<string, unknown> }) => Promise<string | void> }) => {
+      toolHandlers.set(name, handler);
+      return () => toolHandlers.delete(name);
+    }),
+    muteInputAudio: vi.fn(() => ({ isMuted: true })),
+    unmuteInputAudio: vi.fn(() => ({ isMuted: false })),
+    emit(event: string, arg?: unknown) {
+      for (const callback of listeners.get(event) ?? []) callback(arg);
+    },
+    async tool(name: string, args: Record<string, unknown>): Promise<string | void> {
+      return toolHandlers.get(name)?.onStart?.({ arguments: args });
+    },
+    reset() {
+      listeners.clear();
+      toolHandlers.clear();
+    },
+  };
+  return {
+    client,
+    createClient: vi.fn((_token?: string, _options?: unknown) => client),
+    AnamEvent: {
+      CONNECTION_ESTABLISHED: 'CONNECTION_ESTABLISHED',
+      CONNECTION_CLOSED: 'CONNECTION_CLOSED',
+      MIC_PERMISSION_DENIED: 'MIC_PERMISSION_DENIED',
+      MESSAGE_HISTORY_UPDATED: 'MESSAGE_HISTORY_UPDATED',
+    },
+  };
+});
+
+vi.mock('@anam-ai/js-sdk', () => ({
+  createClient: sdk.createClient,
+  AnamEvent: sdk.AnamEvent,
+}));
+
+import AppShell, { type ShellRoute } from './AppShell';
+
+/** Network double: counts the bootstrap and token-mint requests the real anamClient makes. */
+function installNetwork(): { bootstrap: () => number; mint: () => number; fetch: ReturnType<typeof vi.fn> } {
+  const urls: string[] = [];
+  const json = (body: unknown) =>
+    new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    urls.push(url);
+    if (url.endsWith('/api/avatar/bootstrap')) return json({ csrfToken: 'csrf_test' });
+    if (url.endsWith('/api/anam/session-token')) return json({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_shell_1' });
+    return json({ ok: true });
+  });
+  vi.stubGlobal('fetch', fetchSpy);
+  return {
+    bootstrap: () => urls.filter((url) => url.endsWith('/api/avatar/bootstrap')).length,
+    mint: () => urls.filter((url) => url.endsWith('/api/anam/session-token')).length,
+    fetch: fetchSpy,
+  };
+}
+
+/** Small synthetic pages so the test exercises the shell, not page data loading. */
+function testPages(route: ShellRoute): ReactNode {
+  const links = (
+    <nav aria-label="Test pages">
+      <a href="/account">Account</a> <a href="/legal">Legal</a> <a href="/cases">Cases</a>{' '}
+      <a href="/myra">Myra page</a> <a href="/legal" target="_blank" rel="noreferrer">Legal in new tab</a>
+    </nav>
+  );
+  return (
+    <main>
+      <h1>{`Test page ${route.key}`}</h1>
+      <p>{`Path ${route.path}`}</p>
+      {links}
+    </main>
+  );
+}
+
+function companion(): HTMLElement {
+  const host = document.querySelector<HTMLElement>('[data-myra-companion]');
+  if (host === null) throw new Error('companion host missing');
+  return host;
+}
+
+function livePanel(): HTMLElement {
+  const panel = companion().querySelector<HTMLElement>('section[aria-label="Live Myra avatar"]');
+  if (panel === null) throw new Error('live panel missing');
+  return panel;
+}
+
+async function expand(user = userEvent.setup()): Promise<void> {
+  await user.click(screen.getByRole('button', { name: /expand myra/i }));
+}
+
+async function startLiveSession(user = userEvent.setup()): Promise<void> {
+  await expand(user);
+  await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+  await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+  await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+  act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
+  await waitFor(() => expect(livePanel()).toHaveAttribute('data-anam-phase', 'live'));
+}
+
+function mockMatchMedia(sheet: boolean): void {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: sheet && query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+}
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/account');
+  // Node's experimental global storage shadows jsdom's; use a per-test double.
+  const store = new Map<string, string>();
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+      clear: () => store.clear(),
+    },
+  });
+  sdk.client.reset();
+  sdk.createClient.mockClear();
+  sdk.client.stopStreaming.mockClear();
+  sdk.client.addContext.mockClear();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('persistent application shell', () => {
+  it('keeps the same companion host and live panel nodes mounted across a page swap', async () => {
+    installNetwork();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Test page account' })).toBeInTheDocument();
+    const host = companion();
+    const panel = livePanel();
+
+    await user.click(screen.getByRole('link', { name: 'Legal' }));
+
+    expect(window.location.pathname).toBe('/legal');
+    expect(screen.getByRole('heading', { level: 1, name: 'Test page legal' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Test page account' })).not.toBeInTheDocument();
+    expect(companion()).toBe(host);
+    expect(livePanel()).toBe(panel);
+  });
+
+  it('moves focus to the new main heading and announces the page change', async () => {
+    installNetwork();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+
+    await user.click(screen.getByRole('link', { name: 'Cases' }));
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Test page cases' });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.getByTestId('shell-route-announcer')).toHaveTextContent(/Test page cases/);
+  });
+
+  it('follows browser back/forward through popstate and leaves new-tab links to the browser', async () => {
+    installNetwork();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+    const host = companion();
+    await user.click(screen.getByRole('link', { name: 'Legal' }));
+    expect(window.location.pathname).toBe('/legal');
+
+    act(() => {
+      window.history.replaceState(null, '', '/cases');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.getByRole('heading', { level: 1, name: 'Test page cases' })).toBeInTheDocument();
+    expect(companion()).toBe(host);
+
+    const newTab = screen.getByRole('link', { name: 'Legal in new tab' });
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    newTab.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(window.location.pathname).toBe('/cases');
+  });
+
+  it('does not mint another provider token or restart the session because of navigation', async () => {
+    const network = installNetwork();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+    await startLiveSession(user);
+    act(() =>
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { id: 'm1', role: 'persona', content: 'Fictional caption kept across pages.' },
+      ]),
+    );
+    expect(network.bootstrap()).toBe(1);
+    expect(network.mint()).toBe(1);
+
+    await user.click(screen.getByRole('link', { name: 'Legal' }));
+    await user.click(screen.getByRole('link', { name: 'Cases' }));
+    act(() => {
+      window.history.replaceState(null, '', '/account');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Test page account' })).toBeInTheDocument();
+    expect(network.bootstrap()).toBe(1);
+    expect(network.mint()).toBe(1);
+    expect(sdk.createClient).toHaveBeenCalledTimes(1);
+    expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
+    expect(livePanel()).toHaveAttribute('data-anam-phase', 'live');
+    expect(within(companion()).getByLabelText('Live Myra captions')).toHaveTextContent('Fictional caption kept across pages.');
+  });
+
+  it('routes a confirmed navigate_to_section action through the shell without a document reload', async () => {
+    const network = installNetwork();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+    await startLiveSession(user);
+    const host = companion();
+
+    await act(async () => {
+      await sdk.client.tool('navigate_to_section', { section: 'legal_support' });
+    });
+    // The existing explicit user confirmation step is still required.
+    expect(window.location.pathname).toBe('/account');
+    await user.click(within(companion()).getByRole('button', { name: 'Confirm change' }));
+
+    expect(window.location.pathname).toBe('/dashboard/legal-support');
+    expect(screen.getByRole('heading', { level: 1, name: 'Test page dashboard' })).toBeInTheDocument();
+    expect(companion()).toBe(host);
+    expect(livePanel()).toHaveAttribute('data-anam-phase', 'live');
+    expect(network.mint()).toBe(1);
+    expect(sdk.client.addContext).toHaveBeenCalledWith(expect.stringContaining('It was applied in the application'));
+  });
+});
+
+describe('production routes inside the shell', () => {
+  it('a direct /dashboard deep link renders the real dashboard with exactly one live Myra panel', async () => {
+    installNetwork();
+    window.history.replaceState(null, '', '/dashboard/privacy');
+    render(<AppShell />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Privacy and your data' })).toBeInTheDocument();
+    expect(document.querySelectorAll('section[aria-label="Live Myra avatar"]')).toHaveLength(1);
+    expect(livePanel()).toBeInTheDocument();
+  });
+
+  it('an old /mira bookmark is replaced with /myra in-document', () => {
+    installNetwork();
+    window.history.replaceState(null, '', '/mira');
+    render(<AppShell renderPage={testPages} />);
+    expect(window.location.pathname).toBe('/myra');
+    expect(screen.getByRole('heading', { level: 1, name: 'Test page myra' })).toBeInTheDocument();
+  });
+});
+
+describe('Myra video companion presentation', () => {
+  it('starts minimised and never auto-starts a session or contacts the network', () => {
+    const network = installNetwork();
+    render(<AppShell renderPage={testPages} />);
+    expect(companion()).toHaveAttribute('data-state', 'minimised');
+    expect(screen.getByRole('button', { name: /expand myra/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(network.fetch).not.toHaveBeenCalled();
+    expect(sdk.createClient).not.toHaveBeenCalled();
+  });
+
+  it('minimise then expand preserves the same element and its state', async () => {
+    installNetwork();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+    await expand(user);
+    const panel = livePanel();
+    const consent = within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i });
+    await user.click(consent);
+    expect(consent).toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: /minimi[sz]e myra/i }));
+    expect(companion()).toHaveAttribute('data-state', 'minimised');
+    await expand(user);
+
+    expect(companion()).toHaveAttribute('data-state', 'expanded');
+    expect(livePanel()).toBe(panel);
+    expect(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).toBe(consent);
+    expect(consent).toBeChecked();
+  });
+
+  it('persists and applies the size choice', async () => {
+    installNetwork();
+    const user = userEvent.setup();
+    const { unmount } = render(<AppShell renderPage={testPages} />);
+    await expand(user);
+    expect(companion()).toHaveAttribute('data-size', 'medium');
+
+    const large = within(companion()).getByRole('button', { name: 'Large' });
+    await user.click(large);
+    expect(companion()).toHaveAttribute('data-size', 'large');
+    expect(large).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem('psc.myraCompanion.size')).toBe('large');
+    unmount();
+
+    render(<AppShell renderPage={testPages} />);
+    expect(companion()).toHaveAttribute('data-size', 'large');
+  });
+
+  it('ignores a tampered stored size', () => {
+    installNetwork();
+    window.localStorage.setItem('psc.myraCompanion.size', 'huge;position:static');
+    render(<AppShell renderPage={testPages} />);
+    expect(companion()).toHaveAttribute('data-size', 'medium');
+  });
+
+  it('uses a collapsed bottom bar and an expanded sheet on a narrow viewport, padding the page to match', async () => {
+    installNetwork();
+    mockMatchMedia(true);
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+    const host = companion();
+    expect(host).toHaveAttribute('data-layout', 'sheet');
+    expect(host).toHaveAttribute('data-state', 'minimised');
+    expect(document.body).toHaveClass('has-myra-companion', 'myra-companion-sheet');
+    expect(document.body).not.toHaveClass('myra-companion-expanded');
+    // Size is a desktop picture-in-picture control; the sheet does not offer it.
+    expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
+
+    await expand(user);
+    expect(host).toHaveAttribute('data-state', 'expanded');
+    expect(document.body).toHaveClass('myra-companion-expanded');
+    expect(companion()).toBe(host);
+  });
+
+  it('uses picture-in-picture on a wide viewport', () => {
+    installNetwork();
+    mockMatchMedia(false);
+    render(<AppShell renderPage={testPages} />);
+    expect(companion()).toHaveAttribute('data-layout', 'pip');
+    expect(document.body).toHaveClass('myra-companion-pip');
+  });
+
+  it('operates minimise, expand and size by keyboard and exposes the captions region', async () => {
+    installNetwork();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+    const toggle = screen.getByRole('button', { name: /expand myra/i });
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    expect(companion()).toHaveAttribute('data-state', 'expanded');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAccessibleName(/minimi[sz]e myra/i);
+
+    const small = within(companion()).getByRole('button', { name: 'Small' });
+    small.focus();
+    await user.keyboard(' ');
+    expect(companion()).toHaveAttribute('data-size', 'small');
+
+    // Escape minimises from inside the companion and returns focus to the toggle.
+    within(companion()).getByRole('button', { name: 'Medium' }).focus();
+    await user.keyboard('{Escape}');
+    expect(companion()).toHaveAttribute('data-state', 'minimised');
+    expect(toggle).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
+    act(() =>
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ id: 'm1', role: 'persona', content: 'Fictional hello.' }]),
+    );
+    const captions = within(companion()).getByLabelText('Live Myra captions');
+    expect(captions).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('hides the idle shell companion on the dedicated /myra page so only one Myra control shows', async () => {
+    installNetwork();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+    await user.click(screen.getByRole('link', { name: 'Myra page' }));
+    expect(window.location.pathname).toBe('/myra');
+    expect(companion()).not.toBeVisible();
+  });
+
+  it('keeps an active shell session visible on /myra instead of hiding a live microphone', async () => {
+    installNetwork();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={testPages} />);
+    await startLiveSession(user);
+    await user.click(screen.getByRole('link', { name: 'Myra page' }));
+    expect(companion()).toBeVisible();
+    expect(livePanel()).toHaveAttribute('data-anam-phase', 'live');
+  });
+});

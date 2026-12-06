@@ -40,7 +40,14 @@ const STOP_TIMEOUT_MS = 10_000;
  * retries. The SDK may restore a dropped WebRTC transport inside the same
  * session; that does not mint another token or start another billable session.
  */
-export default function AnamMyraPanel({ compact = false }: { compact?: boolean }): JSX.Element {
+export default function AnamMyraPanel({
+  compact = false,
+  onActiveChange,
+}: {
+  compact?: boolean;
+  /** Reports whether a live session may be holding the microphone (connecting, live, stopping or unconfirmed teardown). */
+  onActiveChange?: (active: boolean) => void;
+}): JSX.Element {
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
@@ -286,6 +293,11 @@ export default function AnamMyraPanel({ compact = false }: { compact?: boolean }
       guardHeld || phase === 'connecting' || phase === 'live' || phase === 'stopping',
     );
   }, [guardHeld, phase, speechSourceId]);
+
+  const active = guardHeld || phase === 'connecting' || phase === 'live' || phase === 'stopping';
+  useEffect(() => {
+    onActiveChange?.(active);
+  }, [active, onActiveChange]);
 
   useEffect(() => {
     mountedRef.current = true;
