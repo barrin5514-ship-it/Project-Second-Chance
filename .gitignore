@@ -5,6 +5,8 @@ build/
 coverage/
 playwright-report/
 test-results/
+# Injected Playwright browser binaries (generated cache, never project source)
+.pw-browsers/
 
 # Local credentials and configuration
 .env

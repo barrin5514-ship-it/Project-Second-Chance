@@ -99,7 +99,17 @@ test.describe('foundation landing', () => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByText(/fictional classroom demonstration/i).first()).toBeInViewport();
+    // Owner decision 2026-12-05 (Option 1): the approved landing reference places
+    // the fictional-demonstration disclosure in the footer, so it is not required
+    // to sit inside the initial phone viewport. It must still be present,
+    // readable, locatable by scrolling, and the legal page must be reachable.
+    const disclosure = page.getByText(/fictional classroom demonstration/i).first();
+    await expect(disclosure).toBeVisible();
+    await expect(disclosure).toHaveText(/no real records/i);
+    await disclosure.scrollIntoViewIfNeeded();
+    await expect(disclosure).toBeInViewport();
+    const legalLink = page.getByRole('link', { name: /legal information, not legal advice/i }).first();
+    await expect(legalLink).toHaveAttribute('href', '/legal');
     const overflows = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
