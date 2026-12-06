@@ -1,0 +1,43 @@
+/* Compact language choice. It wraps instead of overflowing on narrow screens
+   and inherits the surrounding header colours. */
+.psc-language {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.psc-language .psc-language-option {
+  width: auto;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.psc-language .psc-language-option[aria-pressed='true'] {
+  background: #e3bd78;
+  border-color: #e3bd78;
+  color: #102237;
+}
+
+.psc-language .psc-language-option:focus-visible {
+  outline: 3px solid #f6dfa4;
+  outline-offset: 2px;
+}
+
+/* Spanish copy is longer: let long words break rather than overflow. */
+:root:lang(es) body {
+  overflow-wrap: break-word;
+}

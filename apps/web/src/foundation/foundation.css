@@ -1442,3 +1442,17 @@
     animation: none;
   }
 }
+
+/* E1-S3: language choice in the header and the note that the recorded
+   introduction is English when another language is selected. */
+.landing-header-nav .landing-language .psc-language-option {
+  min-height: 2rem;
+  padding: 0.2rem 0.55rem;
+}
+
+.landing-language-note {
+  margin: 0.65rem 0 0;
+  color: var(--landing-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}

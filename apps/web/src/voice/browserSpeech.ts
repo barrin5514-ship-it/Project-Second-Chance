@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { getLanguage } from '../i18n/languageStore';
+import { en } from '../i18n/messages/en';
+import { SPEECH_TAGS } from '../i18n/useI18n';
 
 /**
  * Shared local browser read-aloud.
@@ -11,12 +14,10 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
  */
 
 /** Visible label shown beside every browser read-aloud control. */
-export const BROWSER_READ_ALOUD_NOTE =
-  'Local browser read-aloud, not Myra. It uses this browser’s speech-synthesis voice, which may be a remote voice depending on the browser.';
+export const BROWSER_READ_ALOUD_NOTE = en.speech.note;
 
 /** Shown when a read-aloud request is refused because Myra is speaking. */
-export const BROWSER_READ_ALOUD_BLOCKED =
-  'Browser read-aloud is unavailable while Myra is speaking. Stop Myra or let her introduction finish first.';
+export const BROWSER_READ_ALOUD_BLOCKED = en.speech.blocked;
 
 type Listener = () => void;
 
@@ -78,12 +79,29 @@ export function resetBrowserSpeechStateForTests(): void {
   activeUtterance = null;
 }
 
-/** Speak with the browser voice. Returns null when unsupported, empty or Myra is speaking. */
+/** An installed browser voice for the selected language, if the browser offers one. */
+function voiceFor(language: string): SpeechSynthesisVoice | null {
+  try {
+    const voices = typeof window.speechSynthesis.getVoices === 'function' ? window.speechSynthesis.getVoices() : [];
+    return voices.find((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === language) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Speak with the browser voice in the selected interface language. Returns null
+ * when unsupported, empty or Myra is speaking.
+ */
 export function speakInBrowser(text: string): SpeechSynthesisUtterance | null {
   if (!isBrowserSpeechSupported() || text.trim().length === 0 || isMyraSpeechActive()) return null;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = 0.94;
+  const language = getLanguage();
+  utterance.lang = SPEECH_TAGS[language];
+  const voice = voiceFor(language);
+  if (voice !== null) utterance.voice = voice;
   const finish = () => {
     if (activeUtterance !== utterance) return;
     activeUtterance = null;

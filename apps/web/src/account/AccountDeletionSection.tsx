@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useBrowserSpeech } from '../voice/browserSpeech';
 import BrowserSpeechNote from '../voice/BrowserSpeechNote';
+import { useI18n } from '../i18n/useI18n';
+import type { Messages } from '../i18n/messages/en';
 import { AccountRequestError } from './accountClient';
 import type { AccountDeletionClient, DeletionLifecycle } from './accountDeletionClient';
 
@@ -15,26 +17,13 @@ type FieldError = 'password' | 'confirm' | 'acknowledge' | null;
 type Stage = 'idle' | 'verifying' | 'sending';
 
 /**
- * The consequences shown in the dialog. The same sentences are what the
- * browser voice reads aloud, so the visual and spoken confirmations match.
+ * The consequences shown in the dialog (t.deletion.consequences, in the
+ * selected language). The same sentences are what the browser voice reads
+ * aloud, so the visual and spoken confirmations match.
  */
-const CONSEQUENCES: readonly string[] = [
-  'Deleting this account cannot be undone.',
-  'Your access ends as soon as the request is accepted, and you will be signed out.',
-  'There is no recovery, undo or cancellation after you confirm.',
-  'Complete deletion is promised within seven calendar days at most. That is a maximum, not a verified result.',
-  'Backup retention limits have not been verified, so no date is promised for backup copies.',
-  'This is a fictional local demonstration account. Do not use real records.',
-];
-
-const SPOKEN_INSTRUCTIONS =
-  'To continue, type your password yourself, type the word DELETE in capital letters, check the box, then select Delete my account permanently.';
-
-function spokenConfirmation(uncertain: boolean): string {
-  const dismiss = uncertain
-    ? 'An earlier deletion request could not be confirmed, so your access may already be removed. To close this dialog, select Close this dialog or press Escape.'
-    : 'To keep your account, select Cancel and keep my account or press Escape.';
-  return `Delete this account permanently? ${CONSEQUENCES.join(' ')} ${SPOKEN_INSTRUCTIONS} ${dismiss}`;
+function spokenConfirmation(copy: Messages['deletion'], uncertain: boolean): string {
+  const dismiss = uncertain ? copy.spokenDismissUncertain : copy.spokenDismiss;
+  return `${copy.dialogTitle} ${copy.consequences.join(' ')} ${copy.spokenInstructions} ${dismiss}`;
 }
 
 const UNCONFIRMED =
@@ -91,6 +80,8 @@ export default function AccountDeletionSection({
   csrfToken,
   onRequested,
 }: AccountDeletionSectionProps): JSX.Element {
+  const { t } = useI18n();
+  const copy = t.deletion;
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmText, setConfirmText] = useState('');
@@ -161,15 +152,15 @@ export default function AccountDeletionSection({
     event.preventDefault();
     if (stage !== 'idle') return;
     if (password.length === 0) {
-      setError({ field: 'password', text: 'Enter your password to confirm it is you.' });
+      setError({ field: 'password', text: copy.errorPassword });
       return;
     }
     if (confirmText !== 'DELETE') {
-      setError({ field: 'confirm', text: 'Type DELETE in capital letters to confirm.' });
+      setError({ field: 'confirm', text: copy.errorConfirm });
       return;
     }
     if (!acknowledged) {
-      setError({ field: 'acknowledge', text: 'Check the box to confirm that you understand deletion cannot be undone.' });
+      setError({ field: 'acknowledge', text: copy.errorAcknowledge });
       return;
     }
     if (csrfToken === null || requestIdRef.current === null) {
@@ -203,13 +194,13 @@ export default function AccountDeletionSection({
 
   const busy = stage !== 'idle';
   const progress =
-    stage === 'verifying' ? 'Checking your password…' : stage === 'sending' ? 'Sending the deletion request…' : '';
+    stage === 'verifying' ? copy.verifying : stage === 'sending' ? copy.sending : '';
 
   return (
     <section className="account-delete" aria-labelledby="account-delete-heading">
-      <h3 id="account-delete-heading">Delete this account</h3>
+      <h3 id="account-delete-heading">{copy.heading}</h3>
       <button type="button" ref={openerRef} className="account-delete-start" onClick={openDialog}>
-        Start deleting this account
+        {copy.start}
       </button>
       {uncertain && !open ? <p className="account-message account-message--error">{UNCONFIRMED}</p> : null}
       {open ? (
@@ -223,31 +214,31 @@ export default function AccountDeletionSection({
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
           >
-            <h2 id={titleId}>Delete this account permanently?</h2>
+            <h2 id={titleId}>{copy.dialogTitle}</h2>
             <ul id={descriptionId} className="account-delete-consequences">
-              {CONSEQUENCES.map((sentence) => (
+              {copy.consequences.map((sentence) => (
                 <li key={sentence}>{sentence}</li>
               ))}
             </ul>
             <div className="account-delete-voice">
               {speech.speaking ? (
                 <button type="button" onClick={speech.stop}>
-                  Stop reading
+                  {copy.stopReading}
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => speech.speak(spokenConfirmation(uncertain))}
+                  onClick={() => speech.speak(spokenConfirmation(copy, uncertain))}
                   disabled={!speech.supported || speech.myraSpeaking}
                   aria-describedby={speechNoteId}
                 >
-                  Read this confirmation aloud with the browser voice
+                  {copy.readAloud}
                 </button>
               )}
               <BrowserSpeechNote id={speechNoteId} className="account-read-note" myraSpeaking={speech.myraSpeaking} />
             </div>
             <form noValidate onSubmit={(event) => void handleSubmit(event)}>
-              <label htmlFor="delete-password">Password</label>
+              <label htmlFor="delete-password">{copy.passwordLabel}</label>
               <input
                 id="delete-password"
                 ref={passwordRef}
@@ -257,7 +248,7 @@ export default function AccountDeletionSection({
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
-              <label htmlFor="delete-confirm-text">Type DELETE to confirm</label>
+              <label htmlFor="delete-confirm-text">{copy.confirmLabel}</label>
               <input
                 id="delete-confirm-text"
                 type="text"
@@ -275,7 +266,7 @@ export default function AccountDeletionSection({
                   checked={acknowledged}
                   onChange={(event) => setAcknowledged(event.target.checked)}
                 />
-                I understand this deletion is permanent.
+                {copy.acknowledge}
               </label>
               {error !== null ? (
                 <p className="account-message account-message--error" role="alert">
@@ -287,10 +278,10 @@ export default function AccountDeletionSection({
               </p>
               <div className="account-dialog-actions">
                 <button type="submit" className="account-delete-confirm" disabled={busy}>
-                  {busy ? 'Deleting…' : 'Delete my account permanently'}
+                  {busy ? copy.deleting : copy.confirm}
                 </button>
                 <button type="button" onClick={closeDialog} disabled={busy}>
-                  {uncertain ? 'Close this dialog' : 'Cancel and keep my account'}
+                  {uncertain ? copy.close : copy.cancel}
                 </button>
               </div>
             </form>

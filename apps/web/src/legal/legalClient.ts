@@ -1,3 +1,5 @@
+import { DEFAULT_LANGUAGE, type Language } from '../i18n/languages';
+
 export interface LegalRequestInput {
   readonly jurisdiction: 'GA' | 'NE';
   readonly asOf: string;
@@ -41,7 +43,14 @@ export interface LegalResponse {
   readonly asOf: string | null;
   readonly uncertainty: readonly string[];
   readonly matches: readonly LegalMatch[];
+  /**
+   * Optional server-written plain-language summary in the requested language.
+   * Only an "ok" response with passages may carry one; the client never writes it.
+   */
+  readonly summary?: string | null;
 }
+
+export const MAX_SUMMARY_LENGTH = 1200;
 
 export class LegalApiError extends Error {
   constructor(
@@ -275,6 +284,12 @@ function isLegalResponse(value: unknown, input: LegalRequestInput): value is Leg
   ) {
     return false;
   }
+  const summary = record['summary'];
+  if (summary !== undefined && summary !== null) {
+    // A summary must be real text, bounded, and only accompany retrieved passages.
+    if (typeof summary !== 'string' || summary.trim().length === 0 || summary.length > MAX_SUMMARY_LENGTH) return false;
+    if (record['status'] !== 'ok') return false;
+  }
   const matches = record['matches'] as unknown[];
   const claimSupport = record['claimSupport'] as LegalResponse['claimSupport'];
   if (record['status'] === 'ok') {
@@ -296,6 +311,12 @@ export async function requestLegalRetrieval(
   expectedIdentity?: SessionIdentity,
   /** Called before anything can be answered, so the caller can bind to this session. */
   onIdentity?: (identity: SessionIdentity) => void,
+  /**
+   * Requested summary language. Non-English is sent as `?lang=` plus
+   * Accept-Language; the strict JSON body never changes. English requests are
+   * unchanged, and the server treats a missing `lang` as English.
+   */
+  language: Language = DEFAULT_LANGUAGE,
 ): Promise<LegalResponse> {
   const before = await fetchSessionIdentity(signal);
   if (before === null) throw new LegalApiError(401, 'sign-in-required');
@@ -321,13 +342,15 @@ export async function requestLegalRetrieval(
     throw new LegalApiError(502, 'csrf-malformed');
   }
 
-  const response = await fetch('/api/legal/retrieve', {
+  const localized = language !== DEFAULT_LANGUAGE;
+  const response = await fetch(localized ? `/api/legal/retrieve?lang=${encodeURIComponent(language)}` : '/api/legal/retrieve', {
     method: 'POST',
     credentials: 'same-origin',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
       'x-csrf-token': csrfToken,
+      ...(localized ? { 'Accept-Language': language } : {}),
     },
     body: JSON.stringify(input),
     signal,

@@ -369,3 +369,25 @@ footer {
 .legal-form button {
   width: 100%;
 }
+
+/* E1-S3: server-written plain-language summary and its truthful fallback. */
+.legal-page > header .legal-language {
+  margin: 0.5rem 0 0;
+}
+
+.legal-summary {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid #2f5d8a;
+  background: #eef4fb;
+}
+
+.legal-summary h2 {
+  margin-top: 0;
+}
+
+.legal-summary-missing {
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid #a46b00;
+  background: #fff8e6;
+}
