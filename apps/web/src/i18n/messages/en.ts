@@ -262,6 +262,7 @@ export const en = {
       previousClosing: 'The previous live session is still closing. Reload the page before starting another one.',
       connectTimeout: 'The live avatar did not connect in time. The text guide below still works.',
       micDenied: 'Microphone permission was denied. You can still use the text guide below.',
+      usageLimit: 'The live minutes set for this app are used up for now. The text guide below still works.',
       sendFailed: 'That text could not be sent to the live avatar. Try again or use the text guide below.',
       actionUnavailable: 'That action was not available on this page. Nothing was changed.',
     },

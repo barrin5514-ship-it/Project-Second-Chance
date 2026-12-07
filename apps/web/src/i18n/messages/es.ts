@@ -264,6 +264,7 @@ export const es: Messages = {
       previousClosing: 'La sesión en vivo anterior aún se está cerrando. Recargue la página antes de iniciar otra.',
       connectTimeout: 'El avatar en vivo no se conectó a tiempo. La guía de texto de abajo sigue funcionando.',
       micDenied: 'Se denegó el permiso para el micrófono. Aún puede usar la guía de texto de abajo.',
+      usageLimit: 'Los minutos en vivo asignados a esta aplicación se agotaron por ahora. La guía de texto de abajo sigue funcionando.',
       sendFailed: 'No se pudo enviar ese texto al avatar en vivo. Inténtelo de nuevo o use la guía de texto de abajo.',
       actionUnavailable: 'Esa acción no estaba disponible en esta página. No se cambió nada.',
     },

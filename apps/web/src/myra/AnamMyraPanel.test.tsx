@@ -1083,3 +1083,16 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
     expect(screen.getByText(/cancelled by voice/i)).toBeInTheDocument();
   });});
+
+describe('AnamMyraPanel live minutes limit', () => {
+  it('says the live minutes are used up and opens no call', async () => {
+    anam.requestAnamToken.mockRejectedValueOnce(Object.assign(new Error('limit'), { name: 'AnamUsageLimitError' }));
+    render(<AnamMyraPanel />);
+
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+
+    expect(await screen.findByText(/live minutes set for this app are used up/i)).toBeInTheDocument();
+    expect(sdk.createClient).not.toHaveBeenCalled();
+  });
+});

@@ -16,6 +16,14 @@ export class AnamUnavailableError extends Error {
   }
 }
 
+/** The app's own spending limit refused the call; trying again will not help. */
+export class AnamUsageLimitError extends Error {
+  constructor() {
+    super('Live avatar minutes used up');
+    this.name = 'AnamUsageLimitError';
+  }
+}
+
 async function readJson(response: Response): Promise<Record<string, unknown> | null> {
   try {
     const value: unknown = await response.json();
@@ -52,6 +60,7 @@ export async function requestAnamToken(fetchImpl: typeof fetch = fetch): Promise
     body: JSON.stringify({}),
   });
   const mintedBody = await readJson(minted);
+  if (minted.status === 429 && mintedBody?.['error'] === 'usage-limit') throw new AnamUsageLimitError();
   const token = typeof mintedBody?.['token'] === 'string' ? mintedBody['token'] : '';
   const attemptId = typeof mintedBody?.['attemptId'] === 'string' ? mintedBody['attemptId'] : '';
   if (!minted.ok || token.length < 20 || attemptId.length === 0) throw new AnamUnavailableError();

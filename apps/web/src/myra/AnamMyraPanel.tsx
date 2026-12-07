@@ -575,9 +575,10 @@ export default function AnamMyraPanel({
         return;
       }
       if (streamFailed) await stopInternal('error');
-    } catch {
+    } catch (caught) {
       if (generation === generationRef.current) {
-        await stopInternal('error');
+        const limited = (caught as { name?: unknown } | null)?.name === 'AnamUsageLimitError';
+        await stopInternal('error', limited ? 'usageLimit' : undefined);
       }
     }
   }, [clearTimers, consented, guardHeld, noteActivity, phase, settleAfterStartup, stopInternal, videoId]);
