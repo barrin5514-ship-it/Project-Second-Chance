@@ -74,6 +74,8 @@ export function useSavedDraft(seed: string | null): DraftState {
   seedRef.current = seed;
   const sessionRef = useRef('');
   const edited = useRef(false);
+  // Moves on whenever consent changes, so a slow approval can tell it was taken back.
+  const consent = useRef(0);
   // Answers that belong to an earlier sign-in or an unmounted page are ignored.
   const generation = useRef(0);
   // One request at a time, so each save names the version before it.
@@ -185,6 +187,7 @@ export function useSavedDraft(seed: string | null): DraftState {
   const edit = useCallback(
     (text: string) => {
       edited.current = true;
+      consent.current += 1;
       update({ text, approved: false, approving: false });
       if (latest.current.storage !== 'account') return;
       // Not delayed with the autosave: the page may be left before it runs.
@@ -196,6 +199,8 @@ export function useSavedDraft(seed: string | null): DraftState {
 
   const approve = useCallback(
     (approved: boolean) => {
+      consent.current += 1;
+      const ticket = consent.current;
       if (latest.current.storage !== 'account') {
         update({ approved });
         return;
@@ -210,14 +215,14 @@ export function useSavedDraft(seed: string | null): DraftState {
       enqueue(async (isCurrent) => {
         await persist(isCurrent);
         const { saved, text, approving } = latest.current;
-        if (!isCurrent() || !approving || saved === null || saved.text !== text) return;
+        if (!isCurrent() || ticket !== consent.current || !approving || saved === null || saved.text !== text) return;
         const session = sessionRef.current;
         const stored = await setDraftApproval(true, saved.version, session);
-        // The words may have changed while the request was out, and the page may
-        // have been left since. Either way the new words must not stay approved.
-        const changed = latest.current.text !== stored.text;
-        const settled = changed ? await setDraftApproval(false, stored.version, session) : stored;
-        if (isCurrent()) update({ saved: settled, approving: false, approved: !changed });
+        // Consent may have been taken back while the request was out (unticked,
+        // edited, cleared, even if restored), and the page may have been left.
+        const revoked = ticket !== consent.current || latest.current.text !== stored.text;
+        const settled = revoked ? await setDraftApproval(false, stored.version, session) : stored;
+        if (isCurrent()) update({ saved: settled, approving: false, approved: !revoked });
       });
     },
     [enqueue, persist, update, withdraw],
@@ -242,6 +247,7 @@ export function useSavedDraft(seed: string | null): DraftState {
     if (saved === null) return;
     window.clearTimeout(timer.current);
     edited.current = false;
+    consent.current += 1;
     update({ text: saved.text, approved: false, approving: false });
   }, [update]);
 

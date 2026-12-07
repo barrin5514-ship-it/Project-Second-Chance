@@ -219,6 +219,42 @@ describe('response draft saved to the account', () => {
     expect(server.draft?.approved).toBe(false);
   });
 
+  /** Renders a saved, unapproved draft and ticks approval while the server holds its answer. */
+  async function approveSlowly(): Promise<{ release: () => void; unmount: () => void }> {
+    server.draft = { text: 'Waiting', version: 2, approved: false };
+    let release = () => {};
+    server.holdApproval = new Promise<void>((resolve) => (release = resolve));
+    const view = render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Waiting'));
+    await userEvent.click(approval());
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST']));
+    return { release, unmount: view.unmount };
+  }
+
+  it('does not keep an approval that was unticked before it was saved, even after leaving', async () => {
+    const { release, unmount } = await approveSlowly();
+
+    await userEvent.click(approval());
+    unmount();
+    release();
+
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST', 'DELETE']));
+    expect(server.draft?.approved).toBe(false);
+  });
+
+  it('asks for approval again when the draft was cleared and brought back before it was saved', async () => {
+    const { release } = await approveSlowly();
+
+    await userEvent.clear(textbox());
+    await userEvent.click(screen.getByRole('button', { name: /bring back saved text/i }));
+    release();
+
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST', 'DELETE']));
+    expect(server.draft?.approved).toBe(false);
+    expect(approval()).not.toBeChecked();
+    expect(copyButton()).toBeDisabled();
+  });
+
   it('asks what to do with the saved text when the box is emptied', async () => {
     server.draft = { text: 'Keep or delete me', version: 2, approved: false };
     render(<ResponseDraft fields={FIELDS} />);
