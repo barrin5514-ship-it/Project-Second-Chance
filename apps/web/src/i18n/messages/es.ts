@@ -190,7 +190,14 @@ export const es: Messages = {
     disclosure:
       ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Esta página termina cada sesión a los 2:30, con un temporizador de su navegador.',
     voiceLanguageNote:
-      'La voz del avatar en vivo de Myra está en inglés hasta que se apruebe una persona en español. La guía de texto y la lectura del navegador siguen el idioma que eligió.',
+      'Myra le saluda en español y se le pide que responda en español. Usa la misma voz que en inglés, así que puede notarse el acento. La guía de texto sigue el idioma que eligió.',
+    greeting:
+      'Hola, soy Myra, su asistente de orientación con inteligencia artificial de Project Second Chance. El sistema legal puede resultar abrumador. Estoy aquí para ayudarle a entender la información que tiene delante, explorar sus opciones y decidir sus próximos pasos. ¿Cómo puedo ayudarle hoy?',
+    draftNotOpenNote:
+      'Todavía no se ha redactado nada. El cuadro del borrador está en el último paso de Asistencia con documentos, después de que usted revise los datos del aviso. Nunca se envía nada por usted.',
+    draftAskWords: 'Todavía no se agregó nada. Para agregar sus palabras, diga o escriba: «Agrega a mi borrador:» y después sus palabras.',
+    addToDraftDescription: 'Agregar estas palabras a su borrador',
+    openDraftDescription: 'Abrir Asistencia con documentos para empezar un borrador',
     statusIdle: 'Sin conexión. Iniciar es su decisión.',
     statusConnecting: 'Conectando el avatar en vivo y pidiendo permiso para el micrófono...',
     statusLive: 'En vivo. {mic} Quedan {seconds} s.',
