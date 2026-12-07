@@ -12,6 +12,7 @@ import {
   type LiveActionRequest,
 } from './liveJourneyActions';
 import { detectVerbalIntent, type VerbalIntent } from './myraVerbalIntent';
+import { detectNavigationRequest } from './myraNavigationRequest';
 import { format, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
 import './anamTheme.css';
@@ -33,6 +34,16 @@ const STOP_TIMEOUT_MS = 10_000;
 const QUIET_WARN_MS = 45_000;
 const QUIET_END_MS = 60_000;
 const HIDDEN_END_MS = 30_000;
+
+const PAGE_NAMES_ES: Record<string, string> = {
+  dashboard: 'Panel',
+  document_review: 'Revisión de documentos',
+  employment_notice: 'Aviso de empleo',
+  action_plan: 'Plan de acción',
+  legal_support: 'Apoyo legal',
+  privacy: 'Privacidad y sus datos',
+  myra: 'Asistente Myra',
+};
 
 /**
  * Live Myra avatar panel. It does not start, connect or use the microphone
@@ -74,6 +85,8 @@ export default function AnamMyraPanel({
   const captionsRef = useRef<Caption[]>([]);
   const historyRef = useRef<Caption[]>([]);
   const processedVoiceRef = useRef<Map<string, string>>(new Map());
+  /** Spoken messages that already produced a page offer; the provider repeats its history. */
+  const offeredMessagesRef = useRef<Set<string>>(new Set());
   const clientRef = useRef<AnamClient | null>(null);
   const attemptRef = useRef<{ id: string; csrf: string } | null>(null);
   const toolUnregisterRef = useRef<Array<() => void>>([]);
@@ -380,6 +393,7 @@ export default function AnamMyraPanel({
     setCaptions([]);
     historyRef.current = [];
     processedVoiceRef.current = new Map();
+    offeredMessagesRef.current = new Set();
     setRemaining(MAX_SESSION_SECONDS);
     setQuiet(false);
     setEndedBy(null);
@@ -436,6 +450,10 @@ export default function AnamMyraPanel({
               const section = payload.arguments?.section;
               if (!isAllowedSection(section)) {
                 return JSON.stringify({ status: 'rejected', reason: 'unsupported_section' });
+              }
+              const offered = pendingActionRef.current?.action;
+              if (offered?.type === 'navigate' && offered.section === section) {
+                return JSON.stringify({ status: 'awaiting_user_confirmation' });
               }
               const accepted = queueAction({
                 action: { type: 'navigate', section },
@@ -549,6 +567,10 @@ export default function AnamMyraPanel({
             text: message.content.trim().slice(0, 2000),
           }));
         historyRef.current = next;
+        for (const caption of next) {
+          if (caption.role !== 'user' || offeredMessagesRef.current.has(caption.id)) continue;
+          if (offerRequestedPage(caption.text)) offeredMessagesRef.current.add(caption.id);
+        }
         noteActivity();
         captionsRef.current = next.slice(-30);
         setCaptions(captionsRef.current);
@@ -582,6 +604,32 @@ export default function AnamMyraPanel({
       }
     }
   }, [clearTimers, consented, guardHeld, noteActivity, phase, settleAfterStartup, stopInternal, videoId]);
+
+  /**
+   * Offer the page the person explicitly asked for. Uses only refs and state
+   * setters, so the copy captured by the SDK listener stays correct. Nothing
+   * changes until Confirm is pressed.
+   */
+  function offerRequestedPage(message: string): boolean {
+    const section = detectNavigationRequest(message);
+    if (section === null || pendingActionRef.current !== null) return false;
+    const action = { type: 'navigate' as const, section };
+    const request = { action, description: describeLiveAction(action) };
+    processedVoiceRef.current = new Map(
+      historyRef.current.filter((caption) => caption.role === 'user').map((caption) => [caption.id, caption.text]),
+    );
+    setVoiceNotice(null);
+    pendingActionRef.current = request;
+    setPendingAction(request);
+    try {
+      clientRef.current?.addContext?.(
+        `The app is showing the user a confirmation for this: ${request.description}. Nothing has changed yet. Do not say the page is open until the user confirms.`,
+      );
+    } catch {
+      // The card is on screen whether or not Myra hears about it.
+    }
+    return true;
+  }
 
   // A call left in a background tab is still billed, so it is ended.
   useEffect(() => {
@@ -624,6 +672,7 @@ export default function AnamMyraPanel({
       noteActivity();
       setCaptions((current) => [...current, { id: 'typed-' + String(Date.now()), role: 'user' as const, text: value }].slice(-30));
       setText('');
+      offerRequestedPage(value);
     } catch {
       setError('sendFailed');
     }
@@ -848,8 +897,12 @@ export default function AnamMyraPanel({
       {phase === 'live' && pendingAction !== null ? (
         <section className="anam-live-action" aria-labelledby="anam-live-action-heading">
           <h3 id="anam-live-action-heading">{t.live.actionHeading}</h3>
-          {/* The app's action description is also what Myra is told, so it stays English. */}
-          <p lang="en">{pendingAction.description}.</p>
+          {/* The description is also what Myra is told, so it stays English; a page name is shown translated. */}
+          {lang === 'es' && pendingAction.action.type === 'navigate' ? (
+            <p>{`Abrir: ${PAGE_NAMES_ES[pendingAction.action.section]}`}</p>
+          ) : (
+            <p lang="en">{pendingAction.description}.</p>
+          )}
           {pendingAction.action.type === 'fill-draft-response' ? (
             <blockquote className="anam-live-action-preview" lang="en">
               {pendingAction.action.text}
