@@ -179,6 +179,52 @@ describe('response draft saved to the account', () => {
     expect(copyButton()).toBeDisabled();
   });
 
+  it('never brings a cleared draft back as approved', async () => {
+    server.draft = { text: 'Approved', version: 2, approved: true };
+    const first = render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(approval()).toBeChecked());
+
+    await userEvent.clear(textbox());
+    // Leaving at once, before any autosave delay has passed.
+    first.unmount();
+
+    await waitFor(() => expect(server.draft?.approved).toBe(false));
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Approved'));
+    expect(approval()).not.toBeChecked();
+    expect(copyButton()).toBeDisabled();
+  });
+
+  it('asks what to do with the saved text when the box is emptied', async () => {
+    server.draft = { text: 'Keep or delete me', version: 2, approved: false };
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Keep or delete me'));
+
+    await userEvent.clear(textbox());
+
+    expect(screen.getByText(/your account still holds the earlier text/i)).toBeInTheDocument();
+    expect(approval()).toBeDisabled();
+    expect(server.draft?.text).toBe('Keep or delete me');
+    await userEvent.click(screen.getByRole('button', { name: /bring back saved text/i }));
+    expect(textbox()).toHaveValue('Keep or delete me');
+    expect(approval()).not.toBeChecked();
+    expect(screen.queryByText(/your account still holds the earlier text/i)).not.toBeInTheDocument();
+  });
+
+  it('deletes the earlier text only when the person chooses to', async () => {
+    server.draft = { text: 'Delete me', version: 2, approved: false };
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Delete me'));
+    await userEvent.clear(textbox());
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(server.draft?.text).toBe('Delete me');
+
+    await userEvent.click(screen.getByRole('button', { name: /delete saved draft/i }));
+
+    await waitFor(() => expect(server.draft).toBeNull());
+    expect((textbox() as HTMLTextAreaElement).value).toContain('Example Widgets Co. (fictional)');
+  });
+
   it('does not overwrite a draft that was changed somewhere else', async () => {
     server.draft = { text: 'Old', version: 1, approved: false };
     render(<ResponseDraft fields={FIELDS} />);

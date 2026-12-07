@@ -72,6 +72,22 @@ describe('dashboard sidebar from the approved mockup', () => {
     expect(screen.getByRole('link', { name: 'Myra text guide' })).toHaveAttribute('href', '/dashboard/assistant');
   });
 
+  it('says that every started conversation counts in full', async () => {
+    render(<DashboardApp initialView="settings" />);
+
+    expect(
+      await screen.findByText('Each conversation you start counts as 2:30, even if you end it sooner.'),
+    ).toBeInTheDocument();
+  });
+
+  it('asks a signed-out visitor to sign in to see the minutes', async () => {
+    usageStatus = 401;
+    render(<DashboardApp initialView="settings" />);
+
+    expect(await screen.findByRole('link', { name: 'Sign in to see live minute usage' })).toHaveAttribute('href', '/account');
+    expect(screen.queryByText(/of 15:00/)).not.toBeInTheDocument();
+  });
+
   it('says when usage cannot be read, without inventing a figure', async () => {
     usageStatus = 503;
     render(<DashboardApp initialView="settings" />);

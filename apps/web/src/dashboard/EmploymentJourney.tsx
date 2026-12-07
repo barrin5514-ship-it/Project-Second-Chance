@@ -181,6 +181,7 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
   };
 
   const unsaved = draft.text !== draft.saved?.text;
+  const cleared = draft.storage === 'account' && draft.saved !== null && draft.text === '';
 
   return (
     <section className="journey-draft" aria-labelledby={headingId} lang={lang}>
@@ -230,9 +231,18 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
           </button>
         </div>
       ) : null}
+      {cleared ? (
+        <div className="review-alert">
+          <p role="status">{copyText.cleared}</p>
+          <button type="button" className="button-quiet" onClick={draft.restore}>
+            {copyText.restore}
+          </button>
+        </div>
+      ) : null}
       <label className="journey-approval">
         <input
           type="checkbox"
+          disabled={draft.text.trim() === ''}
           checked={draft.approved || draft.approving}
           onChange={(event) => draft.approve(event.target.checked)}
         />
