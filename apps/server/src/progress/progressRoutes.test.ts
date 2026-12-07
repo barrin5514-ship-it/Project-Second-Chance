@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RequestHandler } from 'express';
 import request from 'supertest';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, LOCAL_ORIGINS } from '../app';
 import { AttemptRegistry } from '../avatar/attemptRegistry';
 import { createAuth, type AuthDependencies } from '../auth/auth';
@@ -80,10 +80,18 @@ async function csrf(agent: ReturnType<typeof request.agent>): Promise<string> {
   return (response.body as { csrfToken: string }).csrfToken;
 }
 
+async function sessionReferenceOf(agent: ReturnType<typeof request.agent>): Promise<string> {
+  const me = await agent.get('/api/auth/me').set('Host', HOST);
+  expect(me.status).toBe(200);
+  const reference = me.headers['x-psc-session-ref'];
+  expect(typeof reference).toBe('string');
+  return reference as string;
+}
+
 async function registerAndLogin(
   h: Harness,
   email: string,
-): Promise<{ agent: ReturnType<typeof request.agent>; token: string; id: string }> {
+): Promise<{ agent: ReturnType<typeof request.agent>; token: string; ref: string; id: string }> {
   const agent = request.agent(h.app);
   const token = await csrf(agent);
   const register = await agent
@@ -104,6 +112,7 @@ async function registerAndLogin(
   return {
     agent,
     token: (login.body as { csrfToken: string }).csrfToken,
+    ref: await sessionReferenceOf(agent),
     id: account!.id,
   };
 }
@@ -115,6 +124,7 @@ function read(agent: ReturnType<typeof request.agent>) {
 function put(
   agent: ReturnType<typeof request.agent>,
   token: string,
+  ref: string,
   body: unknown,
 ) {
   return agent
@@ -122,6 +132,7 @@ function put(
     .set('Host', HOST)
     .set('Origin', ORIGIN)
     .set('x-csrf-token', token)
+    .set('X-PSC-Session-Ref', ref)
     .send(body as object);
 }
 
@@ -165,11 +176,12 @@ describe('dashboard progress API', () => {
 
   it('updates only the explicitly named step and never completes another step', async () => {
     const h = harness();
-    const { agent, token } = await registerAndLogin(h, 'progress-step@example.test');
+    const { agent, token, ref } = await registerAndLogin(h, 'progress-step@example.test');
 
-    const response = await put(agent, token, { stepId: 'review-documents', state: 'completed' });
+    const response = await put(agent, token, ref, { stepId: 'review-documents', state: 'completed' });
 
     expect(response.status).toBe(200);
+    expect(response.headers['x-psc-session-ref']).toBe(ref);
     expect(statesOf(response.body)).toMatchObject({
       'get-started': 'not-started',
       'review-documents': 'completed',
@@ -179,7 +191,7 @@ describe('dashboard progress API', () => {
     });
     expect(response.body.progress.resume).toBeNull();
 
-    const later = await put(agent, token, { stepId: 'build-plan', state: 'in-progress' });
+    const later = await put(agent, token, ref, { stepId: 'build-plan', state: 'in-progress' });
     expect(statesOf(later.body)['review-documents']).toBe('completed');
     expect(statesOf(later.body)['build-plan']).toBe('in-progress');
     expect(statesOf(later.body)['next-steps']).toBe('not-started');
@@ -193,9 +205,9 @@ describe('dashboard progress API', () => {
 
   it('saves the fixed resume position without completing any step', async () => {
     const h = harness();
-    const { agent, token } = await registerAndLogin(h, 'progress-resume@example.test');
+    const { agent, token, ref } = await registerAndLogin(h, 'progress-resume@example.test');
 
-    const response = await put(agent, token, {
+    const response = await put(agent, token, ref, {
       resume: { walkthrough: 'employment-notice', step: 5, documentId: 'fictional-notice-001' },
     });
 
@@ -220,7 +232,7 @@ describe('dashboard progress API', () => {
 
   it('rejects unknown enums, mixed shapes, extra keys and out-of-range resume values without writing', async () => {
     const h = harness();
-    const { agent, token } = await registerAndLogin(h, 'progress-invalid@example.test');
+    const { agent, token, ref } = await registerAndLogin(h, 'progress-invalid@example.test');
 
     const bodies: unknown[] = [
       { stepId: 'made-up', state: 'completed' },
@@ -252,7 +264,7 @@ describe('dashboard progress API', () => {
     ];
 
     for (const body of bodies) {
-      const response = await put(agent, token, body);
+      const response = await put(agent, token, ref, body);
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ error: 'invalid-request' });
     }
@@ -266,7 +278,7 @@ describe('dashboard progress API', () => {
 
   it('requires exact Origin and CSRF for every update', async () => {
     const h = harness();
-    const { agent, token } = await registerAndLogin(h, 'progress-csrf@example.test');
+    const { agent, token, ref } = await registerAndLogin(h, 'progress-csrf@example.test');
 
     const missingCsrf = await agent
       .put('/api/progress')
@@ -305,7 +317,7 @@ describe('dashboard progress API', () => {
     expect(prefixMedia.status).toBe(415);
     expect(prefixMedia.body).toEqual({ error: 'unsupported-media-type' });
 
-    const oversized = await put(agent, token, {
+    const oversized = await put(agent, token, ref, {
       stepId: 'get-started',
       state: 'completed',
       padding: 'x'.repeat(2048),
@@ -313,7 +325,83 @@ describe('dashboard progress API', () => {
     expect(oversized.status).toBe(413);
     expect(oversized.body).toEqual({ error: 'request-too-large' });
 
+    // The length guard runs before the session label is compared.
+    const staleOversized = await put(agent, token, `${ref}-stale`, {
+      stepId: 'get-started',
+      state: 'completed',
+      padding: 'x'.repeat(2048),
+    });
+    expect(staleOversized.status).toBe(413);
+    expect(staleOversized.body).toEqual({ error: 'request-too-large' });
+
     expect(statesOf((await read(agent)).body)['get-started']).toBe('not-started');
+  });
+
+  it('rejects a missing or stale session reference before parsing the body and writes nothing', async () => {
+    const h = harness();
+    const first = await registerAndLogin(h, 'progress-stale-a@example.test');
+    expect(
+      (await put(first.agent, first.token, first.ref, { stepId: 'get-started', state: 'completed' }))
+        .status,
+    ).toBe(200);
+
+    const storeRead = vi.spyOn(h.store, 'read');
+    const storeSetStep = vi.spyOn(h.store, 'setStep');
+    const storeSetResume = vi.spyOn(h.store, 'setResume');
+
+    const missing = await first.agent
+      .put('/api/progress')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', first.token)
+      .send({ stepId: 'next-steps', state: 'completed' });
+    expect(missing.status).toBe(409);
+    expect(missing.body).toEqual({ error: 'account-changed' });
+
+    // A second account signs in on the same browser (same cookie jar), which
+    // regenerates the session and invalidates the page's old reference.
+    const second = await registerAndLogin(h, 'progress-stale-b@example.test');
+    const tokenBeforeRelogin = await csrf(first.agent);
+    const relogin = await first.agent
+      .post('/api/auth/login')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', tokenBeforeRelogin)
+      .send({ email: 'progress-stale-b@example.test', password: PASSWORD });
+    expect(relogin.status).toBe(200);
+    const secondToken = (relogin.body as { csrfToken: string }).csrfToken;
+    const secondRef = await sessionReferenceOf(first.agent);
+    expect(secondRef).not.toBe(first.ref);
+    expect(secondRef).not.toBe(second.ref);
+
+    const stale = await first.agent
+      .put('/api/progress')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', secondToken)
+      .set('X-PSC-Session-Ref', first.ref)
+      .send({ stepId: 'next-steps', state: 'completed' });
+    expect(stale.status).toBe(409);
+    expect(stale.body).toEqual({ error: 'account-changed' });
+
+    // The check runs before the JSON body is parsed.
+    const malformed = await first.agent
+      .put('/api/progress')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', secondToken)
+      .set('X-PSC-Session-Ref', first.ref)
+      .set('Content-Type', 'application/json')
+      .send('{"stepId":');
+    expect(malformed.status).toBe(409);
+    expect(malformed.body).toEqual({ error: 'account-changed' });
+
+    expect(storeRead).not.toHaveBeenCalled();
+    expect(storeSetStep).not.toHaveBeenCalled();
+    expect(storeSetResume).not.toHaveBeenCalled();
+
+    const secondView = await read(first.agent);
+    expect(statesOf(secondView.body)['next-steps']).toBe('not-started');
   });
 
   it('keeps progress isolated between accounts', async () => {
@@ -321,9 +409,9 @@ describe('dashboard progress API', () => {
     const first = await registerAndLogin(h, 'progress-a@example.test');
     const second = await registerAndLogin(h, 'progress-b@example.test');
 
-    await put(first.agent, first.token, { stepId: 'get-started', state: 'completed' });
-    await put(second.agent, second.token, { stepId: 'next-steps', state: 'in-progress' });
-    await put(second.agent, second.token, {
+    await put(first.agent, first.token, first.ref, { stepId: 'get-started', state: 'completed' });
+    await put(second.agent, second.token, second.ref, { stepId: 'next-steps', state: 'in-progress' });
+    await put(second.agent, second.token, second.ref, {
       resume: { walkthrough: 'employment-notice', step: 2, documentId: 'fictional-notice-001' },
     });
 
@@ -359,7 +447,7 @@ describe('dashboard progress API', () => {
     expect((await read(deleting.agent)).status).toBe(401);
     expect(
       (
-        await put(deleting.agent, deleting.token, {
+        await put(deleting.agent, deleting.token, deleting.ref, {
           stepId: 'get-started',
           state: 'completed',
         })
@@ -372,9 +460,9 @@ describe('dashboard progress API', () => {
 
   it('fails closed with 503 when stored progress is tampered', async () => {
     const h = harness();
-    const { agent, token, id } = await registerAndLogin(h, 'progress-tamper@example.test');
+    const { agent, token, ref, id } = await registerAndLogin(h, 'progress-tamper@example.test');
 
-    expect((await put(agent, token, { stepId: 'get-started', state: 'completed' })).status).toBe(200);
+    expect((await put(agent, token, ref, { stepId: 'get-started', state: 'completed' })).status).toBe(200);
     h.auth.accountStore.db
       .prepare("UPDATE dashboard_progress SET state = 'done' WHERE owner_id = ?")
       .run(id);

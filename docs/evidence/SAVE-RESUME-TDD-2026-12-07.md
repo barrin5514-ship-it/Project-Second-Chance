@@ -200,3 +200,187 @@ Docs: `docs/process/API-CONTRACT-SAVE-RESUME-2026-12-07.md`, `docs/adr/0008-save
   scope; ADR 0008 records them as open owner questions.
 - The ignored `.setup/tdd-run` harness is not committed; the committed TypeScript tests are the verification target.
 - Existing production/security/publication gates remain unchanged and open.
+
+## 2026-12-07 review follow-up — session binding, draft CAS, saved summaries, approval withdrawal
+
+Branch: `feature/backend-save-resume-2026-12-07`, starting HEAD `7ee60c8ab9b32bef61b5a6113886f36e42e2a518` (the
+reviewed and committed save-and-resume work; the fixes below are **uncommitted**). This section is builder evidence and a contract amendment, not independent
+verification, Codex/Claude review, owner acceptance, merge approval, legal review or a production-security claim.
+
+### BMAD path actually followed
+
+The rendered workflow was read at
+`_bmad/render/bmad-build/projectsecondchance-e94a64da7001/32f63c374c7775027256/workflow.md`.
+
+| Step | What was followed |
+| --- | --- |
+| `workflow.md` | Read fully; routed to step 01. |
+| `step-01-clarify-and-route.md` | Read fully. Treated the review-follow-up prompt as freeform starting intent; listed `_bmad-output` planning/implementation artifacts; checked the clean worktree and branch; resolved the single-goal scope (one review follow-up on one feature) and selected the spec path. |
+| `step-02-plan.md` | Read fully. Investigated the routers, stores, auth helper, catalog and contracts; found no intent gaps, no irreversible action and a bounded one-feature change, so took the `oneshot` route. Wrote `_bmad-output/implementation-artifacts/spec-save-resume-review-followup-2026-12-07.md` with `route: 'oneshot'`, `status: 'in-progress'`. |
+| `step-oneshot.md` | Read fully. Implemented from the spec, ran the review layer described below, classified its findings, updated the spec, and skipped the commit step because the owner directed that files stay uncommitted. |
+
+The oneshot route has no spec-approval checkpoint, so no checkpoint was bypassed. The `step-03-implement.md`,
+`step-04-review.md` and `step-05-present.md` files are not part of the oneshot route and were not read or executed.
+No sprint-status sync ran because no epic story key was resolved. Independent review/testing remains a separate gate.
+
+### Test-runner environment (unchanged sandbox limitation)
+
+The normal Vitest CLI still cannot start in this sandbox:
+
+```
+npx vitest run apps/server/src/progress/progressRoutes.test.ts --no-cache --maxWorkers=1
+```
+
+Result: **exit 1, no test executed**; Vite config bundling failed with `Error: spawn EPERM`
+(`ensureServiceIsRunning`, esbuild child process). This is a harness limitation, not a product assertion.
+
+All results below use the repository's existing ignored sandbox harness (`.setup/tdd-run/`), which compiles the same
+TypeScript test sources with `tsc` and runs the same Vitest files from compiled JavaScript:
+
+```
+npx tsc -p .setup/tdd-run/tsconfig.json
+node --require .\.setup\tdd-run\patch.cjs node_modules\vitest\vitest.mjs run <compiled-test-file> \
+  --config .setup/tdd-run/vitest.config.mjs --no-cache --maxWorkers=1 --configLoader native --pool=threads
+```
+
+`npx tsc -p .setup/tdd-run/tsconfig.json`: **exit 0** before each run. The harness patch only short-circuits Vite's
+`net use` probe and does not touch product code. Independent verification must re-run the committed TypeScript tests
+with the normal Vitest command in an unrestricted environment.
+
+### RED → GREEN cycles (touched files, one at a time)
+
+| # | Behavior | RED | GREEN |
+| --- | --- | --- | --- |
+| 1 | Progress mutations require the current `X-PSC-Session-Ref`; missing/stale gives `409 account-changed` before body parsing | `progressRoutes.test.ts`: **1 failed / 10 passed (11), exit 1**. The new request with no reference returned **200**, expected **409** (`expected 200 to be 409`). Existing assertions still passed because the test helper now sends the reference. | `progressRoutes.test.ts`: **11 passed, exit 0** |
+| 2 | Draft save, approval and draft delete require the same reference | `employmentDraftRoutes.test.ts`: **1 failed / 11 passed (12), exit 1**. The no-reference save returned **200**, expected **409**. | `employmentDraftRoutes.test.ts`: **12 passed, exit 0** |
+| 3 | Draft `PUT` takes exactly `{text, expectedVersion}`; null creates-only; an integer updates-only; stale/missing draft or version is `409 conflict` | `employmentDraftRoutes.test.ts`: **1 failed / 12 passed (13), exit 1**. A valid `{text, expectedVersion: null}` create returned **400** under the old `{text}` body, expected **200**. | `employmentDraftRoutes.test.ts`: **13 passed, exit 0** |
+| 4 | `DELETE /api/drafts/employment-notice/approval` withdraws approval; `Allow` is `POST, DELETE` | `employmentDraftRoutes.test.ts`: **3 failed / 11 passed (14), exit 1**. The new route returned **405**, expected **409** (missing reference) or **404/200**; missing CSRF on that path returned **405**, expected **403**; `Allow` was `POST`, expected `POST, DELETE`. | `employmentDraftRoutes.test.ts`: **14 passed, exit 0** |
+| 5 | Saved-resource responses set `X-PSC-Session-Ref` and return the catalog's approved bilingual summary/limits | `savedResourcesRoutes.test.ts`: **3 failed / 6 passed (9), exit 1**. POST and DELETE success responses had no `x-psc-session-ref`; the POST/list item lacked `summaryEn`, `summaryEs`, `limitationsEn`, `limitationsEs`. | `savedResourcesRoutes.test.ts`: **9 passed, exit 0** |
+| 6 | Saved-resource save/delete require the current reference | Test added, then the already-written guard was temporarily disabled to prove the test catches the defect: **1 failed / 9 passed (10), exit 1**, a no-reference save returned **201**, expected **409**. Guard restored: **10 passed, exit 0**. | `savedResourcesRoutes.test.ts`: **10 passed, exit 0** |
+| 7 | Store-level versioned transaction and approval withdrawal regression coverage | Added after the route behavior existed; **no RED is claimed** for these individual store assertions. | `employmentDraftStore.test.ts`: **9 passed, exit 0** |
+
+The final scoped runs were:
+
+| File | Result | Exit |
+| --- | --- | --- |
+| `progress/progressRoutes.test.ts` | 11 passed / 11 | 0 |
+| `drafts/employmentDraftRoutes.test.ts` | 14 passed / 14 | 0 |
+| `drafts/employmentDraftStore.test.ts` | 9 passed / 9 | 0 |
+| `resources/savedResourcesRoutes.test.ts` | 10 passed / 10 | 0 |
+
+Total: **4 files, 44 tests passed, exit 0 each**. These are not a full suite; only the touched files were run.
+
+### Refactor correction observed during GREEN
+
+The first draft of the guard ran before the `415` media-type and `413` declared-length checks. That made an existing
+test fail (`wrongMedia` returned `409` instead of the asserted `415`). The guard was moved to run after those
+pre-parse checks and immediately before the JSON parser. This preserves every existing assertion while still checking
+the session binding before any body is parsed; no assertion was weakened.
+
+### Negative-path coverage added
+
+| Required path | Test | Result |
+| --- | --- | --- |
+| Missing session reference | progress, draft save/approval/delete, saved-resource save/delete, withdrawal | `409 account-changed`; no store read or write |
+| Stale reference after another account signs in | progress, draft, saved resources (same cookie jar, re-login) | `409 account-changed`; the new account's data is untouched |
+| Body parsing after the check | malformed JSON with a stale reference | `409 account-changed`, not `400` |
+| Stale/missing/premature draft version | draft save | `409 conflict`; text and version unchanged |
+| Version match | draft save | `200`, version increments by one |
+| Approval withdrawal | draft approval delete | `200 approved:false`; reload stays false; repeat is idempotent; no draft is `404`; tampered row is `503` |
+| Bilingual summary/limits | all six catalog sources, save and list | returned verbatim from `AUTHORITATIVE_LEGAL_SOURCES`; no new legal wording authored |
+| Saved-resource response header | POST 201, GET 200, DELETE 204 | `X-PSC-Session-Ref` equals the current sign-in |
+| Existing CSRF/Origin/media/length | existing route tests | unchanged and still passing |
+
+### Files changed in this follow-up (uncommitted)
+
+Server: `apps/server/src/auth/sessionBinding.ts` (new guard),
+`apps/server/src/progress/progressRoutes.ts`, `apps/server/src/drafts/employmentDraftRoutes.ts`,
+`apps/server/src/drafts/employmentDraftStore.ts`, `apps/server/src/resources/savedResourcesRoutes.ts`,
+`apps/server/src/main.ts` (unavailable-store interface).
+
+Tests: `apps/server/src/progress/progressRoutes.test.ts`,
+`apps/server/src/drafts/employmentDraftRoutes.test.ts`,
+`apps/server/src/drafts/employmentDraftStore.test.ts`,
+`apps/server/src/resources/savedResourcesRoutes.test.ts`.
+
+Docs: `docs/process/API-CONTRACT-SAVE-RESUME-2026-12-07.md`,
+`docs/process/API-CONTRACT-SAVED-RESOURCES-2026-12-06.md`, `docs/adr/0008-save-and-resume.md`, this section, and the
+BMAD spec `_bmad-output/implementation-artifacts/spec-save-resume-review-followup-2026-12-07.md`.
+
+### Not done / limitations
+
+- **No full suite, no browser/Playwright, no build and no dev-server run.** Only the four touched test files were run,
+  one at a time, per the session instruction.
+- **No normal Vitest CLI result.** The CLI still fails with `spawn EPERM`; the compiled harness ran the same test
+  sources. Independent verification must use the normal command in an unrestricted environment.
+- **No commit, push, merge, deploy or publication.** The owner directed that the files remain uncommitted. The
+  publication-safety scripts were not run because no staging or publication occurred; the earlier documented sandbox
+  block and all publication gates remain in force.
+- **No provider call, no `.env` access, no new dependency and no `apps/web` change.** The existing browser client
+  has **not** been updated (explicitly out of scope), so it does not yet send `X-PSC-Session-Ref` or
+  `expectedVersion`. Until the frontend follows the amended contracts, its save/resume/draft mutations will be
+  refused with `409 account-changed` or `409 conflict`. This is a required frontend follow-up, not a claim that the
+  browser flow already works.
+- **No independent verification, owner acceptance or legal review.** The BMAD review layer is builder-side review,
+  not Codex/Claude independent testing.
+
+### Blind-hunter review, triage and post-review corrections
+
+The `step-oneshot` review layer ran one context-free blind-hunter subagent against the changed files. It reported
+**15 findings** (its own floor calculation: 94.5 kB changed, N = min(floor(sqrt(94.5) + 1), 10) = 10). Every finding
+was checked against the code and recorded with a verdict in the BMAD spec's `## Review Triage Log`
+(`_bmad-output/implementation-artifacts/spec-save-resume-review-followup-2026-12-07.md`).
+
+Patched in this follow-up:
+
+- **Create-mode tamper validation (high).** With `expectedVersion: null`, an existing tampered row now runs
+  `openRow` before returning conflict, so it fails closed with `503` instead of `409`. The route tamper test now
+  covers that path and the withdrawal route's tampered-row `503`.
+- **Exact saved-resource media type (medium).** Replaced the `startsWith('application/json')` check with the exact
+  media-type check; `application/json-patch+json` now returns `415`, with a test.
+- **Saved-resource `405` no-store (low).** Added `Cache-Control: no-store`; asserted on `PUT`/`PATCH` 405s.
+- **Saved-resource `413` drain (medium).** Reused the shared `sendTooLarge` helper; added an oversized-body test
+  that also proves the length guard precedes the session-reference comparison.
+- **Legacy unguarded `save` (medium).** Removed `save` from `EmploymentDraftStore` and its unavailable-store
+  implementation. The store tests now write through `saveIfVersion` with the current version; the route already did.
+- **No-access proof (medium).** Added `vi.spyOn` assertions in the progress, draft and saved-resource stale-session
+  tests: none of the store's read/write methods are called on the `409` paths.
+- **Guard precedence (low).** Added stale/oversized and prefix-media assertions.
+- **Header and ordering coverage (low).** Added success-header assertions for progress/draft mutations and a
+  `savedAt DESC, sourceId ASC` property assertion for the saved list.
+- **Docs (medium/high).** Corrected the approval/content-mismatch statement to `503` tampered data; documented that
+  draft delete and approval withdrawal are same-sign-in last-write-wins (not version-preconditioned); and recorded
+  that the current `apps/web` client is not updated and must send the reference and `expectedVersion`.
+
+Deferred, with entries in `_bmad-output/implementation-artifacts/deferred-work.md`:
+
+- A true two-writer concurrency test for the versioned save. The transaction and `WHERE version = ?` guard are
+  implemented, but the suite does not interleave two connections; a mutation removing the SQL guard would still pass
+  because the in-transaction pre-check catches stale versions.
+- Whether draft `DELETE` and approval `DELETE` should gain an `If-Match`/`expectedVersion` precondition. The owner
+  contract gives withdrawal no body and delete no version, so this follow-up documents the limit instead of changing
+  the API.
+
+These review-driven assertions were added **after** the finding and passed on their first run after the fix, so **no
+RED is claimed** for those individual assertions. The RED→GREEN table above remains the record of the original
+behavior cycles.
+
+Post-review final scoped runs (same compiled harness, one file at a time):
+
+| File | Result | Exit |
+| --- | --- | --- |
+| `progress/progressRoutes.test.ts` | 11 passed / 11 | 0 |
+| `drafts/employmentDraftRoutes.test.ts` | 14 passed / 14 | 0 |
+| `drafts/employmentDraftStore.test.ts` | 9 passed / 9 | 0 |
+| `resources/savedResourcesRoutes.test.ts` | 10 passed / 10 | 0 |
+
+Total after review: **4 files, 44 tests passed, exit 0 each**. `npx tsc -p .setup/tdd-run/tsconfig.json` → exit 0.
+`npm run typecheck` (whole project) → **exit 0** after the review patches.
+
+### Updated file inventory after review
+
+Added/changed beyond the earlier list: `_bmad-output/implementation-artifacts/deferred-work.md` (deferred items) and
+the spec's `## Review Triage Log`. The legacy `save` removal changed
+`apps/server/src/drafts/employmentDraftStore.ts`, `apps/server/src/main.ts` and
+`apps/server/src/drafts/employmentDraftStore.test.ts`; the other post-review changes are covered by the files
+already listed.

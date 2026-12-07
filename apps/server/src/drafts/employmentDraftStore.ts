@@ -33,10 +33,30 @@ export type DraftApprovalResult =
   | { readonly kind: 'not-found' }
   | { readonly kind: 'conflict' };
 
+export type DraftSaveResult =
+  | { readonly kind: 'saved'; readonly draft: EmploymentDraft }
+  | { readonly kind: 'conflict' };
+
+export type DraftApprovalWithdrawalResult =
+  | { readonly kind: 'withdrawn'; readonly draft: EmploymentDraft }
+  | { readonly kind: 'not-found' };
+
 export interface EmploymentDraftStore {
   read(ownerId: string): EmploymentDraft | null;
-  save(ownerId: string, text: string, at?: number): EmploymentDraft;
+  /**
+   * Compare-and-save in one transaction. `null` creates only when no draft
+   * exists; a number updates only the exact stored version. Any mismatch is a
+   * conflict and writes nothing.
+   */
+  saveIfVersion(
+    ownerId: string,
+    text: string,
+    expectedVersion: number | null,
+    at?: number,
+  ): DraftSaveResult;
   approve(ownerId: string, version: number, at?: number): DraftApprovalResult;
+  /** Clears approval on the current draft; the content version is unchanged. */
+  withdrawApproval(ownerId: string): DraftApprovalWithdrawalResult;
   /** Does not decrypt; a tampered row can still be discarded safely. */
   remove(ownerId: string): boolean;
   purgeOwner(ownerId: string): void;
@@ -155,22 +175,27 @@ export function createEmploymentDraftStore(
       (owner_id, envelope, version, content_binding, approval_version, approval_binding, approved_at, created_at, updated_at)
     VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?)
   `);
-  const updateKeepingApproval = db.prepare(`
+  const updateKeepingApprovalAtVersion = db.prepare(`
     UPDATE employment_notice_drafts
     SET envelope = ?, version = ?, content_binding = ?, updated_at = ?
-    WHERE owner_id = ?
+    WHERE owner_id = ? AND version = ?
   `);
-  const updateClearingApproval = db.prepare(`
+  const updateClearingApprovalAtVersion = db.prepare(`
     UPDATE employment_notice_drafts
     SET envelope = ?, version = ?, content_binding = ?,
         approval_version = NULL, approval_binding = NULL, approved_at = NULL,
         updated_at = ?
-    WHERE owner_id = ?
+    WHERE owner_id = ? AND version = ?
   `);
   const updateApproval = db.prepare(`
     UPDATE employment_notice_drafts
     SET approval_version = ?, approval_binding = ?, approved_at = ?
     WHERE owner_id = ? AND version = ?
+  `);
+  const clearApproval = db.prepare(`
+    UPDATE employment_notice_drafts
+    SET approval_version = NULL, approval_binding = NULL, approved_at = NULL
+    WHERE owner_id = ?
   `);
   const deleteOne = db.prepare('DELETE FROM employment_notice_drafts WHERE owner_id = ?');
 
@@ -226,34 +251,83 @@ export function createEmploymentDraftStore(
     return row === undefined ? null : openRow(row).draft;
   }
 
-  return {
-    read,
-    save(ownerId, text, at = now()) {
+  /**
+   * The existence/version check and the write share one SQLite transaction and
+   * the update itself is guarded by the old version, so a concurrent save
+   * cannot slip between the check and the write.
+   */
+  const saveAtVersion = db.transaction(
+    (
+      ownerId: string,
+      text: string,
+      expectedVersion: number | null,
+      at: number,
+    ): DraftSaveResult => {
       validateText(text);
-      const binding = draftContentBinding(keys, ownerId, text);
-      const plaintext = Buffer.from(text, 'utf8');
       const existing = selectOne.get(ownerId) as DraftRow | undefined;
+      const plaintext = Buffer.from(text, 'utf8');
+      const binding = draftContentBinding(keys, ownerId, text);
 
-      if (existing === undefined) {
+      if (expectedVersion === null) {
+        if (existing !== undefined) {
+          // Fail closed on a tampered row before reporting "a draft exists";
+          // a create request must not become a silent read of bad ciphertext.
+          openRow(existing);
+          return { kind: 'conflict' };
+        }
         const version = 1;
         const envelope = sealEnvelope(keys, 'blob', draftAad(ownerId, version), plaintext);
         insertOne.run(ownerId, envelope, version, binding, at, at);
       } else {
-        // Never overwrite a tampered row silently: validate it first and fail closed.
-        openRow(existing);
-        const version = existing.version + 1;
+        if (!isVersion(expectedVersion)) throw invalid();
+        if (existing === undefined) return { kind: 'conflict' };
+        const opened = openRow(existing);
+        if (opened.draft.version !== expectedVersion) return { kind: 'conflict' };
+        const version = expectedVersion + 1;
         if (!isVersion(version)) throw integrity();
         const envelope = sealEnvelope(keys, 'blob', draftAad(ownerId, version), plaintext);
         const changes =
           binding === existing.content_binding
-            ? updateKeepingApproval.run(envelope, version, binding, at, ownerId).changes
-            : updateClearingApproval.run(envelope, version, binding, at, ownerId).changes;
-        if (changes !== 1) throw integrity();
+            ? updateKeepingApprovalAtVersion.run(
+                envelope,
+                version,
+                binding,
+                at,
+                ownerId,
+                expectedVersion,
+              ).changes
+            : updateClearingApprovalAtVersion.run(
+                envelope,
+                version,
+                binding,
+                at,
+                ownerId,
+                expectedVersion,
+              ).changes;
+        if (changes !== 1) return { kind: 'conflict' };
       }
 
       const saved = read(ownerId);
       if (saved === null) throw integrity();
-      return saved;
+      return { kind: 'saved', draft: saved };
+    },
+  );
+
+  const withdraw = db.transaction((ownerId: string): DraftApprovalWithdrawalResult => {
+    const existing = selectOne.get(ownerId) as DraftRow | undefined;
+    if (existing === undefined) return { kind: 'not-found' };
+    // Never clear metadata on a tampered row silently.
+    openRow(existing);
+    if (clearApproval.run(ownerId).changes !== 1) throw integrity();
+    const saved = read(ownerId);
+    if (saved === null) throw integrity();
+    return { kind: 'withdrawn', draft: saved };
+  });
+
+  return {
+    read,
+    saveIfVersion(ownerId, text, expectedVersion, at = now()) {
+      return saveAtVersion(ownerId, text, expectedVersion, at);
     },
     approve(ownerId, version, at = now()) {
       if (!isVersion(version)) throw invalid();
@@ -274,6 +348,9 @@ export function createEmploymentDraftStore(
       const saved = read(ownerId);
       if (saved === null) throw integrity();
       return { kind: 'approved', draft: saved };
+    },
+    withdrawApproval(ownerId) {
+      return withdraw(ownerId);
     },
     remove(ownerId) {
       return deleteOne.run(ownerId).changes === 1;

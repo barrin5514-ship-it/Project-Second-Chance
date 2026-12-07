@@ -1,5 +1,6 @@
 import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import { SESSION_REFERENCE_HEADER, type AuthDependencies } from '../auth/auth';
+import { requireSessionReference } from '../auth/sessionBinding';
 import { sendTooLarge } from '../security/bodyLimit';
 import {
   EmploymentDraftValidationError,
@@ -38,11 +39,28 @@ function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): 
   return actual.length === keys.length && keys.every((key) => actual.includes(key));
 }
 
-function readText(body: unknown): string | null {
+interface DraftSaveRequest {
+  readonly text: string;
+  readonly expectedVersion: number | null;
+}
+
+function readSaveRequest(body: unknown): DraftSaveRequest | null {
   const value = record(body);
-  if (value === null || !hasExactKeys(value, ['text'])) return null;
+  if (value === null || !hasExactKeys(value, ['text', 'expectedVersion'])) return null;
   const text = value['text'];
-  return isValidDraftText(text) ? text : null;
+  if (!isValidDraftText(text)) return null;
+  const expectedVersion = value['expectedVersion'];
+  if (
+    expectedVersion !== null &&
+    !(
+      typeof expectedVersion === 'number' &&
+      Number.isSafeInteger(expectedVersion) &&
+      expectedVersion >= 1
+    )
+  ) {
+    return null;
+  }
+  return { text, expectedVersion };
 }
 
 function readApprovalVersion(body: unknown): number | null {
@@ -107,12 +125,17 @@ export function createEmploymentDraftRouter(
     auth.requireExactOrigin,
     auth.csrfProtection,
   ];
+  // Content-type and declared length are rejected before the session label is
+  // compared, so those contract responses stay exact; no body has been parsed
+  // and no store has been touched at either point.
   const mutationChecks = (parser: RequestHandler, max: number): RequestHandler[] => [
     ...sessionChecks,
     requireJson,
     limitLength(max),
+    requireSessionReference(auth),
     parser,
   ];
+  const deleteChecks: RequestHandler[] = [...sessionChecks, requireSessionReference(auth)];
   const draftParser = express.json({ limit: '64kb', type: 'application/json', strict: true });
   const approvalParser = express.json({ limit: '1kb', type: 'application/json', strict: true });
 
@@ -139,13 +162,22 @@ export function createEmploymentDraftRouter(
         generic(res, 401, 'unauthenticated');
         return;
       }
-      const text = readText(req.body);
-      if (text === null) {
+      const request = readSaveRequest(req.body);
+      if (request === null) {
         generic(res, 400, 'invalid-request');
         return;
       }
       try {
-        res.status(200).json({ draft: draftPayload(options.store.save(ownerId, text)) });
+        const result = options.store.saveIfVersion(
+          ownerId,
+          request.text,
+          request.expectedVersion,
+        );
+        if (result.kind === 'conflict') {
+          generic(res, 409, 'conflict');
+          return;
+        }
+        res.status(200).json({ draft: draftPayload(result.draft) });
       } catch (error) {
         if (error instanceof EmploymentDraftValidationError) {
           generic(res, 400, 'invalid-request');
@@ -191,7 +223,29 @@ export function createEmploymentDraftRouter(
     },
   );
 
-  router.delete(DRAFT_PATH, ...sessionChecks, (req: Request, res: Response) => {
+  router.delete(DRAFT_APPROVAL_PATH, ...deleteChecks, (req: Request, res: Response) => {
+    const ownerId = ownerOf(req);
+    if (ownerId === null) {
+      generic(res, 401, 'unauthenticated');
+      return;
+    }
+    try {
+      const result = options.store.withdrawApproval(ownerId);
+      if (result.kind === 'not-found') {
+        generic(res, 404, 'not-found');
+        return;
+      }
+      res.status(200).json({ draft: draftPayload(result.draft) });
+    } catch (error) {
+      if (error instanceof EmploymentDraftValidationError) {
+        generic(res, 400, 'invalid-request');
+        return;
+      }
+      generic(res, 503, 'unavailable');
+    }
+  });
+
+  router.delete(DRAFT_PATH, ...deleteChecks, (req: Request, res: Response) => {
     const ownerId = ownerOf(req);
     if (ownerId === null) {
       generic(res, 401, 'unauthenticated');
@@ -214,7 +268,7 @@ export function createEmploymentDraftRouter(
     generic(res, 405, 'method-not-allowed');
   });
   router.all(DRAFT_APPROVAL_PATH, (_req: Request, res: Response) => {
-    res.setHeader('Allow', 'POST');
+    res.setHeader('Allow', 'POST, DELETE');
     res.setHeader('Cache-Control', 'no-store');
     generic(res, 405, 'method-not-allowed');
   });

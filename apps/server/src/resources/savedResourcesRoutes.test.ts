@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RequestHandler } from 'express';
 import request from 'supertest';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, LOCAL_ORIGINS } from '../app';
 import { AttemptRegistry } from '../avatar/attemptRegistry';
 import { createAuth, type AuthDependencies } from '../auth/auth';
 import { createAccountLifecycleStore } from '../account/accountLifecycleStore';
+import { AUTHORITATIVE_LEGAL_SOURCES } from '../legal/authoritativeCorpus';
 import { createSavedResourceStore, type SavedResourceStore } from './savedResourceStore';
 import { createSavedResourcesRouter } from './savedResourcesRoutes';
 
@@ -80,10 +81,18 @@ async function csrf(agent: ReturnType<typeof request.agent>): Promise<string> {
   return (response.body as { csrfToken: string }).csrfToken;
 }
 
+async function sessionReferenceOf(agent: ReturnType<typeof request.agent>): Promise<string> {
+  const me = await agent.get('/api/auth/me').set('Host', HOST);
+  expect(me.status).toBe(200);
+  const reference = me.headers['x-psc-session-ref'];
+  expect(typeof reference).toBe('string');
+  return reference as string;
+}
+
 async function registerAndLogin(
   h: Harness,
   email: string,
-): Promise<{ agent: ReturnType<typeof request.agent>; token: string; id: string }> {
+): Promise<{ agent: ReturnType<typeof request.agent>; token: string; ref: string; id: string }> {
   const agent = request.agent(h.app);
   const token = await csrf(agent);
   const register = await agent
@@ -104,6 +113,7 @@ async function registerAndLogin(
   return {
     agent,
     token: (login.body as { csrfToken: string }).csrfToken,
+    ref: await sessionReferenceOf(agent),
     id: account!.id,
   };
 }
@@ -113,9 +123,14 @@ function send(
   method: 'post' | 'delete',
   path: string,
   token: string,
+  ref: string,
   body?: unknown,
 ) {
-  const base = agent[method](path).set('Host', HOST).set('Origin', ORIGIN).set('x-csrf-token', token);
+  const base = agent[method](path)
+    .set('Host', HOST)
+    .set('Origin', ORIGIN)
+    .set('x-csrf-token', token)
+    .set('X-PSC-Session-Ref', ref);
   return body === undefined ? base : base.send(body as object);
 }
 
@@ -134,10 +149,12 @@ describe('saved legal resources', () => {
 
   it('saves a catalog resource for the signed-in account and lists its authoritative metadata', async () => {
     const h = harness();
-    const { agent, token } = await registerAndLogin(h, 'saver@example.test');
+    const { agent, token, ref } = await registerAndLogin(h, 'saver@example.test');
 
-    const saved = await send(agent, 'post', '/api/resources/saved', token, { sourceId: 'off-ga-dol' });
+    const saved = await send(agent, 'post', '/api/resources/saved', token, ref, { sourceId: 'off-ga-dol' });
     expect(saved.status).toBe(201);
+    expect(saved.headers['cache-control']).toBe('no-store');
+    expect(saved.headers['x-psc-session-ref']).toBe(ref);
     expect(saved.body.created).toBe(true);
     expect(saved.body.resource).toMatchObject({
       sourceId: 'off-ga-dol',
@@ -153,6 +170,7 @@ describe('saved legal resources', () => {
     const listed = await list(agent);
     expect(listed.status).toBe(200);
     expect(listed.headers['cache-control']).toBe('no-store');
+    expect(listed.headers['x-psc-session-ref']).toBe(ref);
     expect(listed.body.count).toBe(1);
     expect(listed.body.resources).toHaveLength(1);
     expect(listed.body.resources[0]).toMatchObject({
@@ -164,25 +182,75 @@ describe('saved legal resources', () => {
     expect(typeof listed.body.resources[0].savedAt).toBe('string');
   });
 
+  it('returns the approved bilingual summary and limitations for every saved source', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'summaries@example.test');
+
+    for (const source of AUTHORITATIVE_LEGAL_SOURCES) {
+      const saved = await send(agent, 'post', '/api/resources/saved', token, ref, {
+        sourceId: source.sourceId,
+      });
+      expect(saved.status).toBe(201);
+      expect(saved.body.resource).toMatchObject({
+        summaryEn: source.summaryEn,
+        summaryEs: source.summaryEs,
+        limitationsEn: source.limitationsEn,
+        limitationsEs: source.limitationsEs,
+      });
+      expect((saved.body.resource.summaryEn as string).trim().length).toBeGreaterThan(0);
+      expect((saved.body.resource.summaryEs as string).trim().length).toBeGreaterThan(0);
+      expect((saved.body.resource.limitationsEn as string).trim().length).toBeGreaterThan(0);
+      expect((saved.body.resource.limitationsEs as string).trim().length).toBeGreaterThan(0);
+    }
+
+    const listed = await list(agent);
+    expect(listed.body.count).toBe(AUTHORITATIVE_LEGAL_SOURCES.length);
+    for (const resource of listed.body.resources as Array<Record<string, unknown>>) {
+      const source = AUTHORITATIVE_LEGAL_SOURCES.find(
+        (entry) => entry.sourceId === resource['sourceId'],
+      )!;
+      expect(resource).toMatchObject({
+        summaryEn: source.summaryEn,
+        summaryEs: source.summaryEs,
+        limitationsEn: source.limitationsEn,
+        limitationsEs: source.limitationsEs,
+      });
+    }
+
+    // savedAt DESC, then sourceId ASC, as documented.
+    const items = listed.body.resources as Array<{ savedAt: string; sourceId: string }>;
+    for (let index = 1; index < items.length; index += 1) {
+      const previous = items[index - 1]!;
+      const current = items[index]!;
+      const previousAt = new Date(previous.savedAt).getTime();
+      const currentAt = new Date(current.savedAt).getTime();
+      expect(previousAt).toBeGreaterThanOrEqual(currentAt);
+      if (previousAt === currentAt) {
+        expect(previous.sourceId.localeCompare(current.sourceId)).toBeLessThan(0);
+      }
+    }
+  });
+
   it('removes only the signed-in account reference and treats another account as not saved', async () => {
     const h = harness();
     const first = await registerAndLogin(h, 'first@example.test');
     const second = await registerAndLogin(h, 'second@example.test');
 
-    expect((await send(first.agent, 'post', '/api/resources/saved', first.token, { sourceId: 'off-ga-dol' })).status).toBe(201);
-    expect((await send(second.agent, 'post', '/api/resources/saved', second.token, { sourceId: 'off-hud-rental' })).status).toBe(201);
+    expect((await send(first.agent, 'post', '/api/resources/saved', first.token, first.ref, { sourceId: 'off-ga-dol' })).status).toBe(201);
+    expect((await send(second.agent, 'post', '/api/resources/saved', second.token, second.ref, { sourceId: 'off-hud-rental' })).status).toBe(201);
 
-    const removed = await send(first.agent, 'delete', '/api/resources/saved/off-ga-dol', first.token);
+    const removed = await send(first.agent, 'delete', '/api/resources/saved/off-ga-dol', first.token, first.ref);
     expect(removed.status).toBe(204);
+    expect(removed.headers['x-psc-session-ref']).toBe(first.ref);
     expect((await list(first.agent)).body).toMatchObject({ resources: [], count: 0 });
 
-    const otherAccount = await send(first.agent, 'delete', '/api/resources/saved/off-hud-rental', first.token);
+    const otherAccount = await send(first.agent, 'delete', '/api/resources/saved/off-hud-rental', first.token, first.ref);
     expect(otherAccount.status).toBe(404);
     expect(otherAccount.body).toEqual({ error: 'not-found' });
     expect((await list(second.agent)).body.count).toBe(1);
     expect((await list(second.agent)).body.resources[0].sourceId).toBe('off-hud-rental');
 
-    const again = await send(first.agent, 'delete', '/api/resources/saved/off-ga-dol', first.token);
+    const again = await send(first.agent, 'delete', '/api/resources/saved/off-ga-dol', first.token, first.ref);
     expect(again.status).toBe(404);
   });
 
@@ -197,6 +265,7 @@ describe('saved legal resources', () => {
       .set('x-csrf-token', token);
     expect(put.status).toBe(405);
     expect(put.headers.allow).toBe('GET, POST');
+    expect(put.headers['cache-control']).toBe('no-store');
     expect(put.body).toEqual({ error: 'method-not-allowed' });
 
     const patch = await agent
@@ -206,6 +275,7 @@ describe('saved legal resources', () => {
       .set('x-csrf-token', token);
     expect(patch.status).toBe(405);
     expect(patch.headers.allow).toBe('DELETE');
+    expect(patch.headers['cache-control']).toBe('no-store');
   });
 
   it('keeps each account list isolated', async () => {
@@ -213,9 +283,9 @@ describe('saved legal resources', () => {
     const first = await registerAndLogin(h, 'isolated-a@example.test');
     const second = await registerAndLogin(h, 'isolated-b@example.test');
 
-    await send(first.agent, 'post', '/api/resources/saved', first.token, { sourceId: 'off-ga-dol' });
-    await send(second.agent, 'post', '/api/resources/saved', second.token, { sourceId: 'off-hud-rental' });
-    await send(second.agent, 'post', '/api/resources/saved', second.token, { sourceId: 'off-ne-courts' });
+    await send(first.agent, 'post', '/api/resources/saved', first.token, first.ref, { sourceId: 'off-ga-dol' });
+    await send(second.agent, 'post', '/api/resources/saved', second.token, second.ref, { sourceId: 'off-hud-rental' });
+    await send(second.agent, 'post', '/api/resources/saved', second.token, second.ref, { sourceId: 'off-ne-courts' });
 
     const firstList = await list(first.agent);
     expect(firstList.status).toBe(200);
@@ -233,11 +303,11 @@ describe('saved legal resources', () => {
 
   it('rejects duplicate, unknown, URL, free-text and extra-field saves without storing them', async () => {
     const h = harness();
-    const { agent, token } = await registerAndLogin(h, 'validation@example.test');
+    const { agent, token, ref } = await registerAndLogin(h, 'validation@example.test');
 
-    const created = await send(agent, 'post', '/api/resources/saved', token, { sourceId: 'off-ga-dol' });
+    const created = await send(agent, 'post', '/api/resources/saved', token, ref, { sourceId: 'off-ga-dol' });
     expect(created.status).toBe(201);
-    const duplicate = await send(agent, 'post', '/api/resources/saved', token, { sourceId: 'off-ga-dol' });
+    const duplicate = await send(agent, 'post', '/api/resources/saved', token, ref, { sourceId: 'off-ga-dol' });
     expect(duplicate.status).toBe(200);
     expect(duplicate.body.created).toBe(false);
     expect(duplicate.body.resource.savedAt).toBe(created.body.resource.savedAt);
@@ -249,19 +319,97 @@ describe('saved legal resources', () => {
       { sourceId: 'off-ga-dol', note: 'call me at 555-0100' },
       { sourceId: 42 },
     ]) {
-      const response = await send(agent, 'post', '/api/resources/saved', token, body);
+      const response = await send(agent, 'post', '/api/resources/saved', token, ref, body);
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ error: 'invalid-request' });
     }
 
-    const unknownDelete = await send(agent, 'delete', '/api/resources/saved/off-evil', token);
+    const unknownDelete = await send(agent, 'delete', '/api/resources/saved/off-evil', token, ref);
     expect(unknownDelete.status).toBe(400);
     expect((await list(agent)).body.count).toBe(1);
   });
 
+  it('rejects a missing or stale session reference on save and delete without touching the account', async () => {
+    const h = harness();
+    const first = await registerAndLogin(h, 'saved-stale-a@example.test');
+    expect(
+      (
+        await send(first.agent, 'post', '/api/resources/saved', first.token, first.ref, {
+          sourceId: 'off-ga-dol',
+        })
+      ).status,
+    ).toBe(201);
+
+    const listSpy = vi.spyOn(h.store, 'list');
+    const saveSpy = vi.spyOn(h.store, 'save');
+    const removeSpy = vi.spyOn(h.store, 'remove');
+
+    const missingSave = await first.agent
+      .post('/api/resources/saved')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', first.token)
+      .send({ sourceId: 'off-hud-rental' });
+    expect(missingSave.status).toBe(409);
+    expect(missingSave.body).toEqual({ error: 'account-changed' });
+
+    // A second account signs in on the same browser (same cookie jar).
+    const second = await registerAndLogin(h, 'saved-stale-b@example.test');
+    const tokenBeforeRelogin = await csrf(first.agent);
+    const relogin = await first.agent
+      .post('/api/auth/login')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', tokenBeforeRelogin)
+      .send({ email: 'saved-stale-b@example.test', password: PASSWORD });
+    expect(relogin.status).toBe(200);
+    const secondToken = (relogin.body as { csrfToken: string }).csrfToken;
+    const secondRef = await sessionReferenceOf(first.agent);
+    expect(secondRef).not.toBe(first.ref);
+    expect(secondRef).not.toBe(second.ref);
+
+    const staleSave = await first.agent
+      .post('/api/resources/saved')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', secondToken)
+      .set('X-PSC-Session-Ref', first.ref)
+      .send({ sourceId: 'off-hud-rental' });
+    expect(staleSave.status).toBe(409);
+    expect(staleSave.body).toEqual({ error: 'account-changed' });
+
+    const staleDelete = await first.agent
+      .delete('/api/resources/saved/off-hud-rental')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', secondToken)
+      .set('X-PSC-Session-Ref', first.ref);
+    expect(staleDelete.status).toBe(409);
+    expect(staleDelete.body).toEqual({ error: 'account-changed' });
+
+    // The check runs before the JSON body is parsed.
+    const malformed = await first.agent
+      .post('/api/resources/saved')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', secondToken)
+      .set('X-PSC-Session-Ref', first.ref)
+      .set('Content-Type', 'application/json')
+      .send('{"sourceId":');
+    expect(malformed.status).toBe(409);
+    expect(malformed.body).toEqual({ error: 'account-changed' });
+
+    expect(listSpy).not.toHaveBeenCalled();
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(removeSpy).not.toHaveBeenCalled();
+
+    const secondView = await list(first.agent);
+    expect(secondView.body).toMatchObject({ resources: [], count: 0 });
+  });
+
   it('requires exact Origin and CSRF for every mutation', async () => {
     const h = harness();
-    const { agent, token } = await registerAndLogin(h, 'csrf@example.test');
+    const { agent, token, ref } = await registerAndLogin(h, 'csrf@example.test');
 
     const missingCsrf = await agent
       .post('/api/resources/saved')
@@ -290,19 +438,40 @@ describe('saved legal resources', () => {
       .set('Origin', ORIGIN);
     expect(foreignHost.status).toBe(403);
 
+    const prefixMedia = await agent
+      .post('/api/resources/saved')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', token)
+      .set('Content-Type', 'application/json-patch+json')
+      .send('{"sourceId":"off-ga-dol"}');
+    expect(prefixMedia.status).toBe(415);
+    expect(prefixMedia.body).toEqual({ error: 'unsupported-media-type' });
+
+    // The length guard runs before the session label is compared, so a request
+    // with no reference is still a 413 and never reaches the store.
+    const oversized = await agent
+      .post('/api/resources/saved')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', token)
+      .send({ sourceId: 'off-ga-dol', padding: 'y'.repeat(2_000) });
+    expect(oversized.status).toBe(413);
+    expect(oversized.body).toEqual({ error: 'request-too-large' });
+
     expect((await list(agent)).body.count).toBe(0);
   });
 
   it('rejects disabled, deleting and already-deleted accounts', async () => {
     const h = harness();
-    const { agent, token, id } = await registerAndLogin(h, 'lifecycle@example.test');
-    expect((await send(agent, 'post', '/api/resources/saved', token, { sourceId: 'off-ga-dol' })).status).toBe(201);
+    const { agent, token, ref, id } = await registerAndLogin(h, 'lifecycle@example.test');
+    expect((await send(agent, 'post', '/api/resources/saved', token, ref, { sourceId: 'off-ga-dol' })).status).toBe(201);
 
     expect(h.auth.accountStore.disable(id)).toBe(true);
     expect((await list(agent)).status).toBe(401);
 
     const deleting = await registerAndLogin(h, 'deleting@example.test');
-    expect((await send(deleting.agent, 'post', '/api/resources/saved', deleting.token, { sourceId: 'off-hud-rental' })).status).toBe(201);
+    expect((await send(deleting.agent, 'post', '/api/resources/saved', deleting.token, deleting.ref, { sourceId: 'off-hud-rental' })).status).toBe(201);
     const lifecycle = h.lifecycle.beginDeletion({
       ownerId: deleting.id,
       deletionRequestId: 'deletion-test-saved-resources',
@@ -311,7 +480,7 @@ describe('saved legal resources', () => {
     expect(lifecycle?.state).toBe('deleting');
     expect((await list(deleting.agent)).status).toBe(401);
     expect(
-      (await send(deleting.agent, 'post', '/api/resources/saved', deleting.token, { sourceId: 'off-ne-courts' })).status,
+      (await send(deleting.agent, 'post', '/api/resources/saved', deleting.token, deleting.ref, { sourceId: 'off-ne-courts' })).status,
     ).toBe(401);
 
     h.auth.accountStore.deleteById(deleting.id);

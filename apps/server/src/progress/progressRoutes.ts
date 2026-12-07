@@ -1,5 +1,6 @@
 import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import { SESSION_REFERENCE_HEADER, type AuthDependencies } from '../auth/auth';
+import { requireSessionReference } from '../auth/sessionBinding';
 import { sendTooLarge } from '../security/bodyLimit';
 import {
   isProgressState,
@@ -116,6 +117,7 @@ export function createProgressRouter(options: ProgressRouterOptions): Router {
     auth.csrfProtection,
     requireJson,
     limitLength,
+    requireSessionReference(auth),
     parser,
   ];
 

@@ -284,3 +284,94 @@ row. Copying the approved draft is performed by the browser; the server cannot s
 Additive only: new `/api/progress` and `/api/drafts/employment-notice` routes. Existing `/api/auth/*`,
 `/api/legal/*`, `/api/myra/*`, private/case, extraction, saved-resource and avatar routes are unchanged. No new
 dependency, no browser storage, no provider request and no change to `apps/web`.
+
+## Dated amendment — 2026-12-07 review follow-up
+
+Branch: `feature/backend-save-resume-2026-12-07`. This amendment records the reviewed fixes and supersedes the draft
+`PUT` request body, the approval method list and the mutation ordering stated above. It is a contract update, not
+independent verification, owner acceptance, merge approval or a production-security claim.
+
+### Session-bound mutations
+
+Every mutation below requires the request header `X-PSC-Session-Ref`, and its value must equal the current
+`auth.sessionReference(req)` derived from the authenticated session:
+
+| Path | Mutating methods |
+| --- | --- |
+| `/api/progress` | `PUT` |
+| `/api/drafts/employment-notice` | `PUT`, `DELETE` |
+| `/api/drafts/employment-notice/approval` | `POST`, `DELETE` |
+
+Missing or different header: `409 { "error": "account-changed" }`. Nothing is read from or written to the store.
+The check runs after loopback `Host`, authentication, exact `Origin` and CSRF. For JSON mutations it also runs after
+the `415` media-type and declared-length `413` guards and immediately before the body parser. A page left open under
+account A therefore cannot write A's draft, progress or approval into account B after another tab signs in to B.
+Reads do not require the header.
+
+### `PUT /api/drafts/employment-notice` — exact body and version check
+
+Request body is exactly:
+
+```json
+{ "text": "Dear Example Widgets Co. (fictional), …", "expectedVersion": 2 }
+```
+
+`expectedVersion` is either `null` or a JSON integer `>= 1`.
+
+- `null` means “create; no draft exists yet”. If a draft already exists: `409 { "error": "conflict" }`.
+- An integer means “update only the stored draft at exactly this version”. If no draft exists, or the stored version
+  differs: `409 { "error": "conflict" }`.
+- Missing `expectedVersion`, `0`, a negative number, a fraction, a string, a boolean, or any extra/missing key:
+  `400 { "error": "invalid-request" }`.
+- On any conflict nothing is written; the stored text, version and approval are unchanged.
+- A successful save returns `200` and increments `version` by exactly one.
+- The existence/version check and the write run in one SQLite transaction, and the update itself is guarded by
+  `WHERE owner_id = ? AND version = <expectedVersion>`. A stale tab cannot overwrite a newer draft.
+- The earlier `{ "text": string }` body in this document is superseded. Text validation, approval clearing on changed
+  text and approval preservation on byte-identical text are unchanged.
+
+### `DELETE /api/drafts/employment-notice/approval` — withdraw approval
+
+Same authentication, exact `Origin`, CSRF and session-reference checks as the other mutations. No body.
+
+- `200 OK` with `{ "draft": { …same shape as GET, approval.approved false, approval.approvedAt null… } }`.
+  The draft text and `version` are unchanged.
+- `404 { "error": "not-found" }` when this account has no draft.
+- Idempotent: withdrawing approval from an already-unapproved draft returns `200` and still reports `approved: false`.
+- A tampered stored row fails closed with `503 { "error": "unavailable" }`.
+- This records the user un-ticking “I approve”; a reload then shows the unapproved state.
+
+### Updated unsupported methods
+
+| Path | Allow | Other methods |
+| --- | --- | --- |
+| `/api/progress` | `GET, PUT` | `405 { "error": "method-not-allowed" }` |
+| `/api/drafts/employment-notice` | `GET, PUT, DELETE` | `405 { "error": "method-not-allowed" }` |
+| `/api/drafts/employment-notice/approval` | `POST, DELETE` | `405 { "error": "method-not-allowed" }` |
+
+### Client notes added by this amendment
+
+- Include the `X-PSC-Session-Ref` received from the current sign-in or a current read on every mutation. On
+  `409 account-changed`, stop writing, re-read the signed-in account and ask the user to continue there.
+- Send `expectedVersion: null` for the first save and the `version` returned by the latest read for later saves.
+- On `409 conflict`, do not retry blindly: re-read the draft, show the newer text and let the user choose.
+- Un-tick approval with `DELETE /api/drafts/employment-notice/approval`, not by saving empty or changed text.
+- Handle `409 conflict` on approval as before: re-read and ask the user to review the current version again.
+
+### Compatibility and known limits added by the review
+
+- **Breaking for the current browser client.** `apps/web` does not yet send `X-PSC-Session-Ref` or
+  `expectedVersion`; no `apps/web` change was made in this backend follow-up. Its current save/resume/draft
+  mutations will receive `409 account-changed` or `409 conflict` until the frontend follows this amendment. The
+  earlier “no change to `apps/web`” compatibility sentence describes the original implementation, not the client
+  work this amendment requires.
+- **Delete and approval-withdrawal are not version-preconditioned.** They are explicit destructive actions, not
+  autosave, and the owner contract gives them no body. Within one sign-in, a stale tab can still remove the current
+  draft or clear approval granted on a newer version; the session reference prevents cross-account writes, not
+  same-account last-write. A future contract could add `If-Match`/`expectedVersion`; it is not part of this one.
+- **Approval/content mismatch is tampered data.** If the stored approval binding no longer matches the current
+  content binding, the server fails closed with `503 unavailable` and never reports that stale approval as valid.
+  This supersedes the earlier sentence saying such a row is reported as `approved: false`.
+- **Guard order.** `415 unsupported-media-type` and `413 request-too-large` are decided before the session-reference
+  comparison; a missing or stale reference with a malformed media type or declared oversized body therefore receives
+  `415`/`413`, not `409`. No body is parsed and no store is touched in either case.

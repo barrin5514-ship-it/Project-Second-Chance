@@ -10,6 +10,7 @@ import {
   EmploymentDraftValidationError,
   MAX_DRAFT_BYTES,
   MAX_DRAFT_CHARS,
+  type EmploymentDraft,
   type EmploymentDraftStore,
 } from './employmentDraftStore';
 
@@ -49,6 +50,19 @@ afterEach(() => {
   }
 });
 
+/** Test convenience: write through the public versioned API with the current version. */
+function save(
+  store: EmploymentDraftStore,
+  ownerId: string,
+  text: string,
+  at?: number,
+): EmploymentDraft {
+  const current = store.read(ownerId);
+  const result = store.saveIfVersion(ownerId, text, current === null ? null : current.version, at);
+  if (result.kind !== 'saved') throw new Error('unexpected employment draft conflict');
+  return result.draft;
+}
+
 function row(db: Database.Database, ownerId: string) {
   return db
     .prepare('SELECT * FROM employment_notice_drafts WHERE owner_id = ?')
@@ -71,7 +85,7 @@ describe('employment draft store', () => {
 
     expect(store.read('usr_a')).toBeNull();
 
-    const first = store.save('usr_a', 'Dear fictional employer,', 1_100);
+    const first = save(store, 'usr_a', 'Dear fictional employer,', 1_100);
     expect(first).toMatchObject({
       text: 'Dear fictional employer,',
       version: 1,
@@ -79,7 +93,7 @@ describe('employment draft store', () => {
       approval: { approved: false, approvedAt: null },
     });
 
-    const second = store.save('usr_a', 'Dear fictional employer, thank you.', 1_200);
+    const second = save(store, 'usr_a', 'Dear fictional employer, thank you.', 1_200);
     expect(second.version).toBe(2);
     expect(second.text).toBe('Dear fictional employer, thank you.');
     expect(store.read('usr_a')).toEqual(second);
@@ -87,14 +101,14 @@ describe('employment draft store', () => {
 
   it('binds approval to the exact content and rejects a stale approval version', () => {
     const { store } = harness();
-    store.save('usr_a', 'First reviewed text', 1_000);
+    save(store, 'usr_a', 'First reviewed text', 1_000);
 
     expect(store.approve('usr_a', 1, 1_050)).toMatchObject({
       kind: 'approved',
       draft: { version: 1, approval: { approved: true, approvedAt: 1_050 } },
     });
 
-    const changed = store.save('usr_a', 'Changed text after approval', 1_100);
+    const changed = save(store, 'usr_a', 'Changed text after approval', 1_100);
     expect(changed.version).toBe(2);
     expect(changed.approval).toEqual({ approved: false, approvedAt: null });
 
@@ -105,16 +119,55 @@ describe('employment draft store', () => {
     });
 
     // Re-saving the exact approved text keeps the approval bound to that content.
-    const identical = store.save('usr_a', 'Changed text after approval', 1_200);
+    const identical = save(store, 'usr_a', 'Changed text after approval', 1_200);
     expect(identical.version).toBe(3);
     expect(identical.approval).toEqual({ approved: true, approvedAt: 1_160 });
 
     // Returning to an older text does not restore an approval that was cleared.
-    const edited = store.save('usr_a', 'A third text', 1_300);
+    const edited = save(store, 'usr_a', 'A third text', 1_300);
     expect(edited.approval.approved).toBe(false);
-    const reverted = store.save('usr_a', 'Changed text after approval', 1_400);
+    const reverted = save(store, 'usr_a', 'Changed text after approval', 1_400);
     expect(reverted.version).toBe(5);
     expect(reverted.approval).toEqual({ approved: false, approvedAt: null });
+  });
+
+  it('saves only at the expected version and withdraws approval without changing content', () => {
+    const { store } = harness();
+
+    expect(store.saveIfVersion('usr_a', 'First version', null, 1_000)).toMatchObject({
+      kind: 'saved',
+      draft: { text: 'First version', version: 1 },
+    });
+    expect(store.saveIfVersion('usr_a', 'Premature create', null, 1_100)).toEqual({
+      kind: 'conflict',
+    });
+    expect(store.read('usr_a')).toMatchObject({ text: 'First version', version: 1 });
+
+    expect(store.saveIfVersion('usr_a', 'Second version', 1, 1_200)).toMatchObject({
+      kind: 'saved',
+      draft: { text: 'Second version', version: 2 },
+    });
+    expect(store.saveIfVersion('usr_a', 'Stale update', 1, 1_300)).toEqual({
+      kind: 'conflict',
+    });
+    expect(store.read('usr_a')).toMatchObject({ text: 'Second version', version: 2 });
+
+    expect(store.saveIfVersion('usr_b', 'No draft exists', 1, 1_400)).toEqual({
+      kind: 'conflict',
+    });
+    expect(store.read('usr_b')).toBeNull();
+
+    expect(store.withdrawApproval('usr_b')).toEqual({ kind: 'not-found' });
+    expect(store.approve('usr_a', 2, 1_500)).toMatchObject({ kind: 'approved' });
+    expect(store.withdrawApproval('usr_a')).toMatchObject({
+      kind: 'withdrawn',
+      draft: {
+        text: 'Second version',
+        version: 2,
+        approval: { approved: false, approvedAt: null },
+      },
+    });
+    expect(store.read('usr_a')?.approval).toEqual({ approved: false, approvedAt: null });
   });
 
   it('reports not-found for approval without a draft', () => {
@@ -125,17 +178,17 @@ describe('employment draft store', () => {
   it('rejects empty, oversized and control-character text before writing', () => {
     const { store } = harness();
 
-    expect(() => store.save('usr_a', '')).toThrow(EmploymentDraftValidationError);
-    expect(() => store.save('usr_a', 'x'.repeat(MAX_DRAFT_CHARS + 1))).toThrow(
+    expect(() => save(store, 'usr_a', '')).toThrow(EmploymentDraftValidationError);
+    expect(() => save(store, 'usr_a', 'x'.repeat(MAX_DRAFT_CHARS + 1))).toThrow(
       EmploymentDraftValidationError,
     );
-    expect(() => store.save('usr_a', '€'.repeat(MAX_DRAFT_CHARS))).toThrow(
+    expect(() => save(store, 'usr_a', '€'.repeat(MAX_DRAFT_CHARS))).toThrow(
       EmploymentDraftValidationError,
     );
-    expect(() => store.save('usr_a', 'line one\u0000line two')).toThrow(
+    expect(() => save(store, 'usr_a', 'line one\u0000line two')).toThrow(
       EmploymentDraftValidationError,
     );
-    expect(() => store.save('usr_a', `bad ${String.fromCharCode(0xd800)} surrogate`)).toThrow(
+    expect(() => save(store, 'usr_a', `bad ${String.fromCharCode(0xd800)} surrogate`)).toThrow(
       EmploymentDraftValidationError,
     );
     expect(() => store.approve('usr_a', 1.5)).toThrow(EmploymentDraftValidationError);
@@ -143,9 +196,9 @@ describe('employment draft store', () => {
     expect(store.read('usr_a')).toBeNull();
     expect('€'.repeat(8000).length).toBe(MAX_DRAFT_CHARS);
     expect(Buffer.byteLength('€'.repeat(8000), 'utf8')).toBeGreaterThan(MAX_DRAFT_BYTES);
-    expect(store.save('usr_a', 'x'.repeat(MAX_DRAFT_CHARS)).version).toBe(1);
-    expect(store.save('usr_a', 'line one\nline two\tindented').version).toBe(2);
-    expect(store.save('usr_a', 'valid 😀 surrogate pair').version).toBe(3);
+    expect(save(store, 'usr_a', 'x'.repeat(MAX_DRAFT_CHARS)).version).toBe(1);
+    expect(save(store, 'usr_a', 'line one\nline two\tindented').version).toBe(2);
+    expect(save(store, 'usr_a', 'valid 😀 surrogate pair').version).toBe(3);
   });
 
   it('stores ciphertext only: the plaintext is absent from the row and the database file', () => {
@@ -156,7 +209,7 @@ describe('employment draft store', () => {
     const store = createEmploymentDraftStore({ db, keys: keysFor(root) });
     const canary = 'SENSITIVE-DRAFT-CANARY-7f3c9a';
 
-    store.save('usr_a', `Dear fictional employer, ${canary}.`, 1_000);
+    save(store, 'usr_a', `Dear fictional employer, ${canary}.`, 1_000);
 
     const stored = row(db, 'usr_a');
     expect(stored).toBeDefined();
@@ -170,7 +223,7 @@ describe('employment draft store', () => {
 
   it('fails closed on tampered ciphertext, version, binding or approval metadata', () => {
     const { db, store } = harness();
-    store.save('usr_a', 'Approved draft body', 1_000);
+    save(store, 'usr_a', 'Approved draft body', 1_000);
     store.approve('usr_a', 1, 1_100);
 
     const original = row(db, 'usr_a')!;
@@ -182,9 +235,10 @@ describe('employment draft store', () => {
       'usr_a',
     );
     expect(() => store.read('usr_a')).toThrow(EmploymentDraftIntegrityError);
-    expect(() => store.save('usr_a', 'replacement', 1_200)).toThrow(
+    expect(() => save(store, 'usr_a', 'replacement', 1_200)).toThrow(
       EmploymentDraftIntegrityError,
     );
+    expect(() => store.withdrawApproval('usr_a')).toThrow(EmploymentDraftIntegrityError);
     expect(row(db, 'usr_a')!.envelope.equals(tamperedCiphertext)).toBe(true);
 
     db.prepare('UPDATE employment_notice_drafts SET envelope = ?, version = 9 WHERE owner_id = ?').run(
@@ -215,7 +269,7 @@ describe('employment draft store', () => {
 
   it('fails closed when one account envelope is copied onto another account', () => {
     const { db, store } = harness();
-    store.save('usr_a', 'Account A private draft', 1_000);
+    save(store, 'usr_a', 'Account A private draft', 1_000);
     const source = row(db, 'usr_a')!;
 
     db.prepare(
@@ -229,8 +283,8 @@ describe('employment draft store', () => {
 
   it('removes and purges exactly one account draft', () => {
     const { store } = harness();
-    store.save('usr_a', 'Account A draft', 1_000);
-    store.save('usr_b', 'Account B draft', 1_000);
+    save(store, 'usr_a', 'Account A draft', 1_000);
+    save(store, 'usr_b', 'Account B draft', 1_000);
 
     expect(store.remove('usr_a')).toBe(true);
     expect(store.remove('usr_a')).toBe(false);

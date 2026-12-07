@@ -321,10 +321,13 @@ const unavailableDraftStore: EmploymentDraftStore = {
   read() {
     throw new Error('employment-draft-unavailable');
   },
-  save() {
+  saveIfVersion() {
     throw new Error('employment-draft-unavailable');
   },
   approve() {
+    throw new Error('employment-draft-unavailable');
+  },
+  withdrawApproval() {
     throw new Error('employment-draft-unavailable');
   },
   remove() {

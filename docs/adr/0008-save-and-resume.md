@@ -161,3 +161,22 @@ Open owner questions (outside this scope; not acted on):
 
 This ADR records an implementation choice. It is not owner acceptance, independent verification, merge approval,
 legal review or production-readiness evidence.
+
+## Amendment — 2026-12-07 review follow-up
+
+- **Decision 5 (approval binding) is extended, not replaced.** `DELETE /api/drafts/employment-notice/approval`
+  clears `approval_version`, `approval_binding` and `approved_at` for the current row and returns the draft with
+  `approved: false`; it returns `404` when no draft exists and does not change the text or `version`. The approval
+  route's `Allow` header is `POST, DELETE`.
+- **Decision 4/5 (draft writes) is extended.** `PUT /api/drafts/employment-notice` now takes exactly
+  `{ text, expectedVersion }`; `null` creates-only and an integer updates-only the exact stored version. A mismatch is
+  `409 conflict` with nothing written. The check and write share one SQLite transaction and the update is
+  additionally guarded by `WHERE version = expectedVersion`.
+- **Decision 8 (security order) is extended.** Every mutation of progress, the draft, its approval and saved
+  resources also requires `X-PSC-Session-Ref` equal to the current session reference. A missing or different value is
+  `409 account-changed` after authentication/Origin/CSRF and before the body parser, with no store read or write.
+  Saved-resource responses now set the same header, and their payload includes the catalog's approved
+  `summaryEn`, `summaryEs`, `limitationsEn` and `limitationsEs` verbatim.
+- The session reference remains a one-way label, not an authenticator, and it is not stored.
+
+The earlier sections remain the historical record of the first implementation.
