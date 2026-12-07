@@ -37,3 +37,8 @@ provisional inactivity stop; account-saved legal resources). Owner acceptance is
 | 12 | Check live-minute accounting against the provider's own session list, so a short call is not counted in full | New outbound use of the key; needs design and tests. Until then every started call counts as the full app cap | Owner approves server-side session-list reads |
 | 13 | Provider-enforced session length for the saved persona | The token request documents a length limit only for one-off personas; the app's 2:30 stop runs in the browser | Owner approves a persona setting change, verified live |
 | 14 | Audio-only low-data mode | Not verified with the provider | A live check inside an approved allowance |
+
+## Added 2026-12-07 (not approved for the MVP, none of the six requested refinements removed)
+
+- Live Georgia and Nebraska court retrieval: needs permitted access, terms and cost approval.
+- Court information for more states: evaluate only with owner approval.
