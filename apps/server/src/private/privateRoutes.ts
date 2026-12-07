@@ -90,6 +90,20 @@ function unavailable(res: Response): void {
   res.status(503).json({ error: 'unavailable' });
 }
 
+/** Map upload validation outcomes without confusing parser capacity with a bad file. */
+function sendUploadValidationError(res: Response, error: UploadValidationError): void {
+  if (error.code === 'too-large') {
+    res.status(413).json({ error: 'payload-too-large' });
+    return;
+  }
+  if (error.code === 'busy') {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(503).json({ error: 'validation-busy' });
+    return;
+  }
+  res.status(400).json({ error: 'invalid-upload' });
+}
+
 function ownerOf(req: Request): string | null {
   return typeof req.user?.id === 'string' ? req.user.id : null;
 }
@@ -312,9 +326,7 @@ export function createPrivateRouter(options: {
               auth.rejectUnauthorized(req, res);
               return;
             }
-            return res.status(error.code === 'too-large' ? 413 : 400).json({
-              error: error.code === 'too-large' ? 'payload-too-large' : 'invalid-upload',
-            });
+            return sendUploadValidationError(res, error);
           }
           // Unexpected validator/storage exceptions are still late responses:
           // suppress a stale session cookie and recheck stored authorization.
@@ -439,9 +451,7 @@ export function createPrivateRouter(options: {
         return;
       }
       if (error instanceof UploadValidationError) {
-        res.status(error.code === 'too-large' ? 413 : 400).json({
-          error: error.code === 'too-large' ? 'payload-too-large' : 'invalid-upload',
-        });
+        sendUploadValidationError(res, error);
         return;
       }
       if (error instanceof PrivateStorageError) {

@@ -1,7 +1,7 @@
 import { crc32 } from 'node:zlib';
 import { fileTypeFromBuffer } from 'file-type';
 import { imageSize } from 'image-size';
-import { validatePdfInWorker } from './pdfValidation';
+import { PdfValidationError, validatePdfInWorker } from './pdfValidation';
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const MAX_PDF_PAGES = 50;
@@ -9,8 +9,14 @@ export const MAX_IMAGE_DIMENSION = 12_000;
 export const MAX_IMAGE_PIXELS = 40_000_000;
 
 export class UploadValidationError extends Error {
-  constructor(readonly code: 'invalid' | 'too-large') {
-    super(code === 'too-large' ? 'payload-too-large' : 'invalid-upload');
+  constructor(readonly code: 'invalid' | 'too-large' | 'busy') {
+    super(
+      code === 'too-large'
+        ? 'payload-too-large'
+        : code === 'busy'
+          ? 'validation-busy'
+          : 'invalid-upload',
+    );
     this.name = 'UploadValidationError';
   }
 }
@@ -186,6 +192,14 @@ export async function validateUpload(input: {
     }
   } catch (error) {
     if (error instanceof UploadValidationError) throw error;
+    // A parser that ran out of time or worker capacity did not judge the file
+    // invalid; fail closed but let the caller retry instead of blaming the file.
+    if (
+      error instanceof PdfValidationError &&
+      (error.reason === 'timeout' || error.reason === 'unavailable')
+    ) {
+      throw new UploadValidationError('busy');
+    }
     throw new UploadValidationError('invalid');
   }
 
