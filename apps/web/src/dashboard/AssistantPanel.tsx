@@ -8,6 +8,8 @@ import {
 import { subscribeSessionChange } from '../session/sessionSignal';
 import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
+import { detectOutsideStatement, type OutsideStep } from '../myra/myraOutsideActivity';
+import { prepareOutsideStep, recordOutsideStep, type ReadyStep, type Recorded } from '../saveResume/outsideStep';
 
 interface Topic {
   id: string;
@@ -84,6 +86,11 @@ const en = {
   send: 'Send',
   chatNote:
     'Simulated chat: replies are pre-scripted on this device. No AI service is connected for this text guide, and nothing you type here leaves this page. The optional live Anam avatar above is separate.',
+  checkOutside: 'Check on steps outside the app',
+  checkAsk: 'Have you done this already?',
+  checkYes: 'Yes, mark it done',
+  checkNo: 'Not yet',
+  checkNone: 'Nothing outside the app is waiting to be marked on your plan.',
   fullLink: 'Open full Myra guidance',
   fullNote:
     ' for local synthetic legal sources and, with your explicit permission, details from one of your cases. This text guide does not send anything to an AI service. The optional live Anam avatar above is separate.',
@@ -105,6 +112,11 @@ const COPY: Record<Language, typeof en> = {
     send: 'Enviar',
     chatNote:
       'Chat simulado: las respuestas están escritas de antemano en este dispositivo. Esta guía de texto no está conectada a ningún servicio de IA y nada de lo que escriba sale de esta página. El avatar en vivo de Anam, arriba, es opcional y aparte.',
+    checkOutside: 'Revisar pasos fuera de la aplicación',
+    checkAsk: '¿Ya hizo esto?',
+    checkYes: 'Sí, marcarlo como hecho',
+    checkNo: 'Todavía no',
+    checkNone: 'No hay nada fuera de la aplicación pendiente de marcar en su plan.',
     fullLink: 'Abrir la guía completa de Myra',
     fullNote:
       ' para ver fuentes legales ficticias locales y, con su permiso explícito, datos de uno de sus casos. Esta guía de texto no envía nada a un servicio de IA. El avatar en vivo de Anam es aparte.',
@@ -134,6 +146,10 @@ interface ChatEntry {
   readonly text: string;
 }
 
+const OUTSIDE_STEPS: readonly OutsideStep[] = ['send-reply', 'attend-court', 'qualified-help'];
+
+type CheckInResult = Recorded | 'already' | 'no-step' | 'none';
+
 const MAX_QUESTION = 200;
 const MAX_HISTORY = 8;
 
@@ -156,10 +172,12 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkIn, setCheckIn] = useState<ReadyStep | null>(null);
+  const [checkResult, setCheckResult] = useState<CheckInResult | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inputId = useId();
   const chatHintId = useId();
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const copy = COPY[lang];
   const notices = NOTICES[lang];
   const topics = lang === 'es' ? TOPICS_ES : ASSISTANT_TOPICS;
@@ -181,16 +199,71 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         setQuery('');
         setError(null);
         setBusy(false);
+        setCheckIn(null);
+        setCheckResult(null);
       }),
     [],
   );
 
   const ask = (id: string) => setAsked((prev) => [...prev.filter((x) => x !== id), id]);
 
+  /** Asks about the first of these steps that is still open. Nothing is marked here. */
+  const askAbout = async (steps: readonly OutsideStep[]) => {
+    replyGeneration.current += 1;
+    const generation = replyGeneration.current;
+    setBusy(false);
+    setCheckIn(null);
+    setCheckResult(null);
+    let closed: CheckInResult = 'none';
+    for (const step of steps) {
+      const prepared = await prepareOutsideStep(step);
+      if (generation !== replyGeneration.current) return;
+      if (typeof prepared !== 'string') {
+        setCheckIn(prepared);
+        return;
+      }
+      if (prepared === 'signed-out' || prepared === 'failed') {
+        setCheckResult(prepared);
+        return;
+      }
+      // One step asked about by name says why; a round of all of them says there is nothing.
+      if (steps.length === 1) closed = prepared;
+    }
+    setCheckResult(closed);
+  };
+
+  const markDone = async () => {
+    if (checkIn === null) return;
+    const ready = checkIn;
+    const generation = replyGeneration.current;
+    setCheckIn(null);
+    const result = await recordOutsideStep(ready);
+    if (generation === replyGeneration.current) setCheckResult(result);
+  };
+
+  const resultText = (result: CheckInResult): string =>
+    ({
+      saved: t.live.outsideSaved,
+      already: t.live.outsideAlready,
+      'no-step': t.live.outsideNoStep,
+      'signed-out': t.live.outsideSignedOut,
+      changed: t.live.outsideChanged,
+      failed: t.live.outsideFailed,
+      none: copy.checkNone,
+    })[result];
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const question = query.trim();
     if (busy || question.length < 2 || question.length > MAX_QUESTION) return;
+    const step = detectOutsideStatement(question);
+    if (step !== null) {
+      setChat((current) => [...current, { role: 'you', text: question }]);
+      setQuery('');
+      setError(null);
+      await askAbout([step]);
+      return;
+    }
     const generation = replyGeneration.current;
     const history: MyraConversationTurn[] = chat
       .slice(-MAX_HISTORY)
@@ -255,6 +328,9 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
             {topic.question}
           </button>
         ))}
+        <button type="button" className="assistant-topic" onClick={() => void askAbout(OUTSIDE_STEPS)}>
+          {copy.checkOutside}
+        </button>
       </div>
       <div role="log" aria-live="polite" aria-label={copy.logLabel} className="assistant-log">
         {empty ? (
@@ -285,6 +361,29 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
           </div>
         ))}
       </div>
+
+      {/* Always present, so the question is read out when it appears. */}
+      <div aria-live="polite">
+        {checkIn !== null ? (
+          <div className="assistant-check-in" role="group" aria-label={copy.checkAsk}>
+            <p>
+              {copy.checkAsk} <strong>{checkIn.title[lang]}</strong>
+            </p>
+            <p>{t.live.outsideNote}</p>
+            <div className="assistant-check-in-buttons">
+              <button type="button" className="button-secondary" onClick={() => setCheckIn(null)}>
+                {copy.checkNo}
+              </button>
+              <button type="button" onClick={() => void markDone()}>
+                {copy.checkYes}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <p className="assistant-check-result" role="status">
+        {checkResult === null ? '' : resultText(checkResult)}
+      </p>
 
       <form className="assistant-chat" aria-label={copy.formLabel} onSubmit={(event) => void submit(event)}>
         <label htmlFor={inputId}>{copy.inputLabel}</label>

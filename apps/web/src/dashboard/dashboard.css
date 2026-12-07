@@ -567,6 +567,27 @@
   max-width: 90%;
 }
 
+.assistant-check-in {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--dash-line);
+  border-radius: 0.75rem;
+}
+
+.assistant-check-in p {
+  margin: 0 0 0.5rem;
+}
+
+.assistant-check-in-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.assistant-check-result:empty {
+  margin: 0;
+}
+
 .assistant-empty {
   color: var(--dash-muted);
 }
