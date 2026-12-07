@@ -1544,50 +1544,23 @@
   filter: brightness(1.04);
 }
 
-/* Approved direction 2026-12-06: three zones on the welcome view. The shell's
-   single Myra companion is positioned over .dash-companion-slot (it is never
-   re-parented), and the slot reserves the card's height. The column only
-   exists while the companion is docked, so narrower screens and a minimised
-   companion keep the full-width main column. */
+/* Approved storyboard 2026-12-06: Myra is the dashboard's welcome. The shell's
+   single companion is positioned over .dash-companion-slot (it is never
+   re-parented), and the slot reserves her height above the page's cards. */
 .dash-companion-slot {
   display: none;
+  position: relative;
 }
 
-@media (min-width: 75rem) {
-  body.myra-companion-docked {
-    --dash-companion-column: clamp(20rem, 27vw, 25rem);
-  }
-
-  body.myra-companion-docked .dash-main {
-    max-width: 92rem;
-  }
-
-  body.myra-companion-docked .dash-main-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--dash-companion-column);
-    gap: 1.75rem;
-    align-items: start;
-  }
-
-  body.myra-companion-docked .dash-main-primary {
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
-  }
-
-  body.myra-companion-docked .dash-companion-slot {
-    display: block;
-    position: relative;
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  /* Calmer rhythm beside the card: one heading scale, lighter borders. */
-  body.myra-companion-docked .dash-main-primary .dash-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  }
+body.myra-companion-docked .dash-companion-slot {
+  display: block;
+  min-height: 18rem;
+  margin-bottom: 1.25rem;
 }
 
+body.myra-companion-docked .dash-main-primary {
+  min-width: 0;
+}
 /* Visible only while focused; sits above the docked card's top edge. */
 .dash-companion-jump {
   position: absolute;

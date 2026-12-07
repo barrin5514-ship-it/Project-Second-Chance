@@ -188,6 +188,7 @@ describe('no companion size controls', () => {
     window.history.replaceState(null, '', '/dashboard');
     render(<AppShell renderPage={pagesWithDock} />);
     const host = companion();
+    await userEvent.setup().click(within(host).getByRole('button', { name: 'How can I help you today?' }));
     expect(host).toHaveAttribute('data-state', 'expanded');
     expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
     for (const name of ['Small', 'Medium', 'Large']) {
@@ -271,7 +272,7 @@ describe('docked card <-> picture-in-picture transition', () => {
     expect(host).toHaveAttribute('data-state', 'minimised');
     await user.click(screen.getByRole('link', { name: 'Dashboard' }));
     expect(host).toHaveAttribute('data-layout', 'docked');
-    expect(host).toHaveAttribute('data-state', 'expanded');
+    expect(host).toHaveAttribute('data-state', 'minimised');
   });
 
   it('switches immediately with no animation under prefers-reduced-motion, without remounting', async () => {

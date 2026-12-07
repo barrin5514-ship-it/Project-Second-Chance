@@ -193,7 +193,7 @@ describe('Myra companion', () => {
     render(<MyraCompanionHost />);
     expect(screen.getByRole('heading', { name: es.companion.title })).toBeInTheDocument();
     expect(screen.getByText(es.companion.notConnected)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: es.companion.expand }));
+    await user.click(screen.getByRole('button', { name: es.companion.ask }));
     const companion = screen.getByRole('complementary', { name: es.companion.title });
     const group = within(companion).getByRole('group', { name: 'Idioma' });
     await user.click(within(group).getByRole('button', { name: 'English' }));

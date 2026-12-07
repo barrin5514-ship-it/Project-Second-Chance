@@ -9,7 +9,6 @@ import {
   useState,
 } from 'react';
 import AssistantPanel from '../dashboard/AssistantPanel';
-import MyraPortrait from '../dashboard/MyraPortrait';
 import AnamMyraPanel from './AnamMyraPanel';
 import PageGuidance from './PageGuidance';
 import VoiceControl from '../voice/VoiceControl';
@@ -22,15 +21,13 @@ import './myraCompanion.css';
 type CompanionLayout = 'pip' | 'sheet' | 'docked';
 
 export interface MyraCompanionHandle {
-  /** Expands the companion and moves focus into its content. Never starts a session. */
+  /** Opens the conversation and moves focus into it. Never starts a session. */
   open: () => void;
 }
 
 const SHEET_QUERY = '(max-width: 47.99rem)';
-/** Wide enough for the dashboard's three zones: sidebar, main column and the companion column. */
-const DOCK_QUERY = '(min-width: 75rem)';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-/** Docked card <-> corner picture-in-picture: long enough to follow, short enough not to wait for. */
+/** Dashboard face <-> corner tile: long enough to follow, short enough not to wait for. */
 const MOVE_MS = 300;
 
 function mediaQuery(query: string): MediaQueryList | null {
@@ -57,28 +54,31 @@ interface DockBox {
   readonly top: number;
   readonly left: number;
   readonly width: number;
-  readonly maxHeight: number;
 }
 
-/** Space kept under the docked card so its bottom edge stays inside the viewport. */
-const DOCK_BOTTOM_GAP = 16;
-/** Below this the card scrolls with the page rather than shrinking further. */
-const DOCK_MIN_HEIGHT = 320;
+/** Where the companion and, inside it, her face were drawn. */
+interface Boxes {
+  readonly host: DOMRect;
+  readonly face: DOMRect | null;
+}
+
+function measure(host: HTMLElement): Boxes {
+  const face = host.querySelector('.anam-live-stage')?.getBoundingClientRect() ?? null;
+  return { host: host.getBoundingClientRect(), face: face !== null && face.height > 0 ? face : null };
+}
 
 /**
- * The single, persistent Myra video companion. The shell mounts it once per
- * document and never unmounts it, so the live Anam session, captions and
- * transcript survive page swaps. Minimise/expand and visibility are
- * presentation only: they never mount or unmount the live panel. Ending a live
- * session is always the panel's explicit "End live conversation" control.
- * Nothing starts automatically; the panel's consent gate and session cap apply.
+ * The single, persistent Myra. The shell mounts her once per document and never
+ * unmounts her, so the live Anam session, video, captions and transcript
+ * survive page changes. She has two presentations of the same elements:
  *
- * When a page offers a dock slot (the dashboard welcome column) on a wide
- * screen, the expanded companion is positioned over that slot as an in-layout
- * card and the slot reserves the card's height. It stays the same element in
- * the same place in the tree, so leaving the page turns it back into the
- * corner picture-in-picture without touching the session. That move is a short
- * transform animation of the same node (none under prefers-reduced-motion).
+ *  - her face: integrated in the dashboard when a page offers a dock slot, and a
+ *    small video tile in the corner everywhere else;
+ *  - the conversation: consent, Start, captions and guidance, opened on request.
+ *
+ * Presentation never mounts or unmounts the live panel and never starts or ends
+ * a session. Ending is always the explicit "End live conversation" control, and
+ * she cannot be closed while a session may hold the microphone.
  */
 const MyraCompanionHost = forwardRef<
   MyraCompanionHandle,
@@ -91,20 +91,22 @@ const MyraCompanionHost = forwardRef<
 >(function MyraCompanionHost({ hidden = false, pageLabel, dockSlot = null, onActiveChange }, ref): JSX.Element {
   const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
+  const [dismissedChoice, setDismissed] = useState(false);
   // The companion's content mounts the first time the companion is shown and is
   // then never unmounted. An idle companion that has only ever been hidden (a
   // direct load of the landing page) therefore adds no controls to the page.
   const [contentMounted, setContentMounted] = useState(!hidden);
-  const [focusBody, setFocusBody] = useState(false);
+  const [focusTarget, setFocusTarget] = useState<'body' | 'toggle' | 'reopen' | null>(null);
   const [active, setActive] = useState(false);
   const sheet = useMediaQuery(SHEET_QUERY);
-  const wide = useMediaQuery(DOCK_QUERY);
-  const canDock = dockSlot !== null && wide && !hidden;
-  const layout: CompanionLayout = canDock && expanded ? 'docked' : sheet ? 'sheet' : 'pip';
+  const canDock = dockSlot !== null && !hidden;
+  const layout: CompanionLayout = canDock ? 'docked' : sheet ? 'sheet' : 'pip';
+  const dismissed = dismissedChoice && !canDock && !active && !expanded;
   const [dockBox, setDockBox] = useState<DockBox | null>(null);
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const hostRef = useRef<HTMLElement | null>(null);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
+  const reopenRef = useRef<HTMLButtonElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const bodyId = useId();
   const titleId = useId();
@@ -117,63 +119,63 @@ const MyraCompanionHost = forwardRef<
     [onActiveChange],
   );
 
+  // A proposed change or a failure needs an answer, which the face alone cannot show.
+  const showConversation = useCallback(() => {
+    setDismissed(false);
+    setExpanded(true);
+  }, []);
+
   useEffect(() => {
     if (!hidden) setContentMounted(true);
   }, [hidden]);
 
-  // Arriving on a page that offers a dock slot shows the integrated card. This
-  // changes presentation only; the consent gate still guards any live session.
-  // A card opened only because of the dock folds back to the compact corner
-  // control when the page is left, unless a live session is showing video;
-  // an explicit Expand/Minimise by the user always wins. This is derived during
-  // render so the card goes from docked to its corner state in one commit,
-  // which is what the move animation starts from.
-  // State, not a ref: StrictMode renders twice, and a ref changed during the
-  // first render would make the second one skip the fold.
-  const [autoExpanded, setAutoExpanded] = useState(false);
+  // Arriving on or leaving the dashboard always settles on her face, so she
+  // shrinks to the tile on the way out and is integrated again on the way back.
+  // Derived during render so the change happens in one commit, which is what the
+  // move animation starts from. State, not a ref: StrictMode renders twice.
   const [dockedBefore, setDockedBefore] = useState(false);
   if (canDock !== dockedBefore) {
     setDockedBefore(canDock);
+    setExpanded(false);
     if (canDock) {
-      if (!expanded) setAutoExpanded(true);
+      setDismissed(false);
       setContentMounted(true);
-      setExpanded(true);
-    } else {
-      if (autoExpanded && !active) setExpanded(false);
-      setAutoExpanded(false);
     }
   }
 
-  // Where the card was last shown, and where it was on screen just before a
-  // change of placement. Reading the old box here, before React commits the new
-  // layout, only reads the DOM; the box is kept in a ref and recorded once per
-  // change, so StrictMode's second render reads the same box.
+  // Where she was last shown, and where she was on screen just before a change
+  // of placement. Reading the old boxes here, before React commits the new
+  // layout, only reads the DOM; they are recorded once per change, so
+  // StrictMode's second render reads the same boxes.
   const placement = `${layout}:${expanded ? 'expanded' : 'minimised'}`;
   const shownPlacementRef = useRef(placement);
-  const moveFromRef = useRef<DOMRect | null>(null);
+  const moveFromRef = useRef<Boxes | null>(null);
   const moveRef = useRef<Animation | null>(null);
   if (placement !== shownPlacementRef.current && moveFromRef.current === null && hostRef.current !== null) {
-    moveFromRef.current = hostRef.current.getBoundingClientRect();
+    moveFromRef.current = measure(hostRef.current);
   }
 
   useImperativeHandle(
     ref,
     () => ({
       open: () => {
-        setAutoExpanded(false);
+        setDismissed(false);
         setContentMounted(true);
         setExpanded(true);
-        setFocusBody(true);
+        setFocusTarget('body');
       },
     }),
     [],
   );
 
   useEffect(() => {
-    if (!focusBody || !expanded || hidden) return;
-    setFocusBody(false);
-    bodyRef.current?.focus();
-  }, [expanded, focusBody, hidden]);
+    if (focusTarget === null || hidden) return;
+    const element =
+      focusTarget === 'body' ? bodyRef.current : focusTarget === 'toggle' ? toggleRef.current : reopenRef.current;
+    if (element === null || (focusTarget === 'body' && !expanded)) return;
+    setFocusTarget(null);
+    element.focus();
+  }, [expanded, focusTarget, hidden, dismissed]);
 
   useLayoutEffect(() => {
     if (hidden) return undefined;
@@ -181,13 +183,14 @@ const MyraCompanionHost = forwardRef<
       'has-myra-companion',
       `myra-companion-${layout}`,
       ...(expanded ? ['myra-companion-expanded'] : []),
+      ...(dismissed ? ['myra-companion-dismissed'] : []),
     ];
     document.body.classList.add(...classes);
     return () => document.body.classList.remove(...classes);
-  }, [expanded, hidden, layout]);
+  }, [dismissed, expanded, hidden, layout]);
 
-  // Docked: follow the slot's position and width, and let the slot reserve the
-  // card's height so the page flows beside the card rather than under it.
+  // Docked: follow the slot's position and width, and let the slot reserve her
+  // height so the page flows around her rather than under her.
   useLayoutEffect(() => {
     const host = hostRef.current;
     if (layout !== 'docked' || dockSlot === null || host === null) {
@@ -196,18 +199,12 @@ const MyraCompanionHost = forwardRef<
     }
     const place = () => {
       const rect = dockSlot.getBoundingClientRect();
-      const top = rect.top + window.scrollY;
-      // Fit the card between the slot's top (below the header) and the bottom
-      // of the first screen, so every control, consent and Start included, is
-      // reachable inside the card without the card running off the viewport.
-      const maxHeight = Math.max(DOCK_MIN_HEIGHT, Math.floor(window.innerHeight - top - DOCK_BOTTOM_GAP));
-      const next = { top, left: rect.left + window.scrollX, width: rect.width, maxHeight };
+      const next = { top: rect.top + window.scrollY, left: rect.left + window.scrollX, width: rect.width };
       setDockBox((previous) =>
         previous !== null &&
         previous.top === next.top &&
         previous.left === next.left &&
-        previous.width === next.width &&
-        previous.maxHeight === next.maxHeight
+        previous.width === next.width
           ? previous
           : next,
       );
@@ -235,14 +232,14 @@ const MyraCompanionHost = forwardRef<
     };
   }, [dockSlot, layout]);
 
-  // FLIP: between the docked card and the corner picture-in-picture, the same
-  // node is drawn at its old box and eased into its new one. Transform and
-  // opacity only, so nothing reflows and the live panel is untouched. Reduced
-  // motion, the mobile sheet and a hidden companion switch immediately.
+  // FLIP: between the dashboard and the corner tile, the same node is drawn at
+  // its old position and eased into its new one, scaled evenly on her face so it
+  // is never stretched. Transform and opacity only, so nothing reflows and the
+  // live panel is untouched. Reduced motion switches immediately.
   useLayoutEffect(() => {
     const host = hostRef.current;
     if (host === null || placement === shownPlacementRef.current) return;
-    // A docked card is positioned over its slot one commit later; start from there.
+    // A docked companion is positioned over its slot one commit later; start from there.
     if (layout === 'docked' && dockBox === null) return;
     const previous = shownPlacementRef.current;
     const from = moveFromRef.current;
@@ -250,24 +247,28 @@ const MyraCompanionHost = forwardRef<
     moveFromRef.current = null;
     moveRef.current?.cancel();
     moveRef.current = null;
-    const wasDocked = previous.startsWith('docked:');
-    const crossesDock = wasDocked !== (layout === 'docked');
-    const involvesSheet = previous.startsWith('sheet:') || layout === 'sheet';
+    const crossesDock = previous.startsWith('docked:') !== (layout === 'docked');
     // Read the live preference too: a change that has not re-rendered yet (or
     // arrived without a change event) must still suppress the animation.
     const prefersReduced = reducedMotion || (mediaQuery(REDUCED_MOTION_QUERY)?.matches ?? false);
-    if (!crossesDock || involvesSheet || hidden || prefersReduced || from === null) return;
+    if (!crossesDock || hidden || prefersReduced || from === null) return;
     if (typeof host.animate !== 'function') return;
-    const to = host.getBoundingClientRect();
-    if (to.width === 0 || to.height === 0 || from.width === 0 || from.height === 0) return;
-    const dx = from.left - to.left;
-    const dy = from.top - to.top;
-    const sx = from.width / to.width;
-    const sy = from.height / to.height;
-    if (dx === 0 && dy === 0 && sx === 1 && sy === 1) return;
+    const to = measure(host);
+    if (to.host.width === 0 || to.host.height === 0 || from.host.width === 0 || from.host.height === 0) return;
+    let transform: string;
+    if (from.face !== null && to.face !== null) {
+      const scale = from.face.height / to.face.height;
+      const dx = from.face.left - to.host.left - scale * (to.face.left - to.host.left);
+      const dy = from.face.top - to.host.top - scale * (to.face.top - to.host.top);
+      transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    } else {
+      const dx = from.host.left - to.host.left;
+      const dy = from.host.top - to.host.top;
+      transform = `translate(${dx}px, ${dy}px) scale(${from.host.width / to.host.width}, ${from.host.height / to.host.height})`;
+    }
     moveRef.current = host.animate(
       [
-        { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.7 },
+        { transformOrigin: 'top left', transform, opacity: 0.7 },
         { transformOrigin: 'top left', transform: 'none', opacity: 1 },
       ],
       { duration: MOVE_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
@@ -277,7 +278,6 @@ const MyraCompanionHost = forwardRef<
   useEffect(() => () => moveRef.current?.cancel(), []);
 
   const minimise = () => {
-    setAutoExpanded(false);
     setExpanded(false);
     toggleRef.current?.focus();
   };
@@ -289,6 +289,7 @@ const MyraCompanionHost = forwardRef<
       className="myra-companion"
       data-layout={layout}
       data-state={expanded ? 'expanded' : 'minimised'}
+      data-dismissed={dismissed ? 'true' : undefined}
       aria-labelledby={titleId}
       hidden={hidden}
       style={layout === 'docked' && dockBox !== null ? dockBox : undefined}
@@ -299,9 +300,8 @@ const MyraCompanionHost = forwardRef<
         }
       }}
     >
-      <div className="myra-companion-bar">
+      <div className="myra-companion-bar" hidden={dismissed}>
         <div className="myra-companion-heading">
-          <MyraPortrait size={layout === 'docked' ? 40 : 32} label={t.companion.portraitLabel} />
           <h2 id={titleId} className="myra-companion-title">
             {t.companion.title}
           </h2>
@@ -309,6 +309,8 @@ const MyraCompanionHost = forwardRef<
             {active ? t.companion.live : t.companion.notConnected}
           </span>
         </div>
+        <p className="myra-companion-greeting">{t.companion.greeting}</p>
+        <p className="myra-companion-intro">{t.companion.intro}</p>
         <div className="myra-companion-controls">
           <button
             ref={toggleRef}
@@ -321,38 +323,67 @@ const MyraCompanionHost = forwardRef<
                 minimise();
                 return;
               }
-              setAutoExpanded(false);
               setExpanded(true);
             }}
           >
-            {expanded ? t.companion.minimise : t.companion.expand}
+            {expanded ? t.companion.minimise : canDock ? t.companion.invite : t.companion.ask}
           </button>
+          {!canDock && !expanded && !active ? (
+            <button
+              type="button"
+              className="myra-companion-close"
+              aria-label={t.companion.close}
+              onClick={() => {
+                setDismissed(true);
+                setFocusTarget('reopen');
+              }}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          ) : null}
         </div>
       </div>
 
-      <div
-        id={bodyId}
-        ref={bodyRef}
-        className="myra-companion-body"
-        hidden={!expanded}
-        tabIndex={-1}
-      >
+      <div id={bodyId} ref={bodyRef} className="myra-companion-body" hidden={dismissed} tabIndex={-1}>
         {contentMounted ? (
           <>
-            <p className="myra-companion-intro">{t.companion.intro}</p>
-            <LanguageSelector className="myra-companion-language" />
-            <div className="dash myra-site-dock-scope">
-              <AnamMyraPanel compact onActiveChange={reportActive} />
+            <div className="myra-companion-extra" hidden={!expanded}>
+              <LanguageSelector className="myra-companion-language" />
             </div>
-            <p className="myra-site-dock-note">{t.companion.note}</p>
-            <PageGuidance />
-            <VoiceControl pageLabel={pageLabel} />
             <div className="dash myra-site-dock-scope">
-              <AssistantPanel compact />
+              <AnamMyraPanel
+                compact
+                faceOnly={!expanded}
+                onActiveChange={reportActive}
+                onNeedsAttention={showConversation}
+              />
+            </div>
+            <div className="myra-companion-extra" hidden={!expanded}>
+              <p className="myra-site-dock-note">{t.companion.note}</p>
+              <PageGuidance />
+              <VoiceControl pageLabel={pageLabel} />
+              <div className="dash myra-site-dock-scope">
+                <AssistantPanel compact />
+              </div>
             </div>
           </>
         ) : null}
       </div>
+
+      {dismissed ? (
+        <button
+          ref={reopenRef}
+          type="button"
+          className="myra-companion-reopen"
+          aria-label={t.companion.reopen}
+          onClick={() => {
+            setDismissed(false);
+            setFocusTarget('toggle');
+          }}
+        >
+          <img src="/myra-avatar.png" alt="" width="56" height="56" />
+        </button>
+      ) : null}
     </aside>
   );
 });

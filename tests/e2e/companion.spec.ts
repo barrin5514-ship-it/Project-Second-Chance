@@ -40,7 +40,7 @@ test.describe('Myra companion on a desktop viewport', () => {
   test('minimise and expand controls stay clickable above the expanded panel', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'desktop picture-in-picture layout only');
     await page.goto('/legal');
-    await page.getByRole('button', { name: 'Expand Myra' }).click();
+    await page.getByRole('button', { name: 'Ask Myra' }).click();
     await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
     await expect(companion(page)).toHaveAttribute('data-layout', 'pip');
 
@@ -61,9 +61,9 @@ test.describe('Myra companion on a desktop viewport', () => {
     await minimise.click();
     await expect(companion(page)).toHaveAttribute('data-state', 'minimised');
 
-    const expand = page.getByRole('button', { name: 'Expand Myra' });
-    expect(await receivesPointerAtCentre(expand)).toBe(true);
-    await expand.click();
+    const ask = page.getByRole('button', { name: 'Ask Myra' });
+    expect(await receivesPointerAtCentre(ask)).toBe(true);
+    await ask.click();
     await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
   });
 
@@ -94,7 +94,7 @@ test.describe('Myra companion on a phone viewport', () => {
 
   test('primary page actions can be brought clear of the expanded sheet', async ({ page }) => {
     await page.goto('/legal');
-    await page.getByRole('button', { name: 'Expand Myra' }).click();
+    await page.getByRole('button', { name: 'Ask Myra' }).click();
     await expect(companion(page)).toHaveAttribute('data-layout', 'sheet');
     await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
 
@@ -119,7 +119,7 @@ test.describe('Myra companion on a phone viewport', () => {
   test('the account page create action can be brought clear of the expanded sheet', async ({ page }) => {
     await page.goto('/account');
     await expect(page.getByRole('heading', { name: /create a fictional account/i })).toBeVisible();
-    await page.getByRole('button', { name: 'Expand Myra' }).click();
+    await page.getByRole('button', { name: 'Ask Myra' }).click();
     await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
 
     const create = page.getByRole('button', { name: /create account/i });
@@ -130,6 +130,34 @@ test.describe('Myra companion on a phone viewport', () => {
     expect(await receivesPointerAtCentre(create)).toBe(true);
     await expectNoHorizontalOverflow(page);
   });
+});
+
+/** Approved storyboard 2026-12-06: a small video tile, her face first when opened. */
+test.describe('Myra video tile and opened conversation', () => {
+  for (const viewport of [
+    { name: 'desktop', width: 1280, height: 800 },
+    { name: 'phone', width: 375, height: 667 },
+  ]) {
+    test(`${viewport.name}: the tile shows her connection state and a centred close control`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto('/legal');
+      await expect(companion(page)).toHaveAttribute('data-state', 'minimised');
+      await expect(companion(page).getByText('Not connected', { exact: true })).toBeVisible();
+      const close = companion(page).getByRole('button', { name: 'Close Myra' });
+      expect(await close.evaluate((element) => getComputedStyle(element).padding)).toBe('0px');
+      expect(await receivesPointerAtCentre(close)).toBe(true);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test(`${viewport.name}: opening the conversation keeps her face above the consent text`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto('/legal');
+      await companion(page).getByRole('button', { name: 'Ask Myra' }).click();
+      const face = await companion(page).locator('.anam-live-stage').boundingBox();
+      const consent = await companion(page).locator('.anam-live-consent').boundingBox();
+      expect(face!.y + face!.height).toBeLessThanOrEqual(consent!.y + 1);
+    });
+  }
 });
 
 test.describe('focus after an in-document page change', () => {
