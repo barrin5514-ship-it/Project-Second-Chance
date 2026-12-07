@@ -138,7 +138,9 @@ describe('single Myra presence on /dashboard', () => {
     ]);
   });
 
-  it('identifies the one Myra as an AI, not a person, inside the docked card (folded from the removed hero)', async () => {
+  // Owner walkthrough (2026-12-07): the long disclaimer in the card became a
+  // warm line and a short disclosure. The page still states what is not decided.
+  it('identifies Myra as an AI guide in the docked card, and the page still says what is not decided', async () => {
     installNetwork();
     mockMedia();
     window.history.replaceState(null, '', '/dashboard');
@@ -146,9 +148,9 @@ describe('single Myra presence on /dashboard', () => {
     await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 });
     const card = companion();
     expect(within(card).getByRole('img', { name: /myra, an ai guide/i })).toBeInTheDocument();
-    const intro = within(card).getByText(/i.m myra, an ai guide, not a person/i);
-    expect(intro).toHaveTextContent(/legal information, not legal advice/i);
-    expect(intro).toHaveTextContent(/do not make decisions about your situation/i);
+    expect(within(card).getByText(/help you understand your documents, explore your options/i)).toBeInTheDocument();
+    expect(within(card).getByText('AI guide · Legal information, not legal advice.')).toBeInTheDocument();
+    expect(screen.getByText('No legal advice, eligibility decisions or deadlines')).toBeInTheDocument();
   });
 
   it('keeps the employment walkthrough reachable from the welcome view', async () => {
