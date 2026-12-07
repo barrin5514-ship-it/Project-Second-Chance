@@ -48,7 +48,7 @@ export const FICTIONAL_COURT_CANDIDATES: readonly FictionalCourtCandidate[] = [
   },
 ];
 
-export const FICTIONAL_COURT_BOUNDARY = 'FICTIONAL COURT SEARCH — NOT LIVE RECORDS';
+export const FICTIONAL_COURT_BOUNDARY = 'Simulated search. These are not live court records';
 
 export function searchFictionalCourt(input: { state: 'GA' | 'NE'; query: string }): Promise<CourtSearchOutcome> {
   const query = input.query.trim().toLowerCase();
@@ -70,23 +70,23 @@ export function searchFictionalCourt(input: { state: 'GA' | 'NE'; query: string 
 
 const en = {
   tooShort: 'Enter at least two characters of a name or other detail.',
-  title: 'Fictional court search (demo)',
-  boundary: `${FICTIONAL_COURT_BOUNDARY}. Search the project's small fictional demonstration data. This is not a live court search, and a name match is not proof that a record is yours.`,
+  title: 'Court Records',
+  boundary: `${FICTIONAL_COURT_BOUNDARY}, and a name match is not proof that a record is yours.`,
   nothingUsed: 'No real records, identifiers or court systems are used. Nothing is saved.',
   state: 'State',
-  georgia: 'Georgia (fictional demo)',
-  nebraska: 'Nebraska (fictional demo)',
+  georgia: 'Georgia',
+  nebraska: 'Nebraska',
   query: 'Name or details',
   placeholder: 'For example: Rivera',
-  search: 'Search fictional records',
-  matches: 'Possible matches in this fictional data',
+  search: 'Search sample records',
+  matches: 'Possible matches in the sample data',
   notProof: 'A name match is not proof that a record is yours. Compare details.',
-  candidates: 'Possible fictional candidates',
-  badge: 'Fictional demonstration record',
+  candidates: 'Possible sample matches',
+  badge: 'Sample record',
   select: 'Select this candidate',
-  none: 'No fictional matches were found in this demonstration data. That is not proof that no case exists. Check the official court pages below or ask the court clerk.',
-  unavailable: 'The fictional search is unavailable right now. Nothing was changed or saved.',
-  selected: 'Selected fictional candidate',
+  none: 'No matches were found in the sample data. That is not proof that no case exists. Check the official court pages below or ask the court clerk.',
+  unavailable: 'The sample search is unavailable right now. Nothing was changed or saved.',
+  selected: 'Selected sample record',
   selectedNote:
     'Selected for this session only. Not attached to your account or saved, and not proof of identity. If you need to connect a real case, use the official court process and qualified help.',
   clear: 'Clear selection',
@@ -96,24 +96,24 @@ const COPY: Record<Language, typeof en> = {
   en,
   es: {
     tooShort: 'Escriba al menos dos caracteres de un nombre u otro dato.',
-    title: 'Búsqueda judicial ficticia (demostración)',
+    title: 'Registros judiciales',
     boundary:
-      'BÚSQUEDA JUDICIAL FICTICIA — NO SON REGISTROS REALES. Busca en un pequeño conjunto de datos de demostración. No es una búsqueda judicial real, y que coincida un nombre no demuestra que un registro sea suyo.',
+      'Búsqueda simulada. No son registros judiciales reales, y que coincida un nombre no demuestra que un registro sea suyo.',
     nothingUsed: 'No se usan registros, identificadores ni sistemas judiciales reales. No se guarda nada.',
     state: 'Estado',
-    georgia: 'Georgia (demostración ficticia)',
-    nebraska: 'Nebraska (demostración ficticia)',
+    georgia: 'Georgia',
+    nebraska: 'Nebraska',
     query: 'Nombre o datos',
     placeholder: 'Por ejemplo: Rivera',
-    search: 'Buscar registros ficticios',
-    matches: 'Posibles coincidencias en estos datos ficticios',
+    search: 'Buscar registros de ejemplo',
+    matches: 'Posibles coincidencias en los datos de ejemplo',
     notProof: 'Una coincidencia de nombre no prueba que un registro sea suyo. Compare los datos.',
-    candidates: 'Posibles candidatos ficticios',
-    badge: 'Registro ficticio de demostración',
+    candidates: 'Posibles coincidencias de ejemplo',
+    badge: 'Registro de ejemplo',
     select: 'Elegir este candidato',
-    none: 'No se encontraron coincidencias ficticias en estos datos de demostración. Eso no demuestra que no exista un caso. Consulte abajo las páginas oficiales o pregunte en la secretaría del tribunal.',
-    unavailable: 'La búsqueda ficticia no está disponible ahora. No se cambió ni se guardó nada.',
-    selected: 'Candidato ficticio elegido',
+    none: 'No se encontraron coincidencias en los datos de ejemplo. Eso no demuestra que no exista un caso. Consulte abajo las páginas oficiales o pregunte en la secretaría del tribunal.',
+    unavailable: 'La búsqueda de ejemplo no está disponible ahora. No se cambió ni se guardó nada.',
+    selected: 'Registro de ejemplo elegido',
     selectedNote:
       'Elegido solo para esta sesión. No se vincula a su cuenta ni se guarda, y no prueba su identidad. Para vincular un caso real, use el trámite oficial del tribunal y ayuda calificada.',
     clear: 'Quitar la selección',

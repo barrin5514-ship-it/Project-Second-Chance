@@ -180,7 +180,7 @@ describe('no "Your choice" guidance banner', () => {
       expect(screen.queryByRole('button', { name: /explore on my own/i })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Guide me step by step' }));
-      expect(screen.getByRole('heading', { name: 'Start with the fictional notice' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Start with the sample notice' })).toBeInTheDocument();
       expect(screen.queryByText(/would you like me to guide you/i)).not.toBeInTheDocument();
     },
   );

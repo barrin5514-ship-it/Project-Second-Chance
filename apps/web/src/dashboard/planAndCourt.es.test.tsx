@@ -32,14 +32,14 @@ describe('Court records in Spanish', () => {
   it('labels the demonstration search and explains how to look', async () => {
     render(<CourtResources />);
 
-    expect(screen.getByRole('heading', { name: 'Búsqueda judicial ficticia (demostración)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Registros judiciales' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Cómo buscar usted' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Judicial Council of Georgia/ })).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('Nombre o datos'), 'Rivera');
-    await userEvent.click(screen.getByRole('button', { name: 'Buscar registros ficticios' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar registros de ejemplo' }));
 
-    expect(await screen.findByRole('heading', { name: 'Posibles coincidencias en estos datos ficticios' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Posibles coincidencias en los datos de ejemplo' })).toBeInTheDocument();
     expect(screen.getByText(/Una coincidencia de nombre no prueba/)).toBeInTheDocument();
   });
 });

@@ -73,7 +73,7 @@ async function search(
   await page.locator('#legal-query').fill(query);
   if (options.jurisdiction) await page.locator('#legal-jurisdiction').selectOption(options.jurisdiction);
   if (options.asOf) await page.locator('#legal-as-of').fill(options.asOf);
-  await page.getByRole('button', { name: /search synthetic sources/i }).click();
+  await page.getByRole('button', { name: /search sample sources/i }).click();
 }
 
 async function showNoticeResult(page: Page): Promise<void> {
@@ -150,7 +150,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
     );
     await expect(item.locator('.legal-source-url code')).toHaveText('https://example.invalid/synthetic/georgia-notice');
     await expect(item.locator('.legal-source-url')).toContainText('not a verified official resource');
-    await expect(item.locator('.legal-synthetic-badge')).toHaveText('SYNTHETIC DEMONSTRATION SOURCE');
+    await expect(item.locator('.legal-synthetic-badge')).toHaveText('SAMPLE SOURCE — NOT REAL LAW');
     const excerpt = await item.locator('blockquote').textContent();
     expect(excerpt).toBe(match['excerpt']);
     expect(excerpt!.length).toBe(Number(match['passageEnd']) - Number(match['passageStart']));
@@ -423,7 +423,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
     await expect(page.getByRole('status').first()).toContainText(/loading/i);
     await page.clock.runFor(25_000);
     await expect(page.getByRole('alert')).toContainText(/legal retrieval is unavailable/i, WAIT);
-    await expect(page.getByRole('button', { name: /search synthetic sources/i })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /search sample sources/i })).toBeEnabled();
     for (const route of stalled) await route.abort().catch(() => undefined);
   });
 

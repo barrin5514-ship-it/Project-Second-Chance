@@ -56,7 +56,7 @@ describe('employment walkthrough save and resume', () => {
   it('remembers the step reached and marks document review as in progress, never done', async () => {
     render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
+    await userEvent.click(screen.getByRole('button', { name: /use the sample notice/i }));
     await screen.findByRole('heading', { name: /step 3 of 5/i });
     await userEvent.click(screen.getByRole('button', { name: /continue to check and correct/i }));
 
@@ -88,7 +88,7 @@ describe('employment walkthrough save and resume', () => {
     server.states = { 'review-documents': 'completed' };
     render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
+    await userEvent.click(screen.getByRole('button', { name: /use the sample notice/i }));
     await screen.findByRole('heading', { name: /step 3 of 5/i });
 
     await waitFor(() => expect(server.resume).toBe(3));
@@ -99,7 +99,7 @@ describe('employment walkthrough save and resume', () => {
     server.signedIn = false;
     render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
+    await userEvent.click(screen.getByRole('button', { name: /use the sample notice/i }));
     await screen.findByRole('heading', { name: /step 3 of 5/i });
 
     expect(screen.queryByRole('button', { name: /continue where you stopped/i })).not.toBeInTheDocument();

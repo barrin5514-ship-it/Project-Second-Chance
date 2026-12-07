@@ -105,7 +105,7 @@ describe('Dashboard home', () => {
 describe('Document review view', () => {
   it('runs the fictional review on request and shows the results', async () => {
     renderApp('review');
-    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /run the sample review/i }));
     expect(await screen.findByRole('group', { name: /organization name/i })).toBeInTheDocument();
   });
 });
@@ -122,7 +122,7 @@ describe('Action plan, court records help and privacy views', () => {
 
   it('personalizes the action plan from the review done earlier in the same session', async () => {
     renderApp('review');
-    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /run the sample review/i }));
     await screen.findByRole('group', { name: /organization name/i });
     const nav = screen.getByRole('navigation', { name: /main/i });
     await userEvent.click(within(nav).getByRole('link', { name: /action plan/i }));
@@ -138,11 +138,11 @@ describe('Action plan, court records help and privacy views', () => {
 
   it('clears the in-page fictional review from the privacy page', async () => {
     renderApp('review');
-    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /run the sample review/i }));
     await screen.findByRole('group', { name: /organization name/i });
     const nav = screen.getByRole('navigation', { name: /main/i });
     await userEvent.click(within(nav).getByRole('link', { name: /privacy/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Clear the fictional review' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear the sample review' }));
     await userEvent.click(within(nav).getByRole('link', { name: /document assistance/i }));
     await userEvent.click(screen.getByRole('link', { name: 'Document review' }));
     expect(await screen.findByText(/has not been reviewed yet/i)).toBeInTheDocument();
@@ -152,7 +152,7 @@ describe('Action plan, court records help and privacy views', () => {
   it('does not offer to clear a review that comes from a connected client', () => {
     const client = { ...createSyntheticExtractionClient(), mode: 'api' as const };
     render(<DashboardApp client={client} initialView="privacy" />);
-    expect(screen.queryByRole('button', { name: 'Clear the fictional review' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear the sample review' })).not.toBeInTheDocument();
   });
 });
 
@@ -197,9 +197,9 @@ describe('focus on first load', () => {
 });
 
 describe('Document review preview states (UI-only)', () => {
-  it('offers clearly labelled fictional preview states', async () => {
+  it('offers clearly labelled sample views', async () => {
     renderApp('review');
-    const group = await screen.findByRole('radiogroup', { name: /fictional preview state/i });
+    const group = await screen.findByRole('radiogroup', { name: /sample view/i });
     expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? r.closest('label')?.textContent)).toEqual([
       expect.stringMatching(/sample notice/i),
       expect.stringMatching(/after a reader update/i),
@@ -213,7 +213,7 @@ describe('Document review preview states (UI-only)', () => {
     await userEvent.click(await screen.findByRole('radio', { name: /after a reader update/i }));
     const notice = await screen.findByRole('region', { name: /document reader was updated/i });
     expect(screen.queryByText('Example Widgets Co. (fictional)')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /run the fictional review|dismiss/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /run the sample review|dismiss/i })).not.toBeInTheDocument();
     expect(within(notice).getByRole('button', { name: /delete the earlier review now/i })).toBeInTheDocument();
   });
 
@@ -225,7 +225,7 @@ describe('Document review preview states (UI-only)', () => {
     expect(screen.queryByRole('region', { name: /document reader was updated/i })).not.toBeInTheDocument();
     // Acknowledging never re-reads the document by itself.
     expect(screen.queryByRole('group', { name: /organization name/i })).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /run the sample review/i }));
     expect(await screen.findByRole('group', { name: /organization name/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /review what myra found/i })).toHaveFocus();
   });
@@ -529,7 +529,7 @@ describe('Document review preview states (UI-only)', () => {
 
   it('offers manual entry before any review has run', async () => {
     renderApp('review');
-    await screen.findByRole('button', { name: /run the fictional review/i });
+    await screen.findByRole('button', { name: /run the sample review/i });
     expect(screen.getByRole('region', { name: /type the details yourself/i })).toBeInTheDocument();
   });
 
@@ -555,7 +555,7 @@ describe('Document review preview states (UI-only)', () => {
 
   it('moves focus to the results heading after running the review', async () => {
     renderApp('review');
-    await userEvent.click(await screen.findByRole('button', { name: /run the fictional review/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /run the sample review/i }));
     await screen.findByRole('group', { name: /organization name/i });
     expect(screen.getByRole('heading', { name: /review what myra found/i })).toHaveFocus();
   });

@@ -67,7 +67,7 @@ describe('dashboard guidance entry', () => {
     const user = userEvent.setup();
     renderHome();
     await user.click(screen.getByRole('button', { name: 'Guíeme paso a paso' }));
-    const panel = screen.getByRole('region', { name: 'Comience con el aviso ficticio' });
+    const panel = screen.getByRole('region', { name: 'Comience con el aviso de ejemplo' });
     expect(within(panel).getByText('Paso 1 de 5 · Guía de texto')).toBeInTheDocument();
     expect(within(panel).getByText('Ayuda guiada')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Abrir la revisión de documentos' })).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('dashboard guidance entry', () => {
     renderHome();
     expect(screen.getByText('Guidance is available whenever you want it.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Guide me step by step' }));
-    expect(screen.getByRole('heading', { name: 'Start with the fictional notice' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Start with the sample notice' })).toBeInTheDocument();
     expect(screen.getByText('Step 1 of 5 · Text guide')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next step' })).toBeInTheDocument();
   });
@@ -111,30 +111,29 @@ describe('dashboard fictional cases', () => {
   it('labels the fictional-case gallery and its controls in Spanish', () => {
     useLanguage('es');
     renderHome();
-    const gallery = screen.getByRole('region', { name: 'Seis casos sintéticos para ensayos' });
-    expect(within(gallery).getByText('Demostración ficticia')).toBeInTheDocument();
-    expect(within(gallery).getByRole('button', { name: 'Restablecer la vista de demostración' })).toBeInTheDocument();
-    const list = within(gallery).getByRole('list', { name: 'Casos de demostración ficticios' });
+    const gallery = screen.getByRole('region', { name: 'Casos de ejemplo' });
+    expect(within(gallery).getByRole('button', { name: 'Restablecer la vista' })).toBeInTheDocument();
+    const list = within(gallery).getByRole('list', { name: 'Lista de casos de ejemplo' });
     const cards = within(list).getAllByRole('button');
     expect(cards).toHaveLength(6);
     expect(cards[0]).toHaveAttribute('aria-pressed', 'true');
-    expect(within(cards[0]!).getByText('3 documentos ficticios')).toBeInTheDocument();
-    expect(within(cards[0]!).getByText('60% de avance en la vista previa')).toBeInTheDocument();
+    expect(within(cards[0]!).getByText('3 documentos de ejemplo')).toBeInTheDocument();
+    expect(within(cards[0]!).getByText('60% de avance')).toBeInTheDocument();
     expect(within(cards[0]!).getByText('En curso')).toBeInTheDocument();
     expect(within(cards[1]!).getByText('Requiere revisión')).toBeInTheDocument();
     expect(within(cards[2]!).getByText('Planificando próximos pasos')).toBeInTheDocument();
 
-    const detail = within(gallery).getByRole('region', { name: 'Detalles de demostración ficticia de Jordan' });
-    expect(within(detail).getByText('Registro de demostración ficticio')).toBeInTheDocument();
+    const detail = within(gallery).getByRole('region', { name: 'Detalles del caso de ejemplo de Jordan' });
+    expect(within(detail).getByText('Registro de ejemplo')).toBeInTheDocument();
     expect(within(detail).getByRole('heading', { name: 'Documentos' })).toBeInTheDocument();
     expect(within(detail).getByRole('heading', { name: 'Próximos pasos' })).toBeInTheDocument();
-    expect(within(detail).getByRole('heading', { name: 'Recursos ficticios guardados' })).toBeInTheDocument();
+    expect(within(detail).getByRole('heading', { name: 'Recursos de ejemplo' })).toBeInTheDocument();
     expect(within(detail).getAllByText('Revisado y confirmado').length).toBeGreaterThan(0);
     expect(within(detail).getByText('Aún no revisado')).toBeInTheDocument();
     expect(within(detail).getAllByText('Completado').length).toBeGreaterThan(0);
     expect(within(detail).getAllByText('No completado').length).toBeGreaterThan(0);
 
-    for (const english of ['Reset demo view', 'Fictional demonstration', 'Documents', 'Next steps', 'In progress']) {
+    for (const english of ['Reset view', 'Fictional demonstration', 'Documents', 'Next steps', 'In progress']) {
       expect(within(gallery).queryByText(english)).not.toBeInTheDocument();
     }
   });
@@ -142,7 +141,7 @@ describe('dashboard fictional cases', () => {
   it('tags English fixture content lang="en" inside the Spanish page', () => {
     useLanguage('es');
     renderHome();
-    const gallery = screen.getByRole('region', { name: 'Seis casos sintéticos para ensayos' });
+    const gallery = screen.getByRole('region', { name: 'Casos de ejemplo' });
     for (const fixture of [
       'Employment denial review',
       'Employment denial letter',
@@ -156,31 +155,31 @@ describe('dashboard fictional cases', () => {
       }
     }
     // Translated chrome is not wrapped in an English island.
-    expect(within(gallery).getByText('Recursos ficticios guardados').closest('[lang="en"]')).toBeNull();
+    expect(within(gallery).getByText('Recursos de ejemplo').closest('[lang="en"]')).toBeNull();
   });
 
   it('selects and resets cases with Spanish status text', async () => {
     useLanguage('es');
     const user = userEvent.setup();
     const { container } = renderHome();
-    const list = screen.getByRole('list', { name: 'Casos de demostración ficticios' });
+    const list = screen.getByRole('list', { name: 'Lista de casos de ejemplo' });
     await user.click(within(list).getAllByRole('button')[1]!);
-    expect(screen.getByRole('region', { name: 'Detalles de demostración ficticia de Marcus' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Restablecer la vista de demostración' }));
+    expect(screen.getByRole('region', { name: 'Detalles del caso de ejemplo de Marcus' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Restablecer la vista' }));
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Se restableció la vista de demostración. No se cambió ningún dato real de la cuenta.',
+      'Se restableció la vista. No se cambió ningún dato real de la cuenta.',
     );
-    expect(screen.getByRole('region', { name: 'Detalles de demostración ficticia de Jordan' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Detalles del caso de ejemplo de Jordan' })).toBeInTheDocument();
     await waitFor(() => expect(longRuns(container)).toEqual([]));
   });
 
   it('stays English by default', () => {
     renderHome();
-    const gallery = screen.getByRole('region', { name: 'Six synthetic cases for rehearsals' });
-    expect(within(gallery).getByRole('button', { name: 'Reset demo view' })).toBeInTheDocument();
-    const list = within(gallery).getByRole('list', { name: 'Fictional demo cases' });
+    const gallery = screen.getByRole('region', { name: 'Sample cases' });
+    expect(within(gallery).getByRole('button', { name: 'Reset view' })).toBeInTheDocument();
+    const list = within(gallery).getByRole('list', { name: 'Example case list' });
     expect(within(list).getAllByText('In progress').length).toBeGreaterThan(0);
-    expect(within(gallery).getByRole('region', { name: 'Jordan fictional demo details' })).toBeInTheDocument();
-    expect(within(gallery).getByRole('heading', { name: 'Saved fictional resources' })).toBeInTheDocument();
+    expect(within(gallery).getByRole('region', { name: 'Jordan sample case details' })).toBeInTheDocument();
+    expect(within(gallery).getByRole('heading', { name: 'Sample resources' })).toBeInTheDocument();
   });
 });

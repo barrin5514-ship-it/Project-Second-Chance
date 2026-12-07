@@ -8,7 +8,7 @@ import { createSyntheticExtractionClient, type ExtractionReviewClient } from './
 import { dispatchLiveAction, isDraftEditorOpen } from '../myra/liveJourneyActions';
 
 async function goToEvidence() {
-  await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
+  await userEvent.click(screen.getByRole('button', { name: /use the sample notice/i }));
   return screen.findByRole('heading', { name: /step 3 of 5/i });
 }
 
@@ -67,7 +67,7 @@ describe('EmploymentJourney', () => {
         documentId="doc_BBBBBBBBBBBBBBBBBBBBBB"
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
+    await userEvent.click(screen.getByRole('button', { name: /use the sample notice/i }));
     expect(seen).toEqual([['case_AAAAAAAAAAAAAAAAAAAAAA', 'doc_BBBBBBBBBBBBBBBBBBBBBB']]);
   });
 
@@ -86,7 +86,7 @@ describe('EmploymentJourney', () => {
       requestExtraction: async () => ({ kind: 'unavailable' }),
     };
     render(<EmploymentJourney client={failing} />);
-    await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
+    await userEvent.click(screen.getByRole('button', { name: /use the sample notice/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be read right now/i);
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /step 3 of 5/i })).not.toBeInTheDocument();
@@ -353,8 +353,8 @@ describe('EmploymentJourney focus on first load', () => {
       requestExtraction: () => new Promise(() => undefined),
     };
     render(<EmploymentJourney client={client} />);
-    await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
-    expect(screen.getByRole('status')).toHaveTextContent('Myra is reading the fictional notice on this device…');
+    await userEvent.click(screen.getByRole('button', { name: /use the sample notice/i }));
+    expect(screen.getByRole('status')).toHaveTextContent('Myra is reading the sample notice on this device…');
 
     const { unmount } = render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
     await goToEvidence();

@@ -3,24 +3,24 @@ import type { Language } from '../i18n/languages';
 const en = {
   title: 'Document walkthrough',
   regionLabel: 'Document journey',
-  about: 'Choose a fictional demonstration document. Myra reads it, and you check what was found.',
-  fictionalOnly: 'Fictional documents only.',
+  about: 'Choose a sample document. Myra reads it, and you check what was found.',
+  fictionalOnly: 'Sample documents only.',
   fictionalOnlyDetail:
     'Real documents cannot be added here. The one you open is kept in your account, with your corrections, until you delete it.',
-  listLabel: 'Fictional demonstration documents',
+  listLabel: 'Sample documents',
   open: (title: string): string => `Open: ${title}`,
   openAt: (title: string, step: number): string => `Open at step ${step}: ${title}`,
   opening: 'Opening the document…',
   openProblem: 'That document could not be opened right now.',
   readProblem: 'This document could not be read right now. Your account may still hold the stored copy.',
   seePlan: 'See your action plan',
-  showing: (title: string): string => `Showing the fictional document: ${title}`,
+  showing: (title: string): string => `Showing the sample document: ${title}`,
   mayBe: 'What this document may be',
   explain: {
     'court-notice':
-      'This fictional example is laid out as a court hearing notice. Check the court, the number and the date against the document itself. Myra does not confirm that a hearing is scheduled or what you must do.',
+      'This sample is laid out as a court hearing notice. Check the court, the number and the date against the document itself. Myra does not confirm that a hearing is scheduled or what you must do.',
     'appointment-notice':
-      'This fictional example is laid out as an appointment notice. Check the office, the number and the date against the document itself. Myra does not confirm that an appointment exists or what you must do.',
+      'This sample is laid out as an appointment notice. Check the office, the number and the date against the document itself. Myra does not confirm that an appointment exists or what you must do.',
   },
   next: {
     'court-notice': [
@@ -41,24 +41,24 @@ export const DOCUMENT_COPY: Record<Language, typeof en> = {
   es: {
     title: 'Recorrido del documento',
     regionLabel: 'Recorrido del documento',
-    about: 'Elija un documento ficticio de demostración. Myra lo lee y usted revisa lo que se encontró.',
-    fictionalOnly: 'Solo documentos ficticios.',
+    about: 'Elija un documento de ejemplo. Myra lo lee y usted revisa lo que se encontró.',
+    fictionalOnly: 'Solo documentos de ejemplo.',
     fictionalOnlyDetail:
       'Aquí no se pueden agregar documentos reales. El que abra se guarda en su cuenta, con sus correcciones, hasta que lo elimine. El texto de los documentos está en inglés.',
-    listLabel: 'Documentos ficticios de demostración',
+    listLabel: 'Documentos de ejemplo',
     open: (title) => `Abrir: ${title}`,
     openAt: (title, step) => `Abrir en el paso ${step}: ${title}`,
     opening: 'Abriendo el documento…',
     openProblem: 'No se pudo abrir ese documento en este momento.',
     readProblem: 'No se pudo leer este documento en este momento. Es posible que su cuenta conserve la copia guardada.',
     seePlan: 'Ver su plan de acción',
-    showing: (title) => `Documento ficticio que se muestra: ${title}`,
+    showing: (title) => `Documento de ejemplo que se muestra: ${title}`,
     mayBe: 'Qué puede ser este documento',
     explain: {
       'court-notice':
-        'Este ejemplo ficticio tiene la forma de un aviso de audiencia judicial. Compare el tribunal, el número y la fecha con el propio documento. Myra no confirma que haya una audiencia programada ni lo que usted debe hacer.',
+        'Este ejemplo tiene la forma de un aviso de audiencia judicial. Compare el tribunal, el número y la fecha con el propio documento. Myra no confirma que haya una audiencia programada ni lo que usted debe hacer.',
       'appointment-notice':
-        'Este ejemplo ficticio tiene la forma de un aviso de cita. Compare la oficina, el número y la fecha con el propio documento. Myra no confirma que exista una cita ni lo que usted debe hacer.',
+        'Este ejemplo tiene la forma de un aviso de cita. Compare la oficina, el número y la fecha con el propio documento. Myra no confirma que exista una cita ni lo que usted debe hacer.',
     },
     next: {
       'court-notice': [

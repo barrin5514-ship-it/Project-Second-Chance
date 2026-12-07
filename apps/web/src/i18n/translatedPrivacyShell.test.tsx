@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 const ENGLISH_LEFTOVERS =
-  /Status:|Off unless|What Anam|Recording and retention|Your controls|Read Anam|Local text guide|Local only|Browser voice help|Your documents|Clear this preview|Clear the fictional review|Not connected in this preview|Not available here/;
+  /Status:|Off unless|What Anam|Recording and retention|Your controls|Read Anam|Local text guide|Local only|Browser voice help|Your documents|Clear this preview|Clear the sample review|Not connected in this preview|Not available here/;
 
 describe('privacy page in Spanish', () => {
   it('translates the live avatar section without softening or strengthening it', () => {
@@ -134,7 +134,7 @@ describe('privacy page in Spanish', () => {
     const { container } = render(<PrivacyControls onClearPreview={onClearPreview} />);
     const docs = screen.getByRole('region', { name: 'Sus documentos' });
     expect(docs).toHaveTextContent(
-      'Esta vista previa no tiene documentos guardados. El ejemplo ficticio existe solo en esta pestaña del navegador y desaparece cuando la cierra.',
+      'Aquí no hay documentos guardados. El ejemplo existe solo en esta pestaña del navegador y desaparece cuando la cierra.',
     );
     expect(docs).toHaveTextContent('Eliminación de documentos guardados: No conectado en esta vista previa');
     expect(within(docs).getByText('No conectado en esta vista previa')).toHaveClass('pending-badge');
@@ -142,12 +142,12 @@ describe('privacy page in Spanish', () => {
 
     const clear = screen.getByRole('region', { name: 'Borrar esta vista previa' });
     expect(clear).toHaveTextContent(
-      'Quite de esta página la revisión ficticia, incluidas las comprobaciones o correcciones.',
+      'Quite de esta página la revisión de ejemplo, incluidas las comprobaciones o correcciones.',
     );
     expect(within(clear).getByRole('status')).toHaveTextContent('');
-    await userEvent.setup().click(within(clear).getByRole('button', { name: 'Borrar la revisión ficticia' }));
+    await userEvent.setup().click(within(clear).getByRole('button', { name: 'Borrar la revisión de ejemplo' }));
     expect(onClearPreview).toHaveBeenCalledTimes(1);
-    expect(within(clear).getByRole('status')).toHaveTextContent('Se borró de esta página la revisión ficticia.');
+    expect(within(clear).getByRole('status')).toHaveTextContent('Se borró de esta página la revisión de ejemplo.');
     expect(container).not.toHaveTextContent(ENGLISH_LEFTOVERS);
   });
 
@@ -156,7 +156,7 @@ describe('privacy page in Spanish', () => {
     render(<PrivacyControls />);
     const clear = screen.getByRole('region', { name: 'Borrar esta vista previa' });
     expect(clear).toHaveTextContent(
-      'No disponible aquí: la revisión no es un ejemplo ficticio dentro de la página.',
+      'No disponible aquí: la revisión no es un ejemplo dentro de la página.',
     );
     expect(within(clear).queryByRole('button')).not.toBeInTheDocument();
   });
@@ -173,7 +173,7 @@ describe('privacy page in Spanish', () => {
       '/cases',
     );
     expect(docs).toHaveTextContent(
-      'La eliminación quita los datos del almacenamiento activo. El comportamiento de las copias de seguridad y la recuperación no está conectado en esta demostración local.',
+      'La eliminación quita los datos del almacenamiento activo. Aquí no hay copias de seguridad ni recuperación.',
     );
     const clear = screen.getByRole('region', { name: 'Sus casos y documentos' });
     expect(clear).toHaveTextContent(
@@ -198,7 +198,7 @@ describe('privacy page in Spanish', () => {
       'The optional Voice help control uses this browser’s own speech-recognition service. Depending on the browser, that service may send microphone audio to the browser vendor for processing. Project Second Chance does not send that audio to Anam or its application server, and the live Myra avatar is a separate consent-gated session. Typed voice commands stay in this browser. Read-aloud narration uses the browser’s speech-synthesis service, which may use a remote voice depending on the browser. The microphone is requested only after you press Start listening, and you can stop listening immediately.',
     );
     expect(screen.getByRole('region', { name: 'Clear this preview' })).toHaveTextContent(
-      'Not available here: the review is not an in-page fictional sample.',
+      'Not available here: the review is not an in-page sample.',
     );
   });
 });

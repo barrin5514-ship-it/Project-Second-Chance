@@ -175,7 +175,7 @@ describe('live dashboard route', () => {
     useLanguage('es');
     render(<DashboardLivePage deps={deps({ account: { me: async () => null, csrf: async () => 'c' } })} />);
     expect(await screen.findByRole('heading', { name: 'Inicie sesión para abrir el panel en vivo' })).toBeInTheDocument();
-    expect(screen.getByText('Este panel lee solo sus propios casos locales sintéticos.')).toBeInTheDocument();
+    expect(screen.getByText('Este panel lee solo sus propios casos guardados en esta computadora.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a iniciar sesión' })).toHaveAttribute('href', '/account');
   });
 
@@ -183,7 +183,7 @@ describe('live dashboard route', () => {
     useLanguage('es');
     render(<DashboardLivePage deps={deps({ cases: { listCases: async () => [], listDocuments: async () => [] } })} />);
     expect(await screen.findByRole('heading', { name: 'Todavía no hay casos' })).toBeInTheDocument();
-    expect(screen.getByText('Primero cree un caso sintético y suba un documento sintético.')).toBeInTheDocument();
+    expect(screen.getByText('Primero cree un caso de ejemplo y suba un documento de ejemplo.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a los casos' })).toHaveAttribute('href', '/cases');
   });
 
@@ -219,14 +219,14 @@ describe('live dashboard route', () => {
     );
     const selection = await screen.findByRole('region', { name: 'Selección del caso y del documento en vivo' });
     expect(
-      within(selection).getByRole('heading', { level: 1, name: 'Revisión de documentos en vivo (local, sintética)' }),
+      within(selection).getByRole('heading', { level: 1, name: 'Su revisión de documentos' }),
     ).toBeInTheDocument();
     const caseSelect = within(selection).getByRole('combobox', { name: 'Caso' });
     expect(caseSelect).toHaveValue(CASE.id);
     expect(within(selection).getByRole('combobox', { name: 'Documento' })).toHaveValue(DOC.id);
     expect(within(selection).getByRole('option', { name: 'Synthetic live case' })).toBeInTheDocument();
     expect(within(selection).getByRole('option', { name: 'synthetic-notice.pdf' })).toBeInTheDocument();
-    expect(selection).toHaveTextContent(/Solo datos locales sintéticos\./);
+    expect(selection).toHaveTextContent(/Sin asesoría legal, presentación de documentos ni envío externo automático\./);
 
     await userEvent.selectOptions(caseSelect, CASE_TWO.id);
     expect(await within(selection).findByRole('alert')).toHaveTextContent(
@@ -240,7 +240,7 @@ describe('live dashboard route', () => {
     useLanguage('es');
     render(<DashboardLivePage deps={deps({ cases: { listCases: async () => [CASE], listDocuments: async () => [] } })} />);
     expect(
-      await screen.findByText('No hay documentos en este caso. Primero suba un documento sintético a este caso.'),
+      await screen.findByText('No hay documentos en este caso. Primero suba un documento de ejemplo a este caso.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a los casos' })).toHaveAttribute('href', '/cases');
   });

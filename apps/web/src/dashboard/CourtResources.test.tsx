@@ -54,7 +54,7 @@ describe('CourtResources (guided official lookup, FR-26)', () => {
     expect(help).toHaveTextContent(/legal aid/i);
     expect(screen.getByText(/this preview cannot save them/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/name or details/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /search fictional records/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /search sample records/i })).toBeInTheDocument();
   });
 
   it('states no fee amounts, deadlines or outcomes that could go out of date', () => {

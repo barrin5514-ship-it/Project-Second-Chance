@@ -79,7 +79,7 @@ describe('LegalPage', () => {
   it('renders the synthetic/no-advice boundary and accessible form', () => {
     render(<LegalPage />);
     expect(screen.getByRole('heading', { name: /legal information research/i })).toBeInTheDocument();
-    expect(screen.getByText(/synthetic demonstration/i)).toBeInTheDocument();
+    expect(screen.getByText(/sources shown here are samples/i)).toBeInTheDocument();
     // The page boundary and the official-source panel both state this; presence
     // is what this assertion has always verified.
     expect(screen.getAllByText(/not legal advice/i).length).toBeGreaterThan(0);
@@ -93,10 +93,10 @@ describe('LegalPage', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
-    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    await user.click(screen.getByRole('button', { name: /search sample sources/i }));
     expect(await screen.findByText('Synthetic notice title')).toBeInTheDocument();
     expect(screen.getByText(/not claim-verified/i)).toBeInTheDocument();
-    expect(screen.getByText(/SYNTHETIC DEMONSTRATION SOURCE/i)).toBeInTheDocument();
+    expect(screen.getByText(/SAMPLE SOURCE — NOT REAL LAW/i)).toBeInTheDocument();
     expect(screen.getByText(/cit_syn-v1_0_33/)).toBeInTheDocument();
     expect(screen.getByText(/Synthetic excerpt about a notice/)).toBeInTheDocument();
     // Synthetic URLs are text, not clickable official links.
@@ -118,7 +118,7 @@ describe('LegalPage', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
-    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    await user.click(screen.getByRole('button', { name: /search sample sources/i }));
     expect(await screen.findByText(hostileExcerpt)).toBeInTheDocument();
     expect(document.querySelector('script')).toBeNull();
   });
@@ -133,7 +133,7 @@ describe('LegalPage', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText(/question or search phrase/i), 'none');
-    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    await user.click(screen.getByRole('button', { name: /search sample sources/i }));
     expect(await screen.findByText(/no supported passage returned/i)).toBeInTheDocument();
     expect(screen.queryByText(/Synthetic notice title/)).not.toBeInTheDocument();
   });
@@ -155,12 +155,12 @@ describe('LegalPage', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
-    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
-    expect(await screen.findByText(/^Verified synthetic claim:/i)).toBeInTheDocument();
-    expect(screen.getByText(/^Verified synthetic claim:/i).parentElement).toHaveTextContent(
-      'Verified synthetic claim: Synthetic supported claim.',
+    await user.click(screen.getByRole('button', { name: /search sample sources/i }));
+    expect(await screen.findByText(/^Verified sample claim:/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Verified sample claim:/i).parentElement).toHaveTextContent(
+      'Verified sample claim: Synthetic supported claim.',
     );
-    expect(screen.getByText(/server-evaluated synthetic claims/i)).toBeInTheDocument();
+    expect(screen.getByText(/server-evaluated sample claims/i)).toBeInTheDocument();
   });
 
   it('never displays a verified claim for conflicting, unverified or malformed claim states (R2)', async () => {
@@ -179,7 +179,7 @@ describe('LegalPage', () => {
       const user = userEvent.setup();
       const { unmount } = render(<LegalPage />);
       await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
-      await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+      await user.click(screen.getByRole('button', { name: /search sample sources/i }));
       expect(await screen.findByText(/legal retrieval is unavailable/i)).toBeInTheDocument();
       expect(screen.queryByText(/Verified synthetic claim/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/Synthetic supported claim/)).not.toBeInTheDocument();
@@ -193,7 +193,7 @@ describe('LegalPage', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
-    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    await user.click(screen.getByRole('button', { name: /search sample sources/i }));
     expect(await screen.findByText(/legal retrieval is unavailable/i)).toBeInTheDocument();
     expect(screen.queryByText(/Synthetic notice title/)).not.toBeInTheDocument();
   });
@@ -203,7 +203,7 @@ describe('LegalPage', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
-    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    await user.click(screen.getByRole('button', { name: /search sample sources/i }));
     expect(await screen.findByText('Synthetic notice title')).toBeInTheDocument();
     fireEvent(window, new Event('storage'));
     await waitFor(() => expect(screen.queryByText('Synthetic notice title')).not.toBeInTheDocument());
@@ -214,7 +214,7 @@ describe('LegalPage', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
-    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    await user.click(screen.getByRole('button', { name: /search sample sources/i }));
     expect(await screen.findByText(/sign in is required/i)).toBeInTheDocument();
   });
 
@@ -223,7 +223,7 @@ describe('LegalPage', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     fireEvent.change(screen.getByLabelText(/question or search phrase/i), { target: { value: 'x'.repeat(201) } });
-    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    await user.click(screen.getByRole('button', { name: /search sample sources/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/200 characters or fewer/i);
     expect(fetchMock.mock.calls.filter(([input]) => String(input).includes('/api/legal/retrieve'))).toHaveLength(0);
   });

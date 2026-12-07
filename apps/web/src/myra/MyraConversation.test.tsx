@@ -267,6 +267,6 @@ describe('MyraPage simulated conversation mode', () => {
     await screen.findByText(/a notice usually explains/i);
     await ask('Where can I find help?');
     expect(await screen.findByText(/following up on your earlier question/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/synthetic demonstration source/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/sample source — not real law/i).length).toBeGreaterThan(0);
   });
 });

@@ -5,6 +5,7 @@ import MyraCompanionHost, { type MyraCompanionHandle } from '../myra/MyraCompani
 import { APP_NAVIGATION_EVENT, setAppNavigator } from './appNavigation';
 import { companionHiddenWhenIdle, renderAppPage, routeKeyForPath, type RouteKey, type ShellRoute } from './appRoutes';
 import { CompanionContext } from './companionContext';
+import { useI18n } from '../i18n/useI18n';
 
 export type { ShellRoute } from './appRoutes';
 
@@ -236,11 +237,15 @@ export default function AppShell({
     }),
     [companionActive, route.announce, openCompanion],
   );
+  const { t } = useI18n();
   // Never hide a companion whose session may still hold the microphone.
   const hideCompanion = companionHiddenWhenIdle(route.key) && !companionActive;
 
   return (
     <CompanionContext.Provider value={context}>
+      <p className="psc-demo-notice" role="note">
+        {t.demoNotice}
+      </p>
       <div ref={slotRef} className="app-shell-page" key={`${route.key}:${route.seq}:${pageEpoch}`}>
         {renderPage({ key: route.key, path: route.path })}
       </div>

@@ -403,3 +403,13 @@ body a.psc-skip-link {
   border-left: 3px solid #a46b00;
   background: #fff8e6;
 }
+
+/* The one demonstration notice: present on every page, never loud. */
+.psc-demo-notice {
+  margin: 0;
+  padding: 0.28rem 1rem;
+  background: #0b2340;
+  color: #dbe5f0;
+  font-size: 0.75rem;
+  text-align: center;
+}

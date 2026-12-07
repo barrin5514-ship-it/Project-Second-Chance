@@ -26,7 +26,7 @@ test.describe('document assistance', () => {
   test('a chosen fictional document is read, corrected, planned from and remembered', async ({ page }) => {
     await newAccount(page);
     await page.goto('/dashboard/employment-notice');
-    await expect(page.getByRole('list', { name: 'Fictional demonstration documents' }).getByRole('listitem')).toHaveCount(3);
+    await expect(page.getByRole('list', { name: 'Sample documents' }).getByRole('listitem')).toHaveCount(3);
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
 
     await openDocument(page, /^Open: Employment/);
@@ -39,7 +39,7 @@ test.describe('document assistance', () => {
 
     await page.getByRole('link', { name: 'See your action plan' }).click();
     await expect(page.getByRole('list', { name: 'Your action plan' })).toBeVisible();
-    await expect(page.getByText(/^Showing the fictional document: Employment/)).toBeVisible();
+    await expect(page.getByText(/^Showing the sample document: Employment/)).toBeVisible();
 
     // After a reload the same document still holds the confirmation.
     await openDocument(page, /^Open: Employment/);

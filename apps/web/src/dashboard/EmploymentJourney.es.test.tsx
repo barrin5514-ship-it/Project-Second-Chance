@@ -20,7 +20,7 @@ afterEach(() => {
 
 async function reachEvidence(): Promise<void> {
   render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
-  await userEvent.click(screen.getByRole('button', { name: 'Usar el aviso de ejemplo ficticio' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Usar el aviso de ejemplo' }));
   await screen.findByRole('heading', { name: 'Paso 3 de 5: Vea la evidencia' });
 }
 
