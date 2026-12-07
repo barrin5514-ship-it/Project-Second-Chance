@@ -45,15 +45,6 @@ These were run by hand. The BGLAD coordinator (`bglad/orchestrator.mjs`) was not
 
 Ports were changed for the browser run only (5173→5273, 3001→3101) so the check could not collide with another copy of the app. The browser test server has no provider key.
 
-## Known limitations
-
-- Dashboard sidebar does not yet match the storyboard's item list.
-- Not built: unified Document Assistance, drafting editor, expanded Legal Support navigator, saved-resources screen (its server routes are on `feature/backend-resources-2026-12-06`, `2e9c537`), progress tracking.
-- Some demonstration wording remains (for example on the legal research page and the employment notice walkthrough).
-- The unavailable-avatar message says "The text guide below", which is not true of the small tile.
-- The expanded companion shows a second language selector.
-- The legal page heading shows a white focus box.
-
 | Check on `5565cce` | Result |
 |---|---|
 | `npm run typecheck` | exit 0 |
@@ -67,3 +58,12 @@ Ports were changed for the browser run only (5173→5273, 3001→3101) so the ch
 The run 1 failure was in the setup of "a page restored from the back/forward cache shows no earlier result or phrase": a newly launched browser had not rendered the account page within 5 seconds, so the back/forward behaviour was not reached. It is recorded as intermittent, not as fixed. The 4 skips are desktop-only cases on the narrow project.
 
 Before (`5e02d0f`) and after (`5565cce`) screenshots at 1440 px and 375 px, Spanish desktop screenshots and a page-transition recording were captured with no provider key and the token route blocked. No horizontal scrolling was measured on any captured screen.
+
+## Known limitations
+
+- Dashboard sidebar does not yet match the storyboard's item list.
+- Not built: unified Document Assistance, drafting editor, expanded Legal Support navigator, saved-resources screen (its server routes are on `feature/backend-resources-2026-12-06`, `2e9c537`), progress tracking.
+- Some demonstration wording remains (for example on the legal research page and the employment notice walkthrough).
+- The unavailable-avatar message says "The text guide below", which is not true of the small tile.
+- The expanded companion shows a second language selector.
+- The legal page heading shows a white focus box.
