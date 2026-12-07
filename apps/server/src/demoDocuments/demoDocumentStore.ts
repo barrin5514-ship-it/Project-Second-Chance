@@ -7,6 +7,13 @@ export interface DemoOpenResult {
   readonly documentId: string;
 }
 
+/** Metadata only: which catalog demonstrations this account opened. */
+export interface DemoOpenRecord {
+  readonly demoId: string;
+  readonly caseId: string;
+  readonly documentId: string;
+}
+
 export interface DemoDocumentStore {
   /**
    * Store the catalog bytes through the same encrypted private-store path as an
@@ -14,6 +21,8 @@ export interface DemoDocumentStore {
    * the same catalog id returns the same ids unless the person deleted them.
    */
   open(ownerId: string, document: DemoDocument): DemoOpenResult;
+  /** Account-scoped open metadata; never reads document bytes or plaintext. */
+  listOpened(ownerId: string): DemoOpenRecord[];
   /** Remove server-owned mapping rows before the private cases are deleted. */
   purgeOwner(ownerId: string): void;
 }
@@ -25,6 +34,12 @@ interface CaseMappingRow {
 }
 
 interface OpenMappingRow {
+  case_id: string;
+  document_id: string;
+}
+
+interface OpenRecordRow {
+  demo_id: string;
   case_id: string;
   document_id: string;
 }
@@ -67,6 +82,11 @@ export function createDemoDocumentStore(options: {
   `);
   const readOpen = db.prepare(
     'SELECT case_id, document_id FROM demo_document_opens WHERE owner_id = ? AND demo_id = ?',
+  );
+  const readOpens = db.prepare(
+    `SELECT demo_id, case_id, document_id FROM demo_document_opens
+      WHERE owner_id = ?
+      ORDER BY opened_at ASC, rowid ASC`,
   );
   const writeOpen = db.prepare(`
     INSERT INTO demo_document_opens (owner_id, demo_id, case_id, document_id, opened_at)
@@ -126,6 +146,25 @@ export function createDemoDocumentStore(options: {
     return { caseId, documentId };
   }
 
+  function listOpened(ownerId: string): DemoOpenRecord[] {
+    return (readOpens.all(ownerId) as OpenRecordRow[]).map((row) => {
+      // Mapping rows are server-owned. A malformed row is tampered data, and
+      // the activity facts that consume it must fail closed rather than infer
+      // an open from it.
+      if (
+        typeof row.demo_id !== 'string' ||
+        row.demo_id.length === 0 ||
+        typeof row.case_id !== 'string' ||
+        row.case_id.length === 0 ||
+        typeof row.document_id !== 'string' ||
+        row.document_id.length === 0
+      ) {
+        throw new Error('demo-document-integrity');
+      }
+      return { demoId: row.demo_id, caseId: row.case_id, documentId: row.document_id };
+    });
+  }
+
   function purgeOwner(ownerId: string): void {
     db.transaction(() => {
       deleteOpens.run(ownerId);
@@ -133,5 +172,5 @@ export function createDemoDocumentStore(options: {
     })();
   }
 
-  return { open, purgeOwner };
+  return { open, listOpened, purgeOwner };
 }

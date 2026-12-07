@@ -62,6 +62,7 @@ import {
 import { createDemoDocumentsRouter } from './demoDocuments/demoDocumentRoutes';
 import { createProgressStore } from './progress/progressStore';
 import { createProgressRouter } from './progress/progressRoutes';
+import { createProgressActivityFacts } from './progress/progressActivity';
 import {
   createEmploymentDraftStore,
   type EmploymentDraftStore,
@@ -185,6 +186,7 @@ const demoDocumentsRouter = createDemoDocumentsRouter({
       if (demoDocumentStore === null) throw new PrivateStorageError('unavailable');
       return demoDocumentStore.open(ownerId, document);
     },
+    listOpened: (ownerId) => demoDocumentStore?.listOpened(ownerId) ?? [],
     purgeOwner: (ownerId) => {
       demoDocumentStore?.purgeOwner(ownerId);
     },
@@ -194,7 +196,6 @@ const demoDocumentsRouter = createDemoDocumentsRouter({
 // store (including plan-progress purge) exists on the normal and degraded
 // startup paths. Account purge is wired to it after the private-storage block.
 const progressStore = createProgressStore(auth.accountStore.db);
-const progressRouter = createProgressRouter({ auth, store: progressStore });
 let employmentDraftStore: EmploymentDraftStore | null = null;
 const accountActiveGuard: RequestHandler = (req, res, next) => {
   const ownerId = typeof req.user?.id === 'string' ? req.user.id : null;
@@ -371,6 +372,28 @@ try {
     extractionLock = null;
   }
 }
+
+/**
+ * Progress activity is derived from stores the server already holds. A missing
+ * or degraded store is simply unavailable to the facts (false), so the progress
+ * routes keep serving explicit state instead of failing the read. Extraction
+ * facts stay absent while extraction is disabled, because no new review can be
+ * completed then.
+ */
+const progressActivity = createProgressActivityFacts({
+  ...(demoDocumentStore === null ? {} : { demoDocuments: demoDocumentStore }),
+  ...(demoDocumentsReadable && extractionStoreRef !== null && reviewStoreRef !== null
+    ? { extractions: extractionStoreRef, reviews: reviewStoreRef }
+    : {}),
+  ...(employmentDraftStore === null ? {} : { drafts: employmentDraftStore }),
+  resources: savedResourceStore,
+  progress: progressStore,
+});
+const progressRouter = createProgressRouter({
+  auth,
+  store: progressStore,
+  activity: progressActivity,
+});
 
 /**
  * Progress is always available (SQLite only). If private storage failed, the

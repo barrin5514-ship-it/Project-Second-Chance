@@ -10,6 +10,7 @@ import { createAuth, type AuthDependencies } from '../auth/auth';
 import { createAccountLifecycleStore } from '../account/accountLifecycleStore';
 import { createProgressStore, PROGRESS_STEP_IDS, type ProgressStore } from './progressStore';
 import { createProgressRouter } from './progressRoutes';
+import type { ProgressActivityFacts } from './progressActivity';
 
 const HOST = '127.0.0.1:3001';
 const ORIGIN = LOCAL_ORIGINS[0];
@@ -26,7 +27,7 @@ interface Harness {
 
 const open: Harness[] = [];
 
-function harness(): Harness {
+function harness(options: { activity?: ProgressActivityFacts } = {}): Harness {
   const root = mkdtempSync(join(tmpdir(), 'psc-progress-'));
   const auth = createAuth({
     databasePath: join(root, 'auth.sqlite'),
@@ -56,7 +57,13 @@ function harness(): Harness {
     clock: { now: () => Date.now() },
     auth,
     accountLifecycle: { activeGuard },
-    progress: { router: createProgressRouter({ auth, store }) },
+    progress: {
+      router: createProgressRouter({
+        auth,
+        store,
+        ...(options.activity === undefined ? {} : { activity: options.activity }),
+      }),
+    },
   });
   const h = { root, app, auth, store, lifecycle };
   open.push(h);
@@ -164,6 +171,43 @@ function statesOf(body: unknown): Record<string, string> {
   return Object.fromEntries(steps.map((step) => [step.stepId, step.state]));
 }
 
+function sourcesOf(body: unknown): Record<string, string | null> {
+  const steps = (
+    body as { progress: { steps: Array<{ stepId: string; source: string | null }> } }
+  ).progress.steps;
+  return Object.fromEntries(steps.map((step) => [step.stepId, step.source]));
+}
+
+function stepOf(body: unknown, stepId: string): { stepId: string; state: string; source: string | null } {
+  const steps = (
+    body as { progress: { steps: Array<{ stepId: string; state: string; source: string | null }> } }
+  ).progress.steps;
+  const step = steps.find((candidate) => candidate.stepId === stepId);
+  if (step === undefined) throw new Error(`missing step ${stepId}`);
+  return step;
+}
+
+/**
+ * Route tests use an explicit fact stub, while the fact computation itself is
+ * covered in progressActivity.test.ts. Every method defaults to false so an
+ * omitted fact never accidentally completes a step.
+ */
+function activityFacts(
+  overrides: Partial<ProgressActivityFacts> = {},
+): ProgressActivityFacts {
+  const no = () => false;
+  return {
+    documentOpened: no,
+    reviewComplete: no,
+    reviewCompleteAnyOpened: no,
+    draftApproved: no,
+    resourceSaved: no,
+    planTickDone: no,
+    openedEmploymentDocument: no,
+    ...overrides,
+  };
+}
+
 describe('dashboard progress API', () => {
   it('rejects an unauthenticated read and update', async () => {
     const h = harness();
@@ -192,7 +236,7 @@ describe('dashboard progress API', () => {
     expect(response.headers['cache-control']).toBe('no-store');
     expect(typeof response.headers['x-psc-session-ref']).toBe('string');
     expect(response.body.progress.steps).toEqual(
-      PROGRESS_STEP_IDS.map((stepId) => ({ stepId, state: 'not-started' })),
+      PROGRESS_STEP_IDS.map((stepId) => ({ stepId, state: 'not-started', source: null })),
     );
     expect(response.body.progress.resume).toBeNull();
   });
@@ -495,6 +539,179 @@ describe('dashboard progress API', () => {
     expect(response.body).toEqual({ error: 'unavailable' });
   });
 
+  it('derives activity at read time, adds source, and writes no progress rows', async () => {
+    const h = harness({
+      activity: activityFacts({
+        documentOpened: () => true,
+        reviewCompleteAnyOpened: () => true,
+        planTickDone: () => true,
+        draftApproved: () => false,
+        resourceSaved: () => true,
+      }),
+    });
+    const { agent, id } = await registerAndLogin(h, 'progress-activity@example.test');
+
+    const response = await read(agent);
+
+    expect(response.status).toBe(200);
+    expect(response.body.progress.steps).toEqual([
+      { stepId: 'get-started', state: 'completed', source: 'activity' },
+      { stepId: 'review-documents', state: 'completed', source: 'activity' },
+      { stepId: 'build-plan', state: 'completed', source: 'activity' },
+      { stepId: 'address-records', state: 'not-started', source: null },
+      { stepId: 'next-steps', state: 'not-started', source: null },
+    ]);
+    expect(
+      h.auth.accountStore.db
+        .prepare('SELECT COUNT(*) AS n FROM dashboard_progress WHERE owner_id = ?')
+        .get(id),
+    ).toEqual({ n: 0 });
+    expect(
+      h.auth.accountStore.db
+        .prepare('SELECT COUNT(*) AS n FROM dashboard_plan_progress WHERE owner_id = ?')
+        .get(id),
+    ).toEqual({ n: 0 });
+  });
+
+  it('lets an explicit state win, keeps in-progress from blocking activity, and never derives outside steps', async () => {
+    const h = harness({
+      activity: activityFacts({
+        documentOpened: () => true,
+        reviewCompleteAnyOpened: () => true,
+        planTickDone: () => true,
+      }),
+    });
+    const { agent, token, ref } = await registerAndLogin(h, 'progress-precedence@example.test');
+
+    const explicitDone = await put(agent, token, ref, {
+      stepId: 'get-started',
+      state: 'completed',
+    });
+    expect(stepOf(explicitDone.body, 'get-started')).toEqual({
+      stepId: 'get-started',
+      state: 'completed',
+      source: 'you',
+    });
+
+    // The person's explicit not-started correction beats a verifying activity.
+    const corrected = await put(agent, token, ref, {
+      stepId: 'review-documents',
+      state: 'not-started',
+    });
+    expect(stepOf(corrected.body, 'review-documents')).toEqual({
+      stepId: 'review-documents',
+      state: 'not-started',
+      source: 'you',
+    });
+
+    // An app-written in-progress does not block the activity rule.
+    const inProgress = await put(agent, token, ref, {
+      stepId: 'build-plan',
+      state: 'in-progress',
+    });
+    expect(stepOf(inProgress.body, 'build-plan')).toEqual({
+      stepId: 'build-plan',
+      state: 'completed',
+      source: 'activity',
+    });
+
+    // Outside activities are never inferred, but the person may still set them.
+    const outside = await put(agent, token, ref, {
+      stepId: 'address-records',
+      state: 'completed',
+    });
+    expect(stepOf(outside.body, 'address-records')).toEqual({
+      stepId: 'address-records',
+      state: 'completed',
+      source: 'you',
+    });
+
+    const storedInProgress = await put(agent, token, ref, {
+      stepId: 'next-steps',
+      state: 'in-progress',
+    });
+    expect(stepOf(storedInProgress.body, 'next-steps')).toEqual({
+      stepId: 'next-steps',
+      state: 'in-progress',
+      source: null,
+    });
+  });
+
+  it('fails closed without failing the request when an activity fact throws', async () => {
+    const throwFact = () => {
+      throw new Error('activity-store-down');
+    };
+    const h = harness({
+      activity: activityFacts({
+        documentOpened: throwFact,
+        reviewCompleteAnyOpened: throwFact,
+        planTickDone: throwFact,
+        draftApproved: throwFact,
+        resourceSaved: throwFact,
+        reviewComplete: throwFact,
+        openedEmploymentDocument: throwFact,
+      }),
+    });
+    const { agent } = await registerAndLogin(h, 'progress-activity-down@example.test');
+
+    const response = await read(agent);
+
+    expect(response.status).toBe(200);
+    expect(response.body.progress.steps).toEqual(
+      PROGRESS_STEP_IDS.map((stepId) => ({ stepId, state: 'not-started', source: null })),
+    );
+  });
+
+  it('keeps build-plan verified by a valid draft approval when the plan-tick fact fails', async () => {
+    const h = harness({
+      activity: activityFacts({
+        planTickDone: () => {
+          throw new Error('plan-store-down');
+        },
+        draftApproved: () => true,
+      }),
+    });
+    const { agent } = await registerAndLogin(h, 'progress-build-plan-fallback@example.test');
+
+    const response = await read(agent);
+
+    expect(response.status).toBe(200);
+    expect(stepOf(response.body, 'build-plan')).toEqual({
+      stepId: 'build-plan',
+      state: 'completed',
+      source: 'activity',
+    });
+  });
+
+  it('computes activity only for the signed-in account', async () => {
+    let firstId = '';
+    const h = harness({
+      activity: activityFacts({
+        documentOpened: (ownerId) => ownerId === firstId,
+        reviewCompleteAnyOpened: (ownerId) => ownerId === firstId,
+      }),
+    });
+    const first = await registerAndLogin(h, 'progress-activity-owner-a@example.test');
+    firstId = first.id;
+    const second = await registerAndLogin(h, 'progress-activity-owner-b@example.test');
+
+    const firstView = await read(first.agent);
+    expect(stepOf(firstView.body, 'get-started').source).toBe('activity');
+    expect(stepOf(firstView.body, 'review-documents').source).toBe('activity');
+
+    const secondView = await read(second.agent);
+    expect(stepOf(secondView.body, 'get-started')).toEqual({
+      stepId: 'get-started',
+      state: 'not-started',
+      source: null,
+    });
+    expect(stepOf(secondView.body, 'review-documents')).toEqual({
+      stepId: 'review-documents',
+      state: 'not-started',
+      source: null,
+    });
+  });
+
   it('rejects unsupported methods with 405 and an Allow header', async () => {
     const h = harness();
     const { agent, token } = await registerAndLogin(h, 'progress-methods@example.test');
@@ -523,7 +740,7 @@ describe('personalized action-plan progress API', () => {
     expect(empty.status).toBe(200);
     expect(empty.headers['cache-control']).toBe('no-store');
     expect(empty.headers['x-psc-session-ref']).toBe(first.ref);
-    expect(empty.body).toEqual({ done: [] });
+    expect(empty.body).toEqual({ done: [], notDone: [], activity: [] });
 
     const saved = await planPut(first.agent, first.token, first.ref, 'sample', {
       stepId: 'keep-original',
@@ -532,18 +749,34 @@ describe('personalized action-plan progress API', () => {
     expect(saved.status).toBe(200);
     expect(saved.headers['cache-control']).toBe('no-store');
     expect(saved.headers['x-psc-session-ref']).toBe(first.ref);
-    expect(saved.body).toEqual({ done: ['keep-original'] });
+    expect(saved.body).toEqual({ done: ['keep-original'], notDone: [], activity: [] });
 
-    expect((await planRead(first.agent, 'sample')).body).toEqual({ done: ['keep-original'] });
-    expect((await planRead(first.agent, documentSubject)).body).toEqual({ done: [] });
-    expect((await planRead(second.agent, 'sample')).body).toEqual({ done: [] });
+    expect((await planRead(first.agent, 'sample')).body).toEqual({
+      done: ['keep-original'],
+      notDone: [],
+      activity: [],
+    });
+    expect((await planRead(first.agent, documentSubject)).body).toEqual({
+      done: [],
+      notDone: [],
+      activity: [],
+    });
+    expect((await planRead(second.agent, 'sample')).body).toEqual({
+      done: [],
+      notDone: [],
+      activity: [],
+    });
 
     const cleared = await planPut(first.agent, first.token, first.ref, 'sample', {
       stepId: 'keep-original',
       done: false,
     });
     expect(cleared.status).toBe(200);
-    expect(cleared.body).toEqual({ done: [] });
+    expect(cleared.body).toEqual({
+      done: [],
+      notDone: ['keep-original'],
+      activity: [],
+    });
   });
 
   it('returns one shape of 404 for every invalid subject and 400 for every invalid step or body', async () => {
@@ -574,14 +807,22 @@ describe('personalized action-plan progress API', () => {
       expect(write.headers['cache-control']).toBe('no-store');
       expect(write.body).toEqual({ error: 'not-found' });
     }
-    expect((await planRead(agent, 'sample')).body).toEqual({ done: [] });
+    expect((await planRead(agent, 'sample')).body).toEqual({
+      done: [],
+      notDone: [],
+      activity: [],
+    });
 
     const validDocument = await planPut(agent, token, ref, documentSubject, {
       stepId: 'find-case-number',
       done: true,
     });
     expect(validDocument.status).toBe(200);
-    expect(validDocument.body).toEqual({ done: ['find-case-number'] });
+    expect(validDocument.body).toEqual({
+      done: ['find-case-number'],
+      notDone: [],
+      activity: [],
+    });
 
     const invalidBodies: unknown[] = [
       { stepId: 'made-up', done: true },
@@ -605,8 +846,16 @@ describe('personalized action-plan progress API', () => {
       expect(response.body).toEqual({ error: 'invalid-request' });
     }
 
-    expect((await planRead(agent, 'sample')).body).toEqual({ done: [] });
-    expect((await planRead(agent, documentSubject)).body).toEqual({ done: ['find-case-number'] });
+    expect((await planRead(agent, 'sample')).body).toEqual({
+      done: [],
+      notDone: [],
+      activity: [],
+    });
+    expect((await planRead(agent, documentSubject)).body).toEqual({
+      done: ['find-case-number'],
+      notDone: [],
+      activity: [],
+    });
   });
 
   it('refuses a twenty-first plan subject with limit-reached without writing it', async () => {
@@ -620,7 +869,11 @@ describe('personalized action-plan progress API', () => {
         done: true,
       });
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ done: ['keep-original'] });
+      expect(response.body).toEqual({
+        done: ['keep-original'],
+        notDone: [],
+        activity: [],
+      });
     }
 
     const refused = await planPut(agent, token, ref, subject(20), {
@@ -629,21 +882,32 @@ describe('personalized action-plan progress API', () => {
     });
     expect(refused.status).toBe(400);
     expect(refused.body).toEqual({ error: 'limit-reached' });
-    expect((await planRead(agent, subject(20))).body).toEqual({ done: [] });
+    expect((await planRead(agent, subject(20))).body).toEqual({
+      done: [],
+      notDone: [],
+      activity: [],
+    });
 
     const clearNonExistent = await planPut(agent, token, ref, subject(20), {
       stepId: 'keep-original',
       done: false,
     });
-    expect(clearNonExistent.status).toBe(200);
-    expect(clearNonExistent.body).toEqual({ done: [] });
+    // A remembered not-done correction is a stored subject, so it cannot create
+    // the twenty-first subject either. This replaces the old delete-on-false
+    // no-op that could not preserve the person's correction.
+    expect(clearNonExistent.status).toBe(400);
+    expect(clearNonExistent.body).toEqual({ error: 'limit-reached' });
 
     const existingSubject = await planPut(agent, token, ref, subject(0), {
       stepId: 'court-records',
       done: true,
     });
     expect(existingSubject.status).toBe(200);
-    expect(existingSubject.body).toEqual({ done: ['keep-original', 'court-records'] });
+    expect(existingSubject.body).toEqual({
+      done: ['keep-original', 'court-records'],
+      notDone: [],
+      activity: [],
+    });
 
     const otherAccount = await registerAndLogin(h, 'plan-progress-limit-other@example.test');
     const otherWrite = await planPut(otherAccount.agent, otherAccount.token, otherAccount.ref, subject(20), {
@@ -651,6 +915,117 @@ describe('personalized action-plan progress API', () => {
       done: true,
     });
     expect(otherWrite.status).toBe(200);
+  });
+
+  it('reports only activity-capable plan steps and never outside activities', async () => {
+    const employmentSubject = `doc_${'e'.repeat(22)}`;
+    const courtSubject = `doc_${'f'.repeat(22)}`;
+    const h = harness({
+      activity: activityFacts({
+        reviewComplete: (_ownerId, documentId) =>
+          documentId === employmentSubject || documentId === courtSubject,
+        openedEmploymentDocument: (_ownerId, documentId) => documentId === employmentSubject,
+        draftApproved: () => true,
+        resourceSaved: () => true,
+      }),
+    });
+    const { agent, id } = await registerAndLogin(h, 'plan-progress-activity@example.test');
+
+    // check-details is never inferred for the fictional sample.
+    expect((await planRead(agent, 'sample')).body).toEqual({
+      done: [],
+      notDone: [],
+      activity: ['prepare-reply', 'save-resource'],
+    });
+
+    expect((await planRead(agent, employmentSubject)).body).toEqual({
+      done: [],
+      notDone: [],
+      activity: ['check-details', 'prepare-reply', 'save-resource'],
+    });
+
+    // A reviewed court notice does not make the employment reply prepared.
+    expect((await planRead(agent, courtSubject)).body).toEqual({
+      done: [],
+      notDone: [],
+      activity: ['check-details', 'save-resource'],
+    });
+
+    // Outside activities are never listed by activity.
+    const all = [
+      ...(await planRead(agent, 'sample')).body.activity,
+      ...(await planRead(agent, employmentSubject)).body.activity,
+      ...(await planRead(agent, courtSubject)).body.activity,
+    ];
+    expect(all).not.toContain('send-reply');
+    expect(all).not.toContain('attend-court');
+
+    // Derived activity never writes a plan tick or correction row.
+    expect(
+      h.auth.accountStore.db
+        .prepare('SELECT COUNT(*) AS n FROM dashboard_plan_progress WHERE owner_id = ?')
+        .get(id),
+    ).toEqual({ n: 0 });
+  });
+
+  it('remembers an explicit not-done correction so it beats activity and returns the same three lists', async () => {
+    const employmentSubject = `doc_${'g'.repeat(22)}`;
+    const h = harness({
+      activity: activityFacts({
+        reviewComplete: (_ownerId, documentId) => documentId === employmentSubject,
+        openedEmploymentDocument: (_ownerId, documentId) => documentId === employmentSubject,
+        draftApproved: () => true,
+        resourceSaved: () => true,
+      }),
+    });
+    const { agent, token, ref } = await registerAndLogin(
+      h,
+      'plan-progress-activity-correction@example.test',
+    );
+
+    const correctedResource = await planPut(agent, token, ref, employmentSubject, {
+      stepId: 'save-resource',
+      done: false,
+    });
+    expect(correctedResource.status).toBe(200);
+    expect(correctedResource.body).toEqual({
+      done: [],
+      notDone: ['save-resource'],
+      activity: ['check-details', 'prepare-reply'],
+    });
+
+    const correctedReply = await planPut(agent, token, ref, employmentSubject, {
+      stepId: 'prepare-reply',
+      done: false,
+    });
+    expect(correctedReply.body).toEqual({
+      done: [],
+      notDone: ['prepare-reply', 'save-resource'],
+      activity: ['check-details'],
+    });
+
+    const correctedDetails = await planPut(agent, token, ref, employmentSubject, {
+      stepId: 'check-details',
+      done: false,
+    });
+    expect(correctedDetails.body).toEqual({
+      done: [],
+      notDone: ['check-details', 'prepare-reply', 'save-resource'],
+      activity: [],
+    });
+
+    // Ticking the reply again overrides only its own correction.
+    const reticked = await planPut(agent, token, ref, employmentSubject, {
+      stepId: 'prepare-reply',
+      done: true,
+    });
+    expect(reticked.body).toEqual({
+      done: ['prepare-reply'],
+      notDone: ['check-details', 'save-resource'],
+      activity: ['prepare-reply'],
+    });
+
+    expect((await planRead(agent, employmentSubject)).body).toEqual(reticked.body);
   });
 
   it('applies the existing progress protections to plan reads and writes', async () => {
@@ -733,7 +1108,11 @@ describe('personalized action-plan progress API', () => {
     expect(staleRef.status).toBe(409);
     expect(staleRef.body).toEqual({ error: 'account-changed' });
 
-    expect((await planRead(agent, 'sample')).body).toEqual({ done: [] });
+    expect((await planRead(agent, 'sample')).body).toEqual({
+      done: [],
+      notDone: [],
+      activity: [],
+    });
 
     h.auth.accountStore.disable(id);
     expect((await planRead(agent, 'sample')).status).toBe(401);

@@ -5,6 +5,11 @@ scope: account-based save-and-resume, accurate progress completion states, and a
 survives a reload). This document is a contract, not owner acceptance, independent verification, merge approval or
 a production-readiness claim. Backend implementation is on `feature/backend-save-resume-2026-12-07`.
 
+**Later amendment (same day):** the statement below that "the server never derives a step state … from activity"
+is superseded for activity-derived completion by
+`API-CONTRACT-PROGRESS-ACTIVITY-2026-12-07.md`. Explicit stored states still win; activity is derived only at read
+time and never writes progress. The earlier document remains as the historical save/resume contract.
+
 Scope: a signed-in synthetic demonstration account may persist (a) the state of the five dashboard path steps and
 one employment-notice walkthrough resume position, and (b) one employment-notice response draft, encrypted at rest.
 All data is keyed by the server-derived session owner. The client never supplies an account identifier. There is no
