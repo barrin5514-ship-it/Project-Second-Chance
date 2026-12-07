@@ -103,8 +103,10 @@
   text-align: left;
 }
 
-.dash button:hover,
-.dash .button-link:hover {
+/* `:where` keeps this shared hover colour weaker than any component's own style,
+   so it cannot paint a dark fill behind a card or chip that has dark text. */
+.dash button:where(:hover),
+.dash .button-link:where(:hover) {
   background: var(--dash-accent-dark);
 }
 

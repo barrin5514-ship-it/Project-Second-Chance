@@ -73,6 +73,10 @@
   color: var(--psc-ink, #14243b);
 }
 
+.dash .demo-case-card:not(.is-selected):hover {
+  background: #fdf1d8;
+}
+
 .demo-case-card.is-selected {
   border-color: var(--dash-gold, #b8893f);
   background: linear-gradient(150deg, #fff8e8, #fffdf8);

@@ -116,7 +116,9 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+/* `:where` keeps this shared hover colour weaker than any component's own style,
+   so it cannot paint a dark fill behind a card or chip that has dark text. */
+button:where(:hover) {
   background: var(--psc-teal-dark);
 }
 
@@ -332,7 +334,8 @@ footer {
 }
 
 /* Public-page skip link. It remains visually hidden until keyboard focus. */
-.psc-skip-link {
+/* `body a` outranks page link colours, which turned this text dark on navy. */
+body a.psc-skip-link {
   position: absolute;
   left: -9999px;
   top: 0;
