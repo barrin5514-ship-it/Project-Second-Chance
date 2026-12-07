@@ -488,14 +488,26 @@ export default function AnamMyraPanel({
               if (typeof text !== 'string' || text.trim().length === 0 || text.length > 4000) {
                 return JSON.stringify({ status: 'rejected', reason: 'invalid_text' });
               }
-              if (pendingActionRef.current?.action.type === 'add-to-draft') {
+              // The person's own words, already on offer, are not displaced.
+              const offered = pendingActionRef.current;
+              if (offered !== null && (offered.forDraft || offered.action.type === 'add-to-draft')) {
                 return JSON.stringify({ status: 'awaiting_user_confirmation' });
               }
-              const action = { type: 'fill-draft-response' as const, text: text.trim() };
-              const accepted = queueAction({ action, description: describeLiveAction(action) });
-              return accepted
-                ? JSON.stringify({ status: 'awaiting_user_confirmation' })
-                : JSON.stringify({ status: 'rejected', reason: 'action_not_available' });
+              const open = isDraftEditorOpen();
+              const action = open
+                ? { type: 'add-to-draft' as const, text: text.trim() }
+                : { type: 'navigate' as const, section: 'employment_notice' };
+              const accepted = queueAction({
+                action,
+                description: describeLiveAction(action),
+                ...(open ? {} : { forDraft: true }),
+              });
+              if (!accepted) return JSON.stringify({ status: 'rejected', reason: 'action_not_available' });
+              return JSON.stringify(
+                open
+                  ? { status: 'awaiting_user_confirmation' }
+                  : { status: 'awaiting_user_confirmation', note: 'draft_box_not_open_nothing_drafted' },
+              );
             },
           }),
           client.registerToolCallHandler('propose_review_correction', {
@@ -1032,11 +1044,6 @@ export default function AnamMyraPanel({
           ) : (
             <p lang="en">{pendingAction.description}.</p>
           )}
-          {pendingAction.action.type === 'fill-draft-response' ? (
-            <blockquote className="anam-live-action-preview" lang="en">
-              {pendingAction.action.text}
-            </blockquote>
-          ) : null}
           {pendingAction.action.type === 'prefill-review-correction' ? (
             <blockquote className="anam-live-action-preview" lang="en">
               {pendingAction.action.text}

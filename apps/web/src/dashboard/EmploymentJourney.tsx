@@ -173,24 +173,18 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
     () =>
       subscribeLiveAction((request) => {
         const { action } = request;
-        if (action.type === 'add-to-draft') {
-          if (!shown) return false;
-          const next = addToDraft(textRef.current, action.text);
-          if (next.length > 8000) return false;
-          textRef.current = next;
-          edit(next);
-        } else if (action.type === 'fill-draft-response') {
-          if (seed === null) return false;
-          edit(action.text);
-        } else {
-          return false;
-        }
+        // Words can only be added: nothing Myra proposes replaces the draft.
+        if (action.type !== 'add-to-draft' || !shown) return false;
+        const next = addToDraft(textRef.current, action.text);
+        if (next.length > 8000) return false;
+        textRef.current = next;
+        edit(next);
         setCopied(false);
         setCopyError(false);
         textareaRef.current?.focus();
         return true;
       }),
-    [seed, shown, edit],
+    [shown, edit],
   );
 
   // A saved draft can be reopened even before details are confirmed again.

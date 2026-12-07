@@ -297,3 +297,30 @@ describe('voice control when the sign-in changes', () => {
     expect(speak).not.toHaveBeenCalled();
   });
 });
+
+describe('a recognizer left over from an earlier sign-in', () => {
+  it('cannot put its words on screen, run them, or change what is shown', async () => {
+    const user = userEvent.setup();
+    render(<VoiceControl />);
+    await user.click(screen.getByRole('button', { name: 'Start listening' }));
+    const old = lastRecognition!;
+    act(() => announceSessionChange());
+    await waitFor(() => expect(old.abort).toHaveBeenCalled());
+    speak.mockClear();
+
+    act(() => {
+      old.onstart?.();
+      old.onresult?.({
+        resultIndex: 0,
+        results: { length: 1, 0: { isFinal: true, length: 1, 0: { transcript: 'what can i say' } } },
+      });
+      old.onerror?.({ error: 'network' });
+      old.onend?.();
+    });
+
+    expect(screen.queryByText('what can i say')).not.toBeInTheDocument();
+    expect(speak).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('');
+    expect(screen.getByRole('button', { name: 'Start listening' })).toBeInTheDocument();
+  });
+});

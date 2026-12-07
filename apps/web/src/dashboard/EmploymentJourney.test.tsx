@@ -150,12 +150,16 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
     act(() => {
       expect(
         dispatchLiveAction({
-          action: { type: 'fill-draft-response', text: 'Confirmed fictional draft from Myra.' },
-          description: 'Fill draft',
+          action: { type: 'add-to-draft', text: 'Confirmed fictional draft from Myra.' },
+          description: 'Add to draft',
         }),
       ).toBe(true);
     });
-    expect(draft).toHaveValue('Confirmed fictional draft from Myra.');
+    const value = (draft as HTMLTextAreaElement).value;
+    expect(value).toContain('Confirmed fictional draft from Myra.');
+    // Added to the letter, never put in its place.
+    expect(value).toContain('I am writing about the notice I received.');
+    expect(value).toContain('[Your name]');
     expect(draft).toHaveFocus();
     expect(screen.getByRole('checkbox', { name: /i have reviewed this draft/i })).not.toBeChecked();
     expect(screen.getByRole('button', { name: /copy draft/i })).toBeDisabled();

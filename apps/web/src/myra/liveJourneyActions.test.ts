@@ -60,8 +60,8 @@ describe('live guided actions', () => {
   it('refuses an action when no page can handle it', () => {
     expect(
       dispatchLiveAction({
-        action: { type: 'fill-draft-response', text: 'Fictional text' },
-        description: 'Fill draft',
+        action: { type: 'add-to-draft', text: 'Fictional text' },
+        description: 'Add to draft',
       }),
     ).toBe(false);
   });

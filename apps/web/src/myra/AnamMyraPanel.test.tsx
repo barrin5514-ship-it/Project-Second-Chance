@@ -74,7 +74,7 @@ vi.mock('./anamClient', () => ({
 
 import AnamMyraPanel from './AnamMyraPanel';
 import { accountClient } from '../account/accountClient';
-import { subscribeLiveAction } from './liveJourneyActions';
+import { registerDraftEditor, subscribeLiveAction } from './liveJourneyActions';
 import { isMyraSpeechActive, resetBrowserSpeechStateForTests, speakInBrowser } from '../voice/browserSpeech';
 import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
 
@@ -843,8 +843,9 @@ describe('AnamMyraPanel live lifecycle', () => {
     }
   });
 
-  it('rejects unsupported sections and previews a draft proposal before filling it', async () => {
+  it('rejects unsupported sections and previews a draft proposal before adding it', async () => {
     const seen: unknown[] = [];
+    const closeDraftBox = registerDraftEditor();
     const unsubscribe = subscribeLiveAction((request) => {
       seen.push(request.action);
       return true;
@@ -862,9 +863,10 @@ describe('AnamMyraPanel live lifecycle', () => {
       expect(screen.queryByText(/external_url/i)).not.toBeInTheDocument();
       expect(screen.getByText('Hello, I am asking about the notice.')).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: /confirm change/i }));
-      expect(seen).toEqual([{ type: 'fill-draft-response', text: 'Hello, I am asking about the notice.' }]);
+      expect(seen).toEqual([{ type: 'add-to-draft', text: 'Hello, I am asking about the notice.' }]);
     } finally {
       unsubscribe();
+      closeDraftBox();
     }
   });
 

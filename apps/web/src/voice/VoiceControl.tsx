@@ -473,12 +473,17 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.lang = SPEECH_TAGS[lang];
+      // Browsers can still deliver events after abort. Only the recognizer in
+      // use may change anything, so one dropped at a sign-in change is ignored.
+      const inUse = () => recognitionRef.current === recognition;
       recognition.onstart = () => {
+        if (!inUse()) return;
         setListening(true);
         listeningRef.current = true;
         showStatus(copy.listeningStatus);
       };
       recognition.onresult = (event) => {
+        if (!inUse()) return;
         const finals: string[] = [];
         for (let index = event.resultIndex; index < event.results.length; index += 1) {
           const result = event.results[index];
@@ -488,6 +493,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
         if (phrase.length > 0) handlePhrase(phrase);
       };
       recognition.onerror = (event) => {
+        if (!inUse()) return;
         listeningRef.current = false;
         setListening(false);
         const reason = event.error ?? 'unknown';
@@ -500,6 +506,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
         }
       };
       recognition.onend = () => {
+        if (!inUse()) return;
         listeningRef.current = false;
         setListening(false);
         if (status.length === 0) showStatus(copy.listeningEnded);

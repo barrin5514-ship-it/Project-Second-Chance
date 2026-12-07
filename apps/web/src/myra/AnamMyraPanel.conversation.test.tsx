@@ -9,7 +9,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sdk = vi.hoisted(() => {
   const listeners = new Map<string, ((arg?: unknown) => void)[]>();
+  const tools = new Map<string, { onStart: (payload: { arguments: Record<string, unknown> }) => Promise<string> }>();
   const client = {
+    registerToolCallHandler: vi.fn(
+      (name: string, handler: { onStart: (payload: { arguments: Record<string, unknown> }) => Promise<string> }) => {
+        tools.set(name, handler);
+        return () => tools.delete(name);
+      },
+    ),
+    tool: (name: string, args: Record<string, unknown>) => tools.get(name)!.onStart({ arguments: args }),
     addListener: vi.fn((event: string, callback: (arg?: unknown) => void) => {
       listeners.set(event, [...(listeners.get(event) ?? []), callback]);
     }),
@@ -52,6 +60,8 @@ vi.mock('@anam-ai/js-sdk', () => ({ createClient: sdk.createClient, AnamEvent: s
 vi.mock('./anamClient', () => anam);
 
 import AnamMyraPanel from './AnamMyraPanel';
+import { ResponseDraft } from '../dashboard/EmploymentJourney';
+import type { FieldView } from '../dashboard/extractionTypes';
 import { registerDraftEditor, subscribeLiveAction, type LiveActionRequest } from './liveJourneyActions';
 import { resetBrowserSpeechStateForTests } from '../voice/browserSpeech';
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
@@ -218,5 +228,55 @@ describe('drafting by voice and typing', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(en.live.errors.actionUnavailable);
     expect(contexts()).toMatch(/it was not available/i);
+  });
+});
+
+describe("Myra's drafting tool against the real draft box", () => {
+  const FIELDS = [
+    {
+      id: 'field-1',
+      key: 'organization-name',
+      state: 'confirmed',
+      originalValue: 'Example Widgets Co. (fictional)',
+      correctedValue: null,
+      source: { page: 1, start: 0, end: 1, excerpt: 'Example Widgets Co.' },
+    },
+  ] as FieldView[];
+  const box = () => screen.getByRole('textbox', { name: /draft response/i });
+
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 }))));
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function propose(text: string): Promise<string> {
+    let answer = '';
+    await act(async () => {
+      answer = await sdk.client.tool('propose_draft_response', { text });
+    });
+    return answer;
+  }
+
+  it('keeps every word already there and adds the proposal only after Confirm', async () => {
+    render(<ResponseDraft fields={FIELDS} />);
+    await goLive();
+    fireEvent.change(box(), { target: { value: 'Existing fictional words must survive.' } });
+
+    await propose('Words proposed by the tool.');
+    expect(box()).toHaveValue('Existing fictional words must survive.');
+    confirm();
+
+    expect(box()).toHaveValue('Existing fictional words must survive.\n\nWords proposed by the tool.');
+  });
+
+  it('offers the draft page, and drafts nothing, when no draft box is open', async () => {
+    const opened: string[] = [];
+    cleanups.push(setAppNavigator((path) => opened.push(path) > 0));
+    await goLive();
+
+    const answer = await propose('Words proposed by the tool.');
+
+    expect(answer).toMatch(/draft_box_not_open/);
+    expect(screen.getByText(en.live.draftNotOpenNote)).toBeInTheDocument();
+    confirm();
+    expect(opened).toEqual(['/dashboard/employment-notice']);
   });
 });

@@ -16,7 +16,6 @@ export type LiveSection = keyof typeof LIVE_SECTIONS;
 
 export type LiveAction =
   | { readonly type: 'navigate'; readonly section: LiveSection }
-  | { readonly type: 'fill-draft-response'; readonly text: string }
   | { readonly type: 'add-to-draft'; readonly text: string }
   | {
       readonly type: 'prefill-review-correction';
@@ -150,6 +149,5 @@ export function liveJourneyTools(): readonly Record<string, unknown>[] {
 export function describeLiveAction(action: LiveAction): string {
   if (action.type === 'navigate') return `Open ${LIVE_SECTIONS[action.section]?.label ?? 'an unsupported section'}`;
   if (action.type === 'prefill-review-correction') return 'Open a document-review field with this proposed correction';
-  if (action.type === 'add-to-draft') return 'Add these words to the draft response';
-  return 'Put this text into the draft response field';
+  return 'Add these words to the draft response';
 }
