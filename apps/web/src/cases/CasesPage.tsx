@@ -30,6 +30,8 @@ function needsAuthoritativeCheck(error: unknown): boolean {
 function isAmbiguousMutation(error: unknown): boolean {
   return (
     error instanceof CasesRequestError &&
+    // A busy file check refuses before anything is stored, so its outcome is known.
+    error.code !== 'validation-busy' &&
     (error.status === 0 || error.status === 408 || error.status >= 500)
   );
 }
@@ -38,6 +40,7 @@ function errorText(error: unknown): MessageKey {
   if (error instanceof CasesRequestError) {
     if (error.status === 429) return error.code === 'too-many-uploads' ? 'tooManyUploads' : 'rateLimited';
     if (error.status === 413) return 'tooLarge';
+    if (error.code === 'validation-busy') return 'validationBusy';
     if (error.code === 'invalid-upload' || error.code === 'invalid-request') return 'invalid';
     if (error.status === 0) return 'timeout';
     if (error.status === 403) return 'forbidden';

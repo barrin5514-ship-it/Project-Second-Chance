@@ -528,6 +528,7 @@ export const es: Messages = {
       tooManyUploads: 'Hay demasiadas subidas en curso para esta cuenta. Espere un momento e inténtelo de nuevo.',
       rateLimited: 'Demasiados intentos. Espere unos minutos e inténtelo de nuevo.',
       tooLarge: 'Ese archivo es demasiado grande. El límite es de 5 MiB.',
+      validationBusy: 'La revisión del archivo está ocupada, así que no se guardó nada. Espere un momento e inténtelo de nuevo.',
       invalid: 'No se aceptó la solicitud. Revise los campos y use un PDF, PNG o JPEG de menos de 5 MiB.',
       timeout: 'La solicitud tardó demasiado o no llegó al servidor. Inténtelo de nuevo.',
       forbidden: 'No se pudo verificar la solicitud. Actualice la página e inténtelo de nuevo.',
