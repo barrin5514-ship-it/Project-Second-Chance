@@ -317,6 +317,15 @@
   height: 9rem;
 }
 
+/* During a call her face stays put while captions and typing scroll under it. */
+.myra-companion:not([data-layout='docked'])[data-state='expanded'] .anam-live[data-anam-phase='live'] .anam-live-stage {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  aspect-ratio: auto;
+  height: clamp(8rem, 26vh, 13rem);
+}
+
 @media (min-width: 62rem) {
   /* Face on the left, conversation on the right. */
   .myra-companion[data-layout='docked'][data-state='expanded'] .anam-live {

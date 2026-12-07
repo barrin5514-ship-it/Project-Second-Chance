@@ -490,6 +490,23 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: GRANT.attemptId, action: 'stop', csrf: GRANT.csrf });
   });
 
+  it('folds the provider details during a call so the conversation stays in view', async () => {
+    const { container } = render(<AnamMyraPanel />);
+    const details = () => container.querySelector('details.anam-live-details') as HTMLDetailsElement;
+    expect(details().open).toBe(true);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+    await waitFor(() => expect(details().open).toBe(false));
+    expect(screen.getByText('What Anam receives and keeps')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
+    await waitFor(() => expect(details().open).toBe(true));
+  });
+
   it('cancels a late token when the panel unmounts before the client is created', async () => {
     let resolveToken: ((grant: typeof GRANT) => void) | undefined;
     anam.requestAnamToken.mockReturnValue(

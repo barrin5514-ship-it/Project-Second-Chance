@@ -131,8 +131,11 @@ describe('single Myra presence on /dashboard', () => {
     for (const portrait of portraits) expect(companion().contains(portrait)).toBe(true);
     // The companion does not ask the guided-vs-independent question either.
     expect(within(companion()).queryByText(/would you like me to guide you/i)).not.toBeInTheDocument();
-    // Nothing started and nothing was fetched.
-    expect(network.fetch).not.toHaveBeenCalled();
+    // Nothing started. The only request is reading the account's own path steps
+    // (progress tracking, approved 2026-12-07): no Myra or provider call.
+    expect(network.fetch.mock.calls.map((call) => [String(call[0]), (call[1] as RequestInit | undefined)?.method ?? 'GET'])).toEqual([
+      ['/api/progress', 'GET'],
+    ]);
   });
 
   it('identifies the one Myra as an AI, not a person, inside the docked card (folded from the removed hero)', async () => {

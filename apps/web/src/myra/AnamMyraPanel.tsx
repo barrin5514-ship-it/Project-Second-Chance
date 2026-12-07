@@ -741,7 +741,7 @@ export default function AnamMyraPanel({
         ) : null}
       </div>
 
-      <details className="anam-live-details" open hidden={faceOnly}>
+      <details className="anam-live-details" open={phase !== 'live'} hidden={faceOnly}>
         <summary>{t.live.detailsHeading}</summary>
         <p>{t.live.detailsSummary}</p>
         <ul>
