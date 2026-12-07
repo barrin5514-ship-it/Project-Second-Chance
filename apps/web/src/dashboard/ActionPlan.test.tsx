@@ -47,7 +47,7 @@ describe('ActionPlan', () => {
   it('asks for the review first when nothing has been reviewed yet', async () => {
     renderPlan();
     const list = await screen.findByRole('list', { name: 'Your action plan' });
-    expect(within(list).getByRole('heading', { name: /review the fictional sample notice/i })).toBeInTheDocument();
+    expect(within(list).getByRole('heading', { name: /review your sample notice/i })).toBeInTheDocument();
   });
 
   it('lets the user tick steps on this screen only and announces progress', async () => {

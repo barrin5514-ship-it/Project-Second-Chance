@@ -20,7 +20,6 @@ export default function DemoCases(): JSX.Element {
     <section className="demo-cases" aria-labelledby={headingId}>
       <div className="demo-cases-heading">
         <div>
-          <p className="dash-eyebrow">{copy.eyebrow}</p>
           <h2 id={headingId}>{copy.heading}</h2>
           <p>{copy.intro}</p>
         </div>

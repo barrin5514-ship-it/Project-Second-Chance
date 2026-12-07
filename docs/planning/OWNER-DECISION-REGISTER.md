@@ -726,3 +726,42 @@ Dates reaffirmed: **Dec 10** feature lock, **Dec 14** MVP completion, **Dec 17**
 **Not authorized:** purchases or new charges, changed usage limits, real or untrusted documents, production
 credentials, pushes, deployment, merges into `main`, destructive repository operations. The earlier BGLAD verdict
 was CHANGES REQUIRED; the application is not signed off.
+
+## 2026-12-07 — Owner walkthrough: six final MVP refinements (pasted by the owner)
+
+Dates unchanged: Dec 10 feature lock, Dec 14 MVP, Dec 17 presentation. Continue from current work; at most two active
+development agents and one heavy test suite at a time. Claude coordinates and builds the web side, DeepSeek the
+backend, Codex verifies exact commits. English and Spanish parity. No silent deferral.
+
+1. **Dashboard introduction.** Keep "I'm Myra, your Project Second Chance guide." Below it: "I'm here to help you
+   understand your documents, explore your options, and plan your next steps." Smaller accessible disclosure: "AI
+   guide · Legal information, not legal advice." Full disclosures stay on the landing page and where needed.
+2. **Readability everywhere.** Fix the green hover that hides card text; readable hover, focus, selected, active and
+   highlighted states across the app, desktop and mobile; WCAG AA contrast; visible keyboard focus; same identity.
+3. **Presentation.** One understated app-wide notice, "Demonstration mode — all case information is fictional.";
+   consolidate repeated demo wording (e.g. "Court Records", "Your Action Plan", "Review your sample notice"; concise
+   notice in Document Assistance). Small sample marks stay on fictional documents and court results; disclosures stay
+   at sensitive points; simulated results are never presented as real. No safety restriction is removed.
+4. **Automated progress.** Steps update from activity the app can verify (document review, draft preparation, saved
+   resource, ...) and the dashboard follows. For outside activity Myra asks and records the person's confirmation.
+   Never assume completion; preparing is not sending. Isolation, persistence, correction, recovery, no duplicates.
+5. **Court records assistance.** Automated help preferred, manual fallback. Georgia and Nebraska first. Retrieval only
+   from supported official sources when authorized and available; clearly separate simulated from live; no claim of
+   live retrieval unless built and verified. More states only with owner approval if risk, cost or schedule change.
+6. **Legal support in conversation.** Myra recommends verified resources by voice and text, with clickable links,
+   what each does and its limits, legal aid / low-cost representation / court resources, and saving. No fabricated
+   links, eligibility promises, legal advice or claims of contacting anyone. Honest failure and fallback.
+
+**Boundaries restated:** R13 OPEN; synthetic documents only; no real or untrusted uploads; no production credentials,
+unauthorized data access, purchases, paid API use or higher limits; no push, deploy or merge to `main`; no waived or
+misreported tests. Myra's face, voice and personality unchanged.
+
+**Open owner decision (raised by Claude, 2026-12-07):** live court retrieval is not possible within these boundaries
+(see the assessment: Georgia has no confirmed unified public API; Nebraska search is paid and automation permission
+is unconfirmed; research of November 2026, not rechecked). Proposed for the MVP: guided questions, clearly labelled
+simulated retrieval, plain explanation, confirmation into the action plan, and official manual lookup.
+
+**Decided 2026-12-07 (owner: "Yes, approve"), on the open court records decision above:** for the MVP, guided
+questions, clearly labelled simulated retrieval, plain explanation, confirmation into the action plan and official
+manual lookup. Georgia and Nebraska only. Live court retrieval is not part of the MVP and nothing may suggest it
+works.

@@ -148,7 +148,7 @@ type User = ReturnType<typeof userEvent.setup>;
 async function search(user: User) {
   const box = screen.getByLabelText(/question or search phrase/i);
   if ((box as HTMLTextAreaElement).value === '') await user.type(box, 'notice');
-  await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+  await user.click(screen.getByRole('button', { name: /search sample sources/i }));
 }
 
 async function showResultFor(user: User, account: string) {
@@ -436,7 +436,7 @@ describe('R1 final corrections: hidden tabs and submit-time session changes', ()
     expect(screen.getByRole('alert')).toHaveTextContent(/session changed/i);
     expect(screen.getByLabelText(/question or search phrase/i)).toHaveValue('');
     const calls = world.retrieveCalls;
-    await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+    await user.click(screen.getByRole('button', { name: /search sample sources/i }));
     await settle();
     expect(world.retrieveCalls).toBe(calls);
     expect(screen.getByRole('alert')).toHaveTextContent(/enter a short question/i);

@@ -50,7 +50,7 @@ test.describe('saved action plan ticks', () => {
       if (confirmOne) await page.getByRole('button', { name: 'This is correct' }).first().click();
       await page.getByRole('button', { name: 'Continue to summary' }).click();
       await page.getByRole('link', { name: 'See your action plan' }).click();
-      await expect(page.getByText(/^Showing the fictional document: Employment/)).toBeVisible();
+      await expect(page.getByText(/^Showing the sample document: Employment/)).toBeVisible();
       await expect(savedNote(page)).toBeVisible();
     };
 

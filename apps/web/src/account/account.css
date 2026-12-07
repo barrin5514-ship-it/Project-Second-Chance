@@ -90,7 +90,7 @@
   cursor: pointer;
 }
 
-.account-panel button:hover {
+.account-panel button:where(:hover) {
   background: var(--psc-teal-dark, #154c41);
 }
 
@@ -175,7 +175,7 @@
   color: #102237;
 }
 
-.account-panel button:hover {
+.account-panel button:where(:hover) {
   background: linear-gradient(150deg, #ffe9b2, #e5ba63);
 }
 

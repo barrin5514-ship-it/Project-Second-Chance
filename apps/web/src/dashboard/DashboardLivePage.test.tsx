@@ -80,11 +80,11 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
     expect(createReviewClient).not.toHaveBeenCalled();
   });
 
-  it('shows the live document review for the first owned case/document', async () => {
+  it('shows the your document review for the first owned case/document', async () => {
     const createReviewClient = vi.fn(() => fakeClient());
     render(<DashboardLivePage deps={deps({ createReviewClient })} />);
 
-    expect(await screen.findByRole('heading', { name: /live document review/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /your document review/i })).toBeInTheDocument();
     expect(await screen.findByText(/this document has not been reviewed yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/fictional sample notice has not been reviewed yet/i)).not.toBeInTheDocument();
     expect(createReviewClient).toHaveBeenCalledWith(
@@ -93,7 +93,7 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
     );
     expect(screen.getByLabelText(/^case$/i)).toHaveValue(CASE.id);
     expect(screen.getByLabelText(/^document$/i)).toHaveValue(DOC.id);
-    expect(screen.getAllByText(/synthetic data only/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/no legal advice, filing or automatic external transmission/i).length).toBeGreaterThan(0);
   });
 
   it('offers a cases link when the signed-in account has no cases', async () => {
@@ -123,11 +123,11 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
         })}
       />,
     );
-    expect(await screen.findByRole('heading', { name: /live document review/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /your document review/i })).toBeInTheDocument();
     signedIn = false;
     window.dispatchEvent(new Event('focus'));
     expect(await screen.findByRole('heading', { name: /sign in to open the live dashboard/i })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /live document review/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /your document review/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^document$/i)).not.toBeInTheDocument();
   });
 
@@ -140,7 +140,7 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
         })}
       />,
     );
-    expect(await screen.findByRole('heading', { name: /live document review/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /your document review/i })).toBeInTheDocument();
     expect(screen.getByText(/no documents in this case/i)).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText(/^case$/i), CASE_TWO.id);
     await waitFor(() => expect(screen.getByLabelText(/^document$/i)).toHaveValue(DOC_TWO.id));
@@ -159,7 +159,7 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
         })}
       />,
     );
-    expect(await screen.findByRole('heading', { name: /live document review/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /your document review/i })).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText(/^case$/i), CASE_TWO.id);
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not open that case/i);
     expect(screen.getByRole('alert')).not.toHaveTextContent(/srv|network-detail/i);
@@ -183,7 +183,7 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
         })}
       />,
     );
-    expect(await screen.findByRole('heading', { name: /live document review/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /your document review/i })).toBeInTheDocument();
     const caseSelect = screen.getByLabelText(/^case$/i);
     await userEvent.selectOptions(caseSelect, CASE_TWO.id);
     await userEvent.selectOptions(caseSelect, CASE_THREE.id);

@@ -67,7 +67,7 @@ describe('PrivacyControls', () => {
   it('marks deleting stored documents as not connected and does not claim anything was deleted', () => {
     render(<PrivacyControls />);
     const docs = screen.getByRole('region', { name: 'Your documents' });
-    expect(within(docs).getByText(/no stored documents/i)).toBeInTheDocument();
+    expect(within(docs).getByText(/no documents are stored/i)).toBeInTheDocument();
     expect(within(docs).getByText('Not connected in this preview')).toBeInTheDocument();
     expect(within(docs).queryByRole('button')).not.toBeInTheDocument();
     expect(docs).not.toHaveTextContent(/permanently deleted|has been deleted|deleted successfully/i);
@@ -78,7 +78,7 @@ describe('PrivacyControls', () => {
     const docs = screen.getByRole('region', { name: 'Your documents' });
     expect(within(docs).getByText(/stored encrypted on this device/i)).toBeInTheDocument();
     expect(within(docs).getByRole('link', { name: /go to cases/i })).toHaveAttribute('href', '/cases');
-    expect(within(docs).queryByText(/no stored documents/i)).not.toBeInTheDocument();
+    expect(within(docs).queryByText(/no documents are stored/i)).not.toBeInTheDocument();
     expect(within(docs).queryByText(/not connected in this preview/i)).not.toBeInTheDocument();
     expect(docs).not.toHaveTextContent(/permanently deleted|has been deleted|deleted successfully/i);
     const clear = screen.getByRole('region', { name: 'Your cases and documents' });
@@ -91,10 +91,10 @@ describe('PrivacyControls', () => {
     render(<PrivacyControls onClearPreview={onClearPreview} />);
     const clear = screen.getByRole('region', { name: 'Clear this preview' });
     expect(within(clear).getByRole('status')).toBeEmptyDOMElement();
-    const button = within(clear).getByRole('button', { name: 'Clear the fictional review' });
+    const button = within(clear).getByRole('button', { name: 'Clear the sample review' });
     await userEvent.click(button);
     expect(onClearPreview).toHaveBeenCalledTimes(1);
-    expect(within(clear).getByRole('status')).toHaveTextContent(/fictional review was cleared from this page/i);
+    expect(within(clear).getByRole('status')).toHaveTextContent(/sample review was cleared from this page/i);
     expect(button).toHaveFocus();
   });
 

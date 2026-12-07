@@ -17,8 +17,8 @@ describe('document review in Spanish', () => {
   it('offers the fictional review in Spanish before anything has been read', async () => {
     render(<DashboardApp initialView="review" />);
 
-    expect(await screen.findByRole('button', { name: 'Hacer la revisión ficticia' })).toBeInTheDocument();
-    expect(screen.getByText('El aviso de ejemplo ficticio aún no se ha revisado.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Hacer la revisión de ejemplo' })).toBeInTheDocument();
+    expect(screen.getByText('El aviso de ejemplo aún no se ha revisado.')).toBeInTheDocument();
     expect(screen.queryByText(/has not been reviewed yet/i)).not.toBeInTheDocument();
   });
 });

@@ -41,7 +41,7 @@ const en = {
   datesTitle: 'Compare the dates with the original notice',
   datesDetail:
     'Myra shows dates exactly as written and does not work out deadlines. If you are not sure what a date means for you, ask a qualified person.',
-  startTitle: 'Review the fictional sample notice',
+  startTitle: 'Review your sample notice',
   startDetail: 'Your plan fills in once the review shows what was found. Until then only general steps are shown.',
   rerunTitle: 'Decide about the earlier review',
   rerunDetail:
@@ -83,7 +83,7 @@ const es: Copy = {
   datesTitle: 'Compare las fechas con el aviso original',
   datesDetail:
     'Myra muestra las fechas tal como están escritas y no calcula plazos. Si no está seguro de lo que significa una fecha, consulte a una persona calificada.',
-  startTitle: 'Revise el aviso de ejemplo ficticio',
+  startTitle: 'Revise su aviso de ejemplo',
   startDetail: 'Su plan se completa cuando la revisión muestre lo que se encontró. Hasta entonces solo hay pasos generales.',
   rerunTitle: 'Decida sobre la revisión anterior',
   rerunDetail:

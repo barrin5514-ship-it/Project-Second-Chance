@@ -293,7 +293,7 @@ describe('legal information page', () => {
   async function search(): Promise<void> {
     const user = userEvent.setup();
     await user.type(screen.getByRole('textbox'), 'notice');
-    await user.click(screen.getByRole('button', { name: /synthetic sources|fuentes sintéticas/i }));
+    await user.click(screen.getByRole('button', { name: /sample sources|fuentes de ejemplo/i }));
   }
 
   it('shows the disclaimer in Spanish, sends lang=es and renders the server summary', async () => {

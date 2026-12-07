@@ -336,6 +336,7 @@ const MyraCompanionHost = forwardRef<
         </div>
         <p className="myra-companion-greeting">{t.companion.greeting}</p>
         <p className="myra-companion-intro">{t.companion.intro}</p>
+        <p className="myra-companion-disclosure">{t.companion.disclosure}</p>
         <div className="myra-companion-controls">
           <button
             ref={toggleRef}

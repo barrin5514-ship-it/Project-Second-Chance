@@ -7,7 +7,7 @@ import { createSyntheticExtractionClient } from './extractionClient';
 
 async function openReview(): Promise<void> {
   render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
-  await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
+  await userEvent.click(screen.getByRole('button', { name: /use the sample notice/i }));
   await userEvent.click(await screen.findByRole('button', { name: /continue to check and correct/i }));
 }
 

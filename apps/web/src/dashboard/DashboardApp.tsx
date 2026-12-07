@@ -127,18 +127,18 @@ const REVIEW_COPY: Record<Language, Record<'loading' | 'none' | 'noneSample' | '
   en: {
     loading: 'Loading…',
     none: 'This document has not been reviewed yet.',
-    noneSample: 'The fictional sample notice has not been reviewed yet.',
+    noneSample: 'The sample notice has not been reviewed yet.',
     run: 'Run the review',
-    runSample: 'Run the fictional review',
+    runSample: 'Run the sample review',
     ackFailed:
       'Myra could not delete the earlier review just now. Nothing was changed. The warning and its deletion date still apply; you can try again.',
   },
   es: {
     loading: 'Cargando…',
     none: 'Este documento aún no se ha revisado.',
-    noneSample: 'El aviso de ejemplo ficticio aún no se ha revisado.',
+    noneSample: 'El aviso de ejemplo aún no se ha revisado.',
     run: 'Hacer la revisión',
-    runSample: 'Hacer la revisión ficticia',
+    runSample: 'Hacer la revisión de ejemplo',
     ackFailed:
       'Myra no pudo eliminar la revisión anterior en este momento. No se cambió nada. La advertencia y su fecha de eliminación siguen vigentes; puede intentarlo de nuevo.',
   },

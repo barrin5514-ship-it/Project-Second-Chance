@@ -115,15 +115,15 @@ describe('legal search form', () => {
     serve(body());
     const { container } = render(<LegalPage />);
     const query = screen.getByLabelText('Pregunta o frase de búsqueda');
-    expect(query).toHaveAttribute('placeholder', 'Ejemplo: solicitud de copia de un aviso ficticio');
+    expect(query).toHaveAttribute('placeholder', 'Ejemplo: solicitud de copia de un aviso');
     const jurisdiction = screen.getByLabelText('Jurisdicción');
-    expect(within(jurisdiction).getByRole('option', { name: 'Georgia (sintético)' })).toHaveValue('GA');
-    expect(within(jurisdiction).getByRole('option', { name: 'Nebraska (sintético)' })).toHaveValue('NE');
+    expect(within(jurisdiction).getByRole('option', { name: 'Georgia (ejemplo)' })).toHaveValue('GA');
+    expect(within(jurisdiction).getByRole('option', { name: 'Nebraska (ejemplo)' })).toHaveValue('NE');
     expect(screen.getByLabelText('Fecha de referencia')).toHaveAttribute('type', 'date');
     expect(
-      screen.getByText('Máximo 200 caracteres. Los resultados son sintéticos y sus citas solo se comprueban dentro de esta demostración.'),
+      screen.getByText('Máximo 200 caracteres. Los resultados provienen solo de fuentes de ejemplo.'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Buscar en fuentes sintéticas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buscar en fuentes de ejemplo' })).toBeInTheDocument();
     expect(screen.queryByText('Question or search phrase')).not.toBeInTheDocument();
     expect(longRuns(container)).toEqual([]);
   });
@@ -133,7 +133,7 @@ describe('legal search form', () => {
     serve(body());
     const user = userEvent.setup();
     render(<LegalPage />);
-    await user.click(screen.getByRole('button', { name: 'Buscar en fuentes sintéticas' }));
+    await user.click(screen.getByRole('button', { name: 'Buscar en fuentes de ejemplo' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Escriba una pregunta breve o una frase de búsqueda.');
     await user.click(within(screen.getByRole('group', { name: 'Idioma' })).getByRole('button', { name: 'English' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a short question or search phrase.');
@@ -146,14 +146,14 @@ describe('legal search form', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText('Pregunta o frase de búsqueda'), 'notice');
-    await user.click(screen.getByRole('button', { name: 'Buscar en fuentes sintéticas' }));
-    expect(await screen.findByRole('heading', { name: 'Pasajes sintéticos encontrados' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Buscar en fuentes de ejemplo' }));
+    expect(await screen.findByRole('heading', { name: 'Pasajes de ejemplo encontrados' })).toBeInTheDocument();
     expect(screen.getByText(/Encontrar un pasaje no prueba que una afirmación legal esté respaldada/)).toBeInTheDocument();
     expect(screen.getByText('afirmaciones no verificadas')).toBeInTheDocument();
-    expect(screen.getByText(/Incertidumbre: se encontraron varias fuentes sintéticas aplicables/)).toBeInTheDocument();
+    expect(screen.getByText(/Incertidumbre: se encontraron varias fuentes de ejemplo aplicables/)).toBeInTheDocument();
     expect(screen.getByText('Autoridad de la fuente:')).toBeInTheDocument();
-    expect(screen.getByText(/Dirección de la fuente sintética \(no es un recurso oficial verificado\)/)).toBeInTheDocument();
-    expect(screen.getByText('FUENTE SINTÉTICA DE DEMOSTRACIÓN')).toBeInTheDocument();
+    expect(screen.getByText(/Dirección de la fuente de ejemplo \(no es un recurso oficial verificado\)/)).toBeInTheDocument();
+    expect(screen.getByText('FUENTE DE EJEMPLO — NO ES UNA LEY REAL')).toBeInTheDocument();
     // The retrieved source keeps its own language and wording.
     expect(screen.getByText('Synthetic excerpt about a notice.').closest('[lang]')).toHaveAttribute('lang', 'en');
     expect(screen.getByRole('heading', { name: 'Synthetic notice title' })).toHaveAttribute('lang', 'en');
@@ -166,10 +166,10 @@ describe('legal search form', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText('Pregunta o frase de búsqueda'), 'notice');
-    await user.click(screen.getByRole('button', { name: 'Buscar en fuentes sintéticas' }));
+    await user.click(screen.getByRole('button', { name: 'Buscar en fuentes de ejemplo' }));
     expect(await screen.findByRole('heading', { name: 'No se encontró ningún pasaje respaldado' })).toBeInTheDocument();
     expect(
-      screen.getByText('No se encontró ningún pasaje sintético suficientemente relevante. Esto no prueba que no exista una ley real.'),
+      screen.getByText('No se encontró ningún pasaje de ejemplo suficientemente relevante. Esto no prueba que no exista una ley real.'),
     ).toBeInTheDocument();
   });
 
@@ -179,7 +179,7 @@ describe('legal search form', () => {
     const user = userEvent.setup();
     render(<LegalPage />);
     await user.type(screen.getByLabelText('Pregunta o frase de búsqueda'), 'notice');
-    await user.click(screen.getByRole('button', { name: 'Buscar en fuentes sintéticas' }));
+    await user.click(screen.getByRole('button', { name: 'Buscar en fuentes de ejemplo' }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Debe iniciar sesión.');
     expect(within(alert).getByRole('link', { name: 'Ir a la página de la cuenta' })).toHaveAttribute('href', '/account');
@@ -203,7 +203,7 @@ describe('account page', () => {
     const { container } = render(<AccountPage client={client()} />);
     expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Cuenta' })).toBeInTheDocument();
-    expect(screen.getByText('Solo cuentas ficticias de demostración')).toBeInTheDocument();
+    expect(screen.getByText('Use un correo inventado')).toBeInTheDocument();
     expect(screen.getByLabelText('Correo electrónico', { selector: '#create-email' })).toHaveAttribute('type', 'email');
     const password = screen.getByLabelText('Contraseña', { selector: '#create-password' });
     expect(password).toHaveAccessibleDescription('Al menos 15 caracteres. Puede usar una frase con espacios.');
@@ -286,7 +286,7 @@ describe('private cases page', () => {
     useLanguage('es');
     const { container } = render(<CasesPage client={client()} />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Casos privados' })).toBeInTheDocument();
-    expect(screen.getByText('Solo datos privados ficticios')).toBeInTheDocument();
+    expect(screen.getByText('Solo datos de ejemplo')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Sus casos' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Crear un caso' })).toBeInTheDocument();
     expect(screen.getByLabelText('Nombre del caso')).toBeRequired();
@@ -437,7 +437,7 @@ describe('dashboard home', () => {
   it('translates the fictional preview-state choice on document review', () => {
     useLanguage('es');
     render(<DashboardApp client={createSyntheticExtractionClient()} initialView="review" />);
-    const group = screen.getByRole('radiogroup', { name: 'Estado de la vista previa ficticia' });
+    const group = screen.getByRole('radiogroup', { name: 'Vista de ejemplo' });
     expect(within(group).getByRole('radio', { name: 'Aviso de ejemplo' })).toBeChecked();
     expect(within(group).getByRole('radio', { name: 'Sin texto legible' })).toBeInTheDocument();
   });

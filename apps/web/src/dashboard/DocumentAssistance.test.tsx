@@ -84,10 +84,10 @@ describe('Document assistance for a signed-in person', () => {
     const { source } = fakeSource();
     const { container } = show(source);
 
-    const list = await screen.findByRole('list', { name: /fictional demonstration documents/i });
+    const list = await screen.findByRole('list', { name: /sample documents/i });
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
     expect(within(list).getByText(EMPLOYMENT.summaryEn)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /use the fictional sample notice/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /use the sample notice/i })).not.toBeInTheDocument();
     expect(container.querySelector('input[type="file"]')).toBeNull();
   });
 
@@ -112,7 +112,7 @@ describe('Document assistance for a signed-in person', () => {
 
     expect(await screen.findByRole('list', { name: /your action plan/i })).toBeInTheDocument();
     expect(calls).toContain(`latest ${CASE} ${DOC}`);
-    expect(screen.getByText(`Showing the fictional document: ${EMPLOYMENT.titleEn}`)).toBeInTheDocument();
+    expect(screen.getByText(`Showing the sample document: ${EMPLOYMENT.titleEn}`)).toBeInTheDocument();
   });
 
   it('does not offer an employment reply or employment wording for a court notice', async () => {
@@ -136,7 +136,7 @@ describe('Document assistance for a signed-in person', () => {
     await choose(EMPLOYMENT);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be opened/i);
-    expect(screen.getByRole('button', { name: /use the fictional sample notice/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /use the sample notice/i })).toBeInTheDocument();
   });
 
   it('offers and describes the documents in Spanish', async () => {
@@ -159,7 +159,7 @@ describe('Document assistance for a signed-in person', () => {
     act(() => announceSessionChange());
 
     expect(await screen.findByRole('heading', { name: /step 1 of 5/i })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /use the fictional sample notice/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /use the sample notice/i })).toBeInTheDocument();
     expect(screen.queryByText(EMPLOYMENT.titleEn)).not.toBeInTheDocument();
   });
 });

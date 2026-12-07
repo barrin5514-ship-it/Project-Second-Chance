@@ -26,8 +26,8 @@ const PLAN_PREVIEWS: readonly PlanPreview[] = ['sample', 'no-readable-text'];
 
 const en = {
   previews: { sample: 'Sample notice', 'no-readable-text': 'No readable text' } as Record<PlanPreview, string>,
-  previewLegend: 'Fictional preview state (UI-only)',
-  previewGroup: 'Fictional preview state',
+  previewLegend: 'Your Action Plan',
+  previewGroup: 'Your Action Plan',
   boundary:
     'These are possible steps, not legal advice. Myra does not decide eligibility or work out deadlines, and nothing is sent or filed.',
   loading: 'Loading…',
@@ -53,8 +53,8 @@ const COPY: Record<Language, typeof en> = {
   en,
   es: {
     previews: { sample: 'Aviso de ejemplo', 'no-readable-text': 'Sin texto legible' },
-    previewLegend: 'Estado de la vista ficticia (solo interfaz)',
-    previewGroup: 'Estado de la vista ficticia',
+    previewLegend: 'Su plan de acción',
+    previewGroup: 'Su plan de acción',
     boundary:
       'Estos son pasos posibles, no asesoría legal. Myra no decide si usted califica ni calcula plazos, y no se envía ni se presenta nada.',
     loading: 'Cargando…',

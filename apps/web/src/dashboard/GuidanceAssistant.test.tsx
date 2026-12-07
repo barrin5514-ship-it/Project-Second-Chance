@@ -16,7 +16,7 @@ describe('dashboard guidance entry', () => {
 
   it('honors a guided starting preference from onboarding without another choice', () => {
     render(<GuidanceAssistant currentView="home" navigate={vi.fn()} initialMode="guided" />);
-    expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /start with the sample notice/i })).toBeInTheDocument();
     expect(screen.queryByText(/would you like me to guide you/i)).not.toBeInTheDocument();
   });
 
@@ -30,7 +30,7 @@ describe('dashboard guidance entry', () => {
     const navigate = vi.fn();
     render(<GuidanceAssistant currentView="home" navigate={navigate} />);
     await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
-    expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /start with the sample notice/i })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /open document review/i }));
     expect(navigate).toHaveBeenCalledWith('review');
   });
@@ -40,7 +40,7 @@ describe('dashboard guidance entry', () => {
     act(() => {
       window.dispatchEvent(new CustomEvent('psc-guidance-mode', { detail: { mode: 'guided' } }));
     });
-    expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /start with the sample notice/i })).toBeInTheDocument();
     act(() => {
       window.dispatchEvent(new CustomEvent('psc-guidance-mode', { detail: { mode: 'independent' } }));
     });
@@ -53,11 +53,11 @@ describe('dashboard guidance entry', () => {
     await userEvent.click(screen.getByRole('button', { name: /next step/i }));
     expect(screen.getByRole('heading', { name: /check what the review found/i })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /previous step/i }));
-    expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /start with the sample notice/i })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /explore on my own/i }));
     expect(screen.getByText(/guidance is available whenever you want it/i)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
-    expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /start with the sample notice/i })).toBeInTheDocument();
   });
 
   it('finishes a complete guided tour without submitting or starting a live session', async () => {
@@ -92,7 +92,7 @@ describe('dashboard guidance entry', () => {
     try {
       render(<GuidanceAssistant currentView="review" navigate={vi.fn()} />);
       await userEvent.click(screen.getByRole('button', { name: /guide me step by step/i }));
-      expect(screen.getByRole('heading', { name: /start with the fictional notice/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /start with the sample notice/i })).toBeInTheDocument();
       expect(screen.getByText(/step 1 of 5 · text guide/i)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /read this step aloud/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /stop reading/i })).not.toBeInTheDocument();

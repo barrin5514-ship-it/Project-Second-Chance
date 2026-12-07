@@ -139,13 +139,13 @@ const box = () => screen.getByLabelText(/question or search phrase/i) as HTMLTex
 
 async function search(user: User) {
   if (box().value === '') await user.type(box(), 'notice');
-  await user.click(screen.getByRole('button', { name: /search synthetic sources/i }));
+  await user.click(screen.getByRole('button', { name: /search sample sources/i }));
 }
 
 async function showResult(user: User) {
   await search(user);
   expect(await screen.findByText(TITLE)).toBeInTheDocument();
-  expect(screen.getByText('Verified synthetic claim:')).toBeInTheDocument();
+  expect(screen.getByText('Verified sample claim:')).toBeInTheDocument();
 }
 
 const expectNoResult = () => {
@@ -268,7 +268,7 @@ describe('A7: bounded checks', () => {
     await search(user);
     expect(await screen.findByRole('alert', {}, { timeout: 2_000 })).toHaveTextContent(/legal retrieval is unavailable/i);
     expect(world.retrieveSignals[0]!.aborted).toBe(true);
-    expect(screen.getByRole('button', { name: /search synthetic sources/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /search sample sources/i })).toBeEnabled();
     expectNoResult();
   });
 });
@@ -310,6 +310,6 @@ describe('A7: citation and excerpt integrity', () => {
     await search(user);
     expect(await screen.findByRole('alert')).toHaveTextContent(/legal retrieval is unavailable/i);
     expect(screen.queryByText(/forged claim/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Verified synthetic claim:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Verified sample claim:')).not.toBeInTheDocument();
   });
 });

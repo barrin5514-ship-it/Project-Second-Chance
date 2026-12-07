@@ -27,13 +27,13 @@ const en = {
     heading: (step: number, name: string) => `Step ${step} of 5: ${name}`,
     about:
       'An employment notice is a letter from an employer or a background-check company, for example a notice before or after a decision based on a background report.',
-    sampleOnly: 'Fictional sample only.',
+    sampleOnly: 'Sample only.',
     sampleOnlyDetail:
-      'Real documents cannot be added here. This preview uses an invented notice so you can see how the review works.',
-    useSample: 'Use the fictional sample notice',
+      'Real documents cannot be added here.',
+    useSample: 'Use the sample notice',
     stoppedAt: (step: number, name: string) => `You stopped at step ${step} of 5: ${name}.`,
     continueSaved: 'Continue where you stopped',
-    reading: 'Myra is reading the fictional notice on this device…',
+    reading: 'Myra is reading the sample notice on this device…',
     readProblem: 'The sample notice could not be read right now. Nothing was saved.',
     tryAgain: 'Try again',
     back: 'Back',
@@ -85,7 +85,7 @@ const en = {
   },
   review: {
     heading: 'Review what Myra found',
-    uiOnly: 'UI-only preview with fictional data. Not connected to a server, and no real records are used.',
+    uiOnly: 'Not connected to a server. Nothing here is a real record.',
     intro:
       'These are possible details read from the document. Check each one against the page it came from. Nothing here is legal advice or a decision about your situation.',
     deletedDuringChange: 'This document is no longer available. Your change was not saved, and nothing from it is shown.',
@@ -188,13 +188,13 @@ const es: JourneyCopy = {
     heading: (step, name) => `Paso ${step} de 5: ${name}`,
     about:
       'Un aviso de empleo es una carta de un empleador o de una empresa de verificación de antecedentes, por ejemplo un aviso antes o después de una decisión basada en un informe de antecedentes.',
-    sampleOnly: 'Solo ejemplo ficticio.',
+    sampleOnly: 'Solo ejemplo.',
     sampleOnlyDetail:
-      'Aquí no se pueden agregar documentos reales. Esta vista usa un aviso inventado, escrito en inglés, para mostrar cómo funciona la revisión.',
-    useSample: 'Usar el aviso de ejemplo ficticio',
+      'Aquí no se pueden agregar documentos reales.',
+    useSample: 'Usar el aviso de ejemplo',
     stoppedAt: (step, name) => `Se quedó en el paso ${step} de 5: ${name}.`,
     continueSaved: 'Continuar donde se quedó',
-    reading: 'Myra está leyendo el aviso ficticio en este dispositivo…',
+    reading: 'Myra está leyendo el aviso de ejemplo en este dispositivo…',
     readProblem: 'No se pudo leer el aviso de ejemplo en este momento. No se guardó nada.',
     tryAgain: 'Intentar de nuevo',
     back: 'Atrás',
@@ -247,7 +247,7 @@ const es: JourneyCopy = {
   },
   review: {
     heading: 'Revise lo que Myra encontró',
-    uiOnly: 'Vista de demostración con datos ficticios. No está conectada a un servidor y no se usan registros reales.',
+    uiOnly: 'No está conectada a un servidor. Nada de esto es un registro real.',
     intro:
       'Estos son posibles datos leídos en el documento. Compare cada uno con la página de donde salió. Nada aquí es asesoría legal ni una decisión sobre su situación.',
     deletedDuringChange:

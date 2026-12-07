@@ -50,7 +50,7 @@ export const OFFICIAL_COURT_LOOKUPS: readonly OfficialCourtLookup[] = [
 const en = {
   newTab: ' (opens in a new tab)',
   checked: (date: string): string => `Checked by the project on ${date}.`,
-  boundary: 'Fictional court search demo only. No live court records are searched, and nothing here is a real court result.',
+  boundary: 'Simulated search only. No live court records are searched, and nothing here is a real court result.',
   howTitle: 'How to look yourself',
   steps: [
     'Pick the state where the case was handled. This guide covers Georgia and Nebraska only.',
@@ -73,7 +73,7 @@ const COPY: Record<Language, typeof en> = {
     newTab: ' (se abre en una pestaña nueva)',
     checked: (date) => `Revisado por el proyecto el ${date}.`,
     boundary:
-      'Solo búsqueda judicial de demostración con datos ficticios. No se consultan registros reales y nada aquí es un resultado judicial real.',
+      'Solo búsqueda simulada. No se consultan registros judiciales reales y nada aquí es un resultado judicial real.',
     howTitle: 'Cómo buscar usted',
     steps: [
       'Elija el estado donde se tramitó el caso. Esta guía cubre solo Georgia y Nebraska.',

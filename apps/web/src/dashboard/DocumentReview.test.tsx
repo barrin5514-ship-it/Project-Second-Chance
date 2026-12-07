@@ -30,7 +30,7 @@ describe('DocumentReview', () => {
     const { client, load } = await loadedClient();
     renderReview(client, load);
     expect(screen.getByRole('heading', { name: /review what myra found/i })).toBeInTheDocument();
-    expect(screen.getByText(/ui-only preview with fictional data/i)).toBeInTheDocument();
+    expect(screen.getByText(/not connected to a server/i)).toBeInTheDocument();
   });
 
   it('reads the review summary aloud locally without contacting a provider', async () => {

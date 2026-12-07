@@ -101,7 +101,7 @@ test.describe('Myra companion on a phone viewport', () => {
     const minimise = page.getByRole('button', { name: 'Minimise Myra' });
     expect(await receivesPointerAtCentre(minimise)).toBe(true);
 
-    const search = page.getByRole('button', { name: 'Search synthetic sources' });
+    const search = page.getByRole('button', { name: 'Search sample sources' });
     await search.scrollIntoViewIfNeeded();
     expect(await receivesPointerAtCentre(search), 'search action after scrolling it into view').toBe(true);
     await page.evaluate(() => window.scrollTo(0, 0));

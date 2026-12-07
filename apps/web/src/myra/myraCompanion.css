@@ -48,8 +48,14 @@
 }
 
 .myra-companion-greeting,
-.myra-companion-intro {
+.myra-companion-intro,
+.myra-companion-disclosure {
   margin: 0;
+}
+
+.myra-companion-disclosure {
+  color: #43556c;
+  font-size: 0.74rem;
 }
 
 .myra-companion-status {
@@ -285,8 +291,14 @@
 }
 
 .myra-companion[data-state='expanded'] .myra-companion-greeting,
-.myra-companion[data-state='expanded']:not([data-layout='docked']) .myra-companion-intro {
+.myra-companion[data-state='expanded']:not([data-layout='docked']) .myra-companion-intro,
+.myra-companion[data-state='expanded']:not([data-layout='docked']) .myra-companion-disclosure {
   display: none;
+}
+
+.myra-companion[data-state='expanded'] .myra-companion-disclosure {
+  order: 3;
+  flex-basis: 100%;
 }
 
 .myra-companion[data-state='expanded'] .myra-companion-intro {
@@ -396,7 +408,8 @@
 }
 
 .myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-greeting,
-.myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-intro {
+.myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-intro,
+.myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-disclosure {
   display: none;
 }
 
@@ -566,7 +579,13 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
     grid-column: 1;
     grid-row: 2;
     align-items: stretch;
-    padding: 0.5rem 1.1rem 1.25rem;
+    /* Tight on a phone so her button stays on screen under any warning. */
+    gap: 0.4rem;
+    padding: 0.35rem 1.1rem 0.9rem;
+  }
+
+  .myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-intro {
+    line-height: 1.4;
   }
 }
 

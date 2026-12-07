@@ -73,7 +73,7 @@ async function search(
   await page.locator('#legal-query').fill(query);
   if (options.jurisdiction) await page.locator('#legal-jurisdiction').selectOption(options.jurisdiction);
   if (options.asOf) await page.locator('#legal-as-of').fill(options.asOf);
-  await page.getByRole('button', { name: /search synthetic sources/i }).click();
+  await page.getByRole('button', { name: /search sample sources/i }).click();
 }
 
 async function showNoticeResult(page: Page): Promise<void> {
@@ -139,7 +139,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
     const item = page.locator('.legal-match').first();
     await expect(item.getByRole('heading', { name: NOTICE_TITLE })).toBeVisible();
     await expect(item).toContainText('Source authority: Synthetic Georgia Demonstration Authority');
-    await expect(item).toContainText('Synthetic source version: synthetic-v1');
+    await expect(item).toContainText('Sample source version: synthetic-v1');
     await expect(item).toContainText('Effective 2026-01-01 (no end date recorded)');
     await expect(item).toContainText('Jurisdiction: GA');
     const citation = `cit_syn-ga-notice-v1_${String(match['passageStart'])}_${String(match['passageEnd'])}`;
@@ -150,12 +150,12 @@ test.describe('legal workflow in a real browser (A7)', () => {
     );
     await expect(item.locator('.legal-source-url code')).toHaveText('https://example.invalid/synthetic/georgia-notice');
     await expect(item.locator('.legal-source-url')).toContainText('not a verified official resource');
-    await expect(item.locator('.legal-synthetic-badge')).toHaveText('SYNTHETIC DEMONSTRATION SOURCE');
+    await expect(item.locator('.legal-synthetic-badge')).toHaveText('SAMPLE SOURCE — NOT REAL LAW');
     const excerpt = await item.locator('blockquote').textContent();
     expect(excerpt).toBe(match['excerpt']);
     expect(excerpt!.length).toBe(Number(match['passageEnd']) - Number(match['passageStart']));
     expect(excerpt).toContain(NOTICE_CLAIM);
-    await expect(item.locator('.legal-supported-claim')).toContainText(`Verified synthetic claim: ${NOTICE_CLAIM}`);
+    await expect(item.locator('.legal-supported-claim')).toContainText(`Verified sample claim: ${NOTICE_CLAIM}`);
     await expect(page.getByText(/not legal advice/i).first()).toBeVisible();
     expect(external).toEqual([]);
   });
@@ -192,11 +192,11 @@ test.describe('legal workflow in a real browser (A7)', () => {
   test('shows abstention and unavailable states without inventing an answer', async ({ page }) => {
     await newAccount(page, 'legal-abstain');
     await search(page, 'zzqx');
-    await expect(page.getByText(/no sufficiently relevant synthetic passage/i)).toBeVisible();
+    await expect(page.getByText(/no sufficiently relevant sample passage/i)).toBeVisible();
     await expect(page.locator('.legal-match')).toHaveCount(0);
 
     await search(page, NOTICE_QUERY, { asOf: '2025-06-01' });
-    await expect(page.getByText(/no reviewed synthetic source is available/i)).toBeVisible();
+    await expect(page.getByText(/no reviewed sample source is available/i)).toBeVisible();
     await expect(page.locator('.legal-match')).toHaveCount(0);
 
     // Network-layer server failure: the page must report it, not guess.
@@ -423,7 +423,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
     await expect(page.getByRole('status').first()).toContainText(/loading/i);
     await page.clock.runFor(25_000);
     await expect(page.getByRole('alert')).toContainText(/legal retrieval is unavailable/i, WAIT);
-    await expect(page.getByRole('button', { name: /search synthetic sources/i })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /search sample sources/i })).toBeEnabled();
     for (const route of stalled) await route.abort().catch(() => undefined);
   });
 
