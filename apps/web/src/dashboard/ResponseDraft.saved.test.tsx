@@ -1,0 +1,251 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { announceSessionChange } from '../session/sessionSignal';
+import { ResponseDraft } from './EmploymentJourney';
+import type { FieldView } from './extractionTypes';
+
+/** Follows docs/process/API-CONTRACT-SAVE-RESUME-2026-12-07.md and its review amendment. */
+const DRAFT = '/api/drafts/employment-notice';
+
+interface Stored {
+  text: string;
+  version: number;
+  approved: boolean;
+}
+
+const server = {
+  signedIn: true,
+  down: false,
+  sessionRef: 'session-a',
+  draft: null as Stored | null,
+  writes: [] as { method: string; url: string; body: unknown; sessionRef: string | null }[],
+};
+
+function reply(status: number, body?: unknown): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'X-PSC-Session-Ref': server.sessionRef },
+  });
+}
+
+function payload(draft: Stored | null): unknown {
+  if (draft === null) return { draft: null };
+  return {
+    draft: {
+      text: draft.text,
+      version: draft.version,
+      updatedAt: '2026-12-07T18:00:00.000Z',
+      approval: { approved: draft.approved, approvedAt: draft.approved ? '2026-12-07T18:00:00.000Z' : null },
+    },
+  };
+}
+
+async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const url = String(input);
+  const method = init.method ?? 'GET';
+  if (server.down) return reply(503, { error: 'unavailable' });
+  if (!server.signedIn) return reply(401, { error: 'unauthenticated' });
+  if (url === '/api/auth/csrf') return reply(200, { csrfToken: 'token' });
+  const headers = new Headers(init.headers);
+  const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : null;
+  if (method !== 'GET') {
+    server.writes.push({ method, url, body, sessionRef: headers.get('X-PSC-Session-Ref') });
+    if (headers.get('X-PSC-Session-Ref') !== server.sessionRef) return reply(409, { error: 'account-changed' });
+  }
+  if (url === DRAFT && method === 'GET') return reply(200, payload(server.draft));
+  if (url === DRAFT && method === 'PUT') {
+    const { text, expectedVersion } = body as { text: string; expectedVersion: number | null };
+    if (expectedVersion !== (server.draft?.version ?? null)) return reply(409, { error: 'conflict' });
+    const unchanged = server.draft?.text === text;
+    server.draft = { text, version: (server.draft?.version ?? 0) + 1, approved: unchanged && !!server.draft?.approved };
+    return reply(200, payload(server.draft));
+  }
+  if (url === `${DRAFT}/approval` && server.draft !== null) {
+    if (method === 'POST' && (body as { version: number }).version !== server.draft.version) {
+      return reply(409, { error: 'conflict' });
+    }
+    server.draft = { ...server.draft, approved: method === 'POST' };
+    return reply(200, payload(server.draft));
+  }
+  if (url === DRAFT && method === 'DELETE') {
+    server.draft = null;
+    return reply(204);
+  }
+  return reply(404, { error: 'not-found' });
+}
+
+const FIELDS: FieldView[] = [
+  {
+    id: 'field-1',
+    key: 'organization-name',
+    state: 'confirmed',
+    originalValue: 'Example Widgets Co. (fictional)',
+    correctedValue: null,
+    source: { page: 1, excerpt: 'Example Widgets Co.' },
+  } as FieldView,
+];
+
+const textbox = () => screen.getByRole('textbox', { name: /draft response/i });
+const approval = () => screen.getByRole('checkbox', { name: /i have reviewed this draft/i });
+const copyButton = () => screen.getByRole('button', { name: /copy draft/i });
+const savedNote = () => screen.findByText(/saved to your account/i, undefined, { timeout: 4000 });
+
+describe('response draft saved to the account', () => {
+  const writeText = vi.fn(async () => undefined);
+
+  beforeEach(() => {
+    server.signedIn = true;
+    server.down = false;
+    server.sessionRef = 'session-a';
+    server.draft = null;
+    server.writes = [];
+    writeText.mockClear();
+    vi.stubGlobal('fetch', vi.fn(fakeFetch));
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('brings back the saved text and its approval after a reload', async () => {
+    server.draft = { text: 'My saved fictional reply', version: 3, approved: true };
+    render(<ResponseDraft fields={FIELDS} />);
+
+    await waitFor(() => expect(textbox()).toHaveValue('My saved fictional reply'));
+    expect(approval()).toBeChecked();
+    expect(copyButton()).toBeEnabled();
+    expect(server.writes).toEqual([]);
+  });
+
+  it('does not save the suggested draft just because it was shown', async () => {
+    render(<ResponseDraft fields={FIELDS} />);
+
+    expect(await screen.findByText(/not saved yet/i)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(server.writes).toEqual([]);
+  });
+
+  it('saves edits by itself, bound to the version and sign-in it read', async () => {
+    server.draft = { text: 'Start', version: 1, approved: false };
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Start'));
+
+    await userEvent.type(textbox(), ' more');
+    await savedNote();
+
+    expect(server.draft?.text).toBe('Start more');
+    expect(server.writes).toEqual([
+      { method: 'PUT', url: DRAFT, body: { text: 'Start more', expectedVersion: 1 }, sessionRef: 'session-a' },
+    ]);
+  });
+
+  it('saves the exact text before recording approval, and copies only that text', async () => {
+    render(<ResponseDraft fields={FIELDS} />);
+    await screen.findByText(/not saved yet/i);
+
+    await userEvent.click(approval());
+    await waitFor(() => expect(copyButton()).toBeEnabled());
+
+    expect(server.writes.map((write) => write.method)).toEqual(['PUT', 'POST']);
+    expect(server.draft).toMatchObject({ version: 1, approved: true });
+    await userEvent.click(copyButton());
+    expect(writeText).toHaveBeenCalledWith(server.draft?.text);
+    expect(await screen.findByText(/nothing was sent or filed/i)).toBeInTheDocument();
+  });
+
+  it('withdraws approval as soon as an approved draft is edited', async () => {
+    server.draft = { text: 'Approved', version: 2, approved: true };
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(approval()).toBeChecked());
+
+    await userEvent.type(textbox(), '!');
+
+    expect(approval()).not.toBeChecked();
+    expect(copyButton()).toBeDisabled();
+    await savedNote();
+    expect(server.draft).toMatchObject({ text: 'Approved!', approved: false });
+  });
+
+  it('records on the server that approval was withdrawn', async () => {
+    server.draft = { text: 'Approved', version: 2, approved: true };
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(approval()).toBeChecked());
+
+    await userEvent.click(approval());
+
+    await waitFor(() => expect(server.draft?.approved).toBe(false));
+    expect(copyButton()).toBeDisabled();
+  });
+
+  it('does not overwrite a draft that was changed somewhere else', async () => {
+    server.draft = { text: 'Old', version: 1, approved: false };
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Old'));
+    server.draft = { text: 'Newer from my phone', version: 2, approved: false };
+
+    await userEvent.type(textbox(), ' mine');
+
+    expect(await screen.findByRole('alert', undefined, { timeout: 4000 })).toHaveTextContent(/changed somewhere else/i);
+    expect(server.draft.text).toBe('Newer from my phone');
+    expect(textbox()).toHaveValue('Old mine');
+    await userEvent.click(screen.getByRole('button', { name: /use the saved version/i }));
+    expect(textbox()).toHaveValue('Newer from my phone');
+  });
+
+  it('forgets the text when another account takes over this browser', async () => {
+    server.draft = { text: 'Private to the first account', version: 1, approved: false };
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Private to the first account'));
+    server.sessionRef = 'session-b';
+    server.draft = null;
+
+    await userEvent.type(textbox(), ' secret');
+
+    await waitFor(() => expect(textbox()).not.toHaveValue(expect.stringContaining('Private')), { timeout: 4000 });
+    expect(server.draft).toBeNull();
+  });
+
+  it('reloads when another tab announces a sign-in change', async () => {
+    server.draft = { text: 'First account text', version: 1, approved: false };
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('First account text'));
+    server.sessionRef = 'session-b';
+    server.draft = { text: 'Second account text', version: 1, approved: false };
+
+    announceSessionChange();
+
+    await waitFor(() => expect(textbox()).toHaveValue('Second account text'), { timeout: 4000 });
+  });
+
+  it('still works signed out, and says nothing is being saved', async () => {
+    server.signedIn = false;
+    render(<ResponseDraft fields={FIELDS} />);
+
+    expect(await screen.findByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/account');
+    await userEvent.click(approval());
+    expect(copyButton()).toBeEnabled();
+    expect(server.writes).toEqual([]);
+  });
+
+  it('says so when saving is unavailable and keeps the local draft usable', async () => {
+    server.down = true;
+    render(<ResponseDraft fields={FIELDS} />);
+
+    expect(await screen.findByText(/saving is unavailable/i)).toBeInTheDocument();
+    await userEvent.click(approval());
+    expect(copyButton()).toBeEnabled();
+  });
+
+  it('deletes the saved draft when asked', async () => {
+    server.draft = { text: 'Remove me', version: 4, approved: false };
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Remove me'));
+
+    await userEvent.click(screen.getByRole('button', { name: /delete saved draft/i }));
+
+    await waitFor(() => expect(server.draft).toBeNull());
+    expect((textbox() as HTMLTextAreaElement).value).toContain('Example Widgets Co. (fictional)');
+  });
+});

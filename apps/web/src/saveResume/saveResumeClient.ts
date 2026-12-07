@@ -1,0 +1,141 @@
+/**
+ * Account save-and-resume. Contract:
+ * docs/process/API-CONTRACT-SAVE-RESUME-2026-12-07.md. Every write names the
+ * sign-in that read the data, so a stale page cannot write into another account.
+ * Nothing is kept in browser storage.
+ */
+export class SignedOut extends Error {}
+export class AccountChanged extends Error {}
+export class Conflict extends Error {}
+
+const DRAFT = '/api/drafts/employment-notice';
+const PROGRESS = '/api/progress';
+const SESSION_HEADER = 'X-PSC-Session-Ref';
+const TIME_LIMIT_MS = 10_000;
+
+export interface SavedDraft {
+  readonly text: string;
+  readonly version: number;
+  readonly approved: boolean;
+}
+
+export const STEP_IDS = ['get-started', 'review-documents', 'build-plan', 'address-records', 'next-steps'] as const;
+export type StepId = (typeof STEP_IDS)[number];
+export type StepState = 'not-started' | 'in-progress' | 'completed';
+
+export interface Progress {
+  readonly states: Record<StepId, StepState>;
+  readonly resumeStep: number | null;
+}
+
+async function call(url: string, init: RequestInit = {}): Promise<Response> {
+  const response = await fetch(url, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(TIME_LIMIT_MS),
+    ...init,
+  });
+  if (response.status === 401) throw new SignedOut();
+  return response;
+}
+
+async function json(response: Response): Promise<Record<string, unknown>> {
+  const body: unknown = await response.json();
+  if (typeof body !== 'object' || body === null) throw new Error('invalid-response');
+  return body as Record<string, unknown>;
+}
+
+function sessionOf(response: Response): string {
+  const reference = response.headers.get(SESSION_HEADER);
+  if (reference === null || reference.length === 0) throw new Error('missing-session');
+  return reference;
+}
+
+async function write(url: string, method: string, sessionRef: string, body?: unknown): Promise<Response> {
+  const csrf = (await json(await call('/api/auth/csrf')))['csrfToken'];
+  if (typeof csrf !== 'string' || csrf.length === 0) throw new Error('csrf');
+  const response = await call(url, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      'x-csrf-token': csrf,
+      [SESSION_HEADER]: sessionRef,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  if (response.status === 409) {
+    if ((await json(response))['error'] === 'account-changed') throw new AccountChanged();
+    throw new Conflict();
+  }
+  if (!response.ok) throw new Error('write-failed');
+  if (response.status !== 204 && sessionOf(response) !== sessionRef) throw new AccountChanged();
+  return response;
+}
+
+function draftFrom(value: unknown): SavedDraft | null {
+  if (value === null) return null;
+  const draft = value as { text?: unknown; version?: unknown; approval?: { approved?: unknown } };
+  if (typeof draft?.text !== 'string' || typeof draft.version !== 'number') throw new Error('invalid-draft');
+  return { text: draft.text, version: draft.version, approved: draft.approval?.approved === true };
+}
+
+async function savedFrom(response: Response): Promise<SavedDraft> {
+  const draft = draftFrom((await json(response))['draft']);
+  if (draft === null) throw new Error('invalid-draft');
+  return draft;
+}
+
+export async function readDraft(): Promise<{ draft: SavedDraft | null; sessionRef: string }> {
+  const response = await call(DRAFT);
+  if (!response.ok) throw new Error('read-failed');
+  return { draft: draftFrom((await json(response))['draft']), sessionRef: sessionOf(response) };
+}
+
+export async function saveDraft(text: string, expectedVersion: number | null, sessionRef: string): Promise<SavedDraft> {
+  return savedFrom(await write(DRAFT, 'PUT', sessionRef, { text, expectedVersion }));
+}
+
+export async function setDraftApproval(approved: boolean, version: number, sessionRef: string): Promise<SavedDraft> {
+  const url = `${DRAFT}/approval`;
+  return savedFrom(
+    approved ? await write(url, 'POST', sessionRef, { version }) : await write(url, 'DELETE', sessionRef),
+  );
+}
+
+export async function deleteDraft(sessionRef: string): Promise<void> {
+  await write(DRAFT, 'DELETE', sessionRef);
+}
+
+async function progressFrom(response: Response): Promise<Progress> {
+  const progress = (await json(response))['progress'] as
+    | { steps?: { stepId?: unknown; state?: unknown }[]; resume?: { step?: unknown } | null }
+    | undefined;
+  const states = {} as Record<StepId, StepState>;
+  for (const id of STEP_IDS) {
+    const state = progress?.steps?.find((item) => item.stepId === id)?.state;
+    if (state !== 'not-started' && state !== 'in-progress' && state !== 'completed') throw new Error('invalid-progress');
+    states[id] = state;
+  }
+  const step = progress?.resume?.step;
+  return { states, resumeStep: typeof step === 'number' ? step : null };
+}
+
+export async function readProgress(): Promise<{ progress: Progress; sessionRef: string }> {
+  const response = await call(PROGRESS);
+  if (!response.ok) throw new Error('read-failed');
+  const sessionRef = sessionOf(response);
+  return { progress: await progressFrom(response), sessionRef };
+}
+
+export async function setStepState(stepId: StepId, state: StepState, sessionRef: string): Promise<Progress> {
+  return progressFrom(await write(PROGRESS, 'PUT', sessionRef, { stepId, state }));
+}
+
+export async function setResumeStep(step: number, sessionRef: string): Promise<Progress> {
+  return progressFrom(
+    await write(PROGRESS, 'PUT', sessionRef, {
+      resume: { walkthrough: 'employment-notice', step, documentId: 'fictional-notice-001' },
+    }),
+  );
+}

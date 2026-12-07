@@ -164,6 +164,11 @@ export const es: Messages = {
   companion: {
     title: 'Myra',
     live: 'Sesión en vivo abierta',
+    modeLegend: 'Cómo ayuda Myra',
+    modeVideo: 'Videollamada',
+    modeText: 'Solo texto (menos datos)',
+    textOnlyNote: 'Myra responde por escrito. No hay videollamada abierta y no se inicia ninguna.',
+    textOnly: 'Solo texto',
     notConnected: 'Sin conexión',
     portraitLabel: 'Myra, una guía con IA',
     intro:
@@ -189,6 +194,10 @@ export const es: Messages = {
     micMuted: 'Micrófono silenciado.',
     micOn: 'Micrófono encendido.',
     statusStopping: 'Terminando la sesión en vivo y cerrando la conexión...',
+    quietWarning: '¿Sigue ahí? Para ahorrar minutos, la llamada terminará pronto si sigue en silencio.',
+    keepTalking: 'Seguir hablando',
+    endedQuiet: 'La llamada terminó después de un minuto de silencio, para ahorrar minutos.',
+    endedHidden: 'La llamada terminó porque la página quedó en segundo plano.',
     statusStopped: 'La sesión en vivo terminó. La guía de texto de abajo sigue disponible.',
     statusClosing: 'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra.',
     statusUnavailable: 'El avatar en vivo no está disponible. La guía de texto de abajo sigue disponible.',
@@ -803,6 +812,8 @@ export const es: Messages = {
     voiceHelp: 'Voice help',
     startListening: 'Start listening',
     docsHeading: 'Sus documentos',
+    savedResources:
+      'Los recursos legales guardados se almacenan con su cuenta. Puede quitarlos en la página de apoyo legal; al eliminar su cuenta también se eliminan.',
     docsLiveBody:
       'Sus casos y documentos se guardan cifrados en este dispositivo. Usted elige qué subir, y al eliminar un documento o un caso se quita del almacenamiento activo.',
     docsLiveLink: 'Ir a los casos para revisar o eliminar sus documentos',

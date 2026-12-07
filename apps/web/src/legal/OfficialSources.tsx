@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { Language } from '../i18n/languages';
 import { requestOfficialSources, OfficialApiError, type OfficialResponse } from './officialClient';
+import { useSavedResources } from './savedResourcesClient';
+import { SAVED_COPY } from './savedResourcesCopy';
+import './savedResources.css';
 
 export interface OfficialSourcesProps {
   readonly query: string;
@@ -50,6 +53,9 @@ export default function OfficialSources({ query, language, client = requestOffic
   const [message, setMessage] = useState<string>('');
 
   const disabled = query.trim().length === 0 || status === 'loading';
+  // Asked only once there is something to save; signed-out visitors get no control.
+  const saved = useSavedResources(status === 'ok');
+  const savedCopy = SAVED_COPY[language];
 
   async function search(): Promise<void> {
     setStatus('loading');
@@ -84,6 +90,11 @@ export default function OfficialSources({ query, language, client = requestOffic
       </p>
       {status === 'insufficient' ? <p role="status">{copy.insufficient}</p> : null}
       {status === 'error' ? <p role="alert">{message}</p> : null}
+      {saved.failed ? <p role="alert">{savedCopy.failed}</p> : null}
+      {saved.status === 'unavailable' ? <p>{savedCopy.unavailable}</p> : null}
+      <p className="visually-hidden" role="status">
+        {saved.changed === null ? '' : savedCopy[saved.changed]}
+      </p>
       {status === 'ok' && response !== null ? (
         <ol className="legal-official-list">
           {response.matches.map((match) => (
@@ -95,6 +106,29 @@ export default function OfficialSources({ query, language, client = requestOffic
               <p className="legal-official-limits">
                 <strong>{copy.limits}:</strong> {match.limitations}
               </p>
+              {saved.status === 'ready' ? (
+                saved.items.some((item) => item.sourceId === match.sourceId) ? (
+                  <button
+                    type="button"
+                    className="legal-official-save"
+                    aria-disabled={saved.busy.has(match.sourceId)}
+                    aria-label={`${savedCopy.remove} ${match.title}`}
+                    onClick={() => saved.remove(match.sourceId)}
+                  >
+                    {savedCopy.remove}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="legal-official-save"
+                    aria-disabled={saved.busy.has(match.sourceId)}
+                    aria-label={`${savedCopy.save} ${match.title}`}
+                    onClick={() => saved.save(match.sourceId)}
+                  >
+                    {savedCopy.save}
+                  </button>
+                )
+              ) : null}
               <a
                 href={match.officialUrl}
                 target="_blank"

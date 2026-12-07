@@ -317,6 +317,15 @@
   height: 9rem;
 }
 
+/* During a call her face stays put while captions and typing scroll under it. */
+.myra-companion:not([data-layout='docked'])[data-state='expanded'] .anam-live[data-anam-phase='live'] .anam-live-stage {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  aspect-ratio: auto;
+  height: clamp(8rem, 26vh, 13rem);
+}
+
 @media (min-width: 62rem) {
   /* Face on the left, conversation on the right. */
   .myra-companion[data-layout='docked'][data-state='expanded'] .anam-live {
@@ -632,4 +641,44 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   body.has-myra-companion:not(.myra-companion-expanded):not(.myra-companion-dismissed):has(.myra-companion:not([data-layout='docked']) :is(.anam-live-error, .anam-live-captions:not([hidden]), .anam-live-controls:not([hidden]))) {
     padding-bottom: 22rem;
   }
+}
+
+/* ---------- Video call or text only ---------- */
+.myra-companion-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.85rem;
+}
+
+.myra-companion-mode legend {
+  font-weight: 700;
+}
+
+.myra-companion-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+}
+
+.myra-companion-textonly {
+  margin: 0 0 0.5rem;
+  color: #4b5a6e;
+  font-size: 0.85rem;
+}
+
+.anam-live-quiet {
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.75rem;
+  border-left: 4px solid #b8893f;
+  background: #fdf3dd;
+  color: #27364a;
+}
+
+.anam-live-quiet p {
+  margin: 0 0 0.4rem;
 }
