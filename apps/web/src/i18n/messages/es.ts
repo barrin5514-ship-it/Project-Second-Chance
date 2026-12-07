@@ -528,6 +528,7 @@ export const es: Messages = {
       tooManyUploads: 'Hay demasiadas subidas en curso para esta cuenta. Espere un momento e inténtelo de nuevo.',
       rateLimited: 'Demasiados intentos. Espere unos minutos e inténtelo de nuevo.',
       tooLarge: 'Ese archivo es demasiado grande. El límite es de 5 MiB.',
+      validationBusy: 'La revisión del archivo está ocupada, así que no se guardó nada. Espere un momento e inténtelo de nuevo.',
       invalid: 'No se aceptó la solicitud. Revise los campos y use un PDF, PNG o JPEG de menos de 5 MiB.',
       timeout: 'La solicitud tardó demasiado o no llegó al servidor. Inténtelo de nuevo.',
       forbidden: 'No se pudo verificar la solicitud. Actualice la página e inténtelo de nuevo.',
@@ -811,10 +812,10 @@ export const es: Messages = {
     sayNo: 'Siempre puede decir que no y seguir usando la guía de texto local.',
     voiceHeading: 'Ayuda de voz del navegador',
     voice:
-      'El control opcional {voiceHelp} (ayuda de voz) usa el propio servicio de reconocimiento de voz de este navegador. Según el navegador, ese servicio puede enviar el audio del micrófono al proveedor del navegador para procesarlo. Project Second Chance no envía ese audio a Anam ni a su propio servidor de aplicaciones, y el avatar de Myra en vivo es una sesión separada que requiere consentimiento. Los comandos de voz escritos permanecen en este navegador. La narración en voz alta usa el servicio de síntesis de voz del navegador, que puede usar una voz remota según el navegador. El micrófono se solicita solo después de que pulse {startListening}, y puede dejar de escuchar de inmediato.',
+      'El control opcional {voiceHelp} usa el propio servicio de reconocimiento de voz de este navegador. Según el navegador, ese servicio puede enviar el audio del micrófono al proveedor del navegador para procesarlo. Project Second Chance no envía ese audio a Anam ni a su propio servidor de aplicaciones, y el avatar de Myra en vivo es una sesión separada que requiere consentimiento. Los comandos de voz escritos permanecen en este navegador. La narración en voz alta usa el servicio de síntesis de voz del navegador, que puede usar una voz remota según el navegador. El micrófono se solicita solo después de que pulse {startListening}, y puede dejar de escuchar de inmediato.',
     /** The voice control itself is English-only, so its names stay English (lang="en"). */
-    voiceHelp: 'Voice help',
-    startListening: 'Start listening',
+    voiceHelp: 'Ayuda de voz',
+    startListening: 'Empezar a escuchar',
     docsHeading: 'Sus documentos',
     savedResources:
       'Los recursos legales guardados se almacenan con su cuenta. Puede quitarlos en la página de apoyo legal; al eliminar su cuenta también se eliminan.',

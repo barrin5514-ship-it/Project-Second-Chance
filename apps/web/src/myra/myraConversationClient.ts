@@ -1,3 +1,5 @@
+import type { Language } from '../i18n/languages';
+
 export interface MyraConversationTurn {
   readonly role: 'user' | 'assistant';
   readonly content: string;
@@ -27,6 +29,8 @@ export interface MyraConversationInput {
   readonly history: readonly MyraConversationTurn[];
   readonly jurisdiction: 'GA' | 'NE';
   readonly caseId?: string;
+  /** Language of the scripted reply. Defaults to English. */
+  readonly language?: Language;
 }
 
 export interface MyraConversationClient {
@@ -100,6 +104,46 @@ const DECISION = /eligib|qualif|deadline|due date|how long do i have|will i win|
 const FALLBACK_TEXT =
   'I cannot decide eligibility, deadlines or outcomes. A legal aid organization or a qualified lawyer can look at your situation and tell you what applies.';
 
+interface Wording {
+  readonly answers: Record<'notice' | 'help' | 'next', string>;
+  readonly general: string;
+  readonly refusal: string;
+  readonly refusalNote: string;
+  readonly previewNote: string;
+  readonly noCaseDetails: string;
+  readonly disclaimer: string;
+  followUp(previous: string): string;
+}
+
+const SPANISH: Wording = {
+  answers: {
+    notice:
+      'Un aviso suele explicar qué pasó, quién lo envió y qué pide la persona que lo envía. Léalo despacio y anote las fechas tal como están escritas. Puedo explicar términos generales, pero no le diré lo que una fecha significa para usted.',
+    help: 'Una organización de ayuda legal o un abogado calificado puede revisar su situación. Muchas ofrecen una primera conversación gratis. Lleve sus documentos y una lista corta de preguntas.',
+    next: 'Un buen siguiente paso es reunir los documentos que tiene, confirmar los datos en la pantalla de revisión y anotar sus preguntas para una organización de ayuda legal.',
+  },
+  general:
+    'Puedo compartir información legal general y ficticia y ayudarle a preparar preguntas para una organización de ayuda legal. ¿Puede contarme un poco más de lo que busca?',
+  refusal:
+    'No puedo decidir si usted califica, ni plazos, ni resultados. Una organización de ayuda legal o un abogado calificado puede ver su situación y decirle qué se aplica.',
+  refusalNote: 'Myra no decide elegibilidad, plazos ni resultados.',
+  previewNote: 'Vista simulada: las respuestas están escritas de antemano y usan solo fuentes ficticias.',
+  noCaseDetails: 'En esta vista simulada no leí los datos confirmados de su caso.',
+  disclaimer:
+    'Conversación simulada: respuestas escritas de antemano en este dispositivo. Información legal, no asesoría legal.',
+  followUp: (previous) => `Sobre su pregunta anterior, «${previous}»:`,
+};
+
+const SPANISH_MATCHES: Record<'notice' | 'help' | 'next', RegExp> = {
+  notice: /aviso|carta|documento|significa|notificaci/i,
+  help: /ayuda|abogad|apoyo|qui[eé]n/i,
+  next: /siguiente|pr[oó]ximo|empez|comenz|qu[eé] hago|pasos?/i,
+};
+
+// The same decisions as DECISION above, as they are asked in Spanish.
+const DECISION_ES =
+  /elegib|calific|tengo derecho|plazo|fecha l[ií]mite|cu[aá]nto tiempo|voy a ganar|ganar[eé]?\b|resultado|posibilidad|probabilidad|garant/i;
+
 function wait(ms: number): Promise<void> {
   return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 }
@@ -116,36 +160,43 @@ function valid(input: MyraConversationInput): boolean {
 function respond(input: MyraConversationInput): MyraConversationReply {
   const question = input.question.trim();
   const consentGranted = input.caseId !== undefined;
+  const spanish = input.language === 'es';
   const base = {
     providerId: SIMULATED_PROVIDER_ID,
     usedConfirmedEntries: 0,
     consentGranted,
-    disclaimer: DISCLAIMER,
+    disclaimer: spanish ? SPANISH.disclaimer : DISCLAIMER,
     synthetic: true as const,
     simulated: true as const,
   };
-  if (DECISION.test(question)) {
+  // Both lists apply whatever the screen language: people mix languages.
+  if (DECISION.test(question) || DECISION_ES.test(question)) {
     return {
       ...base,
-      text: FALLBACK_TEXT,
+      text: spanish ? SPANISH.refusal : FALLBACK_TEXT,
       citations: [],
-      uncertainty: ['Myra does not decide eligibility, deadlines or outcomes.'],
+      uncertainty: [spanish ? SPANISH.refusalNote : 'Myra does not decide eligibility, deadlines or outcomes.'],
       fallback: true,
     };
   }
-  const script = SCRIPTS.find((item) => item.match.test(question));
+  const script = SCRIPTS.find((item) =>
+    (spanish ? SPANISH_MATCHES[item.id as keyof typeof SPANISH_MATCHES] : item.match).test(question),
+  );
   const previous = [...input.history].reverse().find((turn) => turn.role === 'user')?.content;
   const parts: string[] = [];
-  if (previous !== undefined) parts.push(`Following up on your earlier question, “${previous}”:`);
-  parts.push(script?.answer ?? GENERAL);
+  if (previous !== undefined) {
+    parts.push(spanish ? SPANISH.followUp(previous) : `Following up on your earlier question, “${previous}”:`);
+  }
+  const answer = script === undefined ? undefined : spanish ? SPANISH.answers[script.id as keyof typeof SPANISH.answers] : script.answer;
+  parts.push(answer ?? (spanish ? SPANISH.general : GENERAL));
   if (consentGranted) {
-    parts.push('In this simulated preview I did not read your confirmed case details.');
+    parts.push(spanish ? SPANISH.noCaseDetails : 'In this simulated preview I did not read your confirmed case details.');
   }
   return {
     ...base,
     text: parts.join(' '),
     citations: script === undefined ? [] : [script.citation],
-    uncertainty: ['Simulated preview: replies are pre-scripted and use synthetic sources only.'],
+    uncertainty: [spanish ? SPANISH.previewNote : 'Simulated preview: replies are pre-scripted and use synthetic sources only.'],
     fallback: false,
   };
 }

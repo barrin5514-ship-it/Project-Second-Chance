@@ -526,6 +526,7 @@ export const en = {
       tooManyUploads: 'Too many uploads are in progress for this account. Wait a moment and try again.',
       rateLimited: 'Too many attempts. Wait a few minutes and try again.',
       tooLarge: 'That file is too large. The limit is 5 MiB.',
+      validationBusy: 'The file check is busy, so nothing was saved. Wait a moment and try again.',
       invalid: 'The request was not accepted. Check the fields and use a PDF, PNG or JPEG under 5 MiB.',
       timeout: 'The request timed out or could not reach the server. Try again.',
       forbidden: 'The request could not be verified. Refresh and try again.',

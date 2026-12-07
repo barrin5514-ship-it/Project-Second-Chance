@@ -3,6 +3,7 @@ import { fetchHealth, type HealthResponse } from '../api/health';
 import DashIcon from '../dashboard/DashIcon';
 import LanguageSelector from '../i18n/LanguageSelector';
 import { useI18n } from '../i18n/useI18n';
+import type { Language } from '../i18n/languages';
 import { setMyraSpeechActive } from '../voice/browserSpeech';
 import VoiceControl from '../voice/VoiceControl';
 import './foundation.css';
@@ -59,13 +60,29 @@ function captionAt(time: number): string {
   return CAPTIONS.find((cue) => time >= cue.start && time < cue.end)?.text ?? '';
 }
 
+const VOICE_OFFER: Record<Language, { title: string; trigger: string; offer: string }> = {
+  en: {
+    title: 'Voice help',
+    trigger: 'Open voice help: local browser voice controls, not Myra',
+    offer:
+      'Myra says in her introduction: “You can simply talk to me, and we can work through things together, one step at a time.” To talk with Myra herself, use Open live Myra. Voice help is a separate local browser feature, not Myra; open it whenever you want spoken navigation or read-aloud. The microphone is not turned on until you press Start listening.',
+  },
+  es: {
+    title: 'Ayuda de voz',
+    trigger: 'Abrir la ayuda de voz: controles de voz del navegador, no es Myra',
+    offer:
+      'En su presentación (en inglés), Myra dice que puede hablar con ella y avanzar paso a paso. Para hablar con Myra, abra la Myra en vivo. La ayuda de voz es una función aparte del navegador, no es Myra; ábrala cuando quiera moverse por voz o escuchar la página. El micrófono no se enciende hasta que pulse Empezar a escuchar.',
+  },
+};
+
 /**
  * Public landing page. It introduces Myra with a locally served prerecorded
  * Anam avatar video. It never starts a live session, requests the microphone or
  * contacts a provider. The transcript and captions remain available.
  */
 export default function FoundationLanding({ loadHealth = fetchHealth }: FoundationLandingProps): JSX.Element {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const voiceCopy = VOICE_OFFER[lang];
   const [status, setStatus] = useState<HealthStatus>('checking');
   const [attempt, setAttempt] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -279,17 +296,14 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
               className="landing-voice-trigger"
               data-invite={voiceInviteActive ? 'true' : undefined}
               onClick={() => window.dispatchEvent(new CustomEvent('psc-open-voice-help'))}
-              aria-label="Open voice help: local browser voice controls, not Myra"
+              aria-label={voiceCopy.trigger}
               aria-describedby="landing-voice-offer"
-              title="Voice help"
+              title={voiceCopy.title}
             >
               <DashIcon name="mic" size={22} />
             </button>
-            <p id="landing-voice-offer" className="visually-hidden">
-              Myra says in her introduction: “You can simply talk to me, and we can work through things together, one step
-              at a time.” To talk with Myra herself, use Open live Myra. Voice help is a separate local browser feature,
-              not Myra; open it whenever you want spoken navigation or read-aloud. The microphone is not turned on until
-              you press Start listening.
+            <p id="landing-voice-offer" className="visually-hidden" lang={lang}>
+              {voiceCopy.offer}
             </p>
             <button
               type="button"

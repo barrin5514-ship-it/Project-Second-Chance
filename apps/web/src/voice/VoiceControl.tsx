@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import DashIcon from '../dashboard/DashIcon';
 import {
   parseVoiceCommand,
-  VOICE_HELP,
+  voiceHelp,
   type GuidanceMode,
   type HighlightTarget,
   type SpeechCommand,
@@ -11,7 +11,6 @@ import {
 import { rememberVoicePath, voiceBackTarget } from './voiceHistory';
 import { navigateApp } from '../shell/appNavigation';
 import {
-  BROWSER_READ_ALOUD_BLOCKED,
   cancelBrowserSpeech,
   isMyraSpeechActive,
   pauseBrowserSpeech,
@@ -19,6 +18,8 @@ import {
   useBrowserSpeech,
 } from './browserSpeech';
 import BrowserSpeechNote from './BrowserSpeechNote';
+import { SPEECH_TAGS, useI18n } from '../i18n/useI18n';
+import { VOICE_CONTROL_COPY } from './voiceControlCopy';
 import './voice.css';
 
 interface SpeechRecognitionResultLike {
@@ -88,9 +89,9 @@ function pageText(limit: number): string {
   return source.replace(/\s+/g, ' ').trim().slice(0, limit);
 }
 
-function pageExplanation(): string {
-  if (typeof document === 'undefined') return 'This page is loading.';
-  const heading = document.querySelector('h1')?.textContent?.trim() ?? 'This page';
+function pageExplanation(fallback: { readonly loading: string; readonly thisPage: string }): string {
+  if (typeof document === 'undefined') return fallback.loading;
+  const heading = document.querySelector('h1')?.textContent?.trim() ?? fallback.thisPage;
   const paragraphs = Array.from(document.querySelectorAll('main p'))
     .slice(0, 3)
     .map((element) => element.textContent?.trim() ?? '')
@@ -132,6 +133,9 @@ function visibleTargets(target: HighlightTarget): HTMLElement[] {
 export default function VoiceControl({ pageLabel, startCollapsed = false, listenForOpenSignal = false, anchorId }: VoiceControlProps): JSX.Element {
   const titleId = useId();
   const transcriptId = useId();
+  const { lang } = useI18n();
+  const copy = VOICE_CONTROL_COPY[lang];
+  const previousLangRef = useRef(lang);
   const [expanded, setExpanded] = useState(!startCollapsed);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const listeningRef = useRef(false);
@@ -178,18 +182,34 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
       const savedMode = localStorage.getItem('psc.voice.mode');
       setGuidancePaused(paused);
       guidedModeRef.current = savedMode === 'guided';
-      if (paused) setStatus('Guidance is paused from your last choice. Press Resume guidance when you want page announcements again.');
+      if (paused) setStatus(copy.pausedFromBefore);
     } catch {
       // Storage can be unavailable in hardened/private modes.
     }
+    // Read once on arrival; a later language change clears the message below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Recognition is bound to one language when it starts, so a language change
+  // ends listening and drops messages written in the previous language.
+  useEffect(() => {
+    if (previousLangRef.current === lang) return;
+    previousLangRef.current = lang;
+    listeningRef.current = false;
+    recognitionRef.current?.abort();
+    recognitionRef.current = null;
+    setListening(false);
+    setStatus('');
+    setError(false);
+    setTranscript('');
+  }, [lang]);
 
   useEffect(() => {
     if (!listenForOpenSignal) return;
     const onOpen = () => {
       setExpanded(true);
       setError(false);
-      setStatus('Voice help is open. Press Start listening when you are ready; the microphone is not on yet.');
+      setStatus(copy.opened);
       requestAnimationFrame(() => {
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
         if (anchorId) document.getElementById(anchorId)?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
@@ -199,7 +219,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
     };
     window.addEventListener('psc-open-voice-help', onOpen);
     return () => window.removeEventListener('psc-open-voice-help', onOpen);
-  }, [anchorId, listenForOpenSignal]);
+  }, [anchorId, copy, listenForOpenSignal]);
 
   const clearHighlight = useCallback(() => {
     document.querySelectorAll(`.${HIGHLIGHT_CLASS}`).forEach((element) => element.classList.remove(HIGHLIGHT_CLASS));
@@ -232,10 +252,10 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
   const readAloud = useCallback(
     (text: string, message: string) => {
       if (speak(text)) showStatus(message);
-      else if (isMyraSpeechActive()) showStatus(BROWSER_READ_ALOUD_BLOCKED, true);
-      else showStatus('Browser read-aloud is not available here. The page text is still on screen.', true);
+      else if (isMyraSpeechActive()) showStatus(copy.blockedByMyra, true);
+      else showStatus(copy.noReadAloud, true);
     },
-    [showStatus, speak],
+    [copy, showStatus, speak],
   );
 
   const stopListening = useCallback(() => {
@@ -250,15 +270,15 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
       }
     }
     setListening(false);
-    showStatus('Listening stopped. Nothing is being recorded.');
-  }, [showStatus]);
+    showStatus(copy.stopped);
+  }, [copy, showStatus]);
 
   const highlight = useCallback(
     (target: HighlightTarget) => {
       clearHighlight();
       const matches = visibleTargets(target);
       if (matches.length === 0) {
-        showStatus(`I could not find any visible ${target} to highlight on this page.`, true);
+        showStatus(copy.nothingToHighlight(copy.targets[target]), true);
         return;
       }
       for (const element of matches) element.classList.add(HIGHLIGHT_CLASS);
@@ -282,11 +302,11 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
       }
       highlightTimerRef.current = setTimeout(() => {
         clearHighlight();
-        showStatus('Highlight cleared.');
+        showStatus(copy.highlightCleared);
       }, HIGHLIGHT_MS);
-      showStatus(`Highlighting ${label}. This is a visual pointer only; nothing was clicked.`);
+      showStatus(copy.highlighting(label));
     },
-    [clearHighlight, showStatus],
+    [clearHighlight, copy, showStatus],
   );
 
   const runGuidance = useCallback(
@@ -303,14 +323,14 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
       window.dispatchEvent(new CustomEvent('psc-guidance-mode', { detail: { mode } }));
       if (mode === 'guided') {
         readAloud(
-          `${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation()}`,
-          'Guided mode requested. The browser voice will read the page and the step guide stays available.',
+          `${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation(copy)}`,
+          copy.guidedRequested,
         );
       } else {
-        showStatus('On-demand mode requested. Voice help and the page guide are available when you ask.');
+        showStatus(copy.onDemandRequested);
       }
     },
-    [pageLabel, readAloud, showStatus, stopSpeech],
+    [copy, pageLabel, readAloud, showStatus, stopSpeech],
   );
 
   useEffect(() => {
@@ -318,38 +338,38 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
     previousPageLabelRef.current = pageLabel;
     if (!guidedModeRef.current || guidancePaused) return;
     const timer = setTimeout(() => {
-      speak(`${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation()}`);
+      speak(`${pageLabel ? `${pageLabel}. ` : ''}${pageExplanation(copy)}`);
     }, 450);
     return () => clearTimeout(timer);
-  }, [guidancePaused, pageLabel, speak]);
+  }, [copy, guidancePaused, pageLabel, speak]);
 
   const runSpeech = useCallback(
     (command: SpeechCommand) => {
       if (command === 'stop') {
         // A spoken "stop reading" stops any local read-aloud, not only this panel's.
         cancelBrowserSpeech();
-        showStatus('Reading stopped.');
+        showStatus(copy.readingStopped);
         return;
       }
       if (command === 'pause') {
         pauseBrowserSpeech();
-        showStatus('Reading paused. Say “resume” to continue.');
+        showStatus(copy.readingPaused);
         return;
       }
       if (command === 'resume') {
         resumeBrowserSpeech();
-        showStatus('Reading resumed.');
+        showStatus(copy.readingResumed);
         return;
       }
       if (command === 'repeat') {
         if (lastSpokenRef.current.length === 0) {
-          showStatus('There is nothing to repeat yet. Say “read this page”.', true);
+          showStatus(copy.nothingToRepeat, true);
           return;
         }
-        readAloud(lastSpokenRef.current, 'Repeating the last reading.');
+        readAloud(lastSpokenRef.current, copy.repeating);
       }
     },
-    [readAloud, showStatus],
+    [copy, readAloud, showStatus],
   );
 
   const execute = useCallback(
@@ -361,33 +381,33 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
         case 'navigate':
           clearHighlight();
           rememberVoicePath(window.location.pathname);
-          showStatus(`Opening ${command.destination.label}.`);
+          showStatus(copy.opening(command.destination.label));
           navigateApp(command.destination.path);
           return;
         case 'back': {
           clearHighlight();
           const target = voiceBackTarget(window.location.pathname, document.referrer);
           if (target === null) {
-            showStatus('I can only go back to a supported Project Second Chance page. Use the visible navigation controls instead.', true);
+            showStatus(copy.backOnly, true);
             return;
           }
-          showStatus('Going back to the previous supported page.');
+          showStatus(copy.goingBack);
           navigateApp(target);
           return;
         }
         case 'read-page': {
           const text = pageText(1800);
-          readAloud(text.length > 0 ? text : 'There is no readable page text yet.', 'Reading the visible page content aloud with the browser voice.');
+          readAloud(text.length > 0 ? text : copy.noPageText, copy.readingPage);
           return;
         }
         case 'explain-page':
-          readAloud(pageExplanation(), 'Explaining this page aloud with the browser voice.');
+          readAloud(pageExplanation(copy), copy.explaining);
           return;
         case 'scroll': {
           const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
           const amount = Math.max(280, Math.round(window.innerHeight * 0.75));
           window.scrollBy({ top: command.direction === 'down' ? amount : -amount, behavior: reduced ? 'auto' : 'smooth' });
-          showStatus(`Scrolled ${command.direction}.`);
+          showStatus(copy.scrolled(command.direction));
           return;
         }
         case 'highlight':
@@ -400,30 +420,30 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
           runSpeech(command.command);
           return;
         case 'help':
-          speak(VOICE_HELP);
-          showStatus(VOICE_HELP);
+          speak(voiceHelp(lang));
+          showStatus(voiceHelp(lang));
           return;
         default:
           speak(command.message);
           showStatus(command.message, true);
       }
     },
-    [clearHighlight, highlight, readAloud, runGuidance, runSpeech, showStatus, speak, stopListening],
+    [clearHighlight, copy, highlight, lang, readAloud, runGuidance, runSpeech, showStatus, speak, stopListening],
   );
 
   const handlePhrase = useCallback(
     (phrase: string) => {
       setTranscript(phrase);
-      const command = parseVoiceCommand(phrase);
+      const command = parseVoiceCommand(phrase, lang);
       execute(command);
     },
-    [execute],
+    [execute, lang],
   );
 
   const startListening = () => {
     const Recognition = recognitionConstructor();
     if (Recognition === null) {
-      showStatus('This browser does not provide speech recognition. Use the typed command box or the manual controls.', true);
+      showStatus(copy.recognitionMissing, true);
       return;
     }
     if (listening) return;
@@ -431,11 +451,11 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
       const recognition = new Recognition();
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
+      recognition.lang = SPEECH_TAGS[lang];
       recognition.onstart = () => {
         setListening(true);
         listeningRef.current = true;
-        showStatus('Listening with the browser speech service. Your browser vendor may process the audio; no Anam or app provider session is started. Say “help” for commands, or press Stop listening at any time.');
+        showStatus(copy.listeningStatus);
       };
       recognition.onresult = (event) => {
         const finals: string[] = [];
@@ -451,24 +471,24 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
         setListening(false);
         const reason = event.error ?? 'unknown';
         if (reason === 'not-allowed' || reason === 'service-not-allowed') {
-          showStatus('The microphone is blocked. Allow microphone access in the browser, or use the typed command box.', true);
+          showStatus(copy.micBlocked, true);
         } else if (reason === 'no-speech') {
-          showStatus('I did not hear speech. Press Start listening to try again.', true);
+          showStatus(copy.noSpeech, true);
         } else {
-          showStatus('The browser could not continue listening. Use the typed command box or try again.', true);
+          showStatus(copy.couldNotContinue, true);
         }
       };
       recognition.onend = () => {
         listeningRef.current = false;
         setListening(false);
-        if (status.length === 0) showStatus('Listening stopped.');
+        if (status.length === 0) showStatus(copy.listeningEnded);
       };
       recognitionRef.current = recognition;
       setError(false);
-      setStatus('Requesting microphone access for the browser speech service...');
+      setStatus(copy.requesting);
       recognition.start();
     } catch {
-      showStatus('Voice listening could not start. Use the typed command box or the manual controls.', true);
+      showStatus(copy.couldNotStart, true);
     }
   };
 
@@ -481,47 +501,47 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
 
   return (
     startCollapsed && !expanded ? (
-      <section id={anchorId} className="voice-control voice-control--collapsed" aria-labelledby={titleId}>
+      <section id={anchorId} className="voice-control voice-control--collapsed" aria-labelledby={titleId} lang={lang}>
         <div className="voice-control-compact">
           <div className="voice-control-head">
             <span className="voice-control-icon" aria-hidden="true">
               <DashIcon name="mic" size={22} />
             </span>
             <div>
-              <h3 id={titleId} ref={headingRef} tabIndex={-1}>Voice help</h3>
-              <p>Voice help uses this browser’s speech services to navigate and read this page. It is not Myra. Start only when you choose; browser speech may be processed by the browser vendor. No Anam or live session.</p>
+              <h3 id={titleId} ref={headingRef} tabIndex={-1}>{copy.title}</h3>
+              <p>{copy.compactNote}</p>
             </div>
           </div>
           <button type="button" className="voice-control-primary" onClick={() => setExpanded(true)}>
-            Start voice help
+            {copy.startVoiceHelp}
           </button>
         </div>
       </section>
     ) : (
-    <section id={anchorId} className="voice-control" aria-labelledby={titleId}>
+    <section id={anchorId} className="voice-control" aria-labelledby={titleId} lang={lang}>
       <div className="voice-control-head">
         <span className="voice-control-icon" aria-hidden="true">
           <DashIcon name="mic" size={22} />
         </span>
         <div>
-          <h3 id={titleId} ref={headingRef} tabIndex={-1}>Voice help</h3>
-          <p>Browser speech service. Your browser vendor may process audio; no Anam or Project Second Chance provider session.</p>
+          <h3 id={titleId} ref={headingRef} tabIndex={-1}>{copy.title}</h3>
+          <p>{copy.shortNote}</p>
         </div>
       </div>
 
       <p className="voice-control-note">
-        {pageLabel ? `You are on: ${pageLabel}. ` : ''}
-        Start listening only when you choose. You can stop at any time. The browser speech service may send this microphone audio to the browser vendor for processing; Project Second Chance does not send it to Anam or its application server. Typed commands stay in this browser. Read-aloud uses the browser’s speech-synthesis service, which may use a remote voice depending on the browser. Never say passwords, sign-in codes, account numbers, government identifiers or other secrets. Voice help cannot submit, delete, pay, file or enter passwords.
+        {pageLabel ? copy.youAreOn(pageLabel) : ''}
+        {copy.longNote}
       </p>
 
       <div className="voice-control-actions">
         {!listening ? (
           <button ref={startButtonRef} type="button" className="voice-control-primary" onClick={startListening} disabled={!supported}>
-            Start listening
+            {copy.startListening}
           </button>
         ) : (
           <button type="button" className="voice-control-stop" onClick={stopListening}>
-            Stop listening
+            {copy.stopListening}
           </button>
         )}
         <button
@@ -530,18 +550,18 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
           onClick={() => {
             if (speaking) {
               stopSpeech();
-              showStatus('Reading stopped.');
+              showStatus(copy.readingStopped);
             } else {
-              readAloud(pageText(1800) || 'There is no readable page text yet.', 'Reading the visible page content aloud with the browser voice.');
+              readAloud(pageText(1800) || copy.noPageText, copy.readingPage);
             }
           }}
           disabled={!speechSupported || (myraSpeaking && !speaking)}
           aria-describedby={noteId}
         >
-          {speaking ? 'Stop reading' : 'Read this page with the browser voice'}
+          {speaking ? copy.stopReading : copy.readPage}
         </button>
         <button type="button" className="voice-control-secondary" onClick={() => execute({ type: 'help' })}>
-          What can I say?
+          {copy.whatCanISay}
         </button>
         <button
           type="button"
@@ -555,7 +575,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
               } catch {
                 // Preference persistence is optional.
               }
-              showStatus('Guidance resumed. Use Read this page or say “guide me” when you want help.');
+              showStatus(copy.guidanceResumed);
             } else {
               stopListening();
               stopSpeech();
@@ -565,11 +585,11 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
               } catch {
                 // Preference persistence is optional.
               }
-              showStatus('Guidance paused. Listening and automatic page announcements are stopped. Press Resume guidance whenever you want.');
+              showStatus(copy.guidancePausedNow);
             }
           }}
         >
-          {guidancePaused ? 'Resume guidance' : 'Pause guidance'}
+          {guidancePaused ? copy.resumeGuidance : copy.pauseGuidance}
         </button>
       </div>
 
@@ -577,7 +597,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
 
       {!supported ? (
         <p className="voice-control-warning">
-          Speech recognition is not available in this browser. Use the typed command box below or the visible controls.
+          {copy.noRecognition}
         </p>
       ) : null}
 
@@ -585,20 +605,20 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
         {listening ? (
           <span className="voice-control-listening">
             <span className="voice-control-dot" aria-hidden="true" />
-            Listening. Press Stop listening to stop.
+            {copy.listeningNow}
           </span>
         ) : null}
         {status}
       </p>
 
-      <div className="voice-control-form" role="group" aria-label="Typed voice command">
-        <label htmlFor={transcriptId}>Type a command if you prefer not to use the microphone</label>
+      <div className="voice-control-form" role="group" aria-label={copy.typedGroup}>
+        <label htmlFor={transcriptId}>{copy.typedLabel}</label>
         <div className="voice-control-form-row">
           <input
             id={transcriptId}
             value={typedCommand}
             onChange={(event) => setTypedCommand(event.target.value)}
-            placeholder="For example: read this page"
+            placeholder={copy.placeholder}
             maxLength={500}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -608,18 +628,15 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
             }}
           />
           <button type="button" className="voice-control-secondary" onClick={runTyped}>
-            Run command
+            {copy.run}
           </button>
         </div>
       </div>
 
-      <p className="voice-control-hint">
-        Try “read this page”, “scroll down”, “highlight the buttons”, “open the dashboard”, “guide me”, “on demand” or
-        “stop reading”.
-      </p>
+      <p className="voice-control-hint">{copy.hint}</p>
       {transcript.length > 0 ? (
         <p className="voice-control-transcript">
-          <strong>Heard:</strong> {transcript}
+          <strong>{copy.heard}</strong> {transcript}
         </p>
       ) : null}
 
@@ -633,7 +650,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
             <span className="voice-pointer-arrow" />
           </span>
           <span className="visually-hidden" role="status">
-            Pointing at {pointer.label}. Nothing was clicked.
+            {copy.pointing(pointer.label)}
           </span>
         </>
       ) : null}
@@ -648,7 +665,7 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
             setExpanded(false);
           }}
         >
-          Close voice help
+          {copy.close}
         </button>
       ) : null}
     </section>

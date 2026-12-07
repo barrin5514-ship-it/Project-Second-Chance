@@ -6,6 +6,8 @@ import {
   type MyraConversationTurn,
 } from '../myra/myraConversationClient';
 import { subscribeSessionChange } from '../session/sessionSignal';
+import type { Language } from '../i18n/languages';
+import { useI18n } from '../i18n/useI18n';
 
 interface Topic {
   id: string;
@@ -41,6 +43,92 @@ export const ASSISTANT_TOPICS: readonly Topic[] = [
   },
 ];
 
+const TOPICS_ES: readonly Topic[] = [
+  {
+    id: 'review',
+    question: '¿Qué muestra la pantalla de revisión?',
+    answer:
+      'Muestra los datos que podrían estar en su documento, cada uno con la página de donde salió. Usted revisa cada uno: confírmelo, corríjalo o diga que no está. Sus correcciones se guardan aparte de lo que se encontró al principio.',
+  },
+  {
+    id: 'pages',
+    question: '¿Por qué no se leyeron algunas páginas?',
+    answer:
+      'Algunas páginas son imágenes de texto, como escaneos, o usan texto que esta herramienta no puede leer con seguridad. En lugar de adivinar, no uso esas páginas y le digo cuáles son para que las lea usted.',
+  },
+  {
+    id: 'deadline',
+    question: '¿Una fecha de mi aviso es un plazo?',
+    answer:
+      'No necesariamente. Muestro las fechas tal como están escritas en el documento, pero no calculo plazos ni le digo lo que una fecha significa para usted. Una organización de ayuda legal o un abogado calificado puede ayudarle con eso.',
+  },
+  {
+    id: 'privacy',
+    question: '¿Qué pasa con mi información?',
+    answer:
+      'Esta guía de texto usa respuestas escritas de antemano o una simulación en este navegador. No usa su micrófono ni envía sus mensajes a Anam. El avatar en vivo es opcional y aparte: si usted da su consentimiento y lo inicia, Anam recibe el audio de su micrófono. El avatar en vivo no lee los datos de su caso.',
+  },
+];
+
+const en = {
+  boundary:
+    'I’m an AI guide. My quick answers here are pre-written: I’m not connected to an AI service on this page, and I can’t give legal advice. The optional chat below is also a local simulation.',
+  topicsLabel: 'Questions you can ask',
+  logLabel: 'Conversation with Myra',
+  empty: 'Choose a question above, or type a question below, and I’ll answer here.',
+  youAsked: 'You asked: ',
+  formLabel: 'Ask Myra a simulated question',
+  inputLabel: 'Type a question for the simulated Myra',
+  placeholder: 'For example: what does a notice usually say?',
+  replying: 'Myra is replying…',
+  send: 'Send',
+  chatNote:
+    'Simulated chat: replies are pre-scripted on this device. No AI service is connected for this text guide, and nothing you type here leaves this page. The optional live Anam avatar above is separate.',
+  fullLink: 'Open full Myra guidance',
+  fullNote:
+    ' for local synthetic legal sources and, with your explicit permission, details from one of your cases. This text guide does not send anything to an AI service. The optional live Anam avatar above is separate.',
+};
+
+const COPY: Record<Language, typeof en> = {
+  en,
+  es: {
+    boundary:
+      'Soy una guía de inteligencia artificial. Mis respuestas rápidas aquí están escritas de antemano: en esta página no estoy conectada a ningún servicio de IA y no puedo dar asesoría legal. El chat opcional de abajo también es una simulación local.',
+    topicsLabel: 'Preguntas que puede hacer',
+    logLabel: 'Conversación con Myra',
+    empty: 'Elija una pregunta arriba o escriba una abajo, y le responderé aquí.',
+    youAsked: 'Usted preguntó: ',
+    formLabel: 'Hacer una pregunta simulada a Myra',
+    inputLabel: 'Escriba una pregunta para la Myra simulada',
+    placeholder: 'Por ejemplo: ¿qué suele decir un aviso?',
+    replying: 'Myra está respondiendo…',
+    send: 'Enviar',
+    chatNote:
+      'Chat simulado: las respuestas están escritas de antemano en este dispositivo. Esta guía de texto no está conectada a ningún servicio de IA y nada de lo que escriba sale de esta página. El avatar en vivo de Anam, arriba, es opcional y aparte.',
+    fullLink: 'Abrir la guía completa de Myra',
+    fullNote:
+      ' para ver fuentes legales ficticias locales y, con su permiso explícito, datos de uno de sus casos. Esta guía de texto no envía nada a un servicio de IA. El avatar en vivo de Anam es aparte.',
+  },
+};
+
+// Replies are shown only from these keys so the message follows the language on screen.
+const NOTICES: Record<Language, Record<'noReply' | 'noReplyLater' | 'unavailable' | 'refused' | 'refusedWhy', string>> = {
+  en: {
+    noReply: 'Myra could not produce a simulated reply. Nothing was sent anywhere. Please try a shorter question, or choose one of the questions above.',
+    noReplyLater: 'Myra could not produce a simulated reply. Nothing was sent anywhere. Please try again.',
+    unavailable: 'The simulated reply was unavailable. Your question stayed on this page.',
+    refused: 'This panel only shows simulated replies. No provider answer was displayed.',
+    refusedWhy: 'A non-simulated reply was refused by the local preview.',
+  },
+  es: {
+    noReply: 'Myra no pudo generar una respuesta simulada. No se envió nada. Pruebe una pregunta más corta o elija una de las preguntas de arriba.',
+    noReplyLater: 'Myra no pudo generar una respuesta simulada. No se envió nada. Inténtelo de nuevo.',
+    unavailable: 'La respuesta simulada no estaba disponible. Su pregunta se quedó en esta página.',
+    refused: 'Este panel solo muestra respuestas simuladas. No se mostró ninguna respuesta de un proveedor.',
+    refusedWhy: 'La vista local rechazó una respuesta que no era simulada.',
+  },
+};
+
 interface ChatEntry {
   readonly role: 'you' | 'myra';
   readonly text: string;
@@ -71,6 +159,10 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inputId = useId();
   const chatHintId = useId();
+  const { lang } = useI18n();
+  const copy = COPY[lang];
+  const notices = NOTICES[lang];
+  const topics = lang === 'es' ? TOPICS_ES : ASSISTANT_TOPICS;
   const replyGeneration = useRef(0);
   const simulated = useMemo(
     () => conversation ?? createSimulatedConversationClient({ delayMs: 350 }),
@@ -109,17 +201,17 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
     setError(null);
     setBusy(true);
     try {
-      const reply = await simulated.converse({ question, history, jurisdiction: 'GA' });
+      const reply = await simulated.converse({ question, history, jurisdiction: 'GA', language: lang });
       if (generation !== replyGeneration.current) return;
       if (reply === null) {
         setChat((current) => [
           ...current,
           {
             role: 'myra',
-            text: `Myra could not produce a simulated reply. Nothing was sent anywhere. Please try a shorter question, or choose one of the questions above.`,
+            text: notices.noReply,
           },
         ]);
-        setError('The simulated reply was unavailable. Your question stayed on this page.');
+        setError(notices.unavailable);
       } else if (reply.providerId !== SIMULATED_PROVIDER_ID || reply.simulated !== true) {
         // Defensive: a real provider result must never be displayed from a
         // panel labelled as a local simulation without a separate disclosure.
@@ -127,10 +219,10 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
           ...current,
           {
             role: 'myra',
-            text: 'This panel only shows simulated replies. No provider answer was displayed.',
+            text: notices.refused,
           },
         ]);
-        setError('A non-simulated reply was refused by the local preview.');
+        setError(notices.refusedWhy);
       } else {
         setChat((current) => [...current, { role: 'myra', text: reply.text }]);
       }
@@ -140,10 +232,10 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         ...current,
         {
           role: 'myra',
-          text: 'Myra could not produce a simulated reply. Nothing was sent anywhere. Please try again.',
+          text: notices.noReplyLater,
         },
       ]);
-      setError('The simulated reply was unavailable. Your question stayed on this page.');
+      setError(notices.unavailable);
     } finally {
       if (generation === replyGeneration.current) {
         setBusy(false);
@@ -155,28 +247,25 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
   const empty = asked.length === 0 && chat.length === 0;
 
   return (
-    <div className={`assistant-panel${compact ? ' is-compact' : ''}`}>
-      <p className="assistant-boundary">
-        I&rsquo;m an AI guide. My quick answers here are pre-written: I&rsquo;m not connected to an AI service on
-        this page, and I can&rsquo;t give legal advice. The optional chat below is also a local simulation.
-      </p>
-      <div className="assistant-topics" role="group" aria-label="Questions you can ask">
-        {ASSISTANT_TOPICS.map((topic) => (
+    <div className={`assistant-panel${compact ? ' is-compact' : ''}`} lang={lang}>
+      <p className="assistant-boundary">{copy.boundary}</p>
+      <div className="assistant-topics" role="group" aria-label={copy.topicsLabel}>
+        {topics.map((topic) => (
           <button key={topic.id} type="button" className="assistant-topic" onClick={() => ask(topic.id)}>
             {topic.question}
           </button>
         ))}
       </div>
-      <div role="log" aria-live="polite" aria-label="Conversation with Myra" className="assistant-log">
+      <div role="log" aria-live="polite" aria-label={copy.logLabel} className="assistant-log">
         {empty ? (
-          <p className="assistant-empty">Choose a question above, or type a question below, and I&rsquo;ll answer here.</p>
+          <p className="assistant-empty">{copy.empty}</p>
         ) : (
           asked.map((id) => {
-            const topic = ASSISTANT_TOPICS.find((t) => t.id === id)!;
+            const topic = topics.find((t) => t.id === id)!;
             return (
               <div key={id} className="assistant-exchange">
                 <p className="assistant-question">
-                  <span className="visually-hidden">You asked: </span>
+                  <span className="visually-hidden">{copy.youAsked}</span>
                   {topic.question}
                 </p>
                 <p className="assistant-answer">
@@ -190,15 +279,15 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         {chat.map((entry, index) => (
           <div key={`chat-${index}`} className="assistant-exchange">
             <p className={entry.role === 'you' ? 'assistant-question' : 'assistant-answer'}>
-              <span className="visually-hidden">{entry.role === 'you' ? 'You asked: ' : 'Myra: '}</span>
+              <span className="visually-hidden">{entry.role === 'you' ? copy.youAsked : 'Myra: '}</span>
               {entry.text}
             </p>
           </div>
         ))}
       </div>
 
-      <form className="assistant-chat" aria-label="Ask Myra a simulated question" onSubmit={(event) => void submit(event)}>
-        <label htmlFor={inputId}>Type a question for the simulated Myra</label>
+      <form className="assistant-chat" aria-label={copy.formLabel} onSubmit={(event) => void submit(event)}>
+        <label htmlFor={inputId}>{copy.inputLabel}</label>
         <div className="assistant-chat-row">
           <input
             ref={inputRef}
@@ -206,17 +295,16 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
             value={query}
             maxLength={MAX_QUESTION}
             autoComplete="off"
-            placeholder="For example: what does a notice usually say?"
+            placeholder={copy.placeholder}
             aria-describedby={chatHintId}
             onChange={(event) => setQuery(event.target.value)}
           />
           <button type="submit" disabled={busy || query.trim().length < 2}>
-            {busy ? 'Myra is replying…' : 'Send'}
+            {busy ? copy.replying : copy.send}
           </button>
         </div>
         <p id={chatHintId} className="assistant-chat-note">
-          Simulated chat: replies are pre-scripted on this device. No AI service is connected for this text guide, and
-          nothing you type here leaves this page. The optional live Anam avatar above is separate.
+          {copy.chatNote}
         </p>
         {error !== null ? (
           <p role="alert" className="assistant-chat-error">
@@ -226,9 +314,8 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       </form>
 
       <p className="assistant-boundary">
-        <a href="/myra">Open full Myra guidance</a> for local synthetic legal sources and, with your explicit
-        permission, details from one of your cases. This text guide does not send anything to an AI service. The
-        optional live Anam avatar above is separate.
+        <a href="/myra">{copy.fullLink}</a>
+        {copy.fullNote}
       </p>
     </div>
   );
