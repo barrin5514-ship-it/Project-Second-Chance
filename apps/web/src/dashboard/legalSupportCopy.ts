@@ -43,7 +43,7 @@ export interface LegalSupportCopy {
 }
 
 const URLS = {
-  lsc: 'https://www.lsc.gov/about-lsc/what-legal-aid/find-legal-aid',
+  lsc: 'https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help',
   lawhelp: 'https://www.lawhelp.org/',
   usagov: 'https://www.usa.gov/legal-aid',
   fla: 'https://www.americanbar.org/groups/probono_public_service/projects_awards/free-legal-answers/',
@@ -55,6 +55,10 @@ const URLS = {
   cfpb: 'https://www.consumerfinance.gov/complaint/',
   cleanSlate: 'https://nationalreentryresourcecenter.org/cleanslate',
 } as const;
+
+// Link check of 2026-12-07. Remove once the site is back.
+const ABA_DOWN = 'When checked on 7 December 2026, this website showed an outage notice.';
+const ABA_DOWN_ES = 'Al revisarlo el 7 de diciembre de 2026, este sitio mostraba un aviso de interrupción.';
 
 const en: LegalSupportCopy = {
   boundary:
@@ -114,6 +118,7 @@ const en: LegalSupportCopy = {
         'A virtual civil legal-advice clinic where eligible people can submit a question to a volunteer lawyer in their jurisdiction.',
       bestFor: 'Brief civil legal questions when you cannot afford a lawyer.',
       limitation: 'Not available in every state; income eligibility rules apply; it is not full representation.',
+      pageNote: ABA_DOWN,
     },
     {
       title: 'State and local lawyer-referral directory',
@@ -123,6 +128,7 @@ const en: LegalSupportCopy = {
         'Find a state or local bar association referral service that can connect you with a lawyer, often including low-cost consultations.',
       bestFor: 'Finding a private lawyer or a low-cost initial consultation.',
       limitation: 'Referral services may charge a small fee; a referral is not a promise of representation or a result.',
+      pageNote: ABA_DOWN,
     },
     {
       title: 'NLADA — legal aid and defender organizations',
@@ -254,7 +260,7 @@ const es: LegalSupportCopy = {
         'Consultorio virtual de asuntos civiles donde las personas que califican pueden enviar una pregunta a un abogado voluntario de su jurisdicción.',
       bestFor: 'Preguntas civiles breves cuando no puede pagar un abogado.',
       limitation: 'No está disponible en todos los estados; hay requisitos de ingresos; no es representación completa.',
-      pageNote: ENGLISH_PAGE,
+      pageNote: `${ENGLISH_PAGE} ${ABA_DOWN_ES}`,
     },
     {
       title: 'Directorio de referencias a abogados',
@@ -264,7 +270,7 @@ const es: LegalSupportCopy = {
         'Encuentre un servicio de referencias de un colegio de abogados estatal o local, a menudo con consultas de bajo costo.',
       bestFor: 'Encontrar un abogado particular o una primera consulta de bajo costo.',
       limitation: 'El servicio puede cobrar una pequeña tarifa; una referencia no promete representación ni resultados.',
-      pageNote: ENGLISH_PAGE,
+      pageNote: `${ENGLISH_PAGE} ${ABA_DOWN_ES}`,
     },
     {
       title: 'NLADA: organizaciones de ayuda legal y defensoría',

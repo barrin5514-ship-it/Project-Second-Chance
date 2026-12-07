@@ -56,3 +56,21 @@ describe('Legal Support expansion', () => {
     expect(screen.getByRole('heading', { name: 'Prepárese para una conversación' })).toBeInTheDocument();
   });
 });
+
+// Link check of 2026-12-07.
+describe('links that were not working', () => {
+  it('sends people to the current Legal Services Corporation help page', () => {
+    render(<LegalSupportCenter />);
+    const link = screen.getAllByRole('link').map((item) => item.getAttribute('href') ?? '').find((href) => href.includes('lsc.gov'));
+    expect(link).toBe('https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help');
+  });
+
+  it.each([
+    ['en', /showed an outage notice/i],
+    ['es', /mostraba un aviso de interrupción/i],
+  ] as const)('says in %s that the American Bar Association site was down when checked', (language, notice) => {
+    setLanguage(language);
+    render(<LegalSupportCenter />);
+    expect(screen.getAllByText(notice)).toHaveLength(2);
+  });
+});
