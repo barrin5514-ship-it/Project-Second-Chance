@@ -26,3 +26,14 @@ built and independently verified before the deadlines. Nothing here is claimed a
   tagged `lang="en"`; visible consent/deletion/privacy text was translated because mixed language was a real
   accessibility defect.
 - **Gated work:** the three approval-gated packages were assessed and left untouched.
+
+## 2026-12-07 addendum
+
+Earlier rows stay as written. Rows 5 and 6 have since been built in part (standby / live / text-only states with a
+provisional inactivity stop; account-saved legal resources). Owner acceptance is pending for both.
+
+| # | Item | Why not done | What unblocks it |
+| --- | --- | --- | --- |
+| 12 | Check live-minute accounting against the provider's own session list, so a short call is not counted in full | New outbound use of the key; needs design and tests. Until then every started call counts as the full app cap | Owner approves server-side session-list reads |
+| 13 | Provider-enforced session length for the saved persona | The token request documents a length limit only for one-off personas; the app's 2:30 stop runs in the browser | Owner approves a persona setting change, verified live |
+| 14 | Audio-only low-data mode | Not verified with the provider | A live check inside an approved allowance |

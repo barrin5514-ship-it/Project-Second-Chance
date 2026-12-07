@@ -666,3 +666,17 @@ recovery and reactivation stay prevented; deletion is not accelerated.
 - Owner acceptance.
 
 **Not claimed:** compliance, physical or third-party erasure, backup deletion, or an integrated acceptance candidate.
+
+## 2026-12-07 — overnight directive (pasted by the owner)
+
+**Owner direction recorded:**
+- One-month Anam membership (50 additional minutes) purchased; existing key may be loaded securely for controlled
+  testing; at most 15 minutes of included usage overnight; no further purchase, upgrade or overage.
+- Myra operating architecture approved: standby without continuous streaming; user-started, consent-based live
+  interaction with session continuity and controlled inactivity termination; low-data text assistance, with
+  investigation of supported audio-only alternatives. Configuration values chosen for testing are **provisional**.
+- Outside-user finding on Myra's expression assigned to the BMAD UX Designer. Avatar, voice and identity are not
+  to be replaced, and nothing further spent, without owner approval.
+- Dates: Dec 7 outside-user testing; Dec 10 feature lock; Dec 14 MVP completion; Dec 17 Demo Day.
+
+**Open for owner decision:** see the 2026-12-07 morning handoff, "Needs your approval".
