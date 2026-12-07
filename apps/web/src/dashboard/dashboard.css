@@ -1692,6 +1692,16 @@ body.myra-companion-docked .dash-main-primary {
   font-size: 0.85rem;
 }
 
+/* The step links are stacked blocks; a link inside the note stays in its sentence. */
+.dash-path .dash-path-note a {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  color: #0f2440;
+  font-size: inherit;
+  text-decoration: underline;
+}
+
 .dash-grid--tasks .dash-card {
   display: flex;
   flex-direction: column;
