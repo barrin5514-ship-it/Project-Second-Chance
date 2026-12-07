@@ -112,7 +112,7 @@ Outside testing note: the app allows 5 new accounts per hour from one computer.
   automated violations are fixed. Automated checks do not certify accessibility.
 - Assertions changed on purpose: step button names in `PathProgress.test.tsx` (3) and `ActionPlan.test.tsx` (1).
 - Integration `bbebc80`: full verification started; BGLAD `run` follows on a clean worktree
-  (`%PUBLIC%\PSC-BGLAD-2026-12-07`, branch `verify/overnight-2026-12-07`).
+  (a separate BGLAD worktree, branch `verify/overnight-2026-12-07`).
 
 ## Checkpoint ~05:00 — verification of `bbebc80` and last live check
 
