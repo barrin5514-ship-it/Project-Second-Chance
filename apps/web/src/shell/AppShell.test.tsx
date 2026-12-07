@@ -56,6 +56,7 @@ import { useCompanion } from './companionContext';
 import AccountPage from '../account/AccountPage';
 import type { AccountClient } from '../account/accountClient';
 import MyraPage from '../myra/MyraPage';
+import { announceSessionChange } from '../session/sessionSignal';
 
 /** Network double: counts the bootstrap and token-mint requests the real anamClient makes. */
 function installNetwork(): { bootstrap: () => number; mint: () => number; fetch: ReturnType<typeof vi.fn> } {
@@ -191,6 +192,93 @@ describe('persistent application shell', () => {
     expect(screen.queryByRole('heading', { name: 'Test page account' })).not.toBeInTheDocument();
     expect(companion()).toBe(host);
     expect(livePanel()).toBe(panel);
+  });
+
+  it('hides a frozen page and remounts it when the browser restores it from bfcache', () => {
+    installNetwork();
+    render(<AppShell renderPage={testPages} />);
+    const before = screen.getByRole('heading', { level: 1, name: 'Test page account' });
+
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    // The browser is about to freeze the document: nothing from the old page may
+    // be painted while it is restored under a possibly different account.
+    expect(document.body).toHaveAttribute('data-session-suspended', 'true');
+
+    const restored = new Event('pageshow');
+    Object.defineProperty(restored, 'persisted', { value: true });
+    act(() => {
+      window.dispatchEvent(restored);
+    });
+
+    // A restored document keeps its DOM and React state unless the shell throws
+    // the page away. Verify this is a real remount, not the old A-account tree.
+    const after = screen.getByRole('heading', { level: 1, name: 'Test page account' });
+    expect(after).not.toBe(before);
+    expect(document.body).not.toHaveAttribute('data-session-suspended');
+  });
+
+  /** Resolves once a session-change message posted just now has been delivered. */
+  async function delivered(post: () => void): Promise<void> {
+    const witness = new BroadcastChannel('psc-session-lifecycle');
+    const arrived = new Promise<void>((resolve) => {
+      witness.onmessage = () => setTimeout(resolve, 20);
+    });
+    await act(async () => {
+      post();
+      await arrived;
+    });
+    witness.close();
+  }
+  const fromAnotherTab = (): void => {
+    const channel = new BroadcastChannel('psc-session-lifecycle');
+    channel.postMessage('session-changed:another-tab');
+    channel.close();
+  };
+  const pageHeading = (key: string) => screen.getByRole('heading', { level: 1, name: `Test page ${key}` });
+
+  it("keeps the page in place when this tab itself signs in, out or deletes the account", async () => {
+    installNetwork();
+    render(<AppShell renderPage={testPages} />);
+    const before = pageHeading('account');
+
+    await delivered(announceSessionChange);
+
+    // A remount would wipe messages such as "you have signed out".
+    expect(pageHeading('account')).toBe(before);
+  });
+
+  it('reloads a page with no check of its own when another tab changes who is signed in', async () => {
+    installNetwork();
+    window.history.replaceState(null, '', '/cases');
+    render(<AppShell renderPage={testPages} />);
+    const before = pageHeading('cases');
+    const panel = livePanel();
+
+    await delivered(fromAnotherTab);
+
+    expect(pageHeading('cases')).not.toBe(before);
+    // The live panel ends its own session and clears itself; it is not replaced.
+    expect(livePanel()).toBe(panel);
+  });
+
+  it('leaves the legal page, which checks the account itself, in place', async () => {
+    installNetwork();
+    window.history.replaceState(null, '', '/legal');
+    render(<AppShell renderPage={testPages} />);
+    const before = pageHeading('legal');
+
+    await delivered(fromAnotherTab);
+    const restored = new Event('pageshow');
+    Object.defineProperty(restored, 'persisted', { value: true });
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(restored);
+    });
+
+    expect(pageHeading('legal')).toBe(before);
+    expect(document.body).not.toHaveAttribute('data-session-suspended');
   });
 
   it('moves focus to the new main heading and announces the page change', async () => {
