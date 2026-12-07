@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { subscribeSessionChange } from '../session/sessionSignal';
 import {
   AccountChanged,
+  approveDraft,
   Conflict,
   deleteDraft,
   readDraft,
   saveDraft,
-  setDraftApproval,
   SignedOut,
+  withdrawDraftApproval,
   type SavedDraft,
 } from './saveResumeClient';
 
@@ -76,11 +77,15 @@ export function useSavedDraft(seed: string | null): DraftState {
   const edited = useRef(false);
   // Moves on whenever consent changes, so a slow approval can tell it was taken back.
   const consent = useRef(0);
+  // Set while an approval has been sent and not yet answered.
+  const takeBack = useRef<(() => void) | null>(null);
   // Answers that belong to an earlier sign-in or an unmounted page are ignored.
   const generation = useRef(0);
   // One request at a time, so each save names the version before it.
   const queue = useRef<Promise<void>>(Promise.resolve());
   const timer = useRef<number | undefined>(undefined);
+  // The autosave, defined below; the first read may need to start it.
+  const saveSoon = useRef<() => void>(() => {});
 
   const load = useCallback(
     async (current: number) => {
@@ -95,7 +100,12 @@ export function useSavedDraft(seed: string | null): DraftState {
           ...(found.draft === null || keepTyping
             ? {}
             : { text: found.draft.text, approved: found.draft.approved }),
+          // Words typed before this answer must not silently replace what was saved.
+          ...(keepTyping && found.draft !== null && found.draft.text !== latest.current.text
+            ? { conflict: found.draft }
+            : {}),
         });
+        if (keepTyping && found.draft === null) saveSoon.current();
       } catch (error) {
         if (current !== generation.current) return;
         update({ storage: error instanceof SignedOut ? 'signed-out' : 'unavailable' });
@@ -108,6 +118,7 @@ export function useSavedDraft(seed: string | null): DraftState {
     generation.current += 1;
     window.clearTimeout(timer.current);
     queue.current = Promise.resolve();
+    takeBack.current = null;
     sessionRef.current = '';
     edited.current = false;
     // Forget the previous account's words before asking who is here now.
@@ -159,7 +170,7 @@ export function useSavedDraft(seed: string | null): DraftState {
     async (isCurrent: () => boolean) => {
       const { saved } = latest.current;
       if (saved === null || !saved.approved) return;
-      const stored = await setDraftApproval(false, saved.version, sessionRef.current);
+      const stored = await withdrawDraftApproval(sessionRef.current);
       if (isCurrent()) update({ saved: stored });
     },
     [update],
@@ -184,22 +195,32 @@ export function useSavedDraft(seed: string | null): DraftState {
     timer.current = window.setTimeout(() => enqueue(persist), AUTOSAVE_DELAY_MS);
   }, [enqueue, persist]);
 
+  /** Consent changed: an approval still on its way is taken back without waiting for it. */
+  const revokePending = useCallback(() => {
+    consent.current += 1;
+    takeBack.current?.();
+    takeBack.current = null;
+  }, []);
+
+  saveSoon.current = scheduleSave;
+
   const edit = useCallback(
     (text: string) => {
       edited.current = true;
-      consent.current += 1;
+      revokePending();
       update({ text, approved: false, approving: false });
       if (latest.current.storage !== 'account') return;
       // Not delayed with the autosave: the page may be left before it runs.
       if (latest.current.saved?.approved) enqueue(withdraw);
       scheduleSave();
     },
-    [enqueue, scheduleSave, update, withdraw],
+    [enqueue, revokePending, scheduleSave, update, withdraw],
   );
 
   const approve = useCallback(
     (approved: boolean) => {
-      consent.current += 1;
+      if (approved) consent.current += 1;
+      else revokePending();
       const ticket = consent.current;
       if (latest.current.storage !== 'account') {
         update({ approved });
@@ -217,15 +238,31 @@ export function useSavedDraft(seed: string | null): DraftState {
         const { saved, text, approving } = latest.current;
         if (!isCurrent() || ticket !== consent.current || !approving || saved === null || saved.text !== text) return;
         const session = sessionRef.current;
-        const stored = await setDraftApproval(true, saved.version, session);
+        let stored: SavedDraft | null;
+        try {
+          stored = await approveDraft(
+            saved.version,
+            session,
+            () => ticket === consent.current,
+            (back) => (takeBack.current = back),
+          );
+        } catch (error) {
+          // The page will show this as not approved, so the account must not keep it.
+          takeBack.current?.();
+          throw error;
+        } finally {
+          takeBack.current = null;
+        }
+        if (stored === null) return;
         // Consent may have been taken back while the request was out (unticked,
-        // edited, cleared, even if restored), and the page may have been left.
+        // edited, cleared, even if restored). Withdrawn again here because the
+        // earlier withdrawal can reach the server before the approval does.
         const revoked = ticket !== consent.current || latest.current.text !== stored.text;
-        const settled = revoked ? await setDraftApproval(false, stored.version, session) : stored;
+        const settled = revoked ? await withdrawDraftApproval(session) : stored;
         if (isCurrent()) update({ saved: settled, approving: false, approved: !revoked });
       });
     },
-    [enqueue, persist, update, withdraw],
+    [enqueue, persist, revokePending, update, withdraw],
   );
 
   const useSaved = useCallback(() => {
@@ -247,9 +284,9 @@ export function useSavedDraft(seed: string | null): DraftState {
     if (saved === null) return;
     window.clearTimeout(timer.current);
     edited.current = false;
-    consent.current += 1;
+    revokePending();
     update({ text: saved.text, approved: false, approving: false });
-  }, [update]);
+  }, [revokePending, update]);
 
   const remove = useCallback(() => {
     window.clearTimeout(timer.current);

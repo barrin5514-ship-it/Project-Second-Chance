@@ -22,6 +22,12 @@ const server = {
   writes: [] as { method: string; url: string; body: unknown; sessionRef: string | null }[],
   /** While set, an approval request is not answered until it resolves. */
   holdApproval: null as Promise<void> | null,
+  /** The approval is recorded but the answer never reaches the page. */
+  loseApprovalReply: false,
+  /** Requests that were told to survive the page being left. */
+  keptAlive: [] as string[],
+  /** While set, the saved draft is not returned until it resolves. */
+  holdRead: null as Promise<void> | null,
 };
 
 function reply(status: number, body?: unknown): Response {
@@ -46,6 +52,7 @@ function payload(draft: Stored | null): unknown {
 async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const url = String(input);
   const method = init.method ?? 'GET';
+  if (init.keepalive === true) server.keptAlive.push(method);
   if (server.down) return reply(503, { error: 'unavailable' });
   if (!server.signedIn) return reply(401, { error: 'unauthenticated' });
   if (url === '/api/auth/csrf') return reply(200, { csrfToken: 'token' });
@@ -55,7 +62,10 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
     server.writes.push({ method, url, body, sessionRef: headers.get('X-PSC-Session-Ref') });
     if (headers.get('X-PSC-Session-Ref') !== server.sessionRef) return reply(409, { error: 'account-changed' });
   }
-  if (url === DRAFT && method === 'GET') return reply(200, payload(server.draft));
+  if (url === DRAFT && method === 'GET') {
+    if (server.holdRead !== null) await server.holdRead;
+    return reply(200, payload(server.draft));
+  }
   if (url === DRAFT && method === 'PUT') {
     const { text, expectedVersion } = body as { text: string; expectedVersion: number | null };
     if (expectedVersion !== (server.draft?.version ?? null)) return reply(409, { error: 'conflict' });
@@ -69,6 +79,7 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
       return reply(409, { error: 'conflict' });
     }
     server.draft = { ...server.draft, approved: method === 'POST' };
+    if (method === 'POST' && server.loseApprovalReply) throw new TypeError('network');
     return reply(200, payload(server.draft));
   }
   if (url === DRAFT && method === 'DELETE') {
@@ -104,6 +115,9 @@ describe('response draft saved to the account', () => {
     server.draft = null;
     server.writes = [];
     server.holdApproval = null;
+    server.loseApprovalReply = false;
+    server.keptAlive = [];
+    server.holdRead = null;
     writeText.mockClear();
     vi.stubGlobal('fetch', vi.fn(fakeFetch));
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -238,7 +252,7 @@ describe('response draft saved to the account', () => {
     unmount();
     release();
 
-    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST', 'DELETE']));
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST', 'DELETE', 'DELETE']));
     expect(server.draft?.approved).toBe(false);
   });
 
@@ -249,10 +263,69 @@ describe('response draft saved to the account', () => {
     await userEvent.click(screen.getByRole('button', { name: /bring back saved text/i }));
     release();
 
-    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST', 'DELETE']));
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST', 'DELETE', 'DELETE']));
     expect(server.draft?.approved).toBe(false);
     expect(approval()).not.toBeChecked();
     expect(copyButton()).toBeDisabled();
+  });
+
+  it('takes the approval back at once when unticked before the answer, in a way that outlives the page', async () => {
+    const { release } = await approveSlowly();
+
+    await userEvent.click(approval());
+
+    // Sent while the approval is still unanswered: a reload now would not lose it.
+    expect(server.writes.map((write) => write.method)).toEqual(['POST', 'DELETE']);
+    expect(server.keptAlive).toEqual(['DELETE']);
+    release();
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST', 'DELETE', 'DELETE']));
+    expect(server.draft?.approved).toBe(false);
+  });
+
+  it('does not leave an approval on the account when its answer is lost', async () => {
+    server.draft = { text: 'Waiting', version: 2, approved: false };
+    server.loseApprovalReply = true;
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Waiting'));
+
+    await userEvent.click(approval());
+
+    expect(await screen.findByText(/latest changes were not saved/i)).toBeInTheDocument();
+    await waitFor(() => expect(server.draft?.approved).toBe(false));
+    expect(approval()).not.toBeChecked();
+  });
+
+  /** Types into the suggested draft while the account has not answered yet. */
+  async function typeBeforeTheAccountAnswers(): Promise<() => void> {
+    let release = () => {};
+    server.holdRead = new Promise<void>((resolve) => (release = resolve));
+    render(<ResponseDraft fields={FIELDS} />);
+    await userEvent.clear(textbox());
+    await userEvent.type(textbox(), 'Typed early');
+    return release;
+  }
+
+  it('saves words typed before the account answered', async () => {
+    const release = await typeBeforeTheAccountAnswers();
+
+    release();
+
+    await savedNote();
+    expect(server.draft?.text).toBe('Typed early');
+  });
+
+  it('asks before replacing a saved draft with words typed before it loaded', async () => {
+    server.draft = { text: 'Written last week', version: 5, approved: true };
+    const release = await typeBeforeTheAccountAnswers();
+
+    release();
+
+    expect(await screen.findByRole('button', { name: /use the saved version/i })).toBeInTheDocument();
+    expect(textbox()).toHaveValue('Typed early');
+    expect(approval()).not.toBeChecked();
+    await userEvent.type(textbox(), '!');
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(server.draft?.text).toBe('Written last week');
   });
 
   it('asks what to do with the saved text when the box is emptied', async () => {

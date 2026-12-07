@@ -51,15 +51,25 @@ function sessionOf(response: Response): string {
   return reference;
 }
 
-async function write(url: string, method: string, sessionRef: string, body?: unknown): Promise<Response> {
+async function csrfToken(): Promise<string> {
   const csrf = (await json(await call('/api/auth/csrf')))['csrfToken'];
   if (typeof csrf !== 'string' || csrf.length === 0) throw new Error('csrf');
+  return csrf;
+}
+
+function writeHeaders(csrf: string, sessionRef: string): Record<string, string> {
+  return { Accept: 'application/json', 'x-csrf-token': csrf, [SESSION_HEADER]: sessionRef };
+}
+
+async function write(url: string, method: string, sessionRef: string, body?: unknown): Promise<Response> {
+  return send(url, method, sessionRef, await csrfToken(), body);
+}
+
+async function send(url: string, method: string, sessionRef: string, csrf: string, body?: unknown): Promise<Response> {
   const response = await call(url, {
     method,
     headers: {
-      Accept: 'application/json',
-      'x-csrf-token': csrf,
-      [SESSION_HEADER]: sessionRef,
+      ...writeHeaders(csrf, sessionRef),
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -96,11 +106,37 @@ export async function saveDraft(text: string, expectedVersion: number | null, se
   return savedFrom(await write(DRAFT, 'PUT', sessionRef, { text, expectedVersion }));
 }
 
-export async function setDraftApproval(approved: boolean, version: number, sessionRef: string): Promise<SavedDraft> {
-  const url = `${DRAFT}/approval`;
-  return savedFrom(
-    approved ? await write(url, 'POST', sessionRef, { version }) : await write(url, 'DELETE', sessionRef),
-  );
+const APPROVAL = `${DRAFT}/approval`;
+
+export async function withdrawDraftApproval(sessionRef: string): Promise<SavedDraft> {
+  return savedFrom(await write(APPROVAL, 'DELETE', sessionRef));
+}
+
+/**
+ * Approves one saved version. If consent is gone by the time the request is
+ * ready, nothing is sent and the answer is null. `onSent` receives a way to take
+ * the approval back at once: that request needs nothing further from the server
+ * first and is marked to leave even if the page is closed or reloaded.
+ */
+export async function approveDraft(
+  version: number,
+  sessionRef: string,
+  stillWanted: () => boolean,
+  onSent: (takeBack: () => void) => void,
+): Promise<SavedDraft | null> {
+  const csrf = await csrfToken();
+  if (!stillWanted()) return null;
+  const answer = send(APPROVAL, 'POST', sessionRef, csrf, { version });
+  onSent(() => {
+    void fetch(APPROVAL, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      keepalive: true,
+      headers: writeHeaders(csrf, sessionRef),
+    }).catch(() => undefined);
+  });
+  return savedFrom(await answer);
 }
 
 export async function deleteDraft(sessionRef: string): Promise<void> {
