@@ -143,3 +143,18 @@ Codex could not run the test suites (it could not write into the linked `node_mo
 - F03 MEDIUM: clearing a saved, approved draft writes nothing; reopening restores it as approved.
 
 Corrective attempt 1 of 2 starts now. F01/F02 go to DeepSeek (backend role), F03 to Claude.
+
+## Checkpoint ~06:45 — corrections, rechecks and the browser-test trace
+
+- `1f97c97` F01/F02 (DeepSeek; Claude added the account-state guard test and cleared a secret-scan flag on a
+  synthetic token). `87e529f` F03, `b0c37fe` Settings wording, `2f33491` sign-in link layout.
+- `ec283a7`: typecheck 0, 2200 unit tests, build 0, browser 114 passed, 4 skipped.
+- BGLAD run 2 on `ec283a7`: CHANGES_REQUIRED (F03 pending-approval case, F04, F05). Fixed in `c6f9801`,
+  `6ada47c`, `344b1d5`.
+- `d074656`: typecheck 0, 2203 unit tests, build 0, browser **1 failed**, 113 passed, 4 skipped.
+- BGLAD run 3 on `d074656`: CHANGES_REQUIRED, new F06. Codex passed typecheck, 2203 tests, 1095 API tests and the
+  publication check. Both allowed corrections are used. F06 fix prepared at `0c8903d` on the screens branch, not
+  merged.
+- Browser-test trace: 60 repeats with temporary logging (disposable copy, reverted): 53 passed, 2 not restored
+  from the back/forward cache, 5 with sign-in requests answered by the API but never received by the browser.
+  Cause not established.

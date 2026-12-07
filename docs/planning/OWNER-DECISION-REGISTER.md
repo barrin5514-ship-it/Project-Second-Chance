@@ -680,3 +680,23 @@ recovery and reactivation stay prevented; deletion is not accelerated.
 - Dates: Dec 7 outside-user testing; Dec 10 feature lock; Dec 14 MVP completion; Dec 17 Demo Day.
 
 **Open for owner decision:** see the 2026-12-07 morning handoff, "Needs your approval".
+
+## 2026-12-07 — Myra's expression: options B and C approved (pasted by the owner)
+
+**Owner decision: APPROVED.**
+- Myra expression options **B** (soft greeting smile) and **C** (attentive open smile) from
+  `docs/design/myra-expression-2026-12-07/` are approved; both look friendlier and more approachable than the
+  previous portrait.
+- Showing some teeth when smiling is acceptable. This replaces the 2026-12-06 preference for a gentle smile with
+  no teeth showing.
+- Either option, or both, may be used across the application, provided Myra keeps a consistent identity and a
+  natural appearance. The landing-page thumbnail has priority (before class on December 7).
+- Her live avatar identity and voice are preserved. No live persona replacement and no additional charges.
+
+**Applied (Claude's choice within the approval):** option B for both stills, for consistency:
+`apps/web/public/myra-intro-poster.jpg` (landing page, 576 x 384) and `apps/web/public/myra-avatar.png`
+(in-app). Option C is approved but not used. The previous images remain in Git history. The introduction video, the
+live avatar, its voice and the Anam configuration are unchanged.
+
+**Still open:** Anam's terms on editing and displaying stills of its avatar have not been checked. Approval of the
+portraits is not acceptance of the live avatar's expression, which these stills do not affect.
