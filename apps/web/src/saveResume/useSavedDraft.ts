@@ -33,6 +33,8 @@ export interface DraftState {
   retry(): void;
   useSaved(): void;
   keepMine(): void;
+  /** Puts the saved text back into an emptied box, unapproved. */
+  restore(): void;
   remove(): void;
 }
 
@@ -150,16 +152,29 @@ export function useSavedDraft(seed: string | null): DraftState {
     [reload, update],
   );
 
+  /** Removes the approval the account holds, so changed words can never inherit it. */
+  const withdraw = useCallback(
+    async (isCurrent: () => boolean) => {
+      const { saved } = latest.current;
+      if (saved === null || !saved.approved) return;
+      const stored = await setDraftApproval(false, saved.version, sessionRef.current);
+      if (isCurrent()) update({ saved: stored });
+    },
+    [update],
+  );
+
   /** Saves the editor's current text if the account does not already hold it. */
   const persist = useCallback(
     async (isCurrent: () => boolean) => {
       const { text, saved } = latest.current;
-      if (text.length === 0 || text === saved?.text) return;
+      if (text === saved?.text) return;
+      // An empty draft is never stored over the saved one, but its approval goes.
+      if (text.length === 0) return withdraw(isCurrent);
       update({ saving: true, failed: false });
       const stored = await saveDraft(text, saved?.version ?? null, sessionRef.current);
       if (isCurrent()) update({ saved: stored, saving: false });
     },
-    [update],
+    [update, withdraw],
   );
 
   const scheduleSave = useCallback(() => {
@@ -171,9 +186,12 @@ export function useSavedDraft(seed: string | null): DraftState {
     (text: string) => {
       edited.current = true;
       update({ text, approved: false, approving: false });
-      if (latest.current.storage === 'account') scheduleSave();
+      if (latest.current.storage !== 'account') return;
+      // Not delayed with the autosave: the page may be left before it runs.
+      if (latest.current.saved?.approved) enqueue(withdraw);
+      scheduleSave();
     },
-    [scheduleSave, update],
+    [enqueue, scheduleSave, update, withdraw],
   );
 
   const approve = useCallback(
@@ -185,12 +203,7 @@ export function useSavedDraft(seed: string | null): DraftState {
       window.clearTimeout(timer.current);
       if (!approved) {
         update({ approved: false, approving: false });
-        enqueue(async (isCurrent) => {
-          const { saved } = latest.current;
-          if (saved === null || !saved.approved) return;
-          const stored = await setDraftApproval(false, saved.version, sessionRef.current);
-          if (isCurrent()) update({ saved: stored });
-        });
+        enqueue(withdraw);
         return;
       }
       update({ approving: true });
@@ -203,7 +216,7 @@ export function useSavedDraft(seed: string | null): DraftState {
         if (isCurrent()) update({ saved: stored, approving: false, approved: latest.current.text === stored.text });
       });
     },
-    [enqueue, persist, update],
+    [enqueue, persist, update, withdraw],
   );
 
   const useSaved = useCallback(() => {
@@ -219,6 +232,14 @@ export function useSavedDraft(seed: string | null): DraftState {
     update({ saved: newer, conflict: null, failed: false });
     enqueue(persist);
   }, [enqueue, persist, update]);
+
+  const restore = useCallback(() => {
+    const { saved } = latest.current;
+    if (saved === null) return;
+    window.clearTimeout(timer.current);
+    edited.current = false;
+    update({ text: saved.text, approved: false, approving: false });
+  }, [update]);
 
   const remove = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -240,6 +261,7 @@ export function useSavedDraft(seed: string | null): DraftState {
     },
     useSaved,
     keepMine,
+    restore,
     remove,
   };
 }

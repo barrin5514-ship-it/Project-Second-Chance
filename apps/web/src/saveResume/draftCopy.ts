@@ -23,6 +23,8 @@ export const DRAFT_COPY = {
     useSaved: 'Use the saved version',
     keepMine: 'Keep my version',
     remove: 'Delete saved draft',
+    cleared: 'The box is empty, but your account still holds the earlier text. Delete it, or bring it back.',
+    restore: 'Bring back saved text',
   },
   es: {
     heading: 'Redactar una respuesta',
@@ -48,5 +50,7 @@ export const DRAFT_COPY = {
     useSaved: 'Usar la versión guardada',
     keepMine: 'Conservar mi versión',
     remove: 'Borrar el borrador guardado',
+    cleared: 'El cuadro está vacío, pero su cuenta aún conserva el texto anterior. Bórrelo o recupérelo.',
+    restore: 'Recuperar el texto guardado',
   },
 } as const;
