@@ -75,3 +75,26 @@ Codex also noted, as a limitation and not a finding, that `voice/VoiceAnswerButt
 result after Stop while its form stays open. It is not changed in this correction and remains open.
 
 This is the second correction round for the combined verification.
+
+## Addendum: pass and local integration of `9bf183d` (2026-12-07)
+
+Codex verdict on `9bf183d`: PASS, no findings. Typecheck passed; maintained suite 186 files, 2311 tests passed
+(599 s, uninterrupted); publication check and `git diff --check` passed.
+
+Claude reviewer session (run by the coordinator after Codex): PASS. Its permission mode refused typecheck and
+tests, so those rest on Codex. Its summary refers to its own earlier results on `c3dcd31`; the coordinator never
+ran it on that commit (Codex had not passed), so that reference has no record and is not relied on. It is not
+evidence of a full earlier Claude review of the product code.
+
+Builder browser run on `9bf183d` (not independent): 130 passed, 4 skipped, 0 failed. The skips are four
+narrow-viewport cases: two desktop-only companion tests and two back/forward cache tests.
+
+The local branch `integration/e1-s3-ui-2026-12-05` was fast-forwarded from `b2e2afa` to `9bf183d` and the local
+review API restarted with `PSC_EXTRACTION_ENABLED=1`. Health answered `ok`, and the demonstration document list
+answered 401 when signed out. The signed-in chooser was not checked by hand in the review app. Nothing was
+pushed, deployed or merged into `main`.
+
+Still open: `VoiceAnswerButton` late result after Stop; an account replaced without any signal can leave earlier
+content on screen until the next request (Codex limitation, no privacy clearance); extraction write routes
+without `X-PSC-Session-Ref`; intermittent browser stall; live Myra check; manual accessibility pass; human
+Spanish review.
