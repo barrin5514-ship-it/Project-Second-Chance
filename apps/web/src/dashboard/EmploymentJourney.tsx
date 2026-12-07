@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '../i18n/useI18n';
 import { DRAFT_COPY } from '../saveResume/draftCopy';
+import { useJourneyResume } from '../saveResume/useJourneyResume';
 import { useSavedDraft } from '../saveResume/useSavedDraft';
 import DocumentReview, { FIELD_LABELS } from './DocumentReview';
 import { subscribeLiveAction } from '../myra/liveJourneyActions';
@@ -283,6 +284,12 @@ export default function EmploymentJourney({
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const focusedStep = useRef<Step>(1);
   const selectionGeneration = useRef(0);
+  const { savedStep, record } = useJourneyResume();
+
+  // Steps 1 and 2 are the start and the wait; neither is a place to return to.
+  useEffect(() => {
+    if (step >= 3) record(step);
+  }, [step, record]);
 
   // A live case/document switch must not keep facts, drafts or approvals from
   // the previous selection.
@@ -305,7 +312,7 @@ export default function EmploymentJourney({
     headingRef.current?.focus();
   }, [step]);
 
-  const read = async () => {
+  const read = async (target: Step = 3) => {
     const generation = selectionGeneration.current;
     setStep(2);
     setReadProblem(null);
@@ -314,7 +321,7 @@ export default function EmploymentJourney({
       if (generation !== selectionGeneration.current) return;
       if (load.kind === 'loaded') {
         setExtraction(load.extraction);
-        setStep(3);
+        setStep(target);
         return;
       }
     } catch {
@@ -343,6 +350,14 @@ export default function EmploymentJourney({
           <button type="button" onClick={() => void read()}>
             Use the fictional sample notice
           </button>
+          {savedStep !== null && savedStep >= 3 ? (
+            <div className="journey-resume">
+              <p>{`You stopped at step ${savedStep} of 5: ${STEP_NAMES[savedStep as Step]}.`}</p>
+              <button type="button" className="button-quiet" onClick={() => void read(savedStep as Step)}>
+                Continue where you stopped
+              </button>
+            </div>
+          ) : null}
         </>
       );
       break;
