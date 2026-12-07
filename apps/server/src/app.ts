@@ -167,22 +167,31 @@ export function createApp(deps: AppDependencies): Express {
   if (deps.privateReady !== undefined) mountReadinessRoute(app, deps.privateReady);
 
   /**
-   * Read-only server-side live-Anam usage. Loopback Host is the only boundary
-   * the owner directive requires; the ledger contains no personal data. It is
-   * mounted before optional account session middleware so that boundary is the
-   * complete policy for this route.
+   * Read-only server-side live-Anam usage counters. They are application-wide
+   * aggregates with no personal data, but the read still requires a signed-in
+   * account. Host and method are decided first; the authenticated route below
+   * is mounted after the account session middleware, exactly like the other
+   * authenticated reads.
    */
-  app.all('/api/anam/usage', (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    if (!isLoopbackHost(req.headers.host)) {
-      res.status(403).json(GENERIC.forbidden);
-      return;
-    }
-    if (req.method !== 'GET') {
-      res.setHeader('Allow', 'GET');
-      res.status(405).json(GENERIC.method);
-      return;
-    }
+  const anamUsageGuards: RequestHandler[] = [
+    (req: Request, res: Response, next: NextFunction): void => {
+      res.setHeader('Cache-Control', 'no-store');
+      if (!isLoopbackHost(req.headers.host)) {
+        res.status(403).json(GENERIC.forbidden);
+        return;
+      }
+      next();
+    },
+    (req: Request, res: Response, next: NextFunction): void => {
+      if (req.method !== 'GET') {
+        res.setHeader('Allow', 'GET');
+        res.status(405).json(GENERIC.method);
+        return;
+      }
+      next();
+    },
+  ];
+  const anamUsageHandler = (_req: Request, res: Response): void => {
     if (deps.anamUsage === undefined) {
       res.status(503).json(GENERIC.unavailable);
       return;
@@ -198,14 +207,18 @@ export function createApp(deps: AppDependencies): Express {
     } catch {
       res.status(503).json(GENERIC.unavailable);
     }
-  });
+  };
 
   // Account sessions are optional so the public foundation/health and Mira
   // tests can run without SQLite or an auth secret. They mount after health so
   // the health contract never depends on session/database state.
   if (deps.auth !== undefined) {
-    for (const middleware of deps.auth.middleware) app.use(middleware);
+    const auth = deps.auth;
+    for (const middleware of auth.middleware) app.use(middleware);
     if (deps.accountLifecycle?.activeGuard !== undefined) app.use(deps.accountLifecycle.activeGuard);
+    // Signed-in usage read: loopback Host and GET are checked first, then
+    // requireAuth. The counters stay application-wide aggregates.
+    app.all('/api/anam/usage', ...anamUsageGuards, auth.requireAuth, anamUsageHandler);
     if (deps.accountLifecycle?.router !== undefined) app.use(deps.accountLifecycle.router);
     if (deps.legalRetrieval !== undefined) app.use(deps.legalRetrieval.router);
     if (deps.myraGuidance !== undefined) app.use(deps.myraGuidance.router);
@@ -216,7 +229,13 @@ export function createApp(deps: AppDependencies): Express {
     // accounts are rejected before progress or draft data is touched.
     if (deps.progress !== undefined) app.use(deps.progress.router);
     if (deps.employmentDraft !== undefined) app.use(deps.employmentDraft.router);
-    app.use(deps.auth.router);
+    app.use(auth.router);
+  } else {
+    // No authentication configured means the counters must never be served.
+    app.all('/api/anam/usage', ...anamUsageGuards, (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(503).json(GENERIC.unavailable);
+    });
   }
   if (deps.extraction !== undefined) app.use(deps.extraction.router);
   if (deps.privateDocuments !== undefined) app.use(deps.privateDocuments.router);

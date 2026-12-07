@@ -101,13 +101,9 @@ export function createAnamUsageStore(options: CreateAnamUsageStoreOptions): Anam
      SET ended_at = ?, charged_seconds = 0
      WHERE attempt_id = ? AND ended_at IS NULL`,
   );
-  const findOpenAttempt = db.prepare(
-    `SELECT minted_at, cap_seconds FROM anam_usage_attempts
-     WHERE attempt_id = ? AND ended_at IS NULL`,
-  );
   const finishStatement = db.prepare(
     `UPDATE anam_usage_attempts
-     SET ended_at = ?, charged_seconds = ?
+     SET ended_at = ?
      WHERE attempt_id = ? AND ended_at IS NULL`,
   );
 
@@ -117,16 +113,10 @@ export function createAnamUsageStore(options: CreateAnamUsageStoreOptions): Anam
   };
 
   const stopTransaction = db.transaction((attemptId: string, at: number): void => {
-    const row = findOpenAttempt.get(attemptId) as
-      | { minted_at: number; cap_seconds: number }
-      | undefined;
-    if (row === undefined) return;
-    const elapsedMs = at - row.minted_at;
-    // A backward wall-clock correction must not turn a reservation into free
-    // usage. Exact zero elapsed time is still a legitimate zero.
-    const chargedSeconds =
-      elapsedMs < 0 ? row.cap_seconds : Math.min(row.cap_seconds, Math.ceil(elapsedMs / 1000));
-    finishStatement.run(at, chargedSeconds, attemptId);
+    // A browser-reported stop is unverified and the issued provider token stays
+    // usable, so it may record the end of the attempt but must never refund the
+    // reservation. Only the server-side release path lowers a charge.
+    finishStatement.run(at, attemptId);
   });
 
   const reserveTransaction = db.transaction((attemptId: string, at: number): AnamReserveResult => {
