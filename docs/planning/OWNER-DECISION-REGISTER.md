@@ -700,3 +700,29 @@ live avatar, its voice and the Anam configuration are unchanged.
 
 **Still open:** Anam's terms on editing and displaying stills of its avatar have not been checked. Approval of the
 portraits is not acceptance of the live avatar's expression, which these stills do not affect.
+
+## 2026-12-07 — Owner approvals and development resumption (pasted by the owner)
+
+Dates reaffirmed: **Dec 10** feature lock, **Dec 14** MVP completion, **Dec 17** final demonstration.
+
+**APPROVED:**
+1. **Draft approval defect (F06):** correction on the side branch; Codex verifies before it is merged into the local
+   integration branch. Nothing is ever sent for the user.
+2. **Privacy investigation:** DeepSeek finds the cause of the intermittent cross-account browser failure; Codex
+   verifies. No assertion weakened or skipped, and no privacy clearance without evidence.
+3. **Myra:** controlled changes to the Anam persona configuration (drafting by voice and typing, greeting in the
+   selected language, English/Spanish consistency, reliable actions, honest failures). Face, voice, personality,
+   privacy and spending safeguards preserved. Record the original configuration first. If Anam cannot call the
+   drafting actions reliably, add an application-side fallback using the existing confirmation and approval.
+4. **Unified Document Assistance:** choose an authorized fictional demonstration document, review, correct and
+   confirm, see explanations, next steps and action plan. **R13 stays OPEN**; synthetic documents only; no
+   unrestricted or untrusted uploads; no public exposure.
+5. **Remaining MVP functionality:** action plans, progress, drafting approval, saved legal resources with summaries
+   and limitations, employment and court guidance, English/Spanish consistency, mobile and accessibility, wording,
+   honest errors, privacy and account controls. No silent deferral; scope reductions go to the owner.
+6. **Roles:** Claude lead (frontend, UX, persona configuration, Document Assistance, coordination); DeepSeek backend;
+   Codex independent review and verification. One heavy test suite at a time.
+
+**Not authorized:** purchases or new charges, changed usage limits, real or untrusted documents, production
+credentials, pushes, deployment, merges into `main`, destructive repository operations. The earlier BGLAD verdict
+was CHANGES REQUIRED; the application is not signed off.
