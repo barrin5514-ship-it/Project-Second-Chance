@@ -439,6 +439,23 @@ describe('response draft saved to the account', () => {
     expect((textbox() as HTMLTextAreaElement).value).toContain('Example Widgets Co. (fictional)');
   });
 
+  it('does not approve words that replaced the reviewed ones under the same version', async () => {
+    server.draft = { text: 'Words that were read', version: 1, approved: false };
+    server.swallowApprovalReply = true; // Nothing may depend on hearing back.
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Words that were read'));
+    // Deleted and written again elsewhere, which starts at version 1 again.
+    server.draft = { text: 'Words nobody read here', version: 1, approved: false };
+
+    await userEvent.click(approval());
+
+    expect(await screen.findByRole('alert', undefined, { timeout: 4000 })).toHaveTextContent(/changed somewhere else/i);
+    expect(server.writes.filter((write) => write.method === 'POST')).toEqual([]);
+    expect(server.draft.approved).toBe(false);
+    expect(approval()).not.toBeChecked();
+    expect(copyButton()).toBeDisabled();
+  });
+
   it('does not overwrite a draft that was changed somewhere else', async () => {
     server.draft = { text: 'Old', version: 1, approved: false };
     render(<ResponseDraft fields={FIELDS} />);

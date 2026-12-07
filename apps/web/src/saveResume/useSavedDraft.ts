@@ -243,7 +243,7 @@ export function useSavedDraft(seed: string | null): DraftState {
         let stored: SavedDraft | null;
         try {
           stored = await approveDraft(
-            saved.version,
+            saved,
             session,
             () => ticket === consent.current,
             (back) => {
