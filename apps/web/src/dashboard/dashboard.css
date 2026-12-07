@@ -1767,3 +1767,16 @@ body.myra-companion-docked .dash-main-primary {
     margin-left: auto;
   }
 }
+
+.field-calendar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.field-calendar input {
+  min-height: 2.75rem;
+  font: inherit;
+}

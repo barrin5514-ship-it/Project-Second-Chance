@@ -25,6 +25,11 @@ export interface DocumentReviewProps {
   focusHeadingOnMount?: boolean;
 }
 
+/** "2026-03-09" from the date control, as a person would write it. */
+function writtenDate(iso: string): string {
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+}
+
 export const FIELD_LABELS: Record<FieldKey, string> = {
   'document-type': 'Type of document',
   'pre-adverse-notice-marker': 'Pre-adverse action notice wording',
@@ -251,6 +256,17 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
             <p id={errorId} className="field-error">
               {draftError}
             </p>
+          ) : null}
+          {field.key === 'stated-date' ? (
+            <label className="field-calendar">
+              Or pick from a calendar
+              <input
+                type="date"
+                onChange={(event) => {
+                  if (event.target.value !== '') setDraft(writtenDate(event.target.value));
+                }}
+              />
+            </label>
           ) : null}
           <div className="field-actions">
             <button type="submit" disabled={busy}>
