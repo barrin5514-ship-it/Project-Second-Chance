@@ -316,4 +316,19 @@ describe('stray cue tags in Myra captions', () => {
     expect(captions).not.toHaveTextContent('[tí]');
     expect(captions).toHaveTextContent('[note] my own words');
   });
+  // Codex finding F02 on 2ddf638: hiding any short bracket could delete meaning.
+  it('keeps bracketed words that are not a known cue', async () => {
+    await goLive();
+
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { id: 'p2', role: 'persona', content: '[Do not send] this letter.' },
+        { id: 'p3', role: 'persona', content: '[Your name] goes at the end.' },
+      ]);
+    });
+
+    const captions = screen.getByLabelText(en.live.captionsLabel);
+    expect(captions).toHaveTextContent('[Do not send] this letter.');
+    expect(captions).toHaveTextContent('[Your name] goes at the end.');
+  });
 });

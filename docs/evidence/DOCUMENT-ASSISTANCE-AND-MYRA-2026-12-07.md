@@ -138,3 +138,18 @@ Commit `78462cd`:
 
 Builder results (not independent): typecheck passed; maintained suite 189 files, 2335 tests passed; browser tests
 134 passed, 4 skipped, 0 failed.
+
+## Addendum: Codex verdict on `2ddf638` and corrections (2026-12-07)
+
+CHANGES_REQUIRED. Typecheck, 189 files / 2335 tests and the publication check passed; server protections,
+allow-lists, bounds and purge were accepted. Findings:
+
+- F01 (HIGH): a later successful tick cleared the warning for an earlier failed one, and "saved" was shown while a
+  write was still waiting. Now each step's latest change is tracked; the page says it is saving until answered, and
+  warns while any step is unsaved.
+- F02 (MEDIUM): hiding any short leading bracket could delete meaning ("[Do not send]"). Only the cues `tí`, `ti`
+  and `laughter` are hidden now; only `tí` has been observed. Other cues may still appear in captions.
+
+Also corrected, found while fixing F01: ticks still waiting when the person left the page were dropped.
+The browser test now checks a document's tick after a reload and its separation from the sample plan.
+Four tests were seen failing before these corrections. First correction round for this checkpoint.

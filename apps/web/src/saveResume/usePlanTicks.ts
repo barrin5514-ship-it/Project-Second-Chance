@@ -8,8 +8,10 @@ export type TickStorage = 'screen' | 'checking' | 'account' | 'signed-out' | 'un
 interface View {
   storage: TickStorage;
   done: ReadonlySet<string>;
-  /** A change the account did not take. */
-  failed: boolean;
+  /** Changes sent or waiting that the account has not answered. */
+  pending: number;
+  /** Steps whose latest change the account did not take. */
+  unsaved: ReadonlySet<string>;
 }
 
 const apply = (done: ReadonlySet<string>, changes: ReadonlyMap<string, boolean>): ReadonlySet<string> => {
@@ -27,7 +29,12 @@ const apply = (done: ReadonlySet<string>, changes: ReadonlyMap<string, boolean>)
  * moment the sign-in changes.
  */
 export function usePlanTicks(subject: string | null) {
-  const start = (): View => ({ storage: subject === null ? 'screen' : 'checking', done: new Set(), failed: false });
+  const start = (): View => ({
+    storage: subject === null ? 'screen' : 'checking',
+    done: new Set(),
+    pending: 0,
+    unsaved: new Set(),
+  });
   const [view, setView] = useState<View>(start);
   const latest = useRef(view);
   const update = useCallback((change: Partial<View>) => {
@@ -38,6 +45,8 @@ export function usePlanTicks(subject: string | null) {
   // Answers for an earlier plan or sign-in are ignored.
   const generation = useRef(0);
   const queue = useRef<Promise<void>>(Promise.resolve());
+  // The latest change per step: only its answer says whether the step is saved.
+  const newest = useRef(new Map<string, number>());
   // Ticks made before the account answered, applied and saved once it has.
   const early = useRef(new Map<string, boolean>());
   const [signIn, setSignIn] = useState(0);
@@ -47,16 +56,30 @@ export function usePlanTicks(subject: string | null) {
   const send = useCallback(
     (name: string, id: string, on: boolean) => {
       const current = generation.current;
-      queue.current = queue.current.then(async () => {
+      // Fixed now: a change still goes out after the page is left, and the
+      // server refuses it if the sign-in has changed by then.
+      const session = sessionRef.current;
+      const ticket = (newest.current.get(id) ?? 0) + 1;
+      newest.current.set(id, ticket);
+      update({ pending: latest.current.pending + 1 });
+      const answered = (saved: boolean): void => {
         if (current !== generation.current) return;
+        const unsaved = new Set(latest.current.unsaved);
+        if (newest.current.get(id) === ticket) {
+          if (saved) unsaved.delete(id);
+          else unsaved.add(id);
+        }
+        update({ pending: latest.current.pending - 1, unsaved });
+      };
+      queue.current = queue.current.then(async () => {
         try {
-          await setPlanTick(name, id, on, sessionRef.current);
-          if (current === generation.current) update({ failed: false });
+          await setPlanTick(name, id, on, session);
+          answered(true);
         } catch (error) {
           if (current !== generation.current) return;
           if (error instanceof AccountChanged) setSignIn((n) => n + 1);
-          else if (error instanceof SignedOut) update({ storage: 'signed-out' });
-          else update({ failed: true });
+          else if (error instanceof SignedOut) update({ storage: 'signed-out', pending: 0, unsaved: new Set() });
+          else answered(false);
         }
       });
     },
@@ -68,6 +91,7 @@ export function usePlanTicks(subject: string | null) {
     const current = generation.current;
     queue.current = Promise.resolve();
     early.current = new Map();
+    newest.current = new Map();
     sessionRef.current = '';
     latest.current = start();
     setView(latest.current);

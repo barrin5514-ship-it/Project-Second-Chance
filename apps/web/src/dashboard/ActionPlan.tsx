@@ -39,7 +39,8 @@ const en = {
     'signed-out': 'Sign in to keep your ticks. For now they stay on this screen only.',
     unavailable: 'Your saved ticks are not available. Ticks stay on this screen only and are not saved.',
   } as Record<TickStorage, string>,
-  notSaved: 'Your last change could not be saved. It is shown here but may not be there next time.',
+  saving: 'Saving your ticks…',
+  notSaved: 'A change could not be saved. It is shown here but may not be there next time.',
   listLabel: 'Your action plan',
   fromReview: 'From your review',
   general: 'General step',
@@ -65,7 +66,8 @@ const COPY: Record<Language, typeof en> = {
       'signed-out': 'Inicie sesión para conservar sus marcas. Por ahora se quedan solo en esta pantalla.',
       unavailable: 'Sus marcas guardadas no están disponibles. Las marcas se quedan solo en esta pantalla y no se guardan.',
     },
-    notSaved: 'No se pudo guardar su último cambio. Se muestra aquí, pero puede que no esté la próxima vez.',
+    saving: 'Guardando sus marcas…',
+    notSaved: 'No se pudo guardar un cambio. Se muestra aquí, pero puede que no esté la próxima vez.',
     listLabel: 'Su plan de acción',
     fromReview: 'De su revisión',
     general: 'Paso general',
@@ -98,6 +100,11 @@ export default function ActionPlan({
   const subject = documentId === SYNTHETIC_DOCUMENT_ID ? 'sample' : documentId;
   const ticks = usePlanTicks(synthetic && preview !== 'sample' ? null : subject);
   const done = ticks.done;
+  // "Saved" is only said when nothing is waiting and nothing was refused.
+  const tickNote = (): string => {
+    if (ticks.unsaved.size > 0) return copy.notSaved;
+    return ticks.pending > 0 ? copy.saving : copy.notes[ticks.storage];
+  };
   const previewName = useId();
   const { lang } = useI18n();
   const copy = COPY[lang];
@@ -148,7 +155,7 @@ export default function ActionPlan({
         <>
           <p className="plan-progress">
             <span role="status">{copy.progress(doneCount, tickable.length)}</span>
-            <span className="plan-progress-note">{ticks.failed ? copy.notSaved : copy.notes[ticks.storage]}</span>
+            <span className="plan-progress-note">{tickNote()}</span>
           </p>
           <ol className="plan-steps" aria-label={copy.listLabel}>
             {steps.map((step) => (

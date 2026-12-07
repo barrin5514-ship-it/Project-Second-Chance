@@ -41,21 +41,34 @@ test.describe('saved action plan ticks', () => {
     await other.close();
   });
 
-  test('ticks for an opened document are saved under that document', async ({ page }) => {
-    await newAccount(page);
-    await page.goto('/dashboard/employment-notice');
-    await page.getByRole('button', { name: /^Open: Employment/ }).click();
-    await expect(page.getByRole('heading', { name: /step 3 of 5/i })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole('button', { name: 'Continue to check and correct' }).click();
-    await page.getByRole('button', { name: 'Continue to summary' }).click();
-    await page.getByRole('link', { name: 'See your action plan' }).click();
-    await expect(page.getByText(/^Showing the fictional document: Employment/)).toBeVisible();
-    await expect(savedNote(page)).toBeVisible();
+  test('ticks for an opened document are kept with that document, apart from the sample', async ({ page }) => {
+    const openPlan = async (confirmOne: boolean): Promise<void> => {
+      await page.goto('/dashboard/employment-notice');
+      await page.getByRole('button', { name: /^Open: Employment/ }).click();
+      await expect(page.getByRole('heading', { name: /step 3 of 5/i })).toBeVisible({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Continue to check and correct' }).click();
+      if (confirmOne) await page.getByRole('button', { name: 'This is correct' }).first().click();
+      await page.getByRole('button', { name: 'Continue to summary' }).click();
+      await page.getByRole('link', { name: 'See your action plan' }).click();
+      await expect(page.getByText(/^Showing the fictional document: Employment/)).toBeVisible();
+      await expect(savedNote(page)).toBeVisible();
+    };
 
+    await newAccount(page);
+    await openPlan(true);
     const saved = page.waitForResponse(
       (response) => response.url().includes('/api/progress/plan/doc_') && response.request().method() === 'PUT',
     );
     await keep(page).click();
     expect((await saved).status()).toBe(200);
+
+    // A fresh load, then the same document again.
+    await openPlan(false);
+    await expect(keep(page)).toBeChecked();
+
+    // The sample's plan is a different subject and has no tick.
+    await page.goto('/dashboard/action-plan');
+    await expect(savedNote(page)).toBeVisible();
+    await expect(keep(page)).not.toBeChecked();
   });
 });

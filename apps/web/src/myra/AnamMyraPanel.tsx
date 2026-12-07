@@ -43,8 +43,8 @@ const LANGUAGE_CONTEXT = {
 const APP_FACTS =
   'This app cannot send, file or email anything and has no send button: after approving a draft the person can only copy it. Never offer to help send it from the app. Never describe silence or add stage directions; if the person is quiet, simply wait.';
 
-/** The speech model sometimes leaves a short cue such as "[tí]" at the start of a reply. */
-const withoutCue = (text: string): string => text.replace(/^(?:\s*\[[^\]\n]{1,16}\])+\s*/, '');
+/** Cues the speech model has left at the start of a reply. Other bracketed words are what was said. */
+const withoutCue = (text: string): string => text.replace(/^(?:\s*\[(?:tí|ti|laughter)\])+\s*/i, '');
 
 const PAGE_NAMES_ES: Record<string, string> = {
   dashboard: 'Panel',
