@@ -13,6 +13,7 @@ import {
 } from './liveJourneyActions';
 import { detectVerbalIntent, type VerbalIntent } from './myraVerbalIntent';
 import { detectNavigationRequest } from './myraNavigationRequest';
+import { MAX_CAPTION_TEXT, mergeCaptions, typedCaption, type Caption } from './liveCaptions';
 import { format, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
 import './anamTheme.css';
@@ -20,12 +21,6 @@ import './anamTheme.css';
 type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
 /** Alerts are kept as catalog keys so they follow the selected language. */
 type LiveError = keyof Messages['live']['errors'];
-
-interface Caption {
-  readonly id: string;
-  readonly role: 'user' | 'myra';
-  readonly text: string;
-}
 
 const MAX_SESSION_SECONDS = 150;
 const STARTUP_TIMEOUT_MS = 25_000;
@@ -82,7 +77,8 @@ export default function AnamMyraPanel({
   const [pendingAction, setPendingAction] = useState<LiveActionRequest | null>(null);
   const pendingActionRef = useRef<LiveActionRequest | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<Exclude<VerbalIntent, 'none'> | null>(null);
-  const captionsRef = useRef<Caption[]>([]);
+  /** Myra's speech so far, by message id, while it is still arriving. */
+  const streamedRef = useRef<Map<string, string>>(new Map());
   const historyRef = useRef<Caption[]>([]);
   const processedVoiceRef = useRef<Map<string, string>>(new Map());
   /** Spoken messages that already produced a page offer; the provider repeats its history. */
@@ -300,6 +296,7 @@ export default function AnamMyraPanel({
         setConsented(false);
         setCaptions([]);
         historyRef.current = [];
+        streamedRef.current = new Map();
         processedVoiceRef.current = new Map();
         setText('');
         if (clientRef.current !== null || attemptRef.current !== null || startupPromiseRef.current !== null) {
@@ -394,6 +391,7 @@ export default function AnamMyraPanel({
     historyRef.current = [];
     processedVoiceRef.current = new Map();
     offeredMessagesRef.current = new Set();
+    streamedRef.current = new Map();
     setRemaining(MAX_SESSION_SECONDS);
     setQuiet(false);
     setEndedBy(null);
@@ -564,7 +562,7 @@ export default function AnamMyraPanel({
           .map((message, index) => ({
             id: typeof message.id === 'string' && message.id.length > 0 ? message.id : `message-${index}`,
             role: message.role === 'user' ? ('user' as const) : ('myra' as const),
-            text: message.content.trim().slice(0, 2000),
+            text: message.content.trim().slice(0, MAX_CAPTION_TEXT),
           }));
         historyRef.current = next;
         for (const caption of next) {
@@ -572,8 +570,18 @@ export default function AnamMyraPanel({
           if (offerRequestedPage(caption.text)) offeredMessagesRef.current.add(caption.id);
         }
         noteActivity();
-        captionsRef.current = next.slice(-30);
-        setCaptions(captionsRef.current);
+        setCaptions((current) => mergeCaptions(current, next));
+      });
+      // The history above arrives only when speech ends. These pieces arrive
+      // while Myra talks, so captions keep up and speaking is not "quiet".
+      client.addListener(AnamEvent.MESSAGE_STREAM_EVENT_RECEIVED, (piece) => {
+        if (generation !== generationRef.current || !mountedRef.current) return;
+        noteActivity();
+        if (piece?.role === 'user' || typeof piece?.id !== 'string' || typeof piece.content !== 'string') return;
+        const spoken = ((streamedRef.current.get(piece.id) ?? '') + piece.content).slice(0, MAX_CAPTION_TEXT);
+        streamedRef.current.set(piece.id, spoken);
+        if (spoken.trim().length === 0) return;
+        setCaptions((current) => mergeCaptions(current, [{ id: piece.id, role: 'myra', text: spoken.trim() }]));
       });
 
       // This only initiates the connection. The panel does not claim "live"
@@ -631,6 +639,20 @@ export default function AnamMyraPanel({
     return true;
   }
 
+  // Reloading or leaving the page cannot wait for the normal teardown, so the
+  // stop is reported first; the stream closes with the page either way.
+  useEffect(() => {
+    const onPageHide = () => {
+      const attempt = attemptRef.current;
+      if (clientRef.current === null || attempt === null) return;
+      attemptRef.current = null;
+      void reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
+      void stopInternal('stopped');
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
+  }, [stopInternal]);
+
   // A call left in a background tab is still billed, so it is ended.
   useEffect(() => {
     if (phase !== 'live') return undefined;
@@ -670,7 +692,7 @@ export default function AnamMyraPanel({
     try {
       client.sendUserMessage(value);
       noteActivity();
-      setCaptions((current) => [...current, { id: 'typed-' + String(Date.now()), role: 'user' as const, text: value }].slice(-30));
+      setCaptions((current) => mergeCaptions(current, [typedCaption(value, Date.now())]));
       setText('');
       offerRequestedPage(value);
     } catch {
