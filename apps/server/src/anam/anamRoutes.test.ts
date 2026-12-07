@@ -1,15 +1,35 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp, LOCAL_ORIGINS } from '../app';
 import { AttemptRegistry } from '../avatar/attemptRegistry';
+import type { FetchLike } from '../avatar/nuanceGateway';
 import type { AnamMintResult } from './anamGateway';
+import { createAnamUsageStore, type AnamUsageStore } from './anamUsageStore';
 
 const FAKE_TOKEN = 'st_' + 'a'.repeat(40);
+
+const usageStores: AnamUsageStore[] = [];
+
+afterEach(() => {
+  for (const store of usageStores.splice(0)) {
+    try {
+      store.close();
+    } catch {
+      // Individual tests may already have closed the store.
+    }
+  }
+});
 
 function harness(options: {
   available?: boolean;
   mint?: () => Promise<AnamMintResult>;
-} = {}): ReturnType<typeof createApp> & { testClock: { advance(ms: number): void } } {
+  dailyLimitSeconds?: number;
+  monthlyLimitSeconds?: number;
+  usage?: AnamUsageStore | null;
+} = {}): ReturnType<typeof createApp> & {
+  testClock: { advance(ms: number): void };
+  usage: AnamUsageStore | null;
+} {
   let now = Date.UTC(2026, 11, 4, 0, 0, 0);
   const clock = {
     now: () => now,
@@ -17,6 +37,17 @@ function harness(options: {
       now += ms;
     },
   };
+  const usage =
+    options.usage === null
+      ? null
+      : options.usage ??
+        createAnamUsageStore({
+          databasePath: ':memory:',
+          dailyLimitSeconds: options.dailyLimitSeconds ?? 900,
+          monthlyLimitSeconds: options.monthlyLimitSeconds ?? 2700,
+          sessionCapSeconds: 150,
+        });
+  if (usage !== null) usageStores.push(usage);
   const app = createApp({
     hasApiKey: false,
     readApiKey: () => null,
@@ -25,12 +56,13 @@ function harness(options: {
     // valid for up to 300 seconds).
     registry: new AttemptRegistry({ clock, tokenTtlMs: 300_000 }),
     clock,
+    ...(usage === null ? {} : { anamUsage: usage }),
     anam: {
       available: options.available ?? true,
       mint: options.mint ?? (async () => ({ ok: true, token: FAKE_TOKEN })),
     },
   });
-  return Object.assign(app, { testClock: clock });
+  return Object.assign(app, { testClock: clock, usage });
 }
 
 async function bootstrap(app: ReturnType<typeof createApp>) {
@@ -49,6 +81,25 @@ function post(app: ReturnType<typeof createApp>, auth: { cookie: string; csrf: s
     .set('Cookie', auth.cookie)
     .set('x-psc-csrf', auth.csrf)
     .send(body);
+}
+
+function getUsage(app: ReturnType<typeof createApp>) {
+  return request(app).get('/api/anam/usage').set('Host', '127.0.0.1:3001');
+}
+
+function lifecycle(
+  app: ReturnType<typeof createApp>,
+  auth: { cookie: string; csrf: string },
+  attemptId: string,
+  action: 'started' | 'stop',
+) {
+  return request(app)
+    .post('/api/avatar/attempt-lifecycle')
+    .set('Host', '127.0.0.1:3001')
+    .set('Origin', LOCAL_ORIGINS[0])
+    .set('Cookie', auth.cookie)
+    .set('x-psc-csrf', auth.csrf)
+    .send({ attemptId, action });
 }
 
 describe('POST /api/anam/session-token', () => {
@@ -161,5 +212,341 @@ describe('POST /api/anam/session-token', () => {
     app.testClock.advance(2);
     const next = await post(app, auth, {});
     expect(next.status).toBe(200);
+  });
+});
+
+describe('GET /api/anam/usage', () => {
+  it('returns the exact usage snapshot with no-store', async () => {
+    const app = harness();
+    const auth = await bootstrap(app);
+    const minted = await post(app, auth, {});
+    expect(minted.status).toBe(200);
+
+    const usage = await getUsage(app);
+    expect(usage.status).toBe(200);
+    expect(usage.headers['cache-control']).toBe('no-store');
+    expect(usage.body).toEqual({
+      daily: { usedSeconds: 150, limitSeconds: 900 },
+      monthly: { usedSeconds: 150, limitSeconds: 2700 },
+      sessionCapSeconds: 150,
+      scope: 'this-application-only',
+    });
+  });
+
+  it('returns 429 and does not contact the provider when the next cap would not fit', async () => {
+    let calls = 0;
+    const app = harness({
+      dailyLimitSeconds: 150,
+      mint: async () => {
+        calls += 1;
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const firstSession = await bootstrap(app);
+    const secondSession = await bootstrap(app);
+
+    const first = await post(app, firstSession, {});
+    expect(first.status).toBe(200);
+
+    const second = await post(app, secondSession, {});
+    expect(second.status).toBe(429);
+    expect(second.body).toEqual({ error: 'usage-limit' });
+    expect(second.headers['cache-control']).toBe('no-store');
+    expect(calls).toBe(1);
+
+    const usage = await getUsage(app);
+    expect(usage.body.daily).toEqual({ usedSeconds: 150, limitSeconds: 150 });
+  });
+
+  it('releases the reservation when the provider fails or times out', async () => {
+    let timedOut = false;
+    const app = harness({
+      mint: async () =>
+        timedOut
+          ? { ok: false, reason: 'provider-unavailable', requestTimedOut: true }
+          : { ok: false, reason: 'provider-error', requestTimedOut: false },
+    });
+
+    const failedSession = await bootstrap(app);
+    const failed = await post(app, failedSession, {});
+    expect(failed.status).toBe(502);
+    expect((await getUsage(app)).body.daily.usedSeconds).toBe(0);
+
+    timedOut = true;
+    const timeoutSession = await bootstrap(app);
+    const timeout = await post(app, timeoutSession, {});
+    expect(timeout.status).toBe(504);
+    expect((await getUsage(app)).body.daily.usedSeconds).toBe(0);
+  });
+
+  it('charges elapsed seconds when lifecycle stop is accepted and never lowers on a second stop', async () => {
+    const app = harness();
+    const auth = await bootstrap(app);
+    const minted = await post(app, auth, {});
+    expect(minted.status).toBe(200);
+    const attemptId = (minted.body as { attemptId: string }).attemptId;
+
+    app.testClock.advance(12_300);
+    const stopped = await lifecycle(app, auth, attemptId, 'stop');
+    expect(stopped.status).toBe(204);
+    expect((await getUsage(app)).body.daily.usedSeconds).toBe(13);
+
+    const repeated = await lifecycle(app, auth, attemptId, 'stop');
+    expect(repeated.status).toBe(409);
+    expect((await getUsage(app)).body.daily.usedSeconds).toBe(13);
+  });
+
+  it('serializes two concurrent sessions so only one reservation can fit', async () => {
+    let calls = 0;
+    let resolveProvider: ((result: AnamMintResult) => void) | undefined;
+    const app = harness({
+      dailyLimitSeconds: 150,
+      mint: async () => {
+        calls += 1;
+        return new Promise<AnamMintResult>((resolve) => {
+          resolveProvider = resolve;
+        });
+      },
+    });
+    const firstSession = await bootstrap(app);
+    const secondSession = await bootstrap(app);
+
+    const inFlight = post(app, firstSession, {}).then((response) => response);
+    await vi.waitFor(() => expect(calls).toBe(1), { timeout: 2_000 });
+
+    const second = await post(app, secondSession, {});
+    expect(second.status).toBe(429);
+    expect(second.body).toEqual({ error: 'usage-limit' });
+    expect(calls).toBe(1);
+
+    resolveProvider?.({ ok: true, token: FAKE_TOKEN });
+    const first = await inFlight;
+    expect(first.status).toBe(200);
+  });
+
+  it('is loopback-only and returns 405 for other methods', async () => {
+    const app = harness();
+
+    const foreign = await request(app).get('/api/anam/usage').set('Host', 'evil.example');
+    expect(foreign.status).toBe(403);
+    expect(foreign.body).toEqual({ error: 'forbidden' });
+    expect(foreign.headers['cache-control']).toBe('no-store');
+
+    const foreignPost = await request(app)
+      .post('/api/anam/usage')
+      .set('Host', 'evil.example')
+      .send({});
+    expect(foreignPost.status).toBe(403);
+
+    for (const method of ['post', 'put', 'patch', 'delete'] as const) {
+      const response = await request(app)
+        [method]('/api/anam/usage')
+        .set('Host', '127.0.0.1:3001')
+        .send({});
+      expect(response.status).toBe(405);
+      expect(response.headers.allow).toBe('GET');
+      expect(response.body).toEqual({ error: 'method-not-allowed' });
+      expect(response.headers['cache-control']).toBe('no-store');
+    }
+
+    for (const method of ['head', 'options'] as const) {
+      const response = await request(app)[method]('/api/anam/usage').set('Host', '127.0.0.1:3001');
+      expect(response.status).toBe(405);
+      expect(response.headers.allow).toBe('GET');
+      expect(response.headers['cache-control']).toBe('no-store');
+    }
+  });
+
+  it('applies a binding monthly limit and a zero limit at the route boundary', async () => {
+    let calls = 0;
+    const mint = async () => {
+      calls += 1;
+      return { ok: true as const, token: FAKE_TOKEN };
+    };
+
+    const monthlyApp = harness({ dailyLimitSeconds: 900, monthlyLimitSeconds: 150, mint });
+    const monthlyFirst = await bootstrap(monthlyApp);
+    const monthlySecond = await bootstrap(monthlyApp);
+    expect((await post(monthlyApp, monthlyFirst, {})).status).toBe(200);
+    const monthlyLimited = await post(monthlyApp, monthlySecond, {});
+    expect(monthlyLimited.status).toBe(429);
+    expect(calls).toBe(1);
+
+    const zeroApp = harness({ dailyLimitSeconds: 0, monthlyLimitSeconds: 0, mint });
+    const zeroSession = await bootstrap(zeroApp);
+    const zeroLimited = await post(zeroApp, zeroSession, {});
+    expect(zeroLimited.status).toBe(429);
+    expect(zeroLimited.body).toEqual({ error: 'usage-limit' });
+    expect(calls).toBe(1);
+  });
+
+  it('fails closed when the ledger is unavailable and leaves health working', async () => {
+    let calls = 0;
+    const app = harness({
+      usage: null,
+      mint: async () => {
+        calls += 1;
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const auth = await bootstrap(app);
+
+    const minted = await post(app, auth, {});
+    expect(minted.status).toBe(503);
+    expect(minted.body).toEqual({ error: 'unavailable' });
+    expect(minted.headers['cache-control']).toBe('no-store');
+    expect(calls).toBe(0);
+
+    const usage = await getUsage(app);
+    expect(usage.status).toBe(503);
+    expect(usage.body).toEqual({ error: 'unavailable' });
+    expect(usage.headers['cache-control']).toBe('no-store');
+
+    const health = await request(app).get('/api/health').set('Host', '127.0.0.1:3001');
+    expect(health.status).toBe(200);
+  });
+
+  it('does not let a failing Anam ledger block a Nuance attempt stop', async () => {
+    const failing: AnamUsageStore = {
+      reserve: () => {
+        throw new Error('ledger-write-failed');
+      },
+      release: () => {
+        throw new Error('ledger-write-failed');
+      },
+      stop: () => {
+        throw new Error('ledger-write-failed');
+      },
+      read: () => {
+        throw new Error('ledger-read-failed');
+      },
+      close: () => undefined,
+    };
+    const clock = { now: () => Date.UTC(2026, 11, 7, 12, 0, 0) };
+    const app = createApp({
+      hasApiKey: true,
+      readApiKey: () => 'nk_test_nuance_000000000000000',
+      fetchImpl: (async () =>
+        new Response(JSON.stringify({ token: 'st_nuance_test_token', expires_at: 'x' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })) as unknown as FetchLike,
+      registry: new AttemptRegistry({ clock, tokenTtlMs: 60_000 }),
+      clock,
+      anam: { available: true, mint: async () => ({ ok: true, token: FAKE_TOKEN }) },
+      anamUsage: failing,
+    });
+    const auth = await bootstrap(app);
+
+    const minted = await request(app)
+      .post('/api/avatar/session-token')
+      .set('Host', '127.0.0.1:3001')
+      .set('Origin', LOCAL_ORIGINS[0])
+      .set('Cookie', auth.cookie)
+      .set('x-psc-csrf', auth.csrf)
+      .send({});
+    expect(minted.status).toBe(200);
+    const attemptId = (minted.body as { attemptId: string }).attemptId;
+
+    const stopped = await lifecycle(app, auth, attemptId, 'stop');
+    expect(stopped.status).toBe(204);
+  });
+
+  it('releases the reservation and returns a generic 502 when the provider call throws', async () => {
+    const app = harness({
+      mint: async () => {
+        throw new Error('provider transport failure with detail');
+      },
+    });
+    const auth = await bootstrap(app);
+
+    const minted = await post(app, auth, {});
+    expect(minted.status).toBe(502);
+    expect(minted.body).toEqual({ error: 'provider-unavailable' });
+    expect((await getUsage(app)).body.daily.usedSeconds).toBe(0);
+  });
+
+  it('returns 503 when the release write itself fails after a provider error', async () => {
+    const failingRelease: AnamUsageStore = {
+      reserve: () => ({ ok: true }),
+      release: () => {
+        throw new Error('ledger-write-failed');
+      },
+      stop: () => undefined,
+      read: () => ({
+        daily: { usedSeconds: 150, limitSeconds: 900 },
+        monthly: { usedSeconds: 150, limitSeconds: 2700 },
+        sessionCapSeconds: 150,
+      }),
+      close: () => undefined,
+    };
+    const app = harness({
+      usage: failingRelease,
+      mint: async () => ({ ok: false, reason: 'provider-error', requestTimedOut: false }),
+    });
+    const auth = await bootstrap(app);
+
+    const minted = await post(app, auth, {});
+    expect(minted.status).toBe(503);
+    expect(minted.body).toEqual({ error: 'unavailable' });
+  });
+
+  it('fails closed when the ledger read or reservation throws', async () => {
+    const failing: AnamUsageStore = {
+      reserve: () => {
+        throw new Error('ledger-write-failed');
+      },
+      release: () => undefined,
+      stop: () => undefined,
+      read: () => {
+        throw new Error('ledger-read-failed');
+      },
+      close: () => undefined,
+    };
+    let calls = 0;
+    const app = harness({
+      usage: failing,
+      mint: async () => {
+        calls += 1;
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const auth = await bootstrap(app);
+
+    const minted = await post(app, auth, {});
+    expect(minted.status).toBe(503);
+    expect(minted.body).toEqual({ error: 'unavailable' });
+    expect(calls).toBe(0);
+
+    const usage = await getUsage(app);
+    expect(usage.status).toBe(503);
+    expect(usage.body).toEqual({ error: 'unavailable' });
+    expect(usage.headers['cache-control']).toBe('no-store');
+  });
+
+  it('fails closed when the ledger write fails during stop', async () => {
+    const failing: AnamUsageStore = {
+      reserve: () => ({ ok: true }),
+      release: () => {
+        throw new Error('ledger-write-failed');
+      },
+      stop: () => {
+        throw new Error('ledger-write-failed');
+      },
+      read: () => {
+        throw new Error('ledger-read-failed');
+      },
+      close: () => undefined,
+    };
+    const app = harness({ usage: failing });
+    const auth = await bootstrap(app);
+    const minted = await post(app, auth, {});
+    expect(minted.status).toBe(200);
+    const attemptId = (minted.body as { attemptId: string }).attemptId;
+
+    const stopped = await lifecycle(app, auth, attemptId, 'stop');
+    expect(stopped.status).toBe(503);
+    expect(stopped.body).toEqual({ error: 'unavailable' });
+    expect(stopped.headers['cache-control']).toBe('no-store');
   });
 });

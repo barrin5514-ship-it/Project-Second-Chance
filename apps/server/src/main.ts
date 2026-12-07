@@ -1,7 +1,13 @@
 import { createServer } from 'node:http';
+import { join } from 'node:path';
 import { loadAvatarConfig, readApiKey } from './config';
 import { loadAnamConfig, readAnamApiKey } from './anam/anamConfig';
 import { createAnamService } from './anam/anamService';
+import {
+  createAnamUsageStore,
+  loadAnamUsageLimits,
+  type AnamUsageStore,
+} from './anam/anamUsageStore';
 import { createApp, LOCAL_ORIGINS } from './app';
 import { AttemptRegistry } from './avatar/attemptRegistry';
 import { createAuth } from './auth/auth';
@@ -107,6 +113,22 @@ if (!e2eNoKey && !anamConfig.hasApiKey) {
 }
 if (!hasNuanceApiKey) {
   console.warn('[api] No usable NUANCE_API_KEY. The historical avatar route will answer 503.');
+}
+
+// Durable live-Anam usage is independent of private-document storage: a ledger
+// failure disables live Anam only, while health/auth/private routes keep working.
+const anamUsageLimits = loadAnamUsageLimits();
+let anamUsage: AnamUsageStore | null = null;
+try {
+  const anamPaths = loadPrivatePaths();
+  anamUsage = createAnamUsageStore({
+    databasePath: join(anamPaths.dataDir, 'anam-usage.sqlite'),
+    dailyLimitSeconds: anamUsageLimits.dailyLimitSeconds,
+    monthlyLimitSeconds: anamUsageLimits.monthlyLimitSeconds,
+    sessionCapSeconds: anamConfig.persona.maxSessionLengthSeconds,
+  });
+} catch {
+  console.error('[api] Anam usage ledger unavailable; live Anam will answer 503.');
 }
 
 const authSettings = loadAuthSettings();
@@ -488,6 +510,7 @@ const app = createApp({
   registry: new AttemptRegistry({ clock: { now: () => Date.now() }, tokenTtlMs: 300_000 }),
   clock: { now: () => Date.now() },
   anam: { available: anamService.available, mint: (endUserId) => anamService.mint(endUserId) },
+  ...(anamUsage === null ? {} : { anamUsage }),
   auth,
   privateDocuments: { router: privateRouter },
   ...(extractionRouter === null ? {} : { extraction: { router: extractionRouter } }),
@@ -555,6 +578,12 @@ function shutdown(): void {
     // Lock release failure must not prevent closing the server.
   }
   extractionLock = null;
+  try {
+    anamUsage?.close();
+  } catch {
+    // Shutdown must continue even if the ledger cannot be closed.
+  }
+  anamUsage = null;
   auth.close();
   server.close(() => {
     process.exit(0);
