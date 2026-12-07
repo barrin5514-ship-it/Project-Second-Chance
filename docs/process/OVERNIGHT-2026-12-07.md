@@ -46,3 +46,20 @@ Owner app running on `127.0.0.1:5173`. Computer on mains power; idle sleep on ma
   (`deepseek-usage-guard.md`), not yet started.
 - Next: commit backend; start spending guard; Spanish walkthrough (test first); merge to integration; verify the
   exact commit; restart owner app; live tests; BGLAD and Codex; morning handoff.
+
+## Checkpoint ~03:20
+
+- Backend: `67eaa20` (session-bound writes, versioned draft save) and `671e4d2` (server-side Anam usage guard,
+  built by DeepSeek; Claude re-ran typecheck and `apps/server`: 78 files, 1088 tests).
+- Screens: Spanish walkthrough, Legal Support, plan, court records, typed details, voice help and text guide;
+  approved sidebar and Settings page.
+- Integration `1df3184`: typecheck 0, 161 files / 2080 unit tests, build 0, browser 105 passed, 4 skipped,
+  **1 failed** (`legal.spec.ts` back/forward restore: the search after restore showed no result). The same test
+  passed 6 of 6 times run alone. Cause not established; its trace was overwritten by the re-run.
+- Integration `883186e`: typecheck 0, 166 files / 2115 unit tests, build 0; browser run in progress.
+- A correction to an earlier note: commit `e96173e` was made while one catalog test was failing; `33e7655`
+  fixed it.
+- Anam: a controlled test at ~01:45 (before the overnight directive) ran about 60 seconds live: video 576x384,
+  sound, captions, a typed question answered. It ended by closing the browser because the script's End selector
+  matched two buttons. Anam billing still showed 0 of 50 minutes at ~02:55, so its metering may lag; count the
+  minute as used.
