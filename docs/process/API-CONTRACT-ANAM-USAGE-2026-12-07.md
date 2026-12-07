@@ -115,3 +115,19 @@ non-loopback Host returns `403 {"error":"forbidden"}`. A ledger read failure ret
 - This is not a provider budget, invoice reconciliation, kill switch or guarantee against overage.
 - Saved-persona mode currently sends only `personaId`; the repository records no supported field for a
   provider-enforced session length in that mode. No such field was guessed or added.
+
+## Correction — 2026-12-07, after independent review (supersedes the statements above where they differ)
+
+The text above is kept as the record of what was first built (`671e4d2`). Codex found two defects in it; the
+behavior since `1f97c97` is:
+
+- **Lifecycle stop never lowers a charge.** An accepted stop records the end time and returns `204`; the full
+  session cap stays counted. The only path that removes a charge is the server's own release when no token reached
+  the browser. The "elapsed time" rule and the backward-clock rule above no longer apply.
+- **`GET /api/anam/usage` requires a signed-in, active account.** Signed out is `401 {"error":"unauthenticated"}`;
+  without authentication configured the route answers `503`. Loopback `Host` and `GET` are still checked first.
+  The counters remain application-wide, not per account.
+- **The saved-persona session length is not enforced by the provider.** The token request carries `personaId` only.
+  The 150-second stop is a timer in the browser, so a modified or failed page can run longer than the ledger counts,
+  up to the provider's own limit. This ledger is not a spending cap; the provider account's spend cap is.
+- The "early-stop/token reuse" and "trusts the local browser's stop report" limits above are closed for refunds.
