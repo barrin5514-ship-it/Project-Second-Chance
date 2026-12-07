@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setMyraSpeechActive, speakInBrowser } from './browserSpeech';
 import VoiceControl from './VoiceControl';
+import { announceSessionChange } from '../session/sessionSignal';
 
 interface FakeRecognitionInstance {
   continuous: boolean;
@@ -257,5 +258,42 @@ describe('voice control browser read-aloud attribution', () => {
     await userEvent.click(screen.getByRole('button', { name: /run command/i }));
     expect(speak).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('status')).toHaveTextContent(/unavailable while myra is speaking/i);
+  });
+});
+
+describe('voice control when the sign-in changes', () => {
+  it('forgets what was typed and heard and stops listening and reading aloud', async () => {
+    const user = userEvent.setup();
+    render(<VoiceControl />);
+    const box = screen.getByRole('textbox');
+    await user.type(box, 'a first fictional command{Enter}');
+    await user.type(box, 'half typed fictional words');
+    await user.click(screen.getByRole('button', { name: 'Start listening' }));
+    const recognition = lastRecognition!;
+    cancel.mockClear();
+    expect(screen.getByText('a first fictional command')).toBeInTheDocument();
+
+    act(() => announceSessionChange());
+
+    await waitFor(() => expect(box).toHaveValue(''));
+    expect(screen.queryByText('a first fictional command')).not.toBeInTheDocument();
+    expect(recognition.abort).toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Start listening' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('');
+  });
+
+  it('has nothing from the earlier sign-in to repeat', async () => {
+    const user = userEvent.setup();
+    render(<VoiceControl />);
+    const box = screen.getByRole('textbox');
+    await user.type(box, 'what can i say{Enter}');
+
+    act(() => announceSessionChange());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    speak.mockClear();
+    await user.type(box, 'repeat that{Enter}');
+
+    expect(speak).not.toHaveBeenCalled();
   });
 });

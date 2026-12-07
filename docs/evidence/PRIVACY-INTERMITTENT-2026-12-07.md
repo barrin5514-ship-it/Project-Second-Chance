@@ -442,3 +442,23 @@ show they are gone. No privacy clearance. Independent verification is still pend
 **Still not established:** why delivery is held (dev-server process or Windows loopback filtering are the open
 candidates). Not fixed. No run showed one account's data to another; that is not privacy clearance, because failed
 runs did not reach the assertion. A person who hits this sees "service unavailable" and can reload.
+
+## Addendum 2026-12-07 (Claude): Codex findings F09 and F10 on `dc3b8fb`
+
+Codex returned CHANGES_REQUIRED on `dc3b8fb`. The earlier statements in this file are unchanged and are
+incomplete in this respect: two kinds of state still survived an account change.
+
+- **F09 (HIGH):** another tab's account change did not reload the dashboard, so typed manual details and
+  corrections stayed on screen. The Myra page also kept its cases and messages while its own check ran.
+  Change: the shell now reloads `dashboard` and `myra` pages for another tab's change. A reloaded dashboard
+  takes its view from the address bar, not from the route that first mounted it.
+- **F10 (HIGH):** the persistent voice control kept typed words, the last heard phrase, text available to
+  "repeat", listening and read-aloud. Change: it clears and stops all of these on any session change. The live
+  Anam panel keeps its own teardown, unchanged.
+
+TDD record: five tests were seen failing before the change (two shell reload cases, two voice cases, and the
+view-preservation case). The view-preservation case first failed for a wrong link name in the test; it was
+shown to fail for the intended reason by restoring the unfixed route file temporarily, after implementation.
+
+Not closed: same-tab residuals listed earlier, the intermittent browser stall (cause not established) and any
+privacy clearance.

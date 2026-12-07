@@ -263,6 +263,34 @@ describe('persistent application shell', () => {
     expect(livePanel()).toBe(panel);
   });
 
+  it.each([
+    ['/dashboard', 'dashboard'],
+    ['/myra', 'myra'],
+  ])('reloads %s, which holds typed and reviewed details, for a change in another tab', async (path, key) => {
+    installNetwork();
+    window.history.replaceState(null, '', path);
+    render(<AppShell renderPage={testPages} />);
+    const before = pageHeading(key);
+
+    await delivered(fromAnotherTab);
+
+    expect(pageHeading(key)).not.toBe(before);
+  });
+
+  it('keeps the dashboard view the person is on when it reloads the dashboard', async () => {
+    installNetwork();
+    window.history.replaceState(null, '', '/dashboard');
+    const user = userEvent.setup();
+    render(<AppShell />);
+    await user.click(await screen.findByRole('link', { name: 'Privacy and security' }, { timeout: 10_000 }));
+    const before = await screen.findByRole('heading', { level: 1, name: 'Privacy and your data' });
+
+    await delivered(fromAnotherTab);
+
+    const after = await screen.findByRole('heading', { level: 1, name: 'Privacy and your data' });
+    expect(after).not.toBe(before);
+  }, 30_000);
+
   it('leaves the legal page, which checks the account itself, in place', async () => {
     installNetwork();
     window.history.replaceState(null, '', '/legal');

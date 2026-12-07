@@ -10,6 +10,7 @@ import {
 } from './voiceCommands';
 import { rememberVoicePath, voiceBackTarget } from './voiceHistory';
 import { navigateApp } from '../shell/appNavigation';
+import { subscribeSessionChange } from '../session/sessionSignal';
 import {
   cancelBrowserSpeech,
   isMyraSpeechActive,
@@ -233,6 +234,26 @@ export default function VoiceControl({ pageLabel, startCollapsed = false, listen
       pointerTimerRef.current = null;
     }
   }, []);
+
+  // This control outlives page changes, so a new sign-in must not find what the
+  // last one typed, said or had read out. The live Myra session ends itself.
+  useEffect(
+    () =>
+      subscribeSessionChange(() => {
+        listeningRef.current = false;
+        recognitionRef.current?.abort();
+        recognitionRef.current = null;
+        lastSpokenRef.current = '';
+        cancelBrowserSpeech();
+        clearHighlight();
+        setListening(false);
+        setTranscript('');
+        setTypedCommand('');
+        setStatus('');
+        setError(false);
+      }),
+    [clearHighlight],
+  );
 
   const speak = useCallback(
     (text: string) => {
