@@ -1,10 +1,13 @@
 import type { PrivateStore } from '../private/privateStore';
 import type { ManualAssertionStore } from '../private/manualAssertionStore';
 import type { AccountStore } from '../auth/accountStore';
+import type { SavedResourceStore } from '../resources/savedResourceStore';
 
 export interface AccountPurgeDeps {
   readonly privateStore: Pick<PrivateStore, 'listCases' | 'deleteCase'>;
   readonly manualAssertions?: Pick<ManualAssertionStore, 'purgeOwner'>;
+  /** Removes account-scoped saved catalog references before the account row. */
+  readonly savedResources?: Pick<SavedResourceStore, 'purgeOwner'>;
   readonly accounts: Pick<AccountStore, 'deleteById' | 'findById'>;
   /** Removes account-keyed operational rows without a private-store cascade. */
   readonly cleanupOperationalRows?: (ownerId: string) => void;
@@ -18,6 +21,7 @@ export function createAccountPurge(deps: AccountPurgeDeps) {
         // them before the case/document purge, then delete all case blobs and
         // derived rows, then the account row last.
         deps.manualAssertions?.purgeOwner(ownerId);
+        deps.savedResources?.purgeOwner(ownerId);
         const cases = deps.privateStore.listCases(ownerId);
         for (const item of cases) {
           // A missing case is already purged work; partial purges are resumable.

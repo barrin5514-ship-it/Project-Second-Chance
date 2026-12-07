@@ -1,0 +1,193 @@
+import express, { Router, type Request, type RequestHandler, type Response } from 'express';
+import type { AuthDependencies } from '../auth/auth';
+import { AUTHORITATIVE_LEGAL_SOURCES, type AuthoritativeSource } from '../legal/authoritativeCorpus';
+import type { SavedResourceRecord, SavedResourceStore } from './savedResourceStore';
+
+export const SAVED_RESOURCES_PATH = '/api/resources/saved';
+const MAX_SOURCE_ID = 100;
+const MAX_BODY_BYTES = 1024;
+
+export interface SavedResourcesRouterOptions {
+  readonly auth: AuthDependencies;
+  readonly store: SavedResourceStore;
+}
+
+function noStore(_req: Request, res: Response, next: () => void): void {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+}
+
+function ownerOf(req: Request): string | null {
+  return typeof req.user?.id === 'string' ? req.user.id : null;
+}
+
+function generic(res: Response, status: number, code: string): void {
+  res.status(status).json({ error: code });
+}
+
+/**
+ * Catalog identity is the only input the client can supply. Stored rows are
+ * re-resolved here so metadata never comes from request text and a catalog
+ * removal makes stale rows inert.
+ */
+function catalogSource(sourceId: string): AuthoritativeSource | null {
+  return AUTHORITATIVE_LEGAL_SOURCES.find((source) => source.sourceId === sourceId) ?? null;
+}
+
+function resourcePayload(source: AuthoritativeSource, savedAt: number): Record<string, unknown> {
+  return {
+    sourceId: source.sourceId,
+    authority: source.authority,
+    title: source.title,
+    officialUrl: source.officialUrl,
+    jurisdiction: source.jurisdiction,
+    scenarios: source.scenarios,
+    savedAt: new Date(savedAt).toISOString(),
+    origin: 'authoritative',
+    synthetic: false,
+  };
+}
+
+function readSourceId(body: unknown): string | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.length !== 1 || keys[0] !== 'sourceId') return null;
+  const value = record['sourceId'];
+  if (typeof value !== 'string' || value.length < 1 || value.length > MAX_SOURCE_ID) return null;
+  if (/[\u0000-\u001f\u007f]/.test(value)) return null;
+  return value;
+}
+
+export function createSavedResourcesRouter(options: SavedResourcesRouterOptions): Router {
+  const { auth } = options;
+  const router = Router();
+  const parser = express.json({ limit: '1kb', type: 'application/json', strict: true });
+  const readChecks: RequestHandler[] = [noStore, auth.requireLoopbackHost, auth.requireAuth];
+  const requireJson: RequestHandler = (req, res, next) => {
+    if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
+      generic(res, 415, 'unsupported-media-type');
+      return;
+    }
+    next();
+  };
+  const limitLength: RequestHandler = (req, res, next) => {
+    const length = Number(req.headers['content-length']);
+    if (Number.isFinite(length) && length > MAX_BODY_BYTES) {
+      generic(res, 413, 'request-too-large');
+      return;
+    }
+    next();
+  };
+  const sessionChecks: RequestHandler[] = [
+    noStore,
+    auth.requireLoopbackHost,
+    auth.requireAuth,
+    auth.requireExactOrigin,
+    auth.csrfProtection,
+  ];
+  const mutationChecks: RequestHandler[] = [...sessionChecks, requireJson, limitLength, parser];
+
+  router.get(SAVED_RESOURCES_PATH, ...readChecks, (req: Request, res: Response) => {
+    const ownerId = ownerOf(req);
+    if (ownerId === null) {
+      generic(res, 401, 'unauthenticated');
+      return;
+    }
+    let rows: SavedResourceRecord[];
+    try {
+      rows = options.store.list(ownerId);
+    } catch {
+      generic(res, 503, 'unavailable');
+      return;
+    }
+    const resources: Record<string, unknown>[] = [];
+    for (const row of rows) {
+      const source = catalogSource(row.sourceId);
+      if (source !== null) resources.push(resourcePayload(source, row.savedAt));
+    }
+    res.status(200).json({ resources, count: resources.length });
+  });
+
+  router.post(SAVED_RESOURCES_PATH, ...mutationChecks, (req: Request, res: Response) => {
+    const ownerId = ownerOf(req);
+    if (ownerId === null) {
+      generic(res, 401, 'unauthenticated');
+      return;
+    }
+    const sourceId = readSourceId(req.body);
+    const source = sourceId === null ? null : catalogSource(sourceId);
+    if (source === null) {
+      generic(res, 400, 'invalid-request');
+      return;
+    }
+    let created: boolean;
+    try {
+      created = options.store.save(ownerId, source.sourceId);
+    } catch {
+      generic(res, 503, 'unavailable');
+      return;
+    }
+    const record = options.store.get(ownerId, source.sourceId);
+    if (record === null) {
+      generic(res, 503, 'unavailable');
+      return;
+    }
+    res.status(created ? 201 : 200).json({
+      resource: resourcePayload(source, record.savedAt),
+      created,
+    });
+  });
+
+  router.delete(`${SAVED_RESOURCES_PATH}/:sourceId`, ...sessionChecks, (req: Request, res: Response) => {
+    const ownerId = ownerOf(req);
+    if (ownerId === null) {
+      generic(res, 401, 'unauthenticated');
+      return;
+    }
+    const raw = req.params['sourceId'];
+    const source = typeof raw === 'string' ? catalogSource(raw) : null;
+    if (source === null) {
+      generic(res, 400, 'invalid-request');
+      return;
+    }
+    let removed: boolean;
+    try {
+      removed = options.store.remove(ownerId, source.sourceId);
+    } catch {
+      generic(res, 503, 'unavailable');
+      return;
+    }
+    if (!removed) {
+      generic(res, 404, 'not-found');
+      return;
+    }
+    res.status(204).end();
+  });
+
+  const methodNotAllowed = (allow: string): RequestHandler => (_req, res) => {
+    res.setHeader('Allow', allow);
+    generic(res, 405, 'method-not-allowed');
+  };
+  router.all(SAVED_RESOURCES_PATH, methodNotAllowed('GET, POST'));
+  router.all(`${SAVED_RESOURCES_PATH}/:sourceId`, methodNotAllowed('DELETE'));
+
+  router.use((error: unknown, _req: Request, res: Response, next: () => void) => {
+    if (res.headersSent) {
+      next();
+      return;
+    }
+    const value = error as { type?: unknown; status?: unknown } | null;
+    if (value?.type === 'entity.too.large') {
+      generic(res, 413, 'request-too-large');
+      return;
+    }
+    if (typeof value?.status === 'number' && value.status >= 400 && value.status < 500) {
+      generic(res, value.status, value.status === 401 ? 'unauthenticated' : value.status === 403 ? 'forbidden' : 'invalid-request');
+      return;
+    }
+    generic(res, 503, 'unavailable');
+  });
+
+  return router;
+}

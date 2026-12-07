@@ -10,6 +10,7 @@ function deps() {
       deleteCase: vi.fn(() => true),
     },
     manualAssertions: { purgeOwner: vi.fn() },
+    savedResources: { purgeOwner: vi.fn() },
     accounts: { deleteById: vi.fn(() => true), findById: vi.fn(() => null) },
     cleanupOperationalRows: vi.fn(),
   };
@@ -23,6 +24,7 @@ describe('account data purge', () => {
     expect(d.privateStore.deleteCase).toHaveBeenNthCalledWith(2, OWNER, 'case_b');
     expect(d.cleanupOperationalRows).toHaveBeenCalledWith(OWNER);
     expect(d.manualAssertions.purgeOwner).toHaveBeenCalledWith(OWNER);
+    expect(d.savedResources.purgeOwner).toHaveBeenCalledWith(OWNER);
     expect(d.accounts.deleteById).toHaveBeenCalledWith(OWNER);
     expect(d.privateStore.listCases).toHaveBeenCalledWith(OWNER);
   });

@@ -47,6 +47,8 @@ export interface AppDependencies {
   extraction?: { router: RequestHandler };
   /** Authenticated Myra consent/guidance API; requires auth middleware. */
   myraGuidance?: { router: RequestHandler };
+  /** Authenticated saved-resource API; requires auth/account-lifecycle middleware. */
+  savedResources?: { router: RequestHandler };
   /** Account lifecycle guard/API; requires auth middleware. */
   accountLifecycle?: { router?: RequestHandler; activeGuard?: RequestHandler };
   /** Optional readiness signal; absent means no readiness route. */
@@ -98,6 +100,10 @@ export function createApp(deps: AppDependencies): Express {
     const normalized = value.replace(/\/+$/, '').toLowerCase();
     return normalized === '/api/auth/reauthenticate' || normalized === '/api/account/deletion';
   };
+  // Saved-resource mutations parse their small JSON body locally, after auth,
+  // Origin/CSRF and the content-type/length checks.
+  const isSavedResourcesPath = (value: string): boolean =>
+    value.replace(/\/+$/, '').toLowerCase() === '/api/resources/saved';
   // F-06: every extraction mutation route parses its body locally after auth,
   // Origin/CSRF and activation. Trailing-slash and case-insensitive variants must
   // not slip into the pre-authentication global parser.
@@ -119,6 +125,7 @@ export function createApp(deps: AppDependencies): Express {
       isLegalRetrievalPath(req.path) ||
       isMyraGuidancePath(req.path) ||
       isAccountMutationPath(req.path) ||
+      isSavedResourcesPath(req.path) ||
       isExtractionMutationPath(req.path)
     ) {
       next();
@@ -141,6 +148,9 @@ export function createApp(deps: AppDependencies): Express {
     if (deps.accountLifecycle?.router !== undefined) app.use(deps.accountLifecycle.router);
     if (deps.legalRetrieval !== undefined) app.use(deps.legalRetrieval.router);
     if (deps.myraGuidance !== undefined) app.use(deps.myraGuidance.router);
+    // Mounted after accountLifecycle.activeGuard: disabled/deleting accounts
+    // are rejected before this router can read or mutate saved references.
+    if (deps.savedResources !== undefined) app.use(deps.savedResources.router);
     app.use(deps.auth.router);
   }
   if (deps.extraction !== undefined) app.use(deps.extraction.router);
