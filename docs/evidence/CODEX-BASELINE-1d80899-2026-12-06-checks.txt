@@ -1,0 +1,135 @@
+Codex early baseline checks — 2026-12-06
+Checkpoint: 1d8089921d1e52805aec825c03499bb05e740ed8
+Scope: early independent baseline only; no final acceptance.
+Paths use <worktree>, <temp>, and <npm-cache> placeholders for publication safety.
+
+1. FIRST COMMAND
+git rev-parse HEAD
+exit 0; 1d8089921d1e52805aec825c03499bb05e740ed8
+git branch --show-current: empty (detached HEAD).
+Get-Location and Get-Acl .git: correct designated workspace; owner metadata inspected.
+git status --short initially:
+?? docs/presentation/design/2026-12-06-verify/
+This pre-existing directory was preserved and not used as fresh evidence.
+
+2. INSTALL (ONCE ONLY)
+npm.cmd install --no-audit --no-fund
+exit 1
+npm error code EPERM
+npm error syscall stat
+npm error path <npm-cache>/_cacache/content-v2/sha512/<cache-entry>
+npm error errno -4048
+Cache log writing also unavailable. No retry or added dependency.
+git diff --exit-code -- package.json package-lock.json apps scripts tests vitest.config.ts
+exit 0, no output (unchanged).
+
+3. AXE EXECUTION
+$env:PLAYWRIGHT_BROWSERS_PATH = "<worktree>/.pw-browsers"
+node scripts/axe-audit.mjs --out "<temp>/axe-baseline.json"
+exit 1
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@axe-core/playwright'
+No fresh axe JSON produced. Historical recorded 52 not independently confirmed.
+Installed versions observed: Node v26.13.0; npm 11.20.0;
+@playwright/test 1.65.1; vitest 4.1.12;
+axe-core and @axe-core/playwright UNAVAILABLE.
+
+4. BROWSER CAPTURE (AUDIT HARNESS VIA NODE STDIN; NO SOURCE EDIT)
+PLAYWRIGHT_BROWSERS_PATH=<worktree>/.pw-browsers
+node --input-type=module [audit JavaScript supplied on stdin]
+exit 0
+Chromium fresh contexts: widths 1440/375, heights 900/667.
+goto http://127.0.0.1:5173 at each of:
+/dashboard, /legal, /dashboard/review, /myra
+waitUntil networkidle, then 500ms; screenshot viewport and fullPage.
+Route interception aborts every non-loopback hostname before dispatch.
+Observed non-loopback attempts: 0.
+API requests: dashboard/legal/review none; Myra two GET /api/auth/me per viewport.
+No provider, token, live-session, search POST, sign-in or upload requests performed.
+Eight viewport screenshots plus eight full-page screenshots saved.
+Eight measurements: scrollWidth - clientWidth = 0.
+Source/runtime distinction: captures observe existing servers; no restart or loaded-commit attestation.
+Browser metadata: .setup/codex-baseline-1d80899/browser-observations.json
+
+5. CONTRAST AND LANDING SAMPLE (NODE STDIN)
+exit 0
+Computed sample: unselected Marcus button background rgb(31,106,90), no background image.
+Text/contrast: Marcus #8a6322 1.1900459648;
+Court appearance #596a7e 1.1591861693;
+Court notice and hearing preparation #0f2440 2.4263188253;
+document count/progress #6b7a8c 1.4652320732.
+WCAG sRGB linearisation: c/12.92 if c<=0.04045, else ((c+0.055)/1.055)^2.4;
+luminance 0.2126R+0.7152G+0.0722B; ratio (lighter+0.05)/(darker+0.05).
+Text is below large-text size thresholds; required ratio 4.5:1.
+Selected Jordan: transparent background colour plus light gradient, dark descendants.
+Historical 'selected teal card' wording refuted; real low contrast independently confirmed.
+Landing visible text: play glyph + Play introduction.
+aria-label: Play Myra introduction.
+Detail: .setup/codex-baseline-1d80899/contrast-observations.json
+Crop: .setup/codex-baseline-1d80899/contrast-sample.png
+
+6. FOCUSED SERVER COMMAND (BOTH RUNS)
+npm.cmd test -- --no-cache apps/server/src/auth apps/server/src/legal/authoritativeRoutes.test.ts apps/server/src/legal/authoritativeRetrieval.test.ts apps/server/src/legal/legalRoutes.test.ts apps/server/src/myra/myraRoutes.test.ts apps/server/src/myra/conversationOrchestrator.test.ts apps/server/src/routes.test.ts apps/server/src/health
+Initial worktree run: exit 0
+Test Files 14 passed (14)
+Tests 143 passed (143)
+Start at 17:58:04; Duration 63.53s.
+
+Exact committed-source isolation:
+git archive --format=zip --output=.setup/codex-baseline-1d80899/checkpoint.zip HEAD
+Expand-Archive into .setup/codex-baseline-1d80899/checkpoint
+New-Item -ItemType Junction [snapshot node_modules] -Target [worktree node_modules]
+exit 0; no Git writes; ignored environment/runtime files are not archived.
+Same focused command from snapshot: exit 0
+Test Files 14 passed (14)
+Tests 143 passed (143)
+Start at 18:01:05; Duration 67.07s.
+No full suite. No assertions weakened, test files changed or RED/GREEN evidence claimed.
+Test fixtures use temporary/in-memory stores and injected synthetic providers.
+Audit scratch and dependency junction retained; no process termination or recursive cleanup attempted.
+
+7. SOURCE SPOT CHECKS (READ ONLY)
+rg -n -i 'saved.?resource|save.?resource|bookmark' apps/server/src --glob '!*.test.*'
+exit 1, no matches. This is a negative text search, not a behavior test.
+DemoCases.tsx / demoCaseData.ts contain static saved-fictional-resource presentation.
+main.ts wires createMockConversationProvider; authoritativeRetrieval.ts searches static catalog.
+Existing optional provider gateways remain; audit did not enable them.
+Auth and legal/Myra routes inspected alongside negative-path tests.
+Metadata-only catalog assessment: six governmental URLs, matching GA/NE/US tags.
+External source pages fetched: 0; fresh HTTP statuses NOT TESTED.
+Homepages do not establish specific legal procedures or cross-state applicability.
+
+8. MATRIX
+23 rows: 7 PASS / 3 PARTIAL / 7 FAIL / 3 NOT TESTED / 3 BLOCKED.
+Final axe/acceptance remains BLOCKED; no production-security or review approval implied.
+
+9. SCREENSHOT SHA-256 (FILENAMES RELATIVE TO IGNORED AUDIT SCRATCH)
+contrast-sample.png FAD850BFF954EDACC143D8B6BBA23FDB442F7BA2054F1785CA0B18AD6C250A6C
+dashboard-1440-full.png 5208CA865FE11A6027B363135064EF90B9B928296321B12DA49526D089218AB5
+dashboard-1440.png 1CA4935B6127A91676E6EA34F1E89697ACD3CB4105852E896521BDAC85933779
+dashboard-375-full.png 23C50F9CC69850C2662C3279FABD79E1D3A69941058E926B79771D4D6C46B2C0
+dashboard-375.png 1B3682E7014559E02B3CF46C94BE9AB8C6951E106FDCDD32C6B7835EE54D5C69
+dashboard-review-1440-full.png 519747896B0999CF275E51A6841D85B9DEECE519369327D1612105184FC33097
+dashboard-review-1440.png 90AD408ED1CAE0CE6A565A31F3EF5DF370D10C7F9FEA3565D464E0A95B733968
+dashboard-review-375-full.png 6BA389310AF0E18342D30D7BA0F392422295C79CEEAEBFCFAFCA8B45F72B6C35
+dashboard-review-375.png 53BE85FC7140C6FDE9A8F84BECDB7B0166F7C96AADCBCA340DD111B266423CAE
+legal-1440-full.png 1CA6B5BD21B1BD8590C1A83417A0AAE41628B839431F74D33084C2DAE725654C
+legal-1440.png BDB68F7E47F1AD68C1822567986B3067C2A477BD9A086D523B3D111D66A9777C
+legal-375-full.png 90279E339FD72F3A995A9AFC5F165CD3F791C9BA421966E5102729EB64373DFD
+legal-375.png 1C87319A0A914A8E0CD5F8514023C68CEDA8DF3D1E6F61582EE028C835AB9353
+myra-1440-full.png EEFFAEBDCBF63385460BE1C20AB9A08DEFDDB6F93708AA9BF7A64CD203F675C1
+myra-1440.png 3EB7D5DE9E38BDCB0EC1255855D1A4E8A25EF90791E3179AE627768D66A9B107
+myra-375-full.png 7DFB3E42F5FFAD7EA86575B05DF0046F4C72F3AA41AFAA4E6E520BC1B9F34D25
+myra-375.png 57B2A0350DB3AF8D0CA66CA1AC7D73825D58988DE819A124618C904629D90B99
+
+10. FINAL EVIDENCE HYGIENE
+npm.cmd run check:publication
+exit 0: no prohibited content found in tracked/untracked working files.
+npm.cmd run test:publication
+exit 0: tests 12, pass 12, fail 0; duration 5606.9212ms.
+History publication checks NOT RUN; no publication authorized or performed.
+Existing publication-history gate remains unresolved.
+git rev-parse HEAD: unchanged 1d8089921d1e52805aec825c03499bb05e740ed8, exit 0.
+git diff --name-only: empty, exit 0.
+git status --short: only two requested new reports plus preserved pre-existing screenshot directory.
+Matrix counts mechanically verified: PASS 7, PARTIAL 3, FAIL 7, NOT TESTED 3, BLOCKED 3.
+No Git writes, source/test/config edits, server changes, provider contact or publication.

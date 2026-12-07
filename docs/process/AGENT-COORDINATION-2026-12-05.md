@@ -566,3 +566,24 @@ Completed:
 Not started, by design: banner removal, steppers, correction redesign, draft editor, legal-support redesign, adaptive
 interaction modes, legal-navigator expansion, justice-system/document-type expansion, saved resources.
 No provider session, spend, push, protected-branch merge or deployment occurred.
+
+## Final UI/UX approval round — 2026-12-06 evening
+
+All seven owner decisions (OD-1..OD-7) were resolved and implementation was authorized.
+
+- **Claude `50f6715` (merged at `c4a5c83`):** one Myra on /dashboard (duplicate hero removed), Small/Medium/Large
+  removed, "Your choice" banner removed and replaced by one compact guidance line, and a FLIP slide/shrink between the
+  docked card and the corner PiP (same node, 300 ms, instant under reduced motion, no remount or token re-mint).
+  Screenshots and a transition recording are in `docs/presentation/design/2026-12-06-final/`.
+- **DeepSeek accessibility:** approved axe-core 4.14.1 tooling (`1d80899`, baseline 52 nodes); landing accessible-name
+  fix plus guard (`1ab5a59`); dashboard demo-card contrast fix (`b33d38a`) — `.dash button` had painted the cards teal
+  (1.15–2.42:1) and the meta line was 4.31:1. Audit now reports **0 violations across 12 combinations**.
+- **Structural test updates:** landing brand assertion (`af925a2`) and companion size-controls test (`699dcce`) now
+  match the approved removal; minimise/expand clickability and header/body separation remain asserted.
+- **Regression:** unit **1,939/1,939, 142 files, exit 0**; browser **79 passed / 0 failed / 3 skipped, natural exit 0**;
+  typecheck, build and publication clean.
+- **Blocked (OD-1):** Dana's language metadata cannot be read with the current key (`403` on personas and voices), and
+  no Spanish voice can be selected without persona/voice read+write or an owner-assigned Spanish voice. Full record and
+  remediation: `docs/evidence/ANAM-MULTILINGUAL-2026-12-06.md`. The Spanish UI keeps its honest English-live-voice note.
+- **Also done:** terminology cleanup, steppers, document consolidation, saved resources and legal-navigator expansion
+  are **not** implemented yet; they are the next workstreams after this checkpoint.
