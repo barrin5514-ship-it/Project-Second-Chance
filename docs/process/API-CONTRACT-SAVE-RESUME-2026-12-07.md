@@ -375,3 +375,15 @@ Same authentication, exact `Origin`, CSRF and session-reference checks as the ot
 - **Guard order.** `415 unsupported-media-type` and `413 request-too-large` are decided before the session-reference
   comparison; a missing or stale reference with a malformed media type or declared oversized body therefore receives
   `415`/`413`, not `409`. No body is parsed and no store is touched in either case.
+
+## Amendment — 2026-12-07: approval revision (Codex finding F06)
+
+- Every draft payload carries `approval.revision` (integer).
+- `POST …/approval` body is exactly `{ "version", "revision" }`; either one differing from the stored value is
+  `409 conflict` with nothing written.
+- `DELETE …/approval` always advances the revision, also when the draft is not approved; the content version is
+  unchanged.
+- The client reads the revision immediately before approving. A withdrawal sent after an approval therefore wins
+  in either arrival order. If a withdrawal never reaches the server (lost request and closed page), the server
+  cannot know it was intended.
+- A recreated draft starts above any revision an earlier draft of the same owner used.

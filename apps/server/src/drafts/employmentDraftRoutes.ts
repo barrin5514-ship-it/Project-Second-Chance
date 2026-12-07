@@ -63,13 +63,27 @@ function readSaveRequest(body: unknown): DraftSaveRequest | null {
   return { text, expectedVersion };
 }
 
-function readApprovalVersion(body: unknown): number | null {
+interface DraftApprovalRequest {
+  readonly version: number;
+  readonly revision: number;
+}
+
+function readApprovalRequest(body: unknown): DraftApprovalRequest | null {
   const value = record(body);
-  if (value === null || !hasExactKeys(value, ['version'])) return null;
+  if (value === null || !hasExactKeys(value, ['version', 'revision'])) return null;
   const version = value['version'];
-  return typeof version === 'number' && Number.isSafeInteger(version) && version >= 1
-    ? version
-    : null;
+  const revision = value['revision'];
+  if (
+    typeof version !== 'number' ||
+    !Number.isSafeInteger(version) ||
+    version < 1 ||
+    typeof revision !== 'number' ||
+    !Number.isSafeInteger(revision) ||
+    revision < 0
+  ) {
+    return null;
+  }
+  return { version, revision };
 }
 
 function draftPayload(draft: EmploymentDraft): Record<string, unknown> {
@@ -81,6 +95,7 @@ function draftPayload(draft: EmploymentDraft): Record<string, unknown> {
       approved: draft.approval.approved,
       approvedAt:
         draft.approval.approvedAt === null ? null : new Date(draft.approval.approvedAt).toISOString(),
+      revision: draft.approval.revision,
     },
   };
 }
@@ -197,13 +212,13 @@ export function createEmploymentDraftRouter(
         generic(res, 401, 'unauthenticated');
         return;
       }
-      const version = readApprovalVersion(req.body);
-      if (version === null) {
+      const request = readApprovalRequest(req.body);
+      if (request === null) {
         generic(res, 400, 'invalid-request');
         return;
       }
       try {
-        const result = options.store.approve(ownerId, version);
+        const result = options.store.approve(ownerId, request.version, request.revision);
         if (result.kind === 'not-found') {
           generic(res, 404, 'not-found');
           return;

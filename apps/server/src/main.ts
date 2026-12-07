@@ -57,6 +57,7 @@ import { createProgressRouter } from './progress/progressRoutes';
 import {
   createEmploymentDraftStore,
   type EmploymentDraftStore,
+  purgeDraftTables,
 } from './drafts/employmentDraftStore';
 import { createEmploymentDraftRouter } from './drafts/employmentDraftRoutes';
 import { AuthoritativeLegalService } from './legal/authoritativeRetrieval';
@@ -370,16 +371,7 @@ const employmentDraftRouter = createEmploymentDraftRouter({
 const employmentDraftPurge: Pick<EmploymentDraftStore, 'purgeOwner'> =
   employmentDraftStore ?? {
     purgeOwner(ownerId) {
-      const table = auth.accountStore.db
-        .prepare(
-          "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'employment_notice_drafts'",
-        )
-        .get();
-      if (table !== undefined) {
-        auth.accountStore.db
-          .prepare('DELETE FROM employment_notice_drafts WHERE owner_id = ?')
-          .run(ownerId);
-      }
+      purgeDraftTables(auth.accountStore.db, ownerId);
     },
   };
 

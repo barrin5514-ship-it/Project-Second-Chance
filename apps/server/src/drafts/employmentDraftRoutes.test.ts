@@ -199,7 +199,7 @@ describe('employment notice draft API', () => {
           .post('/api/drafts/employment-notice/approval')
           .set('Host', HOST)
           .set('Origin', ORIGIN)
-          .send({ version: 1 })
+          .send({ version: 1, revision: 0 })
       ).status,
     ).toBe(401);
     expect(
@@ -233,6 +233,8 @@ describe('employment notice draft API', () => {
       version: 1,
       approval: { approved: false, approvedAt: null },
     });
+    expect(Number.isSafeInteger(saved.body.draft.approval.revision)).toBe(true);
+    expect(saved.body.draft.approval.revision).toBeGreaterThanOrEqual(0);
     expect(typeof saved.body.draft.updatedAt).toBe('string');
 
     const reloaded = await getDraft(agent);
@@ -254,6 +256,7 @@ describe('employment notice draft API', () => {
     const created = await putDraft(agent, token, ref, { text: 'Version one.', expectedVersion: null });
     expect(created.status).toBe(200);
     expect(created.body.draft).toMatchObject({ text: 'Version one.', version: 1 });
+    const createdRevision = created.body.draft.approval.revision;
 
     const premature = await putDraft(agent, token, ref, { text: 'Overwrite.', expectedVersion: null });
     expect(premature.status).toBe(409);
@@ -278,17 +281,29 @@ describe('employment notice draft API', () => {
     const recreated = await putDraft(agent, token, ref, { text: 'Fresh version one.', expectedVersion: null });
     expect(recreated.status).toBe(200);
     expect(recreated.body.draft).toMatchObject({ text: 'Fresh version one.', version: 1 });
+    expect(recreated.body.draft.approval.revision).toBeGreaterThan(createdRevision);
   });
 
-  it('binds approval to the exact saved content and rejects a stale version', async () => {
+  it('binds approval to the exact saved content and rejects a stale version or revision', async () => {
     const h = harness();
     const { agent, token, ref } = await registerAndLogin(h, 'draft-approve@example.test');
 
-    await putDraft(agent, token, ref, { text: 'Reviewed fictional text.', expectedVersion: null });
-    const approved = await approve(agent, token, ref, { version: 1 });
+    const saved = await putDraft(agent, token, ref, {
+      text: 'Reviewed fictional text.',
+      expectedVersion: null,
+    });
+    const revision = saved.body.draft.approval.revision;
+
+    const wrongRevision = await approve(agent, token, ref, { version: 1, revision: revision + 1 });
+    expect(wrongRevision.status).toBe(409);
+    expect(wrongRevision.body).toEqual({ error: 'conflict' });
+    expect((await getDraft(agent)).body.draft.approval.approved).toBe(false);
+
+    const approved = await approve(agent, token, ref, { version: 1, revision });
     expect(approved.status).toBe(200);
     expect(approved.headers['x-psc-session-ref']).toBe(ref);
     expect(approved.body.draft.approval.approved).toBe(true);
+    expect(approved.body.draft.approval.revision).toBe(revision);
     expect(typeof approved.body.draft.approval.approvedAt).toBe('string');
 
     const changed = await putDraft(agent, token, ref, {
@@ -296,14 +311,15 @@ describe('employment notice draft API', () => {
       expectedVersion: 1,
     });
     expect(changed.body.draft.version).toBe(2);
-    expect(changed.body.draft.approval).toEqual({ approved: false, approvedAt: null });
+    expect(changed.body.draft.approval).toEqual({ approved: false, approvedAt: null, revision });
+    const changedRevision = changed.body.draft.approval.revision;
 
-    const stale = await approve(agent, token, ref, { version: 1 });
+    const stale = await approve(agent, token, ref, { version: 1, revision });
     expect(stale.status).toBe(409);
     expect(stale.body).toEqual({ error: 'conflict' });
     expect((await getDraft(agent)).body.draft.approval.approved).toBe(false);
 
-    const current = await approve(agent, token, ref, { version: 2 });
+    const current = await approve(agent, token, ref, { version: 2, revision: changedRevision });
     expect(current.status).toBe(200);
     expect(current.body.draft.approval.approved).toBe(true);
   });
@@ -324,11 +340,12 @@ describe('employment notice draft API', () => {
     expect(noDraft.status).toBe(404);
     expect(noDraft.body).toEqual({ error: 'not-found' });
 
-    await putDraft(agent, token, ref, {
+    const saved = await putDraft(agent, token, ref, {
       text: 'Approved then withdrawn.',
       expectedVersion: null,
     });
-    expect((await approve(agent, token, ref, { version: 1 })).status).toBe(200);
+    const revision = saved.body.draft.approval.revision;
+    expect((await approve(agent, token, ref, { version: 1, revision })).status).toBe(200);
     expect((await getDraft(agent)).body.draft.approval.approved).toBe(true);
 
     const wrongReference = await agent
@@ -347,19 +364,118 @@ describe('employment notice draft API', () => {
     expect(withdrawn.body.draft).toMatchObject({
       text: 'Approved then withdrawn.',
       version: 1,
-      approval: { approved: false, approvedAt: null },
+      approval: { approved: false, approvedAt: null, revision: revision + 1 },
     });
     expect((await getDraft(agent)).body.draft.approval).toEqual({
       approved: false,
       approvedAt: null,
+      revision: revision + 1,
     });
 
     const again = await withdrawApproval(agent, token, ref);
     expect(again.status).toBe(200);
-    expect(again.body.draft.approval.approved).toBe(false);
+    expect(again.body.draft.approval).toEqual({
+      approved: false,
+      approvedAt: null,
+      revision: revision + 2,
+    });
+    expect(again.body.draft.version).toBe(1);
 
     expect((await deleteDraft(agent, token, ref)).status).toBe(204);
     expect((await withdrawApproval(agent, token, ref)).status).toBe(404);
+  });
+
+  it('rejects an approval that arrives after the withdrawal it was racing', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'draft-race@example.test');
+
+    const saved = await putDraft(agent, token, ref, {
+      text: 'Approved, then withdrawn while the approval request was in flight.',
+      expectedVersion: null,
+    });
+    const revision = saved.body.draft.approval.revision;
+    expect((await approve(agent, token, ref, { version: 1, revision })).status).toBe(200);
+
+    // The DELETE is processed first; the older POST arrives afterwards.
+    const withdrawn = await withdrawApproval(agent, token, ref);
+    expect(withdrawn.status).toBe(200);
+    expect(withdrawn.body.draft.approval).toEqual({
+      approved: false,
+      approvedAt: null,
+      revision: revision + 1,
+    });
+
+    const stale = await approve(agent, token, ref, { version: 1, revision });
+    expect(stale.status).toBe(409);
+    expect(stale.body).toEqual({ error: 'conflict' });
+
+    const reloaded = await getDraft(agent);
+    expect(reloaded.status).toBe(200);
+    expect(reloaded.body.draft).toMatchObject({
+      version: 1,
+      approval: { approved: false, approvedAt: null, revision: revision + 1 },
+    });
+  });
+
+  it('advances the approval revision when withdrawing an unapproved draft', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'draft-withdraw-unapproved@example.test');
+    const saved = await putDraft(agent, token, ref, {
+      text: 'Never approved.',
+      expectedVersion: null,
+    });
+    const revision = saved.body.draft.approval.revision;
+    expect(saved.body.draft.approval).toEqual({
+      approved: false,
+      approvedAt: null,
+      revision,
+    });
+
+    const first = await withdrawApproval(agent, token, ref);
+    expect(first.status).toBe(200);
+    expect(first.body.draft.approval).toEqual({
+      approved: false,
+      approvedAt: null,
+      revision: revision + 1,
+    });
+
+    const second = await withdrawApproval(agent, token, ref);
+    expect(second.status).toBe(200);
+    expect(second.body.draft.approval).toEqual({
+      approved: false,
+      approvedAt: null,
+      revision: revision + 2,
+    });
+    expect(second.body.draft.version).toBe(1);
+  });
+
+  it('does not let a queued approval for a deleted draft approve its replacement', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'draft-recreate@example.test');
+
+    const old = await putDraft(agent, token, ref, { text: 'Old draft.', expectedVersion: null });
+    const oldRevision = old.body.draft.approval.revision;
+    expect((await approve(agent, token, ref, { version: 1, revision: oldRevision })).status).toBe(200);
+    expect((await deleteDraft(agent, token, ref)).status).toBe(204);
+
+    const recreated = await putDraft(agent, token, ref, {
+      text: 'Replacement draft.',
+      expectedVersion: null,
+    });
+    expect(recreated.status).toBe(200);
+    expect(recreated.body.draft.version).toBe(1);
+    expect(recreated.body.draft.approval.revision).toBeGreaterThan(oldRevision);
+
+    const stale = await approve(agent, token, ref, { version: 1, revision: oldRevision });
+    expect(stale.status).toBe(409);
+    expect(stale.body).toEqual({ error: 'conflict' });
+
+    const reloaded = await getDraft(agent);
+    expect(reloaded.body.draft.approval).toEqual({
+      approved: false,
+      approvedAt: null,
+      revision: recreated.body.draft.approval.revision,
+    });
   });
 
   it('rejects a missing or stale session reference on save, approval and delete before parsing', async () => {
@@ -416,7 +532,7 @@ describe('employment notice draft API', () => {
       .set('Origin', ORIGIN)
       .set('x-csrf-token', secondToken)
       .set('X-PSC-Session-Ref', first.ref)
-      .send({ version: 1 });
+      .send({ version: 1, revision: 0 });
     expect(staleApproval.status).toBe(409);
     expect(staleApproval.body).toEqual({ error: 'account-changed' });
 
@@ -522,13 +638,22 @@ describe('employment notice draft API', () => {
     }
     expect((await getDraft(agent)).body).toEqual({ draft: null });
 
-    await putDraft(agent, token, ref, { text: 'Valid draft.', expectedVersion: null });
+    const saved = await putDraft(agent, token, ref, { text: 'Valid draft.', expectedVersion: null });
+    const revision = saved.body.draft.approval.revision;
     const approvalBodies: unknown[] = [
       {},
-      { version: 0 },
-      { version: 1.5 },
-      { version: '1' },
-      { version: 1, extra: true },
+      { version: 0, revision: 0 },
+      { version: 1.5, revision: 0 },
+      { version: '1', revision: 0 },
+      { version: 1 },
+      { revision: 0 },
+      { version: 1, revision: -1 },
+      { version: 1, revision: 1.5 },
+      { version: 1, revision: '0' },
+      { version: 1, revision: null },
+      { version: 1, revision: true },
+      { version: 1, revision: Number.MAX_SAFE_INTEGER + 1 },
+      { version: 1, revision: 0, extra: true },
       [],
     ];
     for (const body of approvalBodies) {
@@ -536,7 +661,11 @@ describe('employment notice draft API', () => {
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ error: 'invalid-request' });
     }
-    expect((await getDraft(agent)).body.draft.approval.approved).toBe(false);
+    expect((await getDraft(agent)).body.draft.approval).toEqual({
+      approved: false,
+      approvedAt: null,
+      revision,
+    });
   });
 
   it('enforces exact Origin, CSRF, media type and body limits', async () => {
@@ -554,7 +683,7 @@ describe('employment notice draft API', () => {
       .post('/api/drafts/employment-notice/approval')
       .set('Host', HOST)
       .set('Origin', ORIGIN)
-      .send({ version: 1 });
+      .send({ version: 1, revision: 0 });
     expect(missingApprovalCsrf.status).toBe(403);
 
     const missingDeleteCsrf = await agent
@@ -619,6 +748,7 @@ describe('employment notice draft API', () => {
 
     const oversizedApproval = await approve(agent, token, ref, {
       version: 1,
+      revision: 0,
       padding: 'y'.repeat(2_048),
     });
     expect(oversizedApproval.status).toBe(413);
@@ -651,7 +781,7 @@ describe('employment notice draft API', () => {
         })
       ).status,
     ).toBe(401);
-    expect((await approve(deleting.agent, deleting.token, deleting.ref, { version: 1 })).status).toBe(401);
+    expect((await approve(deleting.agent, deleting.token, deleting.ref, { version: 1, revision: 0 })).status).toBe(401);
     expect((await deleteDraft(deleting.agent, deleting.token, deleting.ref)).status).toBe(401);
 
     h.auth.accountStore.deleteById(deleting.id);
@@ -684,7 +814,7 @@ describe('employment notice draft API', () => {
     expect(create.status).toBe(503);
     expect(create.body).toEqual({ error: 'unavailable' });
 
-    const approval = await approve(agent, token, ref, { version: 1 });
+    const approval = await approve(agent, token, ref, { version: 1, revision: 0 });
     expect(approval.status).toBe(503);
 
     const withdrawal = await withdrawApproval(agent, token, ref);

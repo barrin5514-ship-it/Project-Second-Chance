@@ -28,6 +28,10 @@ const server = {
   keptAlive: [] as string[],
   /** While set, the saved draft is not returned until it resolves. */
   holdRead: null as Promise<void> | null,
+  /** Advances on every withdrawal; an approval must name the current value. */
+  revision: 100,
+  /** An approval answer that the page never receives, as if it had been closed. */
+  swallowApprovalReply: false,
 };
 
 function reply(status: number, body?: unknown): Response {
@@ -44,7 +48,11 @@ function payload(draft: Stored | null): unknown {
       text: draft.text,
       version: draft.version,
       updatedAt: '2026-12-07T18:00:00.000Z',
-      approval: { approved: draft.approved, approvedAt: draft.approved ? '2026-12-07T18:00:00.000Z' : null },
+      approval: {
+        approved: draft.approved,
+        approvedAt: draft.approved ? '2026-12-07T18:00:00.000Z' : null,
+        revision: server.revision,
+      },
     },
   };
 }
@@ -75,9 +83,14 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
   }
   if (url === `${DRAFT}/approval` && server.draft !== null) {
     if (method === 'POST' && server.holdApproval !== null) await server.holdApproval;
-    if (method === 'POST' && (body as { version: number }).version !== server.draft.version) {
-      return reply(409, { error: 'conflict' });
+    const approving = body as { version: number; revision: number };
+    const stale = method === 'POST' && (approving.version !== server.draft.version || approving.revision !== server.revision);
+    if (method === 'POST' && server.swallowApprovalReply) {
+      if (!stale) server.draft = { ...server.draft, approved: true };
+      return new Promise<Response>(() => {});
     }
+    if (stale) return reply(409, { error: 'conflict' });
+    if (method === 'DELETE') server.revision += 1;
     server.draft = { ...server.draft, approved: method === 'POST' };
     if (method === 'POST' && server.loseApprovalReply) throw new TypeError('network');
     return reply(200, payload(server.draft));
@@ -118,6 +131,8 @@ describe('response draft saved to the account', () => {
     server.loseApprovalReply = false;
     server.keptAlive = [];
     server.holdRead = null;
+    server.revision = 100;
+    server.swallowApprovalReply = false;
     writeText.mockClear();
     vi.stubGlobal('fetch', vi.fn(fakeFetch));
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -326,6 +341,72 @@ describe('response draft saved to the account', () => {
     await userEvent.type(textbox(), '!');
     await new Promise((resolve) => setTimeout(resolve, 1500));
     expect(server.draft?.text).toBe('Written last week');
+  });
+
+  it('stays unapproved when the withdrawal reaches the server before the approval does', async () => {
+    server.swallowApprovalReply = true;
+    const { release, unmount } = await approveSlowly();
+
+    await userEvent.click(approval());
+    await waitFor(() => expect(server.revision).toBe(101));
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    unmount();
+
+    expect(server.writes.find((write) => write.method === 'POST')?.body).toEqual({ version: 2, revision: 100 });
+    expect(server.draft?.approved).toBe(false);
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Waiting'));
+    expect(approval()).not.toBeChecked();
+    expect(copyButton()).toBeDisabled();
+  });
+
+  it('shows no conflict when the server refuses an approval the person had already taken back', async () => {
+    const { release } = await approveSlowly();
+
+    await userEvent.click(approval());
+    await waitFor(() => expect(server.revision).toBe(101));
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(approval()).not.toBeChecked();
+    // The next approval names the new revision and succeeds.
+    server.holdApproval = null;
+    await userEvent.click(approval());
+    await waitFor(() => expect(copyButton()).toBeEnabled());
+    expect(server.draft?.approved).toBe(true);
+  });
+
+  it("does not let one account's failed approval take back the next account's", async () => {
+    server.draft = { text: 'Account A words', version: 2, approved: false };
+    let failFirst: (reason: Error) => void = () => {};
+    server.holdApproval = new Promise<void>((_resolve, reject) => {
+      failFirst = reject;
+    });
+    render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Account A words'));
+    await userEvent.click(approval());
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST']));
+
+    server.sessionRef = 'session-b';
+    server.draft = { text: 'Account B words', version: 5, approved: false };
+    let answerSecond: () => void = () => {};
+    server.holdApproval = new Promise<void>((resolve) => {
+      answerSecond = resolve;
+    });
+    announceSessionChange();
+    await waitFor(() => expect(textbox()).toHaveValue('Account B words'));
+    await userEvent.click(approval());
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST', 'POST']));
+
+    failFirst(new Error('network'));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(server.writes.filter((write) => write.method === 'DELETE' && write.sessionRef === 'session-b')).toEqual([]);
+
+    answerSecond();
+    await waitFor(() => expect(copyButton()).toBeEnabled());
+    expect(server.draft?.approved).toBe(true);
   });
 
   it('asks what to do with the saved text when the box is emptied', async () => {

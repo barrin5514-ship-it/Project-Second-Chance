@@ -82,6 +82,38 @@ test.describe('draft approval', () => {
     await expectNotApprovedAfterReload(page);
   });
 
+  test('a withdrawal that reaches the server before the approval still holds', async ({ page }) => {
+    await newAccount(page);
+    await toDraft(page, { confirmOne: true });
+    await textbox(page).fill('A fictional response that the account has saved.');
+    await expect(page.getByText(/saved to your account/i)).toBeVisible();
+
+    let left: () => void = () => {};
+    const approvalLeftPage = new Promise<void>((resolve) => (left = resolve));
+    let withdrew: () => void = () => {};
+    const serverWithdrew = new Promise<void>((resolve) => (withdrew = resolve));
+    let answered: (status: number) => void = () => {};
+    const serverAnsweredApproval = new Promise<number>((resolve) => (answered = resolve));
+    await page.route(`**${DRAFT}/approval`, async (route) => {
+      if (route.request().method() === 'DELETE') {
+        const response = await route.fetch();
+        withdrew();
+        return route.fulfill({ response });
+      }
+      left();
+      await serverWithdrew; // The approval reaches the server only after the withdrawal,
+      answered((await route.fetch()).status()); // and the page never hears the answer.
+    });
+
+    await approval(page).click();
+    await approvalLeftPage;
+    await approval(page).click();
+    expect(await serverAnsweredApproval).toBe(409);
+    await page.reload();
+
+    await expectNotApprovedAfterReload(page);
+  });
+
   test('an approval survives a reload, enables Copy, and sends nothing anywhere', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const outside: string[] = [];

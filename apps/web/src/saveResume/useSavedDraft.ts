@@ -238,20 +238,30 @@ export function useSavedDraft(seed: string | null): DraftState {
         const { saved, text, approving } = latest.current;
         if (!isCurrent() || ticket !== consent.current || !approving || saved === null || saved.text !== text) return;
         const session = sessionRef.current;
+        // Kept for this request alone: a late failure must never touch a newer approval.
+        const own: { takeBack?: () => void } = {};
         let stored: SavedDraft | null;
         try {
           stored = await approveDraft(
             saved.version,
             session,
             () => ticket === consent.current,
-            (back) => (takeBack.current = back),
+            (back) => {
+              own.takeBack = back;
+              takeBack.current = back;
+            },
           );
         } catch (error) {
-          // The page will show this as not approved, so the account must not keep it.
-          takeBack.current?.();
-          throw error;
+          if (error instanceof Conflict && ticket !== consent.current) {
+            // Refused because it had already been taken back. Expected; settled below.
+            stored = saved;
+          } else {
+            // The page will show this as not approved, so the account must not keep it.
+            own.takeBack?.();
+            throw error;
+          }
         } finally {
-          takeBack.current = null;
+          if (takeBack.current === own.takeBack) takeBack.current = null;
         }
         if (stored === null) return;
         // Consent may have been taken back while the request was out (unticked,
