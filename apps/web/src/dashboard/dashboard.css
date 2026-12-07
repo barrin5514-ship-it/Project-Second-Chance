@@ -1817,3 +1817,41 @@ body.myra-companion-docked .dash-main-primary {
   font-size: 0.9rem;
   color: #4a5a70;
 }
+
+/* Typed details and court search: one field per row with its label above. */
+.manual-entry-form,
+.court-search-fields {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 34rem;
+}
+
+.manual-entry-form label,
+.manual-entry-list label,
+.court-search-fields label {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+  font-weight: 650;
+}
+
+.manual-entry-form :is(select, input, textarea),
+.manual-entry-list :is(input, textarea),
+.court-search-fields :is(select, input) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #7a7263;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #102237;
+  font: inherit;
+  font-weight: 400;
+}
+
+.manual-entry-form textarea,
+.manual-entry-list textarea {
+  min-height: 4.5rem;
+  resize: vertical;
+}

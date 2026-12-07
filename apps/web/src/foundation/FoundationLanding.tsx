@@ -60,6 +60,17 @@ function captionAt(time: number): string {
   return CAPTIONS.find((cue) => time >= cue.start && time < cue.end)?.text ?? '';
 }
 
+const ATTRIBUTION: Record<Language, { recorded: string; footer: string }> = {
+  en: {
+    recorded: 'Powered by Anam AI · prerecorded with the saved Myra persona.',
+    footer: 'Avatar technology powered by Anam AI.',
+  },
+  es: {
+    recorded: 'Con tecnología de Anam AI · grabado antes con la persona guardada de Myra.',
+    footer: 'Tecnología de avatar de Anam AI.',
+  },
+};
+
 const VOICE_OFFER: Record<Language, { title: string; trigger: string; offer: string }> = {
   en: {
     title: 'Voice help',
@@ -327,7 +338,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
             </div>
           ) : null}
 
-          <p className="landing-attribution">Powered by Anam AI &middot; prerecorded with the saved Myra persona.</p>
+          <p className="landing-attribution">{ATTRIBUTION[lang].recorded}</p>
 
           <div className="landing-video-controls" role="group" aria-label={t.landing.playbackControls}>
             <button type="button" onClick={togglePlayback}>
@@ -404,7 +415,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
         </nav>
         <p>{t.landing.fictionalDisclosure}</p>
         <p>{t.landing.legalDisclaimer}</p>
-        <p className="landing-attribution">Avatar technology powered by Anam AI.</p>
+        <p className="landing-attribution">{ATTRIBUTION[lang].footer}</p>
         <p role="status" aria-live="polite" aria-atomic="true" className="landing-health">
           {STATUS_COPY[status]}
         </p>
