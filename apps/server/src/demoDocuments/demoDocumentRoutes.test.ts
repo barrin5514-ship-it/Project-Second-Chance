@@ -38,7 +38,7 @@ interface Harness {
 
 const open: Harness[] = [];
 
-function harness(): Harness {
+function harness(options: { available?: () => boolean } = {}): Harness {
   const root = mkdtempSync(join(tmpdir(), 'psc-demo-documents-'));
   const auth = createAuth({ databasePath: join(root, 'auth.sqlite'), sessionSecret: SECRET });
   const keys = loadPrivateKeys(join(root, 'keys'), { allowCreate: true });
@@ -58,7 +58,7 @@ function harness(): Harness {
     clock: { now: () => Date.now() },
     auth,
     privateDocuments: { router: createPrivateRouter({ auth, store }) },
-    demoDocuments: { router: createDemoDocumentsRouter({ auth, store: demoStore }) },
+    demoDocuments: { router: createDemoDocumentsRouter({ auth, store: demoStore, ...options }) },
   });
   const h = { root, app, auth, store, demoStore };
   open.push(h);
@@ -186,6 +186,42 @@ function firstDocument(): DemoDocument {
 }
 
 describe('bundled demonstration document API', () => {
+  it('says what kind of document each one is, so the screen can word itself correctly', async () => {
+    const h = harness();
+    const { agent } = await registerAndLogin(h, 'demo-kind@example.test');
+
+    const response = await listDocuments(agent);
+
+    const kinds = Object.fromEntries(
+      (response.body as { documents: { id: string; kind: string }[] }).documents.map((d) => [d.id, d.kind]),
+    );
+    expect(kinds).toEqual({
+      'demo-pre-adverse-notice': 'employment-notice',
+      'demo-court-hearing-notice': 'court-notice',
+      'demo-reentry-appointment-notice': 'appointment-notice',
+    });
+  });
+
+  it('writes the Spanish titles and summaries with their accents', () => {
+    const spanish = DEMO_DOCUMENTS.map((d) => `${d.titleEs} ${d.summaryEs}`).join(' ');
+
+    expect(spanish).toMatch(/acción/);
+    expect(spanish).not.toMatch(/(accion|numero|extraccion|reintegracion)/i);
+  });
+
+  it('offers and opens nothing while documents cannot be read', async () => {
+    const h = harness({ available: () => false });
+    const { agent, token, ref } = await registerAndLogin(h, 'demo-off@example.test');
+
+    const list = await listDocuments(agent);
+    const opened = await openDocument(agent, firstDocument().id, token, ref);
+
+    expect(list.status).toBe(200);
+    expect(list.body).toEqual({ documents: [] });
+    expect(opened.status).toBe(404);
+    expect(h.store.listCases(h.auth.accountStore.findByEmail('demo-off@example.test')!.id)).toEqual([]);
+  });
+
   it('lists exactly the fixed catalog metadata for a signed-in account with no-store and session provenance', async () => {
     const h = harness();
     const { agent, ref } = await registerAndLogin(h, 'demo-list@example.test');
@@ -197,6 +233,7 @@ describe('bundled demonstration document API', () => {
     expect(response.body).toEqual({
       documents: DEMO_DOCUMENTS.map((document) => ({
         id: document.id,
+        kind: document.kind,
         titleEn: document.titleEn,
         titleEs: document.titleEs,
         summaryEn: document.summaryEn,

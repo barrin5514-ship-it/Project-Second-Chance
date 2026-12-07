@@ -14,6 +14,8 @@ export const DEMO_DOCUMENTS_PATH = '/api/demo-documents';
 export interface DemoDocumentRouterOptions {
   readonly auth: AuthDependencies;
   readonly store: DemoDocumentStore;
+  /** False while documents cannot be read; then none is offered or stored. */
+  readonly available?: () => boolean;
 }
 
 function ownerOf(req: Request): string | null {
@@ -35,6 +37,7 @@ function storageError(res: Response, error: unknown): void {
 
 export function createDemoDocumentsRouter(options: DemoDocumentRouterOptions): ExpressRouter {
   const { auth } = options;
+  const available = options.available ?? (() => true);
   const router = Router();
 
   const headers: RequestHandler = (_req, res, next) => {
@@ -69,7 +72,7 @@ export function createDemoDocumentsRouter(options: DemoDocumentRouterOptions): E
     const ownerId = ownerOf(req);
     if (ownerId === null) return generic(res, 401, 'unauthenticated');
     sendSuccess(req, res, 200, {
-      documents: DEMO_DOCUMENTS.map((document) => demoDocumentMetadata(document)),
+      documents: available() ? DEMO_DOCUMENTS.map((document) => demoDocumentMetadata(document)) : [],
     });
   });
 
@@ -79,7 +82,7 @@ export function createDemoDocumentsRouter(options: DemoDocumentRouterOptions): E
     const document = demoDocumentById(req.params['id'] ?? '');
     // Unknown and unavailable catalog ids look identical to every other
     // private-resource miss.
-    if (document === null) return generic(res, 404, 'not-found');
+    if (document === null || !available()) return generic(res, 404, 'not-found');
     try {
       const result = options.store.open(ownerId, document);
       if (!auth.isAuthorized(req)) {

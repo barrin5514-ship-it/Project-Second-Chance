@@ -175,8 +175,11 @@ const savedResourcesRouter = createSavedResourcesRouter({ auth, store: savedReso
 // The catalog list only needs auth; opening needs the encrypted private store.
 // The delegating store keeps the route mounted and fail-closed with a generic
 // 503 if private storage could not initialize.
+// Set once extraction is wired and switched on; until then no document is offered.
+let demoDocumentsReadable = false;
 const demoDocumentsRouter = createDemoDocumentsRouter({
   auth,
+  available: () => demoDocumentsReadable,
   store: {
     open: (ownerId, document) => {
       if (demoDocumentStore === null) throw new PrivateStorageError('unavailable');
@@ -333,6 +336,7 @@ try {
     retentionDegraded: () => startupDegraded || scheduler.state().degraded,
     onInvalidationChanged: () => scheduler.reschedule(),
   });
+  demoDocumentsReadable = extractionSettings.enabled;
 } catch (error) {
   // Do not expose key/path/database details. Health/auth/Mira stay live;
   // private/extraction endpoints fail closed with 503.

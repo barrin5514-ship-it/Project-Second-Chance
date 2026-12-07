@@ -8,8 +8,11 @@ import { buildDemoPdf, type DemoPdfPage } from './demoDocumentPdf';
  * extraction allow-list: a document whose stored plaintext hash is not in this
  * set is not eligible for extraction, even when it is a normal private upload.
  */
+export type DemoDocumentKind = 'employment-notice' | 'court-notice' | 'appointment-notice';
+
 export interface DemoDocument {
   readonly id: string;
+  readonly kind: DemoDocumentKind;
   readonly titleEn: string;
   readonly titleEs: string;
   readonly summaryEn: string;
@@ -24,6 +27,7 @@ export interface DemoDocument {
 
 export interface DemoDocumentMetadata {
   readonly id: string;
+  readonly kind: DemoDocumentKind;
   readonly titleEn: string;
   readonly titleEs: string;
   readonly summaryEn: string;
@@ -39,6 +43,7 @@ function page(lines: readonly string[]): DemoPdfPage {
 
 interface DemoDocumentDefinition {
   readonly id: string;
+  readonly kind: DemoDocumentKind;
   readonly titleEn: string;
   readonly titleEs: string;
   readonly summaryEn: string;
@@ -50,12 +55,13 @@ interface DemoDocumentDefinition {
 const DEFINITIONS: readonly DemoDocumentDefinition[] = Object.freeze([
   Object.freeze({
     id: 'demo-pre-adverse-notice',
+    kind: 'employment-notice',
     titleEn: 'Employment Pre-Adverse-Action Notice (Fictional)',
-    titleEs: 'Aviso previo a la accion adversa laboral (ficticio)',
+    titleEs: 'Aviso previo a una acción adversa laboral (ficticio)',
     summaryEn:
-      'A fictional pre-adverse-action notice from a made-up employer. It contains a fictional reference number and notice date for extraction review.',
+      'A fictional pre-adverse-action notice from a made-up employer. It has a made-up reference number and notice date to practise checking.',
     summaryEs:
-      'Un aviso ficticio previo a la accion adversa de un empleador inventado. Contiene un numero de referencia y una fecha de aviso ficticios para revisar la extraccion.',
+      'Un aviso ficticio, previo a una acción adversa, de un empleador inventado. Contiene un número de referencia y una fecha de aviso ficticios para practicar la revisión.',
     originalName: 'demo-pre-adverse-notice.pdf',
     pages: Object.freeze([
       page([
@@ -74,12 +80,13 @@ const DEFINITIONS: readonly DemoDocumentDefinition[] = Object.freeze([
   }),
   Object.freeze({
     id: 'demo-court-hearing-notice',
+    kind: 'court-notice',
     titleEn: 'Court Hearing Notice (Fictional)',
     titleEs: 'Aviso de audiencia judicial (ficticio)',
     summaryEn:
-      'A fictional court hearing notice from a made-up court. It contains a fictional case number and hearing date for extraction review.',
+      'A fictional court hearing notice from a made-up court. It has a made-up case number and hearing date to practise checking.',
     summaryEs:
-      'Un aviso ficticio de audiencia judicial de un tribunal inventado. Contiene un numero de caso y una fecha de audiencia ficticios para revisar la extraccion.',
+      'Un aviso ficticio de audiencia judicial de un tribunal inventado. Contiene un número de caso y una fecha de audiencia ficticios para practicar la revisión.',
     originalName: 'demo-court-hearing-notice.pdf',
     pages: Object.freeze([
       page([
@@ -97,12 +104,13 @@ const DEFINITIONS: readonly DemoDocumentDefinition[] = Object.freeze([
   }),
   Object.freeze({
     id: 'demo-reentry-appointment-notice',
+    kind: 'appointment-notice',
     titleEn: 'Reentry Appointment Notice (Fictional)',
-    titleEs: 'Aviso de cita de reintegracion (ficticio)',
+    titleEs: 'Aviso de cita de reintegración (ficticio)',
     summaryEn:
-      'A fictional appointment notice from a made-up reentry office. It contains a fictional reference number and appointment date for extraction review.',
+      'A fictional appointment notice from a made-up reentry office. It has a made-up reference number and appointment date to practise checking.',
     summaryEs:
-      'Un aviso ficticio de cita de una oficina de reintegracion inventada. Contiene un numero de referencia y una fecha de cita ficticios para revisar la extraccion.',
+      'Un aviso ficticio de cita de una oficina de reintegración inventada. Contiene un número de referencia y una fecha de cita ficticios para practicar la revisión.',
     originalName: 'demo-reentry-appointment-notice.pdf',
     pages: Object.freeze([
       page([
@@ -124,6 +132,7 @@ function withBytes(definition: DemoDocumentDefinition): DemoDocument {
   const bytes = buildDemoPdf(definition.pages);
   return Object.freeze({
     id: definition.id,
+    kind: definition.kind,
     titleEn: definition.titleEn,
     titleEs: definition.titleEs,
     summaryEn: definition.summaryEn,
@@ -153,6 +162,7 @@ export function isDemoDocumentSha256(sha256: string): boolean {
 export function demoDocumentMetadata(document: DemoDocument): DemoDocumentMetadata {
   return {
     id: document.id,
+    kind: document.kind,
     titleEn: document.titleEn,
     titleEs: document.titleEs,
     summaryEn: document.summaryEn,
