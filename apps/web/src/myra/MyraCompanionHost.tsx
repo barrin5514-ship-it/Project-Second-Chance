@@ -120,7 +120,10 @@ const MyraCompanionHost = forwardRef<
   );
 
   // A proposed change or a failure needs an answer, which the face alone cannot show.
-  const showConversation = useCallback(() => {
+  const [attention, setAttention] = useState(false);
+  const reportAttention = useCallback((needed: boolean) => {
+    setAttention(needed);
+    if (!needed) return;
     setDismissed(false);
     setExpanded(true);
   }, []);
@@ -136,7 +139,8 @@ const MyraCompanionHost = forwardRef<
   const [dockedBefore, setDockedBefore] = useState(false);
   if (canDock !== dockedBefore) {
     setDockedBefore(canDock);
-    setExpanded(false);
+    // An unanswered change or an unresolved warning stays open across the move.
+    if (!attention) setExpanded(false);
     if (canDock) {
       setDismissed(false);
       setContentMounted(true);
@@ -355,7 +359,7 @@ const MyraCompanionHost = forwardRef<
                 compact
                 faceOnly={!expanded}
                 onActiveChange={reportActive}
-                onNeedsAttention={showConversation}
+                onNeedsAttention={reportAttention}
               />
             </div>
             <div className="myra-companion-extra" hidden={!expanded}>

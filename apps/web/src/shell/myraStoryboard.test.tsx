@@ -253,6 +253,44 @@ describe('other pages: a small video tile', () => {
     expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
   });
 
+  it('keeps an unresolved "session may still be open" warning on screen across a page change', async () => {
+    installNetwork();
+    mockMedia();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={pages} />);
+    await startLive(user);
+    sdk.client.stopStreaming.mockImplementationOnce(() => Promise.reject(new Error('stop failed')));
+    await user.click(within(companion()).getByRole('button', { name: 'End live conversation' }));
+    const warning = await within(companion()).findByRole('alert');
+
+    await user.click(screen.getByRole('link', { name: 'Legal' }));
+
+    expect(companion()).toHaveAttribute('data-state', 'expanded');
+    expect(warning).toBeVisible();
+    // Even if the person shrinks her again, the warning itself stays on screen.
+    await user.click(within(companion()).getByRole('button', { name: 'Minimise Myra' }));
+    expect(companion()).toHaveAttribute('data-state', 'minimised');
+    expect(warning).toBeVisible();
+  });
+
+  it('keeps live captions available on the tile', async () => {
+    installNetwork();
+    mockMedia();
+    const user = userEvent.setup();
+    render(<AppShell renderPage={pages} />);
+    await startLive(user);
+    act(() =>
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { id: 'm1', role: 'persona', content: 'Here is the newest line.' },
+      ]),
+    );
+
+    await user.click(screen.getByRole('link', { name: 'Legal' }));
+
+    expect(companion()).toHaveAttribute('data-state', 'minimised');
+    expect(within(companion()).getByText('Here is the newest line.')).toBeVisible();
+  });
+
   it('opens the conversation when Myra proposes a change while only her tile is showing', async () => {
     installNetwork();
     mockMedia();

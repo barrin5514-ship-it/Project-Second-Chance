@@ -85,6 +85,11 @@ test.describe('fictional-demo accounts', () => {
     await page.locator('#signin-password').fill(PASSWORD);
     await page.getByRole('button', { name: /^sign in$/i }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
+
+    // A manually signed-in session survives a reload.
+    await page.goto('/account');
+    await page.reload();
+    await expect(page.getByRole('heading', { name: /you are signed in/i })).toBeVisible();
   });
 
   test('creates, signs in, survives reload, signs out and leaves no credential in the URL', async ({

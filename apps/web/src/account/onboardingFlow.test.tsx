@@ -49,6 +49,8 @@ describe('onboarding goes to the dashboard', () => {
     await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
     await waitFor(() => expect(continueIntoApp).toHaveBeenCalledTimes(1));
+    // The account form is replaced in history, so Back does not bounce.
+    expect(continueIntoApp).toHaveBeenCalledWith({ replace: true });
   });
 
   it('signs a new user in with the credentials just typed and continues', async () => {
@@ -64,6 +66,69 @@ describe('onboarding goes to the dashboard', () => {
     await waitFor(() => expect(continueIntoApp).toHaveBeenCalledTimes(1));
     expect(client.register).toHaveBeenCalledWith(USER.email, PASSWORD, 'csrf-1');
     expect(client.login).toHaveBeenCalledWith(USER.email, PASSWORD, 'csrf-1');
+    expect(continueIntoApp).toHaveBeenCalledWith({ replace: true });
+  });
+
+  async function createWith(client: AccountClient): Promise<{ continueIntoApp: ReturnType<typeof vi.fn>; unmount: () => void }> {
+    const continueIntoApp = vi.fn();
+    const user = userEvent.setup();
+    const { unmount } = render(<AccountPage client={client} continueIntoApp={continueIntoApp} />);
+    await screen.findByRole('heading', { name: /^create account$/i });
+    await fill(user, 'create');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+    return { continueIntoApp, unmount };
+  }
+
+  it('still reports throttling when the automatic sign-in is rate limited', async () => {
+    const { continueIntoApp } = await createWith(
+      makeClient({
+        login: vi.fn(async () => {
+          throw new AccountRequestError(429, 'rate-limited');
+        }),
+      }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(/too many attempts/i);
+    expect(continueIntoApp).not.toHaveBeenCalled();
+  });
+
+  it('says so when the automatic sign-in outcome cannot be confirmed', async () => {
+    let bootstrapped = false;
+    const { continueIntoApp } = await createWith(
+      makeClient({
+        me: vi.fn(async () => {
+          if (bootstrapped) throw new AccountRequestError(0, 'timeout');
+          bootstrapped = true;
+          return null;
+        }),
+        login: vi.fn(async () => {
+          throw new AccountRequestError(0, 'timeout');
+        }),
+      }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(/sign-in could not be confirmed/i);
+    expect(continueIntoApp).not.toHaveBeenCalled();
+  });
+
+  it('starts no further requests if the page is left while signing in', async () => {
+    let fail!: (error: unknown) => void;
+    const client = makeClient({
+      login: vi.fn(
+        () =>
+          new Promise<never>((_resolve, reject) => {
+            fail = reject;
+          }),
+      ),
+    });
+    const { continueIntoApp, unmount } = await createWith(client);
+    await waitFor(() => expect(client.login).toHaveBeenCalledTimes(1));
+    unmount();
+    fail(new AccountRequestError(0, 'timeout'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(client.csrf).toHaveBeenCalledTimes(1);
+    expect(client.me).toHaveBeenCalledTimes(1);
+    expect(continueIntoApp).not.toHaveBeenCalled();
   });
 
   it('falls back to manual sign-in, revealing nothing, when the automatic sign-in is refused', async () => {

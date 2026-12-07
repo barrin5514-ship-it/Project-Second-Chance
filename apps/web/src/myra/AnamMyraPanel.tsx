@@ -50,7 +50,7 @@ export default function AnamMyraPanel({
   /** Reports whether a live session may be holding the microphone (connecting, live, stopping or unconfirmed teardown). */
   onActiveChange?: (active: boolean) => void;
   /** A proposed change or a failure is waiting for the user. */
-  onNeedsAttention?: () => void;
+  onNeedsAttention?: (needed: boolean) => void;
 }): JSX.Element {
   const { lang, t } = useI18n();
   const [phase, setPhase] = useState<Phase>('idle');
@@ -305,7 +305,7 @@ export default function AnamMyraPanel({
   }, [active, onActiveChange]);
 
   useEffect(() => {
-    if (pendingAction !== null || error !== null) onNeedsAttention?.();
+    onNeedsAttention?.(pendingAction !== null || error !== null);
   }, [pendingAction, error, onNeedsAttention]);
 
   useEffect(() => {
@@ -718,7 +718,7 @@ export default function AnamMyraPanel({
           {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
         </p>
 
-        {error !== null ? <p role="alert" className="anam-live-error" hidden={faceOnly}>{t.live.errors[error]}</p> : null}
+        {error !== null ? <p role="alert" className="anam-live-error">{t.live.errors[error]}</p> : null}
       </div>
 
       <div className="anam-live-stage">
@@ -823,7 +823,7 @@ export default function AnamMyraPanel({
 
       {captions.length > 0 ? (
         <>
-          <div className="anam-live-captions" aria-live="polite" aria-label={t.live.captionsLabel} hidden={faceOnly}>
+          <div className="anam-live-captions" aria-live="polite" aria-label={t.live.captionsLabel} hidden={faceOnly && phase !== 'live'}>
             {captions.map((caption, index) => (
               // Myra's live persona speaks English; what the user typed or said is shown as given.
               <p

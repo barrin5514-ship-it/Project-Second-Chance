@@ -191,11 +191,12 @@ export default function AccountPage({
       if (requestId.current !== current) return;
       setCreatePassword('');
       setSigninEmail(email);
-      if (continueIntoApp !== undefined && (await signInAfterRegistration(email, password, csrfToken, current))) {
+      if (continueIntoApp === undefined) {
+        setMessage({ kind: 'status', key: 'created' });
         return;
       }
-      if (requestId.current !== current) return;
-      setMessage({ kind: 'status', key: 'created' });
+      const outcome = await signInAfterRegistration(email, password, csrfToken, current);
+      if (requestId.current === current && outcome !== null) setMessage(outcome);
     } catch (error) {
       if (requestId.current !== current) return;
       if (needsAuthoritativeCheck(error)) {
@@ -221,31 +222,40 @@ export default function AccountPage({
   /**
    * Registration creates no session and answers the same for new and existing
    * addresses. Signing in with what was just typed reveals nothing a manual
-   * sign-in would not; any refusal falls back to the manual form silently.
+   * sign-in would not. Returns the message to show, or null once the person has
+   * moved on (or left the page).
    */
   async function signInAfterRegistration(
     email: string,
     password: string,
     token: string,
     current: number,
-  ): Promise<boolean> {
+  ): Promise<Message> {
     try {
       const result = await client.login(email, password, token);
-      if (requestId.current !== current) return true;
+      if (requestId.current !== current) return null;
       setUser(result.user);
       setCsrfToken(result.csrfToken);
-      continueIntoApp?.();
-      return true;
+      continueIntoApp?.({ replace: true });
+      return null;
     } catch (error) {
-      if (!needsAuthoritativeCheck(error)) return false;
+      // Left the page: start nothing further, not even a reconciliation.
+      if (requestId.current !== current) return null;
+      if (error instanceof AccountRequestError && error.status === 429) {
+        return { kind: 'error', key: 'rateLimited' };
+      }
+      if (!needsAuthoritativeCheck(error)) return { kind: 'status', key: 'created' };
       const authoritative = await readAuthoritativeAuth();
-      if (requestId.current !== current) return true;
-      if (authoritative === null) return false;
-      setCsrfToken(authoritative.token);
-      if (authoritative.user === null) return false;
-      setUser(authoritative.user);
-      continueIntoApp?.();
-      return true;
+      if (requestId.current !== current) return null;
+      if (authoritative !== null) {
+        setCsrfToken(authoritative.token);
+        if (authoritative.user !== null) {
+          setUser(authoritative.user);
+          continueIntoApp?.({ replace: true });
+          return null;
+        }
+      }
+      return { kind: 'error', key: 'signInUnconfirmed' };
     }
   }
 
@@ -267,7 +277,7 @@ export default function AccountPage({
       setSigninPassword('');
       setCreatePassword('');
       setMessage(null);
-      continueIntoApp?.();
+      continueIntoApp?.({ replace: true });
     } catch (error) {
       if (requestId.current !== current) return;
       if (needsAuthoritativeCheck(error)) {
@@ -279,7 +289,7 @@ export default function AccountPage({
             setUser(authoritative.user);
             setSigninPassword('');
             setMessage({ kind: 'status', key: 'alreadySignedIn' });
-            continueIntoApp?.();
+            continueIntoApp?.({ replace: true });
             return;
           }
         }
