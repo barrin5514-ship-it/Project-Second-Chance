@@ -52,6 +52,14 @@ import { createLegalRouter } from './legal/legalRoutes';
 import { createAuthoritativeLegalRouter } from './legal/authoritativeRoutes';
 import { createSavedResourceStore } from './resources/savedResourceStore';
 import { createSavedResourcesRouter } from './resources/savedResourcesRoutes';
+import {
+  isDemoDocumentSha256,
+} from './demoDocuments/demoDocumentCatalog';
+import {
+  createDemoDocumentStore,
+  type DemoDocumentStore,
+} from './demoDocuments/demoDocumentStore';
+import { createDemoDocumentsRouter } from './demoDocuments/demoDocumentRoutes';
 import { createProgressStore } from './progress/progressStore';
 import { createProgressRouter } from './progress/progressRoutes';
 import {
@@ -148,6 +156,7 @@ const auth = createAuth({
     : {}),
 });
 let privateStore: ReturnType<typeof initializePrivateStore> | null = null;
+let demoDocumentStore: DemoDocumentStore | null = null;
 let privateRouter = createUnavailablePrivateRouter(auth);
 let extractionRouter: ReturnType<typeof createExtractionRouter> | null = null;
 let extractionScheduler: ExtractionDeadlineScheduler | null = null;
@@ -163,6 +172,21 @@ const accountLifecycle = createAccountLifecycleStore(auth.accountStore.db);
 const myraConsent = createMyraConsentStore(auth.accountStore.db);
 const savedResourceStore = createSavedResourceStore(auth.accountStore.db);
 const savedResourcesRouter = createSavedResourcesRouter({ auth, store: savedResourceStore });
+// The catalog list only needs auth; opening needs the encrypted private store.
+// The delegating store keeps the route mounted and fail-closed with a generic
+// 503 if private storage could not initialize.
+const demoDocumentsRouter = createDemoDocumentsRouter({
+  auth,
+  store: {
+    open: (ownerId, document) => {
+      if (demoDocumentStore === null) throw new PrivateStorageError('unavailable');
+      return demoDocumentStore.open(ownerId, document);
+    },
+    purgeOwner: (ownerId) => {
+      demoDocumentStore?.purgeOwner(ownerId);
+    },
+  },
+});
 const progressStore = createProgressStore(auth.accountStore.db);
 const progressRouter = createProgressRouter({ auth, store: progressStore });
 let employmentDraftStore: EmploymentDraftStore | null = null;
@@ -213,6 +237,10 @@ try {
         extractionPurgeBridge.purgeCase(input);
       },
     },
+  });
+  demoDocumentStore = createDemoDocumentStore({
+    db: auth.accountStore.db,
+    privateStore: privateStore.store,
   });
   privateRouter = createPrivateRouter({
     auth,
@@ -300,6 +328,8 @@ try {
     registry,
     enabled: extractionSettings.enabled,
     platform: process.platform,
+    // Only the exact server-bundled fictional catalog plaintext is eligible.
+    extractionAllowed: isDemoDocumentSha256,
     retentionDegraded: () => startupDegraded || scheduler.state().degraded,
     onInvalidationChanged: () => scheduler.reschedule(),
   });
@@ -408,6 +438,7 @@ const myraRouter =
           extractionStore: extractionStoreRef,
           reviewStore: reviewStoreRef,
           ...(manualAssertionsRef === null ? {} : { manualAssertions: manualAssertionsRef }),
+          documentAllowed: isDemoDocumentSha256,
         }),
         legal: createMyraLegalRetriever({ service: legalService, claimSupport }),
         conversation: createMockConversationProvider(),
@@ -422,6 +453,11 @@ const accountPurge =
         savedResources: savedResourceStore,
         progress: progressStore,
         employmentDraft: employmentDraftPurge,
+        demoDocuments: {
+          purgeOwner: (ownerId) => {
+            demoDocumentStore?.purgeOwner(ownerId);
+          },
+        },
         accounts: auth.accountStore,
         cleanupOperationalRows: (ownerId) => {
           auth.accountStore.db
@@ -509,6 +545,7 @@ const app = createApp({
   legalRetrieval: { router: legalRouters },
   ...(myraRouter === null ? {} : { myraGuidance: { router: myraRouter } }),
   savedResources: { router: savedResourcesRouter },
+  demoDocuments: { router: demoDocumentsRouter },
   progress: { router: progressRouter },
   employmentDraft: { router: employmentDraftRouter },
   accountLifecycle: {

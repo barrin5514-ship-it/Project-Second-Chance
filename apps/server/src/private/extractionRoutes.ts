@@ -60,6 +60,12 @@ export interface ExtractionRouterOptions {
   onInvalidationChanged?: () => void;
   /** CP-P9: approved manual-assertion path (contract §18 F-09). */
   manualAssertions?: ManualAssertionStore;
+  /**
+   * Fail-closed document authorization gate. Required so a new wiring must
+   * decide which plaintext documents may be extracted; the production value is
+   * the bundled demonstration catalog's exact SHA-256 allow-list.
+   */
+  extractionAllowed: (documentSha256: string) => boolean;
 }
 
 export type CapabilityReason = 'disabled' | 'platform-unsupported' | 'degraded';
@@ -428,7 +434,12 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     return typeof req.user?.id === 'string' ? req.user.id : null;
   }
 
-  /** Ownership and readiness gate; malformed/foreign/non-ready all look identical. */
+  /**
+   * Ownership, readiness and extraction-eligibility gate. Malformed, foreign,
+   * non-ready and non-catalog documents are indistinguishable: a person's own
+   * upload is stored and readable, but extraction sees it as if it did not
+   * exist. The catalog allow-list is the only source of extraction permission.
+   */
   function ownedResource(
     ownerId: string,
     caseId: string,
@@ -439,7 +450,23 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
     if (foundCase === null || foundCase.status !== 'ready') return null;
     const document = options.store.getDocument(ownerId, caseId, documentId);
     if (document === null || document.status !== 'ready') return null;
-    return document;
+    let allowed = false;
+    try {
+      allowed = options.extractionAllowed(document.sha256);
+    } catch {
+      // A throwing/unknown gate fails closed.
+      allowed = false;
+    }
+    return allowed ? document : null;
+  }
+
+  /** Whether a listed document may contribute extracted data to case context. */
+  function extractionEligible(documentSha256: string): boolean {
+    try {
+      return options.extractionAllowed(documentSha256);
+    } catch {
+      return false;
+    }
   }
 
   function readReviews(
@@ -1645,7 +1672,10 @@ export function createExtractionRouter(options: ExtractionRouterOptions): Router
 
     const documents = options.store
       .listDocuments(ownerId, caseId)
-      .filter((document) => document.status === 'ready')
+      .filter(
+        (document) =>
+          document.status === 'ready' && extractionEligible(document.sha256),
+      )
       .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
 
     const entries: Array<Record<string, unknown>> = [];

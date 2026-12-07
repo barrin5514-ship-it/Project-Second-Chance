@@ -27,6 +27,12 @@ export interface MyraContextReaderDeps {
   readonly extractionStore: Pick<ExtractionStore, 'readLatest'>;
   readonly reviewStore: Pick<ExtractionReviewStore, 'readAll'>;
   readonly manualAssertions?: Pick<ManualAssertionStore, 'listConfirmed'>;
+  /**
+   * Fail-closed extraction eligibility for the document plaintext. Context is
+   * derived extraction data, so a non-catalog document must not contribute even
+   * if a legacy extraction row exists.
+   */
+  readonly documentAllowed: (documentSha256: string) => boolean;
 }
 
 const MAX_ENTRIES = 50;
@@ -40,9 +46,16 @@ export function createMyraContextReader(deps: MyraContextReaderDeps) {
   return (ownerId: string, caseId: string): MyraContext | null => {
     const found = deps.store.getCase(ownerId, caseId);
     if (found === null || found.status !== 'ready') return null;
+    const allowed = (sha256: string): boolean => {
+      try {
+        return deps.documentAllowed(sha256);
+      } catch {
+        return false;
+      }
+    };
     const documents = deps.store
       .listDocuments(ownerId, caseId)
-      .filter((document) => document.status === 'ready')
+      .filter((document) => document.status === 'ready' && allowed(document.sha256))
       .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
     const entries: MyraContextEntry[] = [];
     let truncated = false;

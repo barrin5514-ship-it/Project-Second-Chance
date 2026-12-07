@@ -50,6 +50,8 @@ export interface AppDependencies {
   myraGuidance?: { router: RequestHandler };
   /** Authenticated saved-resource API; requires auth/account-lifecycle middleware. */
   savedResources?: { router: RequestHandler };
+  /** Authenticated fixed demonstration-document catalog/open API. */
+  demoDocuments?: { router: RequestHandler };
   /** Authenticated dashboard progress and resume-position API. */
   progress?: { router: RequestHandler };
   /** Authenticated encrypted employment-notice draft API. */
@@ -115,6 +117,12 @@ export function createApp(deps: AppDependencies): Express {
   // Origin/CSRF and the content-type/length checks.
   const isSavedResourcesPath = (value: string): boolean =>
     value.replace(/\/+$/, '').toLowerCase() === '/api/resources/saved';
+  // Opening a bundled demonstration document has no request body; skipping the
+  // global parser keeps that contract from being decided before authentication.
+  const isDemoDocumentOpenPath = (value: string): boolean => {
+    const normalized = value.replace(/\/+$/, '').toLowerCase();
+    return normalized.startsWith('/api/demo-documents/') && normalized.endsWith('/open');
+  };
   // Save-and-resume mutations parse their own bounded JSON bodies locally,
   // only after loopback/auth/Origin/CSRF checks. Case and trailing-slash
   // variants must not reach the pre-authentication global parser.
@@ -151,6 +159,7 @@ export function createApp(deps: AppDependencies): Express {
       isMyraGuidancePath(req.path) ||
       isAccountMutationPath(req.path) ||
       isSavedResourcesPath(req.path) ||
+      isDemoDocumentOpenPath(req.path) ||
       isSaveResumePath(req.path) ||
       isAnamUsagePath(req.path) ||
       isExtractionMutationPath(req.path)
@@ -225,6 +234,9 @@ export function createApp(deps: AppDependencies): Express {
     // Mounted after accountLifecycle.activeGuard: disabled/deleting accounts
     // are rejected before this router can read or mutate saved references.
     if (deps.savedResources !== undefined) app.use(deps.savedResources.router);
+    // Same active-account guard as saved resources: demo documents are stored
+    // private data and must not be opened for a disabled/deleting account.
+    if (deps.demoDocuments !== undefined) app.use(deps.demoDocuments.router);
     // Mounted after accountLifecycle.activeGuard: disabled/deleting/deleted
     // accounts are rejected before progress or draft data is touched.
     if (deps.progress !== undefined) app.use(deps.progress.router);
