@@ -279,3 +279,42 @@ test.describe('focus after an in-document page change', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeFocused();
   });
 });
+
+/** Observed 2026-12-07: on a phone the closed video tile sat over page actions. */
+test.describe('Myra video tile on a phone', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  for (const route of ['/dashboard/review', '/dashboard/action-plan', '/dashboard/legal-support']) {
+    test(`${route}: no control is left under the tile when reached by keyboard`, async ({ page }) => {
+      await page.goto(route);
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+      await page.waitForTimeout(800);
+
+      const covered = await page.evaluate(async () => {
+        const tile = document.querySelector('[data-myra-companion]')!;
+        const names: string[] = [];
+        const controls = document.querySelectorAll<HTMLElement>('main a[href], main button, main input, main select, main textarea');
+        for (const control of controls) {
+          if (tile.contains(control) || control.offsetParent === null) continue;
+          window.scrollTo(0, 0);
+          control.focus();
+          await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+          const box = control.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          if (hit !== null && tile.contains(hit)) names.push((control.textContent || control.tagName).trim().slice(0, 40));
+        }
+        return names;
+      });
+      expect(covered).toEqual([]);
+
+      // Scrolled to the very end, nothing in the page is left behind the tile.
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const tileTop = await page.locator('[data-myra-companion]').evaluate((element) => element.getBoundingClientRect().top);
+      const mainBottom = await page.getByRole('main').evaluate((element) => {
+        const last = element.querySelectorAll<HTMLElement>('p, li, a[href], button, input, select, textarea, label');
+        return Math.max(...[...last].filter((node) => node.offsetParent !== null).map((node) => node.getBoundingClientRect().bottom));
+      });
+      expect(mainBottom).toBeLessThanOrEqual(tileTop + 1);
+    });
+  }
+});
