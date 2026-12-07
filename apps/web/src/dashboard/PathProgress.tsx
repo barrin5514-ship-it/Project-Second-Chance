@@ -10,6 +10,7 @@ import {
   type StepId,
   type StepState,
 } from '../saveResume/saveResumeClient';
+import { subscribePlanRecorded } from '../saveResume/currentPlan';
 import { subscribeSessionChange } from '../session/sessionSignal';
 import type { DashboardView } from './DashboardApp';
 
@@ -74,6 +75,8 @@ export default function PathProgress({ hrefFor, go }: PathProgressProps): JSX.El
       setStatus(error instanceof SignedOut ? 'signed-out' : 'unavailable');
     }
   }, []);
+
+  useEffect(() => subscribePlanRecorded(() => void load()), [load]);
 
   const reload = useCallback(() => {
     generation.current += 1;

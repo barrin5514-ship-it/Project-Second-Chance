@@ -67,6 +67,7 @@ import { resetBrowserSpeechStateForTests } from '../voice/browserSpeech';
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 import { en } from '../i18n/messages/en';
 import { setAppNavigator } from '../shell/appNavigation';
+import { setCurrentPlan } from '../saveResume/currentPlan';
 import { es } from '../i18n/messages/es';
 
 const applied: LiveActionRequest[] = [];
@@ -330,5 +331,169 @@ describe('stray cue tags in Myra captions', () => {
     const captions = screen.getByLabelText(en.live.captionsLabel);
     expect(captions).toHaveTextContent('[Do not send] this letter.');
     expect(captions).toHaveTextContent('[Your name] goes at the end.');
+  });
+});
+
+// Owner refinement 4 (2026-12-07): things done outside the app are asked about,
+// never assumed.
+describe('steps done outside the app', () => {
+  interface Write {
+    url: string;
+    body: unknown;
+    session: string | null;
+  }
+  function account({ done = [] as string[], signedIn = true, changed = false } = {}): Write[] {
+    const writes: Write[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const reply = (status: number, body: unknown) =>
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { 'Content-Type': 'application/json', 'X-PSC-Session-Ref': 'sign-in-1' },
+          });
+        if (!signedIn) return reply(401, {});
+        if (String(input) === '/api/auth/csrf') return reply(200, { csrfToken: 'c' });
+        if (init?.method === 'PUT') {
+          writes.push({
+            url: String(input),
+            body: JSON.parse(String(init.body)),
+            session: new Headers(init.headers).get('X-PSC-Session-Ref'),
+          });
+          if (changed) return reply(409, { error: 'account-changed' });
+        }
+        return reply(200, { done, notDone: [], activity: [] });
+      }),
+    );
+    return writes;
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  const settle = () =>
+    act(async () => {
+      for (let turn = 0; turn < 8; turn += 1) await vi.advanceTimersByTimeAsync(0);
+    });
+  const card = () => screen.queryByRole('heading', { name: en.live.actionHeading });
+  const history = (...messages: { id: string; role: string; content: string }[]) =>
+    act(async () => {
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, messages);
+    });
+
+  it('asks before recording, and records only on Confirm', async () => {
+    const writes = account();
+    await goLive();
+
+    type('I sent my reply');
+    await settle();
+
+    expect(card()).toBeInTheDocument();
+    expect(screen.getByText(/Send your reply, if you decide to/)).toBeInTheDocument();
+    expect(writes).toEqual([]);
+
+    confirm();
+    await settle();
+
+    expect(writes).toEqual([
+      { url: '/api/progress/plan/sample', body: { stepId: 'send-reply', done: true }, session: 'sign-in-1' },
+    ]);
+    expect(screen.getByText(en.live.outsideSaved)).toBeInTheDocument();
+    expect(contexts()).toMatch(/marked this step done/i);
+  });
+
+  it('records nothing when the person cancels', async () => {
+    const writes = account();
+    await goLive();
+    type('I sent my reply');
+    await settle();
+
+    fireEvent.click(screen.getByRole('button', { name: en.live.actionCancel }));
+    await settle();
+
+    expect(writes).toEqual([]);
+    expect(card()).not.toBeInTheDocument();
+  });
+
+  it('takes a yes to Myra’s own question as the answer, still to be confirmed', async () => {
+    const writes = account();
+    await goLive();
+
+    await history({ id: 'm1', role: 'persona', content: 'Have you spoken with a lawyer or legal aid?' });
+    await history(
+      { id: 'm1', role: 'persona', content: 'Have you spoken with a lawyer or legal aid?' },
+      { id: 'u1', role: 'user', content: 'Yes, I have.' },
+    );
+    await settle();
+
+    expect(screen.getByText(/Ask a qualified person about your situation/)).toBeInTheDocument();
+    expect(writes).toEqual([]);
+  });
+
+  it('does not take preparing a reply as sending it', async () => {
+    account();
+    await goLive();
+
+    type('I prepared my reply');
+    await settle();
+
+    expect(card()).not.toBeInTheDocument();
+    expect(contexts()).toMatch(/preparing or approving a draft is not sending it/i);
+  });
+
+  it.each([
+    ['signed out', { signedIn: false }, 'outsideSignedOut'],
+    ['already done', { done: ['send-reply'] }, 'outsideAlready'],
+  ] as const)('says so instead of asking when %s', async (_, state, message) => {
+    const writes = account({ ...state, done: [...('done' in state ? state.done : [])] });
+    await goLive();
+
+    type('I sent my reply');
+    await settle();
+
+    expect(screen.getByText(en.live[message])).toBeInTheDocument();
+    expect(card()).not.toBeInTheDocument();
+    expect(writes).toEqual([]);
+  });
+
+  it('only offers a step the open plan has', async () => {
+    account();
+    await goLive();
+    type('I went to court');
+    await settle();
+    expect(screen.getByText(en.live.outsideNoStep)).toBeInTheDocument();
+    expect(card()).not.toBeInTheDocument();
+
+    cleanups.push(setCurrentPlan({ subject: 'court-doc-1', kind: 'court-notice' }));
+    type('I went to my court date');
+    await settle();
+    expect(card()).toBeInTheDocument();
+    expect(screen.getByText(/Go to your court date, if you have one/)).toBeInTheDocument();
+  });
+
+  it('says nothing was marked when the sign-in changed before Confirm', async () => {
+    account({ changed: true });
+    await goLive();
+    type('I sent my reply');
+    await settle();
+
+    confirm();
+    await settle();
+
+    expect(screen.getByText(en.live.outsideChanged)).toBeInTheDocument();
+    expect(screen.queryByText(en.live.outsideSaved)).not.toBeInTheDocument();
+    expect(contexts()).toMatch(/do not say it was recorded/i);
+  });
+
+  it('asks in Spanish', async () => {
+    account();
+    setLanguage('es');
+    await goLive(/Acepto una sesión con el avatar en vivo de Anam/, es.live.start);
+
+    const box = screen.getByLabelText(es.live.textLabel);
+    fireEvent.change(box, { target: { value: 'Ya envié mi respuesta' } });
+    fireEvent.submit(box.closest('form')!);
+    await settle();
+
+    expect(screen.getByText(es.live.outsideNote)).toBeInTheDocument();
+    expect(screen.getByText(/Envíe su respuesta, si decide hacerlo/)).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardApp from './DashboardApp';
@@ -10,6 +10,7 @@ import {
   type ExtractionReviewClient,
 } from './extractionClient';
 import { announceSessionChange } from '../session/sessionSignal';
+import { currentPlan } from '../saveResume/currentPlan';
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 
 const EMPLOYMENT: DemoDocumentChoice = {
@@ -161,5 +162,19 @@ describe('Document assistance for a signed-in person', () => {
     expect(await screen.findByRole('heading', { name: /step 1 of 5/i })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /use the sample notice/i })).toBeInTheDocument();
     expect(screen.queryByText(EMPLOYMENT.titleEn)).not.toBeInTheDocument();
+  });
+});
+
+describe('the plan Myra marks steps on', () => {
+  it('is the open document, and the sample again once the sign-in changes', async () => {
+    const { source } = fakeSource();
+    show(source);
+
+    await choose(COURT);
+    await screen.findByRole('heading', { name: /step 3 of 5/i });
+    expect(currentPlan()).toEqual({ subject: DOC, kind: 'court-notice' });
+
+    act(() => announceSessionChange());
+    await waitFor(() => expect(currentPlan()).toEqual({ subject: 'sample', kind: 'employment-notice' }));
   });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import ActionPlan from './ActionPlan';
+import { setCurrentPlan } from '../saveResume/currentPlan';
 import AssistantPanel from './AssistantPanel';
 import CourtResources from './CourtResources';
 import DashIcon, { type DashIconName } from './DashIcon';
@@ -463,6 +464,11 @@ export default function DashboardApp({
   // Asked for only on the walkthrough, and only by the sample dashboard: a
   // connected one already has a chosen case and document.
   const demo = useDemoDocuments(canClear && view === 'employment', loadDemoDocuments);
+  // So that a step confirmed with Myra lands on the plan that is open.
+  useEffect(
+    () => (demo.opened === null ? undefined : setCurrentPlan({ subject: demo.opened.documentId, kind: demo.opened.kind })),
+    [demo.opened],
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const { inShell } = useCompanion();
   const headingRef = useRef<HTMLHeadingElement | null>(null);

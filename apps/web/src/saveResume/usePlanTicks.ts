@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { subscribeSessionChange } from '../session/sessionSignal';
+import { subscribePlanRecorded } from './currentPlan';
 import { AccountChanged, readPlanTicks, setPlanTick, SignedOut } from './saveResumeClient';
 
 /** `screen` is a view that is never saved; the other states describe the account. */
@@ -120,6 +121,25 @@ export function usePlanTicks(subject: string | null) {
     // `start` only reads `subject`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subject, signIn, send, update]);
+
+  // A step marked in conversation is read back, after any change still on its way.
+  useEffect(
+    () =>
+      subscribePlanRecorded(() => {
+        if (subject === null || latest.current.storage !== 'account') return;
+        const current = generation.current;
+        queue.current = queue.current.then(async () => {
+          try {
+            const found = await readPlanTicks(subject);
+            if (current !== generation.current || found.sessionRef !== sessionRef.current) return;
+            update({ done: new Set(found.done), activity: new Set(found.activity) });
+          } catch {
+            // The screen keeps what it had; the next visit reads the account again.
+          }
+        });
+      }),
+    [subject, update],
+  );
 
   const toggle = useCallback(
     (id: string) => {

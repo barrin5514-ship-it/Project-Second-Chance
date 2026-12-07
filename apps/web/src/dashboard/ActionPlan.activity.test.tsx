@@ -3,10 +3,11 @@
  * done outside the app are only ever marked by the person.
  * Contract: docs/process/API-CONTRACT-PROGRESS-ACTIVITY-2026-12-07.md
  */
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ActionPlan from './ActionPlan';
 import { createSyntheticScenarioClient } from './extractionClient';
+import { notePlanRecorded } from '../saveResume/currentPlan';
 
 let writes: unknown[];
 let plan: { done: string[]; notDone: string[]; activity: string[] };
@@ -75,5 +76,19 @@ describe('action plan progress from activity', () => {
     fireEvent.click(await box(/Send your reply/));
 
     await waitFor(() => expect(writes).toEqual([{ stepId: 'send-reply', done: true }]));
+  });
+});
+
+describe('a step confirmed in conversation with Myra', () => {
+  it('shows on the open plan at once, without writing anything again', async () => {
+    renderPlan();
+    await waitFor(async () => expect(await box(/Save a resource/)).toBeChecked());
+    expect(await box(/Send your reply/)).not.toBeChecked();
+
+    plan = { ...plan, done: ['send-reply'] };
+    act(() => notePlanRecorded());
+
+    await waitFor(async () => expect(await box(/Send your reply/)).toBeChecked());
+    expect(writes).toEqual([]);
   });
 });

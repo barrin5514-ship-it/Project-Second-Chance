@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AnamEvent, createClient, type AnamClient } from '@anam-ai/js-sdk';
 import { subscribeSessionChange } from '../session/sessionSignal';
+import { prepareOutsideStep, recordOutsideStep, type ReadyStep } from '../saveResume/outsideStep';
+import { detectOutsideQuestion, detectOutsideStatement, isPlainYes, type OutsideStep } from './myraOutsideActivity';
 import { setMyraSpeechActive } from '../voice/browserSpeech';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
 import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_PROVIDER_NAME, ANAM_TERMS_URL } from './anamDisclosure';
@@ -41,7 +43,33 @@ const LANGUAGE_CONTEXT = {
 
 /** Facts the persona's own prompt cannot know; a live reply once offered to help send a letter from the app. */
 const APP_FACTS =
-  'This app cannot send, file or email anything and has no send button: after approving a draft the person can only copy it. Never offer to help send it from the app. Never describe silence or add stage directions; if the person is quiet, simply wait.';
+  'This app cannot send, file or email anything and has no send button: after approving a draft the person can only copy it. Never offer to help send it from the app. Never describe silence or add stage directions; if the person is quiet, simply wait. When it fits, you may ask, one question at a time, whether they have sent their reply, been to a court date, or spoken with legal aid or a lawyer. Never assume any of these: preparing or approving a draft is not sending it. Only the app marks a step done, after the person presses Confirm.';
+
+type OutsideMessage = 'saved' | 'already' | 'no-step' | 'signed-out' | 'changed' | 'failed';
+
+const OUTSIDE_MESSAGES = {
+  saved: 'outsideSaved',
+  already: 'outsideAlready',
+  'no-step': 'outsideNoStep',
+  'signed-out': 'outsideSignedOut',
+  changed: 'outsideChanged',
+  failed: 'outsideFailed',
+} as const;
+
+const OUTSIDE_CONTEXT: Record<Exclude<OutsideMessage, 'saved'>, string> = {
+  already: 'That step is already marked done.',
+  'no-step': 'The open action plan has no step for that.',
+  'signed-out': 'The user is signed out, so nothing was saved.',
+  changed: 'The sign-in changed, so nothing was saved.',
+  failed: 'The app could not confirm that the step was saved.',
+};
+
+/** What Myra last said before the given message, or last of all. */
+function myraSaidBefore(history: readonly { id: string; role: string; text: string }[], id?: string): string {
+  const end = id === undefined ? history.length : history.findIndex((caption) => caption.id === id);
+  const before = history.slice(0, end);
+  return before[before.length - 1]?.role === 'myra' ? before[before.length - 1]!.text : '';
+}
 
 /** Cues the speech model has left at the start of a reply. Other bracketed words are what was said. */
 const withoutCue = (text: string): string => text.replace(/^(?:\s*\[(?:tí|ti|laughter)\])+\s*/i, '');
@@ -101,6 +129,15 @@ export default function AnamMyraPanel({
   const offeredMessagesRef = useRef<Set<string>>(new Set());
   /** Typed requests already acted on; the call history repeats them under another id. */
   const typedHandledRef = useRef<string[]>([]);
+  /** A step done outside the app, waiting for the person to confirm it. */
+  const [outside, setOutside] = useState<ReadyStep | null>(null);
+  const [outsideNotice, setOutsideNotice] = useState<OutsideMessage | null>(null);
+  const outsideRef = useRef<ReadyStep | 'checking' | null>(null);
+  const forgetOutside = useCallback(() => {
+    outsideRef.current = null;
+    setOutside(null);
+    setOutsideNotice(null);
+  }, []);
   const [sessionReady, setSessionReady] = useState(false);
   const greetedRef = useRef(false);
   const greetingRef = useRef(t.live.greeting);
@@ -239,6 +276,7 @@ export default function AnamMyraPanel({
     toolActionGenerationRef.current += 1;
     clearTimers();
     clearToolHandlers();
+    forgetOutside();
     pendingActionRef.current = null;
     setPendingAction(null);
     setVoiceNotice(null);
@@ -314,6 +352,7 @@ export default function AnamMyraPanel({
         toolActionGenerationRef.current += 1;
         clearTimers();
         clearToolHandlers();
+        forgetOutside();
         pendingActionRef.current = null;
         setPendingAction(null);
         setConsented(false);
@@ -329,7 +368,7 @@ export default function AnamMyraPanel({
           setError(null);
         }
       }),
-    [clearTimers, stopInternal],
+    [clearTimers, forgetOutside, stopInternal],
   );
 
   // Myra may speak from the moment a live session starts connecting until its
@@ -583,6 +622,7 @@ export default function AnamMyraPanel({
         toolActionGenerationRef.current += 1;
         clearTimers();
         clearToolHandlers();
+        forgetOutside();
         pendingActionRef.current = null;
         setPendingAction(null);
         startupPromiseRef.current = null;
@@ -628,7 +668,7 @@ export default function AnamMyraPanel({
             processedVoiceRef.current.set(caption.id, caption.text);
             continue;
           }
-          if (offerFromMessage(caption.text)) offeredMessagesRef.current.add(caption.id);
+          if (offerFromMessage(caption.text, myraSaidBefore(next, caption.id))) offeredMessagesRef.current.add(caption.id);
         }
         noteActivity();
         setCaptions((current) => mergeCaptions(current, next));
@@ -686,7 +726,8 @@ export default function AnamMyraPanel({
 
   /** Puts one proposal on screen. Nothing changes until Confirm is pressed. */
   function propose(request: LiveActionRequest, context: string): boolean {
-    if (pendingActionRef.current !== null) return false;
+    if (pendingActionRef.current !== null || outsideRef.current !== null) return false;
+    setOutsideNotice(null);
     processedVoiceRef.current = new Map(
       historyRef.current.filter((caption) => caption.role === 'user').map((caption) => [caption.id, caption.text]),
     );
@@ -698,12 +739,62 @@ export default function AnamMyraPanel({
     return true;
   }
 
+  /** Reads the plan first, then asks. Nothing is marked until Confirm. */
+  function offerOutsideStep(step: OutsideStep): boolean {
+    if (pendingActionRef.current !== null || outsideRef.current !== null) return false;
+    outsideRef.current = 'checking';
+    setOutsideNotice(null);
+    setVoiceNotice(null);
+    const generation = generationRef.current;
+    void prepareOutsideStep(step).then((prepared) => {
+      if (generation !== generationRef.current || !mountedRef.current || outsideRef.current !== 'checking') return;
+      if (typeof prepared === 'string') {
+        outsideRef.current = null;
+        setOutsideNotice(prepared);
+        tellMyra(`${OUTSIDE_CONTEXT[prepared]} Do not say it was recorded.`);
+        return;
+      }
+      processedVoiceRef.current = new Map(
+        historyRef.current.filter((caption) => caption.role === 'user').map((caption) => [caption.id, caption.text]),
+      );
+      outsideRef.current = prepared;
+      setOutside(prepared);
+      tellMyra(
+        `The app is asking the user to confirm marking this step done: ${prepared.title.en}. Nothing is marked yet. Do not say it was recorded until the app says so.`,
+      );
+    });
+    return true;
+  }
+
+  function confirmOutsideStep(): void {
+    const ready = outsideRef.current;
+    if (ready === null || ready === 'checking') return;
+    outsideRef.current = null;
+    setOutside(null);
+    const generation = generationRef.current;
+    void recordOutsideStep(ready).then((result) => {
+      if (generation !== generationRef.current || !mountedRef.current) return;
+      setOutsideNotice(result);
+      tellMyra(
+        result === 'saved'
+          ? `The user confirmed, and the app marked this step done on their action plan: ${ready.title.en}.`
+          : `${OUTSIDE_CONTEXT[result]} Do not say it was recorded.`,
+      );
+    });
+  }
+
+  function cancelOutsideStep(): void {
+    forgetOutside();
+    setVoiceNotice(null);
+    tellMyra('The user declined to mark that step done. Nothing was changed.');
+  }
+
   /**
    * Acts on what the person explicitly asked for: a draft or a page. Uses only
    * refs and state setters, so the copy captured by the SDK listener stays
    * correct.
    */
-  function offerFromMessage(message: string): boolean {
+  function offerFromMessage(message: string, myraAsked = ''): boolean {
     const draft = detectDraftRequest(message);
     if (draft !== null) {
       if (!isDraftEditorOpen()) {
@@ -726,6 +817,9 @@ export default function AnamMyraPanel({
         'The app is showing the user their words to add to the draft. Nothing has been added yet. Do not say it was added until the user confirms.',
       );
     }
+    // Something they say they did, or a plain yes to Myra's own question about it.
+    const step = detectOutsideStatement(message) ?? (isPlainYes(message) ? detectOutsideQuestion(myraAsked) : null);
+    if (step !== null) return offerOutsideStep(step);
     const section = detectNavigationRequest(message);
     if (section === null) return false;
     const action = { type: 'navigate' as const, section };
@@ -816,14 +910,15 @@ export default function AnamMyraPanel({
       noteActivity();
       setCaptions((current) => mergeCaptions(current, [typedCaption(value, Date.now())]));
       setText('');
-      if (offerFromMessage(value)) typedHandledRef.current.push(value.slice(0, MAX_CAPTION_TEXT).toLowerCase());
+      const asked = myraSaidBefore(historyRef.current);
+      if (offerFromMessage(value, asked)) typedHandledRef.current.push(value.slice(0, MAX_CAPTION_TEXT).toLowerCase());
     } catch {
       setError('sendFailed');
     }
   };
 
   useEffect(() => {
-    if (pendingAction === null) return;
+    if (pendingAction === null && outside === null) return;
     const newUserCaptions = historyRef.current.filter(
       (caption) => caption.role === 'user' && processedVoiceRef.current.get(caption.id) !== caption.text,
     );
@@ -845,6 +940,7 @@ export default function AnamMyraPanel({
     }
     // Cancellation/correction is safe to apply immediately because it changes
     // nothing. Myra is told what the user said so she can correct her proposal.
+    forgetOutside();
     pendingActionRef.current = null;
     setPendingAction(null);
     setVoiceNotice(terminalIntent);
@@ -860,7 +956,7 @@ export default function AnamMyraPanel({
     } catch {
       // The pending action is already dismissed locally.
     }
-  }, [captions, pendingAction]);
+  }, [captions, pendingAction, outside, forgetOutside]);
 
   const confirmPendingAction = () => {
     const request = pendingActionRef.current;
@@ -1072,6 +1168,29 @@ export default function AnamMyraPanel({
             </button>
           </div>
         </section>
+      ) : null}
+
+      {phase === 'live' && outside !== null ? (
+        <section className="anam-live-action" aria-labelledby="anam-live-outside-heading">
+          <h3 id="anam-live-outside-heading">{t.live.actionHeading}</h3>
+          <p>{t.live.outsideDescription}:</p>
+          <blockquote className="anam-live-action-preview">{outside.title[lang]}</blockquote>
+          <p className="anam-live-action-note">{t.live.outsideNote}</p>
+          <div className="anam-live-action-buttons">
+            <button type="button" className="button-secondary" onClick={cancelOutsideStep}>
+              {t.live.actionCancel}
+            </button>
+            <button type="button" onClick={confirmOutsideStep}>
+              {t.live.actionConfirm}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {phase === 'live' && outsideNotice !== null ? (
+        <p className="anam-live-action-note" role="status">
+          {t.live[OUTSIDE_MESSAGES[outsideNotice]]}
+        </p>
       ) : null}
 
       {phase === 'live' && askForWords ? (

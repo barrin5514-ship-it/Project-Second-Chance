@@ -1,8 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 import PathProgress from './PathProgress';
+import { notePlanRecorded } from '../saveResume/currentPlan';
 
 /** Follows docs/process/API-CONTRACT-SAVE-RESUME-2026-12-07.md and its review amendment. */
 const IDS = ['get-started', 'review-documents', 'build-plan', 'address-records', 'next-steps'] as const;
@@ -67,6 +68,18 @@ describe('dashboard path progress', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('reads the account again after Myra has marked a step', async () => {
+    show();
+    await waitFor(() => expect(step('Build your plan')).toHaveTextContent('Not started'));
+
+    server.states['build-plan'] = 'completed';
+    server.sources['build-plan'] = 'activity';
+    act(() => notePlanRecorded());
+
+    await waitFor(() => expect(step('Build your plan')).toHaveTextContent('Done from your activity'));
+    expect(server.writes).toEqual([]);
   });
 
   it('says when a step is done because of what the person did in the app', async () => {

@@ -250,6 +250,14 @@ export const es: Messages = {
     policiesAfter:
       ' de Anam (en inglés). Las políticas de Anam se aplican además de las reglas de esta aplicación de usar solo datos sintéticos.',
     textPlaceholder: 'Pregunte sobre un aviso o qué hacer después',
+    outsideDescription: 'Marcar como hecho en su plan de acción',
+    outsideNote: 'Confirme solo si de verdad ya lo hizo. Puede deshacerlo en el plan de acción.',
+    outsideSaved: 'Marcado como hecho en su plan de acción.',
+    outsideAlready: 'Ese paso ya está marcado como hecho.',
+    outsideNoStep: 'Su plan de acción actual no tiene un paso para eso, así que no se marcó nada.',
+    outsideSignedOut: 'Inicie sesión para anotarlo en su plan de acción. No se marcó nada.',
+    outsideChanged: 'Su inicio de sesión cambió. No se marcó nada.',
+    outsideFailed: 'Puede que no se haya guardado. Revise su plan de acción.',
     actionHeading: 'Myra pide hacer un cambio',
     actionNote:
       'Nada cambia hasta que usted confirme. Puede responder hablando, pero la aplicación aún le pide que revise y pulse Confirmar el cambio. También puede cancelar.',
