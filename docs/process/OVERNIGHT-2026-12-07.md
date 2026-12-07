@@ -99,3 +99,47 @@ they are likely not working from the persona side). Changing the persona needs o
 The Spanish greeting is still English (the persona's language setting is English).
 
 Outside testing note: the app allows 5 new accounts per hour from one computer.
+
+## Checkpoint ~04:25 — screens, then verification
+
+- `2f7591c` captions during speech, typed messages kept, stop reported on page hide.
+- `1942883` account result message brought into view.
+- `fcd0053` delete-account button contrast, step button names, session-check request finished.
+- `9652b44`, `d108fb4` Spanish for the review states and avatar credit; form layout for typed details and court
+  search. Form layout is a visual check, not a behaviour test.
+- `6545e40` phone video tile guard (passed on first run; no product change).
+- Audit of 12 screens x 3 sizes x 2 languages (`d1b61f1`): no sideways scrolling, no page errors; the two
+  automated violations are fixed. Automated checks do not certify accessibility.
+- Assertions changed on purpose: step button names in `PathProgress.test.tsx` (3) and `ActionPlan.test.tsx` (1).
+- Integration `bbebc80`: full verification started; BGLAD `run` follows on a clean worktree
+  (`%PUBLIC%\PSC-BGLAD-2026-12-07`, branch `verify/overnight-2026-12-07`).
+
+## Checkpoint ~05:00 — verification of `bbebc80` and last live check
+
+- Full run on `bbebc80` (clean copy): typecheck 0; 179 files / 2191 unit tests; build 0; browser **1 failed**,
+  113 passed, 4 skipped.
+- The failure: `legal.spec.ts:531` (back/forward cache after an account change). It stopped at the first step:
+  the Account page got no answer to its two session requests within 10 s and showed "Account service
+  unavailable". The cross-account assertion was never reached. Afterwards: that file 4 times over (68 passed),
+  and the full suite twice with temporary request timing in the disposable copy (114 passed, 4 skipped each;
+  no slow request or stall). Cause **not established**. A related intermittent failure was seen at `1df3184`.
+  Trace kept in the session scratchpad.
+- Live 04:54 (0:40 at the provider): a spoken page request (synthetic speech) was transcribed, showed the
+  confirm card, and Confirm opened the Action plan with the session running; reload reported the stop (app
+  ledger charged 45 s, not the 150 s cap) and started nothing new. A typed draft request produced **no tool
+  call**: the document-drafting tool does not work from the persona side.
+- Provider after the test: no live session. Billing page: 3 of 50 included minutes used (it may lag the session
+  list), spend cap $0.00 of $20, nothing changed on the account.
+- Overnight live time: **4:04 of 15:00** (5:19 today including the 01:45 test).
+
+## Checkpoint ~05:30 — BGLAD run 1: CHANGES_REQUIRED
+
+`node bglad/orchestrator.mjs run` on `bbebc80` (Codex stage; the Claude stage was not reached).
+Codex could not run the test suites (it could not write into the linked `node_modules`), so tests are
+**not independently verified** by this run. Typecheck and the publication check passed. Findings:
+
+- F01 HIGH: a browser stop report refunds the live-minute reservation while the token stays usable.
+- F02 MEDIUM: `GET /api/anam/usage` answers without sign-in.
+- F03 MEDIUM: clearing a saved, approved draft writes nothing; reopening restores it as approved.
+
+Corrective attempt 1 of 2 starts now. F01/F02 go to DeepSeek (backend role), F03 to Claude.
