@@ -200,3 +200,18 @@ export async function setResumeStep(step: number, sessionRef: string): Promise<P
     }),
   );
 }
+
+const planUrl = (subject: string): string => `${PROGRESS}/plan/${encodeURIComponent(subject)}`;
+
+export async function readPlanTicks(subject: string): Promise<{ done: string[]; sessionRef: string }> {
+  const response = await call(planUrl(subject));
+  if (!response.ok) throw new Error('read-failed');
+  const sessionRef = sessionOf(response);
+  const done = (await json(response))['done'];
+  if (!Array.isArray(done) || !done.every((id): id is string => typeof id === 'string')) throw new Error('invalid-plan');
+  return { done, sessionRef };
+}
+
+export async function setPlanTick(subject: string, stepId: string, done: boolean, sessionRef: string): Promise<void> {
+  await write(planUrl(subject), 'PUT', sessionRef, { stepId, done });
+}
