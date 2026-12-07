@@ -63,3 +63,39 @@ Owner app running on `127.0.0.1:5173`. Computer on mains power; idle sleep on ma
   sound, captions, a typed question answered. It ended by closing the browser because the script's End selector
   matched two buttons. Anam billing still showed 0 of 50 minutes at ~02:55, so its metering may lag; count the
   minute as used.
+
+## Checkpoint ~03:55 — live Myra results
+
+Real provider sessions against the running local app, synthetic input only. Durations are from Anam's own
+session list, which showed no live session after the last test.
+
+| Local time | Check | Provider duration |
+| --- | --- | --- |
+| 03:22 | English: video, sound, typed question, End | 0:36 |
+| 03:24 | Page request, manual page change | 0:44 |
+| 03:36 | Page request with the confirm card (Cancel, then Confirm) | 0:16 |
+| 03:36 | Spanish (stopped before a reply arrived) | 0:21 |
+| 03:37 | Reload during a session | 0:06 |
+| 03:38 | Spanish (no reply seen in the transcript) | 0:55 |
+| 03:45 | Spanish after the caption fix | 0:26 |
+
+Used since the overnight directive: **3:24 of 15:00** (4:39 today including the 01:45 test).
+
+Observed working live: video 576x384 with audio; consent before any session; one token per start; typed
+question answered; refusal to predict a case outcome in English and in Spanish; session kept while changing
+pages; confirm and cancel card; End stops the session; no restart after reload.
+
+Found live, and fixed with tests written first:
+
+- Myra said she was opening a page, but the provider sent no tool call (`b110071`: the app recognises the
+  explicit request and offers the same Confirm/Cancel card).
+- Captions appeared only after Myra stopped speaking, speech counted as silence, typed messages dropped out of
+  the transcript, and a reload never reported the stop (`2f7591c`). The reload fix is not yet re-checked live.
+- The account page's "Too many attempts" message was below the screen on a laptop window (`1942883`).
+
+Not tested live: spoken input; the two document-assistance tools (the provider has not sent any tool call, so
+they are likely not working from the persona side). Changing the persona needs owner approval.
+
+The Spanish greeting is still English (the persona's language setting is English).
+
+Outside testing note: the app allows 5 new accounts per hour from one computer.
