@@ -1,5 +1,7 @@
 import express, { Router, type Request, type RequestHandler, type Response } from 'express';
-import type { AuthDependencies } from '../auth/auth';
+import { SESSION_REFERENCE_HEADER, type AuthDependencies } from '../auth/auth';
+import { requireSessionReference } from '../auth/sessionBinding';
+import { sendTooLarge } from '../security/bodyLimit';
 import { AUTHORITATIVE_LEGAL_SOURCES, type AuthoritativeSource } from '../legal/authoritativeCorpus';
 import type { SavedResourceRecord, SavedResourceStore } from './savedResourceStore';
 
@@ -12,9 +14,15 @@ export interface SavedResourcesRouterOptions {
   readonly store: SavedResourceStore;
 }
 
-function noStore(_req: Request, res: Response, next: () => void): void {
-  res.setHeader('Cache-Control', 'no-store');
-  next();
+function responseHeaders(
+  auth: Pick<AuthDependencies, 'sessionReference'>,
+): RequestHandler {
+  return (req: Request, res: Response, next: () => void): void => {
+    res.setHeader('Cache-Control', 'no-store');
+    const reference = auth.sessionReference(req);
+    if (reference !== null) res.setHeader(SESSION_REFERENCE_HEADER, reference);
+    next();
+  };
 }
 
 function ownerOf(req: Request): string | null {
@@ -42,6 +50,10 @@ function resourcePayload(source: AuthoritativeSource, savedAt: number): Record<s
     officialUrl: source.officialUrl,
     jurisdiction: source.jurisdiction,
     scenarios: source.scenarios,
+    summaryEn: source.summaryEn,
+    summaryEs: source.summaryEs,
+    limitationsEn: source.limitationsEn,
+    limitationsEs: source.limitationsEs,
     savedAt: new Date(savedAt).toISOString(),
     origin: 'authoritative',
     synthetic: false,
@@ -63,9 +75,14 @@ export function createSavedResourcesRouter(options: SavedResourcesRouterOptions)
   const { auth } = options;
   const router = Router();
   const parser = express.json({ limit: '1kb', type: 'application/json', strict: true });
-  const readChecks: RequestHandler[] = [noStore, auth.requireLoopbackHost, auth.requireAuth];
+  const headers = responseHeaders(auth);
+  const readChecks: RequestHandler[] = [headers, auth.requireLoopbackHost, auth.requireAuth];
   const requireJson: RequestHandler = (req, res, next) => {
-    if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
+    const mediaType = String(req.headers['content-type'] ?? '')
+      .split(';', 1)[0]
+      ?.trim()
+      .toLowerCase();
+    if (mediaType !== 'application/json') {
       generic(res, 415, 'unsupported-media-type');
       return;
     }
@@ -74,19 +91,26 @@ export function createSavedResourcesRouter(options: SavedResourcesRouterOptions)
   const limitLength: RequestHandler = (req, res, next) => {
     const length = Number(req.headers['content-length']);
     if (Number.isFinite(length) && length > MAX_BODY_BYTES) {
-      generic(res, 413, 'request-too-large');
+      sendTooLarge(req, res);
       return;
     }
     next();
   };
   const sessionChecks: RequestHandler[] = [
-    noStore,
+    headers,
     auth.requireLoopbackHost,
     auth.requireAuth,
     auth.requireExactOrigin,
     auth.csrfProtection,
   ];
-  const mutationChecks: RequestHandler[] = [...sessionChecks, requireJson, limitLength, parser];
+  const mutationChecks: RequestHandler[] = [
+    ...sessionChecks,
+    requireJson,
+    limitLength,
+    requireSessionReference(auth),
+    parser,
+  ];
+  const deleteChecks: RequestHandler[] = [...sessionChecks, requireSessionReference(auth)];
 
   router.get(SAVED_RESOURCES_PATH, ...readChecks, (req: Request, res: Response) => {
     const ownerId = ownerOf(req);
@@ -139,7 +163,7 @@ export function createSavedResourcesRouter(options: SavedResourcesRouterOptions)
     });
   });
 
-  router.delete(`${SAVED_RESOURCES_PATH}/:sourceId`, ...sessionChecks, (req: Request, res: Response) => {
+  router.delete(`${SAVED_RESOURCES_PATH}/:sourceId`, ...deleteChecks, (req: Request, res: Response) => {
     const ownerId = ownerOf(req);
     if (ownerId === null) {
       generic(res, 401, 'unauthenticated');
@@ -167,6 +191,7 @@ export function createSavedResourcesRouter(options: SavedResourcesRouterOptions)
 
   const methodNotAllowed = (allow: string): RequestHandler => (_req, res) => {
     res.setHeader('Allow', allow);
+    res.setHeader('Cache-Control', 'no-store');
     generic(res, 405, 'method-not-allowed');
   };
   router.all(SAVED_RESOURCES_PATH, methodNotAllowed('GET, POST'));

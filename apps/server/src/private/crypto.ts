@@ -241,3 +241,14 @@ export function documentBinding(keys: PrivateKeys, documentId: string, documentS
     .update(JSON.stringify(['psc1', 'extraction-binding', documentId, documentSha256, extractorVersion]), 'utf8')
     .digest();
 }
+
+/**
+ * A keyed digest of the exact draft text. The employment draft store uses it to
+ * bind approval to content without storing a plaintext hash or any plaintext.
+ * It reuses the project's existing private key material and HMAC pattern.
+ */
+export function draftContentBinding(keys: PrivateKeys, ownerId: string, text: string): string {
+  return createHmac('sha256', keys.extractionIndexKey)
+    .update(JSON.stringify(['psc1', 'employment-notice-draft', ownerId, text]), 'utf8')
+    .digest('base64url');
+}

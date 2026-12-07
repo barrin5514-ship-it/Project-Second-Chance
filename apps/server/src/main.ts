@@ -46,6 +46,13 @@ import { createLegalRouter } from './legal/legalRoutes';
 import { createAuthoritativeLegalRouter } from './legal/authoritativeRoutes';
 import { createSavedResourceStore } from './resources/savedResourceStore';
 import { createSavedResourcesRouter } from './resources/savedResourcesRoutes';
+import { createProgressStore } from './progress/progressStore';
+import { createProgressRouter } from './progress/progressRoutes';
+import {
+  createEmploymentDraftStore,
+  type EmploymentDraftStore,
+} from './drafts/employmentDraftStore';
+import { createEmploymentDraftRouter } from './drafts/employmentDraftRoutes';
 import { AuthoritativeLegalService } from './legal/authoritativeRetrieval';
 import { assertAuthoritativeCatalog } from './legal/authoritativeCorpus';
 import { Router } from 'express';
@@ -133,6 +140,9 @@ const accountLifecycle = createAccountLifecycleStore(auth.accountStore.db);
 const myraConsent = createMyraConsentStore(auth.accountStore.db);
 const savedResourceStore = createSavedResourceStore(auth.accountStore.db);
 const savedResourcesRouter = createSavedResourcesRouter({ auth, store: savedResourceStore });
+const progressStore = createProgressStore(auth.accountStore.db);
+const progressRouter = createProgressRouter({ auth, store: progressStore });
+let employmentDraftStore: EmploymentDraftStore | null = null;
 const accountActiveGuard: RequestHandler = (req, res, next) => {
   const ownerId = typeof req.user?.id === 'string' ? req.user.id : null;
   if (ownerId === null) {
@@ -192,6 +202,12 @@ try {
         extractionAbortRegistry?.abortCase(ownerId, caseId);
       },
     },
+  });
+  // The draft store reuses the private master key and established AEAD envelope.
+  // It is only available when private storage initialized successfully.
+  employmentDraftStore = createEmploymentDraftStore({
+    db: auth.accountStore.db,
+    keys: privateStore.keys,
   });
   // CP-P7: extraction wiring is opt-in (flag default off), single-process, and
   // always reconciles/sweeps at startup even while the feature is inactive.
@@ -296,6 +312,55 @@ try {
   }
 }
 
+/**
+ * Progress is always available (SQLite only). If private storage failed, the
+ * draft router stays mounted after the same auth/Origin/CSRF checks but every
+ * operation fails closed with 503; it never pretends a draft is absent.
+ */
+const unavailableDraftStore: EmploymentDraftStore = {
+  read() {
+    throw new Error('employment-draft-unavailable');
+  },
+  saveIfVersion() {
+    throw new Error('employment-draft-unavailable');
+  },
+  approve() {
+    throw new Error('employment-draft-unavailable');
+  },
+  withdrawApproval() {
+    throw new Error('employment-draft-unavailable');
+  },
+  remove() {
+    throw new Error('employment-draft-unavailable');
+  },
+  purgeOwner() {
+    // No draft store was opened, so there are no rows this process can purge.
+  },
+};
+const employmentDraftRouter = createEmploymentDraftRouter({
+  auth,
+  store: employmentDraftStore ?? unavailableDraftStore,
+});
+/**
+ * Purge remains wired even if the draft store failed after private storage
+ * opened, so account deletion cannot orphan an existing draft row.
+ */
+const employmentDraftPurge: Pick<EmploymentDraftStore, 'purgeOwner'> =
+  employmentDraftStore ?? {
+    purgeOwner(ownerId) {
+      const table = auth.accountStore.db
+        .prepare(
+          "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'employment_notice_drafts'",
+        )
+        .get();
+      if (table !== undefined) {
+        auth.accountStore.db
+          .prepare('DELETE FROM employment_notice_drafts WHERE owner_id = ?')
+          .run(ownerId);
+      }
+    },
+  };
+
 // Browser tests may add fictional unsupported/conflicting fixtures, only in
 // the isolated no-key E2E mode; the normal server always uses the base corpus.
 const e2eLegalFixtures = e2eLegalFixturesEnabled(process.env);
@@ -341,6 +406,8 @@ const accountPurge =
         privateStore: privateStore.store,
         ...(manualAssertionsRef === null ? {} : { manualAssertions: manualAssertionsRef }),
         savedResources: savedResourceStore,
+        progress: progressStore,
+        employmentDraft: employmentDraftPurge,
         accounts: auth.accountStore,
         cleanupOperationalRows: (ownerId) => {
           auth.accountStore.db
@@ -427,6 +494,8 @@ const app = createApp({
   legalRetrieval: { router: legalRouters },
   ...(myraRouter === null ? {} : { myraGuidance: { router: myraRouter } }),
   savedResources: { router: savedResourcesRouter },
+  progress: { router: progressRouter },
+  employmentDraft: { router: employmentDraftRouter },
   accountLifecycle: {
     activeGuard: accountActiveGuard,
     ...(accountRouter === null ? {} : { router: accountRouter }),

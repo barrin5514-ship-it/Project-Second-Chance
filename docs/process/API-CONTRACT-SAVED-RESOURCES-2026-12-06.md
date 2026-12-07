@@ -115,3 +115,81 @@ Authentication, exact origin and CSRF required. No body.
 
 Additive only: new routes. Existing `/api/auth/*`, `/api/legal/*`, `/api/myra/*`, private/case and avatar routes are
 unchanged. No new dependency, no browser storage and no provider request are involved.
+
+## Dated amendment — 2026-12-07 review follow-up
+
+Branch: `feature/backend-save-resume-2026-12-07`. This amendment records the reviewed fixes and supersedes the saved
+resource item shape, the mutation requirements and the session-reference response statement above. It is a contract
+update, not independent verification, owner acceptance, merge approval or a production-security claim.
+
+### Session-bound mutations
+
+`POST /api/resources/saved` and `DELETE /api/resources/saved/:sourceId` now require the request header
+`X-PSC-Session-Ref`, and its value must equal the current `auth.sessionReference(req)`. Missing or different:
+`409 { "error": "account-changed" }`, and nothing is read from or written to the store. The check runs after loopback
+`Host`, authentication, exact `Origin` and CSRF; for `POST` it runs after the `415` media-type and `413`
+declared-length guards and immediately before the JSON body parser. Reads do not require the header. This prevents a
+stale page that read account A from adding or removing a saved resource for account B after another tab signs in.
+
+### Response header
+
+`GET`, `POST` and `DELETE` responses set `X-PSC-Session-Ref` to the current one-way session label when the auth layer
+can derive it. A page can use it to discard a response belonging to an older sign-in. The value is not an
+authenticator and cannot be used to authenticate.
+
+### Approved bilingual summary and limits
+
+Every resource item returned by `GET /api/resources/saved` and by `POST /api/resources/saved` now also includes the
+approved English and Spanish text already held by the server catalog
+(`apps/server/src/legal/authoritativeCorpus.ts`):
+
+| Field | Source |
+| --- | --- |
+| `summaryEn` | `AUTHORITATIVE_LEGAL_SOURCES[].summaryEn` |
+| `summaryEs` | `AUTHORITATIVE_LEGAL_SOURCES[].summaryEs` |
+| `limitationsEn` | `AUTHORITATIVE_LEGAL_SOURCES[].limitationsEn` |
+| `limitationsEs` | `AUTHORITATIVE_LEGAL_SOURCES[].limitationsEs` |
+
+The API authoring change introduced no new legal wording. All six current catalog entries already hold all four
+strings, and the server returns them verbatim, so the list can show what each source does and does not cover in
+English and Spanish without re-deriving or paraphrasing it. A catalog entry that later loses any of these strings is
+an approved-catalog problem to fix at the catalog, not text for this API to invent.
+
+Updated `200 OK` item:
+
+```json
+{
+  "sourceId": "off-ga-dol",
+  "authority": "Georgia Department of Labor",
+  "title": "Georgia Department of Labor",
+  "officialUrl": "https://dol.georgia.gov/",
+  "jurisdiction": "GA",
+  "scenarios": ["employment"],
+  "summaryEn": "The Georgia Department of Labor publishes unemployment-insurance and employment-service information…",
+  "summaryEs": "El Departamento de Trabajo de Georgia publica información sobre el seguro de desempleo…",
+  "limitationsEn": "This is a short description of an official page, not legal advice. Rules, forms and eligibility change…",
+  "limitationsEs": "Esta es una descripción breve de una página oficial, no asesoría legal. Las reglas, formularios y requisitos cambian…",
+  "savedAt": "2026-12-06T18:04:11.000Z",
+  "origin": "authoritative",
+  "synthetic": false
+}
+```
+
+### Updated failures
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| `409` | `{ "error": "account-changed" }` | Missing or different `X-PSC-Session-Ref` on `POST` or `DELETE`; nothing read or written |
+
+The `400`, `401`, `403`, `413`, `415` and `503` rows above are unchanged.
+
+### Review corrections
+
+- The media-type check is exact: only `application/json` (with optional parameters such as `; charset=utf-8`) is
+  accepted. `application/json-patch+json` and other prefixes now receive `415 unsupported-media-type`, not `400`.
+- The declared-length `413` path drains the rejected request body using the shared bounded helper before responding;
+  a `413` still writes nothing. An oversized request with a missing or stale session reference receives `413`
+  because the length guard precedes the reference comparison.
+- `405` responses on these paths now include `Cache-Control: no-store`, matching the contract's requirement that
+  every response carries it.
+- The list order is `savedAt` descending, then `sourceId` ascending; the tests now assert that property directly.
