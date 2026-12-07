@@ -1888,3 +1888,14 @@ body.myra-companion-docked .dash-main-primary {
   min-height: 4.5rem;
   resize: vertical;
 }
+
+/* The top bar is navy; the blue outline used on cream does not show there. */
+.dash .dash-topbar :focus-visible,
+.dash .skip-link:focus-visible {
+  outline-color: #e3bd78;
+}
+
+/* Language choice inside the page body sits on cream, not on the top bar. */
+#dash-main .psc-language .psc-language-option:focus-visible {
+  outline-color: #1b5fd1;
+}

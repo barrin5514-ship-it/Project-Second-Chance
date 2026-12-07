@@ -45,3 +45,35 @@ those two tests still failing; fd911f7 fixed it.
   The button's centre now sits only about 3px inside that screen height, so more content above it would break it again.
 - Run after the fix: 132 passed, 4 skipped, 0 failed. This run left out `accessibility.spec.ts`, whose library is not
   installed in this worktree; it runs in the combined verification.
+
+## Amendment: independent review of 6a5bd53 and first correction (2026-12-07)
+
+Codex verified 6a5bd53 and returned **CHANGES_REQUIRED**: typecheck passed, 190
+files / 2352 tests passed, publication check passed; browser checks could not run
+in its sandbox. Findings:
+
+- F1 (medium): the language buttons' focus outline was nearly invisible on cream
+  (about 1.29:1), and the browser check accepted any change of outline.
+- F2 (medium): the browser check never measured field values, placeholders or
+  chosen options.
+- F3 (low): one legal-safety assertion still named the old label, so it could not
+  fail.
+
+The earlier statement that text and focus had been verified on every control was
+therefore stronger than the check supported.
+
+Corrections:
+
+- The check now measures field text and placeholders, and accepts a focus
+  indicator only if it differs from rest, reaches 3:1 against its surroundings
+  and is not clipped away. A new self-test with deliberately faint and clipped
+  examples failed against the old check (it reported nothing) before the change.
+- Run against the unchanged styles, the stronger check reported 37 distinct focus
+  problems: the landing page capability cards, back links on the account, cases
+  and legal pages, the dashboard skip link and menu button, and the Settings
+  language buttons. All were given an outline that shows on their surface.
+- Rerun: 6 of 6 browser checks passed (desktop and narrow), no problems reported.
+- The stale assertion now names the current label.
+
+Limits unchanged: text over pictures or video is not measured, only Chromium is
+used, and this does not replace a manual accessibility pass.
