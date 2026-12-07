@@ -27,3 +27,12 @@ describe('landing page voice help in Spanish', () => {
     );
   });
 });
+
+describe('landing page attribution in Spanish', () => {
+  it('credits the avatar provider in Spanish and says the introduction was recorded', () => {
+    render(<FoundationLanding />);
+
+    expect(screen.getByText('Con tecnología de Anam AI · grabado antes con la persona guardada de Myra.')).toBeInTheDocument();
+    expect(screen.getByText('Tecnología de avatar de Anam AI.')).toBeInTheDocument();
+  });
+});
