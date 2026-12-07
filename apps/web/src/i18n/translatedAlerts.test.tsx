@@ -99,6 +99,7 @@ const ES = {
   micDenied: 'Se denegó el permiso para el micrófono. Aún puede usar la guía de texto de abajo.',
   sendFailed: 'No se pudo enviar ese texto al avatar en vivo. Inténtelo de nuevo o use la guía de texto de abajo.',
   actionUnavailable: 'Esa acción no estaba disponible en esta página. No se cambió nada.',
+  usageLimit: 'Los minutos en vivo asignados a esta aplicación se agotaron por ahora. La guía de texto de abajo sigue funcionando.',
 };
 
 async function startLive(startLabel: string, established = true): Promise<ReturnType<typeof userEvent.setup>> {
@@ -130,6 +131,7 @@ describe('live Myra panel alerts in Spanish', () => {
       previousClosing: 'The previous live session is still closing. Reload the page before starting another one.',
       connectTimeout: 'The live avatar did not connect in time. The text guide below still works.',
       micDenied: 'Microphone permission was denied. You can still use the text guide below.',
+      usageLimit: 'The live minutes set for this app are used up for now. The text guide below still works.',
       sendFailed: 'That text could not be sent to the live avatar. Try again or use the text guide below.',
       actionUnavailable: 'That action was not available on this page. Nothing was changed.',
     });

@@ -70,10 +70,12 @@ export const es: Messages = {
       review: 'Revisión de documentos',
       employment: 'Aviso de empleo',
       'action-plan': 'Plan de acción',
-      'court-records': 'Ayuda con registros judiciales',
+      documents: 'Asistencia con documentos',
+      'court-records': 'Registros judiciales',
       'legal-support': 'Apoyo legal',
-      privacy: 'Privacidad',
+      privacy: 'Privacidad y seguridad',
       assistant: 'Asistente Myra',
+      settings: 'Configuración',
     },
     titles: {
       home: 'Le damos la bienvenida',
@@ -84,6 +86,7 @@ export const es: Messages = {
       'legal-support': 'Centro de Apoyo Legal',
       privacy: 'La privacidad y sus datos',
       assistant: 'Myra, su guía',
+      settings: 'Configuración',
     },
   },
   guidance: {
@@ -185,7 +188,7 @@ export const es: Messages = {
   live: {
     disclosureLead: 'Avatar de IA en vivo de Anam',
     disclosure:
-      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Sesión gratuita limitada a 2:30.',
+      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Cada sesión tiene un límite de 2:30.',
     voiceLanguageNote:
       'La voz del avatar en vivo de Myra está en inglés hasta que se apruebe una persona en español. La guía de texto y la lectura del navegador siguen el idioma que eligió.',
     statusIdle: 'Sin conexión. Iniciar es su decisión.',
@@ -264,6 +267,7 @@ export const es: Messages = {
       previousClosing: 'La sesión en vivo anterior aún se está cerrando. Recargue la página antes de iniciar otra.',
       connectTimeout: 'El avatar en vivo no se conectó a tiempo. La guía de texto de abajo sigue funcionando.',
       micDenied: 'Se denegó el permiso para el micrófono. Aún puede usar la guía de texto de abajo.',
+      usageLimit: 'Los minutos en vivo asignados a esta aplicación se agotaron por ahora. La guía de texto de abajo sigue funcionando.',
       sendFailed: 'No se pudo enviar ese texto al avatar en vivo. Inténtelo de nuevo o use la guía de texto de abajo.',
       actionUnavailable: 'Esa acción no estaba disponible en esta página. No se cambió nada.',
     },

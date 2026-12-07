@@ -54,13 +54,12 @@ describe('DashboardApp shell', () => {
     const links = within(nav).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual([
       expect.stringMatching(/dashboard/i),
-      expect.stringMatching(/document review/i),
-      expect.stringMatching(/employment notice/i),
+      expect.stringMatching(/document assistance/i),
       expect.stringMatching(/action plan/i),
       expect.stringMatching(/court records/i),
       expect.stringMatching(/legal support/i),
       expect.stringMatching(/privacy/i),
-      expect.stringMatching(/myra/i),
+      expect.stringMatching(/settings/i),
       'Account and sign out',
     ]);
     expect(within(nav).getByRole('link', { name: /dashboard/i })).toHaveAttribute('aria-current', 'page');
@@ -69,10 +68,10 @@ describe('DashboardApp shell', () => {
   it('switches views from the sidebar, updates the address and focuses the new heading', async () => {
     renderApp();
     const nav = screen.getByRole('navigation', { name: /main/i });
-    await userEvent.click(within(nav).getByRole('link', { name: /employment notice/i }));
+    await userEvent.click(within(nav).getByRole('link', { name: /document assistance/i }));
     expect(screen.getByRole('heading', { level: 1, name: /employment notice/i })).toHaveFocus();
     expect(window.location.pathname).toBe('/dashboard/employment-notice');
-    expect(within(nav).getByRole('link', { name: /employment notice/i })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: /document assistance/i })).toHaveAttribute('aria-current', 'page');
   });
 
   it('toggles the navigation menu for small screens with an expanded state', async () => {
@@ -144,7 +143,8 @@ describe('Action plan, court records help and privacy views', () => {
     const nav = screen.getByRole('navigation', { name: /main/i });
     await userEvent.click(within(nav).getByRole('link', { name: /privacy/i }));
     await userEvent.click(screen.getByRole('button', { name: 'Clear the fictional review' }));
-    await userEvent.click(within(nav).getByRole('link', { name: /document review/i }));
+    await userEvent.click(within(nav).getByRole('link', { name: /document assistance/i }));
+    await userEvent.click(screen.getByRole('link', { name: 'Document review' }));
     expect(await screen.findByText(/has not been reviewed yet/i)).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: /organization name/i })).not.toBeInTheDocument();
   });
