@@ -587,10 +587,6 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   .myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-intro {
     line-height: 1.4;
   }
-
-  .myra-companion[data-layout='docked'][data-state='minimised']:has(.anam-live-error) .anam-live-stage {
-    aspect-ratio: 8 / 5;
-  }
 }
 
 /* ---------- A small Myra with something to say ----------

@@ -35,3 +35,13 @@ those two tests still failing; fd911f7 fixed it.
   made-up-email instruction and no-password-recovery text on Account, the Anam consent text, "simulated" on the
   court search and conversation preview, "sample record" on every case and court result, and
   "SAMPLE SOURCE — NOT REAL LAW" on every invented legal source.
+
+### Browser run and one layout effect
+
+- The first full browser run on 65fa763 had 6 failures: two legal tests still expecting the old wording, and, on
+  desktop and phone projects, "phone dashboard: a start failure stays fully readable after minimising". The notice
+  (28px) with the item 1 disclosure line had pushed Myra's button below the fold at 375x667. Item 1 had not been run
+  in a browser before this. Fixed by tighter spacing under her picture on phones (dfa2bd5 and the following commit).
+  The button's centre now sits only about 3px inside that screen height, so more content above it would break it again.
+- Run after the fix: 132 passed, 4 skipped, 0 failed. This run left out `accessibility.spec.ts`, whose library is not
+  installed in this worktree; it runs in the combined verification.
