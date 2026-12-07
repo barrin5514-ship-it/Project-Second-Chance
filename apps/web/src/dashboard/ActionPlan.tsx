@@ -9,6 +9,7 @@ import type { ExtractionLoad } from './extractionTypes';
 import { buildActionPlan, type PlanLink } from './planSteps';
 import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
+import { usePlanTicks, type TickStorage } from '../saveResume/usePlanTicks';
 
 export interface ActionPlanProps {
   client: ExtractionReviewClient;
@@ -31,7 +32,14 @@ const en = {
     'These are possible steps, not legal advice. Myra does not decide eligibility or work out deadlines, and nothing is sent or filed.',
   loading: 'Loading…',
   progress: (done: number, total: number): string => `${done} of ${total} steps marked done`,
-  progressNote: 'Ticks stay on this screen only and are not saved.',
+  notes: {
+    screen: 'Ticks stay on this screen only and are not saved.',
+    checking: 'Checking your saved ticks…',
+    account: 'Ticks are saved to your account.',
+    'signed-out': 'Sign in to keep your ticks. For now they stay on this screen only.',
+    unavailable: 'Your saved ticks are not available. Ticks stay on this screen only and are not saved.',
+  } as Record<TickStorage, string>,
+  notSaved: 'Your last change could not be saved. It is shown here but may not be there next time.',
   listLabel: 'Your action plan',
   fromReview: 'From your review',
   general: 'General step',
@@ -50,7 +58,14 @@ const COPY: Record<Language, typeof en> = {
       'Estos son pasos posibles, no asesoría legal. Myra no decide si usted califica ni calcula plazos, y no se envía ni se presenta nada.',
     loading: 'Cargando…',
     progress: (done, total) => `${done} de ${total} pasos marcados como hechos`,
-    progressNote: 'Las marcas se quedan solo en esta pantalla y no se guardan.',
+    notes: {
+      screen: 'Las marcas se quedan solo en esta pantalla y no se guardan.',
+      checking: 'Buscando sus marcas guardadas…',
+      account: 'Las marcas se guardan en su cuenta.',
+      'signed-out': 'Inicie sesión para conservar sus marcas. Por ahora se quedan solo en esta pantalla.',
+      unavailable: 'Sus marcas guardadas no están disponibles. Las marcas se quedan solo en esta pantalla y no se guardan.',
+    },
+    notSaved: 'No se pudo guardar su último cambio. Se muestra aquí, pero puede que no esté la próxima vez.',
     listLabel: 'Su plan de acción',
     fromReview: 'De su revisión',
     general: 'Paso general',
@@ -61,9 +76,10 @@ const COPY: Record<Language, typeof en> = {
 };
 
 /**
- * Personalized action plan for the fictional case. UI-only: steps come from
- * the in-page review, ticks live in this component's state and are never
- * saved, and no step is a legal finding, deadline or decision.
+ * Personalized action plan for the fictional case. Steps come from the review.
+ * A signed-in person's ticks are saved to their account (ids only); the other
+ * preview state and signed-out use keep them on the screen. No step is a legal
+ * finding, deadline or decision.
  */
 export default function ActionPlan({
   client,
@@ -79,7 +95,9 @@ export default function ActionPlan({
     [client, synthetic, preview],
   );
   const [load, setLoad] = useState<ExtractionLoad>({ kind: 'loading' });
-  const [done, setDone] = useState<ReadonlySet<string>>(new Set());
+  const subject = documentId === SYNTHETIC_DOCUMENT_ID ? 'sample' : documentId;
+  const ticks = usePlanTicks(synthetic && preview !== 'sample' ? null : subject);
+  const done = ticks.done;
   const previewName = useId();
   const { lang } = useI18n();
   const copy = COPY[lang];
@@ -87,7 +105,6 @@ export default function ActionPlan({
   useEffect(() => {
     let current = true;
     setLoad({ kind: 'loading' });
-    setDone(new Set());
     active.loadLatest(caseId, documentId).then(
       (result) => current && setLoad(result),
       () => current && setLoad({ kind: 'unavailable' }),
@@ -100,14 +117,6 @@ export default function ActionPlan({
   const steps = useMemo(() => buildActionPlan(load, lang), [load, lang]);
   const tickable = steps.filter((s) => s.status === 'to-do');
   const doneCount = tickable.filter((s) => done.has(s.id)).length;
-
-  const toggle = (id: string) =>
-    setDone((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   return (
     <>
@@ -139,7 +148,7 @@ export default function ActionPlan({
         <>
           <p className="plan-progress">
             <span role="status">{copy.progress(doneCount, tickable.length)}</span>
-            <span className="plan-progress-note">{copy.progressNote}</span>
+            <span className="plan-progress-note">{ticks.failed ? copy.notSaved : copy.notes[ticks.storage]}</span>
           </p>
           <ol className="plan-steps" aria-label={copy.listLabel}>
             {steps.map((step) => (
@@ -171,7 +180,7 @@ export default function ActionPlan({
                     <input
                       type="checkbox"
                       checked={done.has(step.id)}
-                      onChange={() => toggle(step.id)}
+                      onChange={() => ticks.toggle(step.id)}
                       aria-label={copy.markDoneFor(step.title)}
                     />
                     {copy.markDone}
