@@ -201,7 +201,7 @@ describe('account page', () => {
   it('labels headings, fields and primary buttons in Spanish', async () => {
     useLanguage('es');
     const { container } = render(<AccountPage client={client()} />);
-    expect(await screen.findByRole('heading', { name: 'Crear una cuenta ficticia' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Cuenta' })).toBeInTheDocument();
     expect(screen.getByText('Solo cuentas ficticias de demostración')).toBeInTheDocument();
     expect(screen.getByLabelText('Correo electrónico', { selector: '#create-email' })).toHaveAttribute('type', 'email');
@@ -224,30 +224,20 @@ describe('account page', () => {
         <AccountPage client={client()} />
       </>,
     );
-    await screen.findByRole('heading', { name: 'Crear una cuenta ficticia' });
+    await screen.findByRole('heading', { name: 'Crear cuenta' });
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Escriba una dirección de correo ficticia.');
     await user.click(screen.getByRole('button', { name: 'English' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a fictional email address.');
   });
 
-  it('offers the accessible onboarding choice and sign-out in Spanish', async () => {
+  it('offers the dashboard and sign-out in Spanish, with no starting-choice screen', async () => {
     useLanguage('es');
     render(<AccountPage client={client({ me: vi.fn(async () => ({ id: 'usr_a', email: 'ana@example.test' })) })} />);
     expect(await screen.findByRole('heading', { name: 'Ha iniciado sesión' })).toBeInTheDocument();
     expect(screen.getByText('ana@example.test').tagName).toBe('STRONG');
-    expect(screen.getByRole('heading', { name: '¿Por dónde le gustaría empezar?' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Guíeme paso a paso en el panel' })).toHaveAttribute(
-      'href',
-      '/dashboard?guidance=guided',
-    );
-    expect(screen.getByRole('link', { name: 'Explorar por mi cuenta en el panel' })).toHaveAttribute(
-      'href',
-      '/dashboard?guidance=independent',
-    );
-    expect(
-      screen.getByRole('button', { name: 'Leer esta opción en voz alta con la voz del navegador' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir su panel' })).toHaveAttribute('href', '/dashboard');
+    expect(screen.queryByRole('heading', { name: '¿Por dónde le gustaría empezar?' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir casos privados' })).toHaveAttribute('href', '/cases');
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
     // The translated deletion section still names the server-checked word.
@@ -432,12 +422,12 @@ describe('dashboard home', () => {
     );
     // Myra is the one companion card; the welcome view no longer repeats a hero introduction.
     expect(screen.queryByRole('heading', { name: 'Hola, soy Myra.' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Revisión de documentos' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Ayuda con documentos' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir la revisión de documentos' })).toHaveAttribute('href', '/dashboard/review');
-    expect(screen.getByRole('heading', { name: 'Cómo funciona el recorrido' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Pregúntele a Myra' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir el asistente' })).toHaveAttribute('href', '/dashboard/assistant');
-    expect(screen.getByRole('heading', { name: 'Lo que esta vista previa no hace' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Su recorrido' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Plan de acción' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir el apoyo legal' })).toHaveAttribute('href', '/dashboard/legal-support');
+    expect(screen.getByRole('heading', { name: 'Lo que debe saber' })).toBeInTheDocument();
     expect(screen.getByText('Sin asesoría legal, decisiones de elegibilidad ni plazos')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pregúntele a Myra' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Talk with Myra')).not.toBeInTheDocument();

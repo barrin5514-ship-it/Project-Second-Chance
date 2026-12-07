@@ -1544,50 +1544,23 @@
   filter: brightness(1.04);
 }
 
-/* Approved direction 2026-12-06: three zones on the welcome view. The shell's
-   single Myra companion is positioned over .dash-companion-slot (it is never
-   re-parented), and the slot reserves the card's height. The column only
-   exists while the companion is docked, so narrower screens and a minimised
-   companion keep the full-width main column. */
+/* Approved storyboard 2026-12-06: Myra is the dashboard's welcome. The shell's
+   single companion is positioned over .dash-companion-slot (it is never
+   re-parented), and the slot reserves her height above the page's cards. */
 .dash-companion-slot {
   display: none;
+  position: relative;
 }
 
-@media (min-width: 75rem) {
-  body.myra-companion-docked {
-    --dash-companion-column: clamp(20rem, 27vw, 25rem);
-  }
-
-  body.myra-companion-docked .dash-main {
-    max-width: 92rem;
-  }
-
-  body.myra-companion-docked .dash-main-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--dash-companion-column);
-    gap: 1.75rem;
-    align-items: start;
-  }
-
-  body.myra-companion-docked .dash-main-primary {
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
-  }
-
-  body.myra-companion-docked .dash-companion-slot {
-    display: block;
-    position: relative;
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  /* Calmer rhythm beside the card: one heading scale, lighter borders. */
-  body.myra-companion-docked .dash-main-primary .dash-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  }
+body.myra-companion-docked .dash-companion-slot {
+  display: block;
+  min-height: 18rem;
+  margin-bottom: 1.25rem;
 }
 
+body.myra-companion-docked .dash-main-primary {
+  min-width: 0;
+}
 /* Visible only while focused; sits above the docked card's top edge. */
 .dash-companion-jump {
   position: absolute;
@@ -1616,4 +1589,133 @@
   border: 1px solid var(--dash-gold);
   font: inherit;
   font-weight: 700;
+}
+
+/* ---------- Home: the path and four task cards (storyboard 2026-12-06) ---------- */
+.dash-path ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0 0 1.25rem;
+  padding: 1rem 0.5rem;
+  list-style: none;
+  background: #fffdf8;
+  border: 1px solid #e6dccb;
+  border-radius: 1rem;
+}
+
+.dash-path li {
+  position: relative;
+  min-width: 0;
+  text-align: center;
+}
+
+/* The line that joins one numbered step to the next. */
+.dash-path li + li::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  right: calc(50% + 1.35rem);
+  width: calc(100% - 2.7rem);
+  height: 2px;
+  background: #e0d3ba;
+}
+
+.dash-path a {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  color: #33475e;
+  font-size: 0.86rem;
+  line-height: 1.3;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.dash-path a:hover {
+  text-decoration: underline;
+}
+
+.dash-path-number {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid #d9c79f;
+  border-radius: 50%;
+  background: #fffdf8;
+  color: #0f2440;
+  font-weight: 700;
+}
+
+.dash-path li[aria-current='step'] a {
+  color: #0f2440;
+  font-weight: 700;
+}
+
+.dash-path li[aria-current='step'] .dash-path-number {
+  border-color: #0f2440;
+  background: #0f2440;
+  color: #fffdf8;
+}
+
+.dash-grid--tasks .dash-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.dash-grid--tasks .dash-card p {
+  flex: 1 0 auto;
+}
+
+.dash-grid--tasks .dash-walkthrough-cta {
+  margin-top: 0.75rem;
+}
+
+.dash-limits {
+  margin: 1rem 0 1.5rem;
+  color: #4b5a6e;
+  font-size: 0.85rem;
+}
+
+.dash-limits h2 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  color: #27364a;
+}
+
+.dash-limits ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+@media (max-width: 47.99rem) {
+  .dash-path ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .dash-path li {
+    text-align: left;
+  }
+
+  .dash-path li + li::before {
+    display: none;
+  }
+
+  .dash-path a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+}
+
+/* With no header badge, the language choice still sits at the right edge. */
+@media (min-width: 48rem) {
+  .dash-topbar .dash-brand + .dash-language {
+    margin-left: auto;
+  }
 }

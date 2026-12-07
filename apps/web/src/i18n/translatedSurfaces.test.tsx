@@ -72,9 +72,9 @@ describe('landing page', () => {
     const primary = screen.getByRole('navigation', { name: es.nav.primary });
     expect(within(primary).getByRole('link', { name: 'Acerca de' })).toHaveAttribute('href', '/legal');
     expect(within(primary).getByRole('link', { name: 'Privacidad' })).toHaveAttribute('href', '/dashboard/privacy');
-    expect(within(primary).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/account');
+    expect(within(primary).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/account?next=dashboard');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(es.landing.heading);
-    expect(screen.getByRole('link', { name: /Comenzar/ })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: /Comenzar/ })).toHaveAttribute('href', '/account?next=dashboard');
     expect(screen.getByRole('button', { name: es.landing.playIntroAria })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: es.landing.playbackControls })).toBeInTheDocument();
     expect(screen.getByText(es.landing.fictionalDisclosure)).toBeInTheDocument();
@@ -193,7 +193,7 @@ describe('Myra companion', () => {
     render(<MyraCompanionHost />);
     expect(screen.getByRole('heading', { name: es.companion.title })).toBeInTheDocument();
     expect(screen.getByText(es.companion.notConnected)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: es.companion.expand }));
+    await user.click(screen.getByRole('button', { name: es.companion.ask }));
     const companion = screen.getByRole('complementary', { name: es.companion.title });
     const group = within(companion).getByRole('group', { name: 'Idioma' });
     await user.click(within(group).getByRole('button', { name: 'English' }));

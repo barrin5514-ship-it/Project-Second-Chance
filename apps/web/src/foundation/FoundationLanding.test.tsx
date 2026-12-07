@@ -40,7 +40,7 @@ describe('foundation landing', () => {
     expect(screen.getByRole('main')).toHaveTextContent(/does not decide eligibility, deadlines or outcomes/i);
     // The landing stays form-free; account forms live on /account.
     expect(container.querySelector('form, input:not([type="range"]), textarea, select')).toBeNull();
-    expect(screen.getByRole('link', { name: /get started/i })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: /get started/i })).toHaveAttribute('href', '/account?next=dashboard');
     expect(screen.getByRole('link', { name: /open live myra/i })).toHaveAttribute('href', '/myra');
     expect(screen.getByRole('main')).toHaveTextContent(/Anam AI/i);
     expect(screen.getByRole('main')).not.toHaveTextContent(/Nuance/i);

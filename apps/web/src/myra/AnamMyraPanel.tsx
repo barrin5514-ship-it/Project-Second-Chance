@@ -40,11 +40,17 @@ const STOP_TIMEOUT_MS = 10_000;
  */
 export default function AnamMyraPanel({
   compact = false,
+  faceOnly = false,
   onActiveChange,
+  onNeedsAttention,
 }: {
   compact?: boolean;
+  /** Show only Myra's video face, plus microphone controls while live. Nothing is unmounted. */
+  faceOnly?: boolean;
   /** Reports whether a live session may be holding the microphone (connecting, live, stopping or unconfirmed teardown). */
   onActiveChange?: (active: boolean) => void;
+  /** A proposed change or a failure is waiting for the user. */
+  onNeedsAttention?: (needed: boolean) => void;
 }): JSX.Element {
   const { lang, t } = useI18n();
   const [phase, setPhase] = useState<Phase>('idle');
@@ -297,6 +303,10 @@ export default function AnamMyraPanel({
   useEffect(() => {
     onActiveChange?.(active);
   }, [active, onActiveChange]);
+
+  useEffect(() => {
+    onNeedsAttention?.(pendingAction !== null || error !== null);
+  }, [pendingAction, error, onNeedsAttention]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -651,17 +661,17 @@ export default function AnamMyraPanel({
       {/* Consent sits with the disclosure it answers, so the gate and Start are in
           view before the longer provider details; nothing starts without both. */}
       <div className="anam-live-gate">
-        <p className="anam-live-disclosure">
+        <p className="anam-live-disclosure" hidden={faceOnly}>
           <strong>{t.live.disclosureLead}</strong>
           {format(t.live.disclosure, { provider: ANAM_PROVIDER_NAME })}
         </p>
         {t.live.voiceLanguageNote.length > 0 ? (
           // The live persona (Dana voice) speaks English only; never imply otherwise.
-          <p className="anam-live-language-note">{t.live.voiceLanguageNote}</p>
+          <p className="anam-live-language-note" hidden={faceOnly}>{t.live.voiceLanguageNote}</p>
         ) : null}
 
         {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
-          <div className="anam-live-consent">
+          <div className="anam-live-consent" hidden={faceOnly}>
             <input
               id={`${videoId}-consent`}
               type="checkbox"
@@ -672,7 +682,7 @@ export default function AnamMyraPanel({
           </div>
         ) : null}
 
-        <div className="anam-live-controls">
+        <div className="anam-live-controls" hidden={faceOnly && phase !== 'live'}>
           {phase === 'live' ? (
             <>
               <button type="button" className="button-secondary" onClick={toggleMute}>
@@ -699,7 +709,7 @@ export default function AnamMyraPanel({
           )}
         </div>
 
-        <p className="anam-live-status" role="status" aria-live="polite">
+        <p className="anam-live-status" role="status" aria-live="polite" hidden={faceOnly}>
           {phase === 'idle' && t.live.statusIdle}
           {phase === 'connecting' && t.live.statusConnecting}
           {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn, seconds: remaining })}
@@ -720,9 +730,9 @@ export default function AnamMyraPanel({
           aria-label={t.live.videoLabel}
         />
         {phase !== 'live' ? (
-          <div className="anam-live-placeholder" aria-hidden="true">
-            <img className="anam-live-placeholder-portrait" src="/myra-avatar.png" alt="" width="196" height="196" />
-            <span>
+          <div className="anam-live-placeholder">
+            <img className="anam-live-placeholder-portrait" src="/myra-avatar.png" alt={t.companion.portraitLabel} />
+            <span aria-hidden="true" hidden={faceOnly}>
               {phase === 'connecting' && t.live.placeholderConnecting}
               {phase === 'stopping' && t.live.placeholderEnding}
               {(phase === 'idle' || phase === 'stopped' || phase === 'error') && t.live.placeholderIdle}
@@ -731,7 +741,7 @@ export default function AnamMyraPanel({
         ) : null}
       </div>
 
-      <details className="anam-live-details" open>
+      <details className="anam-live-details" open hidden={faceOnly}>
         <summary>{t.live.detailsHeading}</summary>
         <p>{t.live.detailsSummary}</p>
         <ul>
@@ -758,7 +768,7 @@ export default function AnamMyraPanel({
       </details>
 
       {phase === 'live' ? (
-        <form className="anam-live-text" aria-label={t.live.textFormLabel} onSubmit={sendText}>
+        <form className="anam-live-text" aria-label={t.live.textFormLabel} onSubmit={sendText} hidden={faceOnly}>
           <label htmlFor={`${videoId}-text`}>{t.live.textLabel}</label>
           <div className="anam-live-text-row">
             <input
@@ -813,7 +823,7 @@ export default function AnamMyraPanel({
 
       {captions.length > 0 ? (
         <>
-          <div className="anam-live-captions" aria-live="polite" aria-label={t.live.captionsLabel}>
+          <div className="anam-live-captions" aria-live="polite" aria-label={t.live.captionsLabel} hidden={faceOnly && phase !== 'live'}>
             {captions.map((caption, index) => (
               // Myra's live persona speaks English; what the user typed or said is shown as given.
               <p
@@ -829,14 +839,14 @@ export default function AnamMyraPanel({
             ))}
           </div>
           {phase !== 'live' ? (
-            <button type="button" className="button-quiet" onClick={() => setCaptions([])}>
+            <button type="button" className="button-quiet" onClick={() => setCaptions([])} hidden={faceOnly}>
               {t.live.clearTranscript}
             </button>
           ) : null}
         </>
       ) : null}
 
-      <p className="anam-live-limits">
+      <p className="anam-live-limits" hidden={faceOnly}>
         <strong>{t.live.limitsTextLead}</strong>
         {t.live.limitsText}
         <strong>{t.live.limitsLiveLead}</strong>

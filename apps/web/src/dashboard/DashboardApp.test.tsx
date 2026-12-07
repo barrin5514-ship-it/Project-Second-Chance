@@ -42,9 +42,10 @@ describe('viewFromPath', () => {
 });
 
 describe('DashboardApp shell', () => {
-  it('always shows the fictional-data boundary', () => {
+  it('states the data boundary in context, without a header banner', () => {
     renderApp();
-    expect(screen.getByText(/fictional data only/i)).toBeInTheDocument();
+    expect(screen.getByText(/no real records or uploads/i)).toBeInTheDocument();
+    expect(screen.getByRole('banner')).not.toHaveTextContent(/fictional|preview/i);
   });
 
   it('has a labelled sidebar with the current page marked', () => {
@@ -60,6 +61,7 @@ describe('DashboardApp shell', () => {
       expect.stringMatching(/legal support/i),
       expect.stringMatching(/privacy/i),
       expect.stringMatching(/myra/i),
+      'Account and sign out',
     ]);
     expect(within(nav).getByRole('link', { name: /dashboard/i })).toHaveAttribute('aria-current', 'page');
   });

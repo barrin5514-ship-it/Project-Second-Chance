@@ -123,7 +123,8 @@ function livePanel(): HTMLElement {
 }
 
 async function expand(user = userEvent.setup()): Promise<void> {
-  await user.click(screen.getByRole('button', { name: /expand myra/i }));
+  // Storyboard 2026-12-06: the corner tile offers "Ask Myra"; the dashboard face invites with a question.
+  await user.click(screen.getByRole('button', { name: /ask myra|how can i help you today/i }));
 }
 
 async function startLiveSession(user = userEvent.setup()): Promise<void> {
@@ -318,8 +319,8 @@ describe('page focus after shell navigation', () => {
 
     await user.click(screen.getByRole('link', { name: 'Account' }));
 
-    // Wait until the signed-in content (and its onboarding heading) has rendered.
-    await screen.findByRole('heading', { name: /where would you like to start/i });
+    // Wait until the signed-in content has rendered.
+    await screen.findByRole('heading', { name: /you are signed in/i });
     await waitFor(() => expect(screen.getByTestId('shell-route-announcer')).toHaveTextContent('Page changed: Account'));
     expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toHaveFocus();
   });
@@ -390,7 +391,7 @@ describe('Myra video companion presentation', () => {
     const network = installNetwork();
     render(<AppShell renderPage={testPages} />);
     expect(companion()).toHaveAttribute('data-state', 'minimised');
-    expect(screen.getByRole('button', { name: /expand myra/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Ask Myra' })).toHaveAttribute('aria-expanded', 'false');
     expect(network.fetch).not.toHaveBeenCalled();
     expect(sdk.createClient).not.toHaveBeenCalled();
   });
@@ -462,11 +463,11 @@ describe('Myra video companion presentation', () => {
     const host = companion();
     const panel = livePanel();
     expect(host).toHaveAttribute('data-layout', 'docked');
-    expect(host).toHaveAttribute('data-state', 'expanded');
+    // Her face is integrated; the conversation opens only on request.
+    expect(host).toHaveAttribute('data-state', 'minimised');
     expect(document.body).toHaveClass('myra-companion-docked');
-    // Minimise is first-class in the docked card; there is no size control.
     expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
-    expect(within(host).getByRole('button', { name: /minimi[sz]e myra/i })).toBeInTheDocument();
+    expect(within(host).getByRole('button', { name: 'How can I help you today?' })).toBeInTheDocument();
     // Docking is presentation only: nothing starts and nothing is fetched.
     expect(network.fetch).not.toHaveBeenCalled();
     expect(sdk.createClient).not.toHaveBeenCalled();
@@ -486,12 +487,13 @@ describe('Myra video companion presentation', () => {
     expect(network.fetch).not.toHaveBeenCalled();
   });
 
-  it('keeps a live docked session expanded as picture-in-picture after leaving the page, without a new token', async () => {
+  it('shrinks a live docked session to the corner tile after leaving the page, without a new token', async () => {
     const network = installNetwork();
     mockMatchMedia(false, true);
     window.history.replaceState(null, '', '/dashboard');
     const user = userEvent.setup();
     render(<AppShell renderPage={pagesWithDock} />);
+    await expand(user);
     await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
     await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
@@ -501,7 +503,7 @@ describe('Myra video companion presentation', () => {
 
     await user.click(screen.getByRole('link', { name: 'Legal' }));
     expect(companion()).toHaveAttribute('data-layout', 'pip');
-    expect(companion()).toHaveAttribute('data-state', 'expanded');
+    expect(companion()).toHaveAttribute('data-state', 'minimised');
     expect(livePanel()).toHaveAttribute('data-anam-phase', 'live');
 
     act(() => {
@@ -519,7 +521,7 @@ describe('Myra video companion presentation', () => {
     installNetwork();
     const user = userEvent.setup();
     render(<AppShell renderPage={testPages} />);
-    const toggle = screen.getByRole('button', { name: /expand myra/i });
+    const toggle = screen.getByRole('button', { name: 'Ask Myra' });
     toggle.focus();
     await user.keyboard('{Enter}');
     expect(companion()).toHaveAttribute('data-state', 'expanded');

@@ -256,6 +256,6 @@ describe('shell page-load fallbacks in Spanish', () => {
     render(<>{renderAppPage({ key: 'landing', path: '/' })}</>);
     expect(await screen.findByRole('alert')).toHaveTextContent('This page could not be loaded.');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page unavailable');
-    expect(screen.getByRole('link', { name: 'Back to the foundation page' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
   });
 });

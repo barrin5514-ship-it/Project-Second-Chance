@@ -19,7 +19,7 @@ test.describe('foundation landing', () => {
     await expect(page.locator('form, input:not([type="range"]), textarea, select')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /sign in/i })).toHaveAttribute(
       'href',
-      '/account',
+      '/account?next=dashboard',
     );
     await expect(page.getByRole('link', { name: /open live myra/i })).toHaveAttribute(
       'href',

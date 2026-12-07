@@ -1,6 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { useBrowserSpeech } from '../voice/browserSpeech';
-import BrowserSpeechNote from '../voice/BrowserSpeechNote';
+import { useEffect, useRef, useState } from 'react';
 import {
   AccountRequestError,
   accountClient,
@@ -24,6 +22,11 @@ interface AccountPageProps {
   client?: AccountClient;
   /** Injected by tests; production uses the same-origin OD-61 deletion client. */
   deletionClient?: AccountDeletionClient;
+  /**
+   * Moves a signed-in person on to the dashboard. The app route provides it;
+   * without it the page simply shows the signed-in account.
+   */
+  continueIntoApp?: (options?: { replace?: boolean }) => void;
 }
 
 type Busy = 'create' | 'signin' | 'logout' | null;
@@ -58,6 +61,7 @@ function needsAuthoritativeCheck(error: unknown): boolean {
 export default function AccountPage({
   client = accountClient,
   deletionClient = accountDeletionClient,
+  continueIntoApp,
 }: AccountPageProps): JSX.Element {
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
   const [user, setUser] = useState<AccountUser | null>(null);
@@ -72,17 +76,17 @@ export default function AccountPage({
   const [signinPassword, setSigninPassword] = useState('');
   const [deletion, setDeletion] = useState<DeletionLifecycle | null>(null);
   const requestId = useRef(0);
-  const onboardingHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const signedInHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const previousSignedInRef = useRef(false);
   // After an in-document shell navigation the shell moves focus to this page's
-  // h1, so the first authoritative load must not pull focus to the onboarding
+  // h1, so the first authoritative load must not pull focus to the signed-in
   // heading. A later sign-in still moves focus there; direct loads are unchanged.
   const { arrivedByNavigation } = useCompanion();
   const keepShellFocusRef = useRef(arrivedByNavigation);
-  const speech = useBrowserSpeech();
   const { t } = useI18n();
   const copy = t.account;
-  const speechNoteId = useId();
+  const continueRef = useRef(continueIntoApp);
+  continueRef.current = continueIntoApp;
   const bootstrapRef = useRef<{
     client: AccountClient;
     attempt: number;
@@ -128,6 +132,11 @@ export default function AccountPage({
         setCsrfToken(token);
         setUser(currentUser);
         setLoading(false);
+        // Landing's "Get Started" and "Sign In" ask to carry a signed-in person
+        // straight on. Only this exact value is honoured: no open redirect.
+        if (currentUser !== null && new URLSearchParams(window.location.search).get('next') === 'dashboard') {
+          continueRef.current?.({ replace: true });
+        }
       },
       () => {
         if (!active) return;
@@ -143,7 +152,7 @@ export default function AccountPage({
   }, [client, attempt]);
 
   useEffect(() => {
-    if (user !== null && !previousSignedInRef.current) onboardingHeadingRef.current?.focus();
+    if (user !== null && !previousSignedInRef.current) signedInHeadingRef.current?.focus();
     previousSignedInRef.current = user !== null;
   }, [user]);
 
@@ -155,10 +164,6 @@ export default function AccountPage({
     setCsrfToken(null);
     setBusy(null);
     setMessage(null);
-  }
-
-  function readOnboardingChoice(): void {
-    speech.speak(copy.spokenChoice);
   }
 
   async function handleCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
@@ -181,11 +186,17 @@ export default function AccountPage({
     setBusy('create');
     setMessage(null);
     try {
-      await client.register(email, createPassword, csrfToken);
+      const password = createPassword;
+      await client.register(email, password, csrfToken);
       if (requestId.current !== current) return;
       setCreatePassword('');
       setSigninEmail(email);
-      setMessage({ kind: 'status', key: 'created' });
+      if (continueIntoApp === undefined) {
+        setMessage({ kind: 'status', key: 'created' });
+        return;
+      }
+      const outcome = await signInAfterRegistration(email, password, csrfToken, current);
+      if (requestId.current === current && outcome !== null) setMessage(outcome);
     } catch (error) {
       if (requestId.current !== current) return;
       if (needsAuthoritativeCheck(error)) {
@@ -208,6 +219,46 @@ export default function AccountPage({
     }
   }
 
+  /**
+   * Registration creates no session and answers the same for new and existing
+   * addresses. Signing in with what was just typed reveals nothing a manual
+   * sign-in would not. Returns the message to show, or null once the person has
+   * moved on (or left the page).
+   */
+  async function signInAfterRegistration(
+    email: string,
+    password: string,
+    token: string,
+    current: number,
+  ): Promise<Message> {
+    try {
+      const result = await client.login(email, password, token);
+      if (requestId.current !== current) return null;
+      setUser(result.user);
+      setCsrfToken(result.csrfToken);
+      continueIntoApp?.({ replace: true });
+      return null;
+    } catch (error) {
+      // Left the page: start nothing further, not even a reconciliation.
+      if (requestId.current !== current) return null;
+      if (error instanceof AccountRequestError && error.status === 429) {
+        return { kind: 'error', key: 'rateLimited' };
+      }
+      if (!needsAuthoritativeCheck(error)) return { kind: 'status', key: 'created' };
+      const authoritative = await readAuthoritativeAuth();
+      if (requestId.current !== current) return null;
+      if (authoritative !== null) {
+        setCsrfToken(authoritative.token);
+        if (authoritative.user !== null) {
+          setUser(authoritative.user);
+          continueIntoApp?.({ replace: true });
+          return null;
+        }
+      }
+      return { kind: 'error', key: 'signInUnconfirmed' };
+    }
+  }
+
   async function handleSignIn(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (csrfToken === null) {
@@ -226,6 +277,7 @@ export default function AccountPage({
       setSigninPassword('');
       setCreatePassword('');
       setMessage(null);
+      continueIntoApp?.({ replace: true });
     } catch (error) {
       if (requestId.current !== current) return;
       if (needsAuthoritativeCheck(error)) {
@@ -237,6 +289,7 @@ export default function AccountPage({
             setUser(authoritative.user);
             setSigninPassword('');
             setMessage({ kind: 'status', key: 'alreadySignedIn' });
+            continueIntoApp?.({ replace: true });
             return;
           }
         }
@@ -328,38 +381,13 @@ export default function AccountPage({
 
       {!loading && !loadError && user !== null ? (
         <section className="account-panel" aria-labelledby="signed-in-heading">
-          <h2 id="signed-in-heading">{copy.signedInHeading}</h2>
+          <h2 id="signed-in-heading" ref={signedInHeadingRef} tabIndex={-1}>{copy.signedInHeading}</h2>
           <p>
             <WithEmail template={copy.signedInAs} email={user.email} />
           </p>
-          <div className="account-start">
-            <h3 ref={onboardingHeadingRef} tabIndex={-1}>{copy.startHeading}</h3>
-            <p>{copy.startBody}</p>
-            <div className="account-start-actions">
-              <a className="account-start-primary" href="/dashboard?guidance=guided">
-                {copy.startGuided}
-              </a>
-              <a className="account-start-secondary" href="/dashboard?guidance=independent">
-                {copy.startIndependent}
-              </a>
-            </div>
-            {speech.speaking ? (
-              <button type="button" className="account-read-choice" onClick={speech.stop}>
-                {copy.stopReading}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="account-read-choice"
-                onClick={readOnboardingChoice}
-                disabled={!speech.supported || speech.myraSpeaking}
-                aria-describedby={speechNoteId}
-              >
-                {copy.readChoice}
-              </button>
-            )}
-            <BrowserSpeechNote id={speechNoteId} className="account-read-note" myraSpeaking={speech.myraSpeaking} />
-          </div>
+          <p className="account-start-actions">
+            <a className="account-start-primary" href="/dashboard">{copy.openDashboard}</a>
+          </p>
           <p>
             <a href="/cases">{copy.openCases}</a>
           </p>
