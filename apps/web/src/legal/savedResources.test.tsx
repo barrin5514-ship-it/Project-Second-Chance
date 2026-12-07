@@ -3,7 +3,7 @@
  * docs/process/API-CONTRACT-SAVED-RESOURCES-2026-12-06.md. The server is the
  * only store: nothing here may use browser storage.
  */
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OfficialSources from './OfficialSources';
@@ -206,5 +206,41 @@ describe('Saving from an official-source result', () => {
     await user.click(await screen.findByRole('button', { name: /save georgia department of labor/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be updated/i);
     expect(screen.getByRole('button', { name: /save georgia department of labor/i })).toBeInTheDocument();
+  });
+});
+
+describe('what each saved page is and is not', () => {
+  const DESCRIBED = {
+    ...GA_LABOR,
+    summaryEn: 'Fictional-test summary of the page.',
+    summaryEs: 'Resumen de prueba de la página.',
+    limitationsEn: 'Fictional-test limit: not legal advice.',
+    limitationsEs: 'Límite de prueba: no es asesoría legal.',
+  };
+
+  it('shows the summary and the limits in the selected language', async () => {
+    fakeServer({ saved: [DESCRIBED] });
+    render(<SavedResources />);
+
+    expect(await screen.findByText(DESCRIBED.summaryEn)).toBeInTheDocument();
+    expect(screen.getByText(DESCRIBED.limitationsEn, { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(DESCRIBED.summaryEs)).not.toBeInTheDocument();
+
+    act(() => setLanguage('es'));
+    expect(screen.getByText(DESCRIBED.summaryEs)).toBeInTheDocument();
+    expect(screen.getByText(DESCRIBED.limitationsEs, { exact: false })).toBeInTheDocument();
+    act(() => {
+      setLanguage('en');
+      resetLanguageForTests();
+    });
+  });
+
+  it('shows no invented description when the server sends none', async () => {
+    fakeServer({ saved: [GA_LABOR] });
+    render(<SavedResources />);
+
+    await screen.findByRole('link', { name: /Georgia Department of Labor/ });
+    expect(document.querySelector('.saved-resources-summary')).toBeNull();
+    expect(screen.queryByText(/limits/i)).not.toBeInTheDocument();
   });
 });

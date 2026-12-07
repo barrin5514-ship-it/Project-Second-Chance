@@ -12,6 +12,11 @@ export interface SavedResource {
   readonly title: string;
   readonly officialUrl: string;
   readonly jurisdiction: string;
+  /** Approved catalog wording; absent rather than invented when the server sends none. */
+  readonly summaryEn?: string;
+  readonly summaryEs?: string;
+  readonly limitationsEn?: string;
+  readonly limitationsEs?: string;
 }
 
 class SignedOut extends Error {}
@@ -29,6 +34,9 @@ function isResource(value: unknown): value is SavedResource {
   const record = value as Record<string, unknown>;
   return (
     ['sourceId', 'authority', 'title', 'jurisdiction'].every((key) => typeof record[key] === 'string') &&
+    ['summaryEn', 'summaryEs', 'limitationsEn', 'limitationsEs'].every(
+      (key) => record[key] === undefined || typeof record[key] === 'string',
+    ) &&
     typeof record['officialUrl'] === 'string' &&
     record['officialUrl'].startsWith('https://') &&
     record['origin'] === 'authoritative' &&

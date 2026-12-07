@@ -58,6 +58,14 @@ export default function SavedResources(): JSX.Element {
                 <p>
                   <span lang="en">{item.authority}</span> ({copy.places[item.jurisdiction as keyof typeof copy.places] ?? item.jurisdiction})
                 </p>
+                {item[lang === 'es' ? 'summaryEs' : 'summaryEn'] ? (
+                  <p className="saved-resources-summary">{item[lang === 'es' ? 'summaryEs' : 'summaryEn']}</p>
+                ) : null}
+                {item[lang === 'es' ? 'limitationsEs' : 'limitationsEn'] ? (
+                  <p className="saved-resources-limits">
+                    <strong>{copy.limits}:</strong> {item[lang === 'es' ? 'limitationsEs' : 'limitationsEn']}
+                  </p>
+                ) : null}
               </div>
               <button
                 type="button"
