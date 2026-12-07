@@ -122,3 +122,19 @@ Defects:
 
 Not checked live: spoken Spanish and spoken drafting (needs a person speaking), the English greeting, a call
 longer than the app limit, and a signed-in call with an opened document.
+
+## Addendum: live-check fixes and saved action plan ticks, builder results (2026-12-07)
+
+Commit `78462cd`:
+
+- L1 to L4: at the start of a call the app now tells Myra that nothing can be sent from the app (Copy only), not to
+  voice silence or stage directions, and in Spanish to use "usted"; a short bracketed cue at the start of her
+  captions is hidden. Tests show what the app sends and displays. **Whether Myra obeys is not proven**, and the cue
+  may still be heard.
+- Dictating one answer now ignores results that arrive after Stop listening.
+- Action plan ticks are saved to the account (step ids only, at most 20 subjects, removed with the account). Server
+  built by DeepSeek; its sandbox could not run the normal runner, which the builder then ran. Ticks for a document
+  the person later deletes stay until the account is deleted and count toward the 20.
+
+Builder results (not independent): typecheck passed; maintained suite 189 files, 2335 tests passed; browser tests
+134 passed, 4 skipped, 0 failed.
