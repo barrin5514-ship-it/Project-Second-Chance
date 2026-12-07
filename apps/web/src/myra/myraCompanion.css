@@ -579,7 +579,17 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
     grid-column: 1;
     grid-row: 2;
     align-items: stretch;
-    padding: 0.5rem 1.1rem 1.25rem;
+    /* Tight on a phone so her button stays on screen under any warning. */
+    gap: 0.4rem;
+    padding: 0.35rem 1.1rem 0.9rem;
+  }
+
+  .myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-intro {
+    line-height: 1.4;
+  }
+
+  .myra-companion[data-layout='docked'][data-state='minimised']:has(.anam-live-error) .anam-live-stage {
+    aspect-ratio: 8 / 5;
   }
 }
 
