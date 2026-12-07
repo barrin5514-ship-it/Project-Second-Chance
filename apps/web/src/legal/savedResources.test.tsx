@@ -244,3 +244,26 @@ describe('what each saved page is and is not', () => {
     expect(screen.queryByText(/limits/i)).not.toBeInTheDocument();
   });
 });
+
+describe('a saved directory organisation in Spanish', () => {
+  it('uses the Spanish name and the Spanish page where there is one', async () => {
+    const DIRECTORY = {
+      ...GA_LABOR,
+      sourceId: 'dir-ftc',
+      title: 'English page name',
+      titleEs: 'Nombre de la página en español',
+      officialUrl: 'https://example.test/en',
+      officialUrlEs: 'https://example.test/es',
+    };
+    fakeServer({ saved: [DIRECTORY] });
+    render(<SavedResources />);
+    expect(await screen.findByRole('link', { name: /English page name/ })).toHaveAttribute('href', DIRECTORY.officialUrl);
+
+    act(() => setLanguage('es'));
+    expect(screen.getByRole('link', { name: /Nombre de la página en español/ })).toHaveAttribute('href', DIRECTORY.officialUrlEs);
+    act(() => {
+      setLanguage('en');
+      resetLanguageForTests();
+    });
+  });
+});

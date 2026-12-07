@@ -11,6 +11,9 @@ export interface SavedResource {
   readonly authority: string;
   readonly title: string;
   readonly officialUrl: string;
+  /** Directory organisations also carry their Spanish name and, where it differs, page. */
+  readonly titleEs?: string;
+  readonly officialUrlEs?: string;
   readonly jurisdiction: string;
   /** Approved catalog wording; absent rather than invented when the server sends none. */
   readonly summaryEn?: string;
@@ -39,6 +42,9 @@ function isResource(value: unknown): value is SavedResource {
     ) &&
     typeof record['officialUrl'] === 'string' &&
     record['officialUrl'].startsWith('https://') &&
+    (record['titleEs'] === undefined || typeof record['titleEs'] === 'string') &&
+    (record['officialUrlEs'] === undefined ||
+      (typeof record['officialUrlEs'] === 'string' && record['officialUrlEs'].startsWith('https://'))) &&
     record['origin'] === 'authoritative' &&
     record['synthetic'] === false
   );

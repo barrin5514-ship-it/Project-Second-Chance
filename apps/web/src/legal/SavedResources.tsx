@@ -50,9 +50,13 @@ export default function SavedResources(): JSX.Element {
           {saved.items.map((item) => (
             <li key={item.sourceId}>
               <div>
-                {/* Official page titles are published in English. */}
-                <a href={item.officialUrl} target="_blank" rel="noopener noreferrer">
-                  <span lang="en">{item.title}</span>
+                {/* Official page titles are published in English unless a Spanish one is given. */}
+                <a
+                  href={lang === 'es' ? (item.officialUrlEs ?? item.officialUrl) : item.officialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {lang === 'es' && item.titleEs !== undefined ? <span>{item.titleEs}</span> : <span lang="en">{item.title}</span>}
                   <span className="visually-hidden"> {copy.newTab}</span>
                 </a>
                 <p>
