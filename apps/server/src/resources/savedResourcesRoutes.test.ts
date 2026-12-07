@@ -9,6 +9,7 @@ import { AttemptRegistry } from '../avatar/attemptRegistry';
 import { createAuth, type AuthDependencies } from '../auth/auth';
 import { createAccountLifecycleStore } from '../account/accountLifecycleStore';
 import { AUTHORITATIVE_LEGAL_SOURCES } from '../legal/authoritativeCorpus';
+import { SUPPORT_DIRECTORY } from '../legal/supportDirectory';
 import { createSavedResourceStore, type SavedResourceStore } from './savedResourceStore';
 import { createSavedResourcesRouter } from './savedResourcesRoutes';
 
@@ -229,6 +230,75 @@ describe('saved legal resources', () => {
         expect(previous.sourceId.localeCompare(current.sourceId)).toBeLessThan(0);
       }
     }
+  });
+
+  it('saves and lists every Legal Support Center directory entry with its approved bilingual wording', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'directory@example.test');
+
+    for (const entry of SUPPORT_DIRECTORY) {
+      const saved = await send(agent, 'post', '/api/resources/saved', token, ref, {
+        sourceId: entry.sourceId,
+      });
+      expect(saved.status).toBe(201);
+      expect(saved.headers['cache-control']).toBe('no-store');
+      expect(saved.headers['x-psc-session-ref']).toBe(ref);
+      expect(saved.body.created).toBe(true);
+      expect(saved.body.resource).toMatchObject({
+        sourceId: entry.sourceId,
+        authority: entry.authority,
+        title: entry.title,
+        titleEs: entry.titleEs,
+        officialUrl: entry.officialUrl,
+        jurisdiction: 'US',
+        summaryEn: entry.summaryEn,
+        summaryEs: entry.summaryEs,
+        bestForEn: entry.bestForEn,
+        bestForEs: entry.bestForEs,
+        limitationsEn: entry.limitationsEn,
+        limitationsEs: entry.limitationsEs,
+        origin: 'authoritative',
+        synthetic: false,
+      });
+      expect(saved.body.resource.officialUrlEs).toBe(entry.officialUrlEs);
+      expect(saved.body.resource.scenarios).toBeUndefined();
+    }
+
+    const listed = await list(agent);
+    expect(listed.status).toBe(200);
+    expect(listed.headers['cache-control']).toBe('no-store');
+    expect(listed.body.count).toBe(SUPPORT_DIRECTORY.length);
+    expect(listed.body.resources).toHaveLength(SUPPORT_DIRECTORY.length);
+    for (const resource of listed.body.resources as Array<Record<string, unknown>>) {
+      const entry = SUPPORT_DIRECTORY.find(
+        (candidate) => candidate.sourceId === resource['sourceId'],
+      )!;
+      expect(resource).toMatchObject({
+        authority: entry.authority,
+        title: entry.title,
+        titleEs: entry.titleEs,
+        officialUrl: entry.officialUrl,
+        jurisdiction: 'US',
+        summaryEn: entry.summaryEn,
+        summaryEs: entry.summaryEs,
+        bestForEn: entry.bestForEn,
+        bestForEs: entry.bestForEs,
+        limitationsEn: entry.limitationsEn,
+        limitationsEs: entry.limitationsEs,
+        origin: 'authoritative',
+        synthetic: false,
+      });
+      expect(resource['officialUrlEs']).toBe(entry.officialUrlEs);
+      expect(typeof resource['savedAt']).toBe('string');
+    }
+
+    const removed = await send(agent, 'delete', '/api/resources/saved/dir-ftc', token, ref);
+    expect(removed.status).toBe(204);
+    expect((await list(agent)).body.count).toBe(SUPPORT_DIRECTORY.length - 1);
+
+    const unknown = await send(agent, 'delete', '/api/resources/saved/dir-unknown', token, ref);
+    expect(unknown.status).toBe(400);
+    expect(unknown.body).toEqual({ error: 'invalid-request' });
   });
 
   it('removes only the signed-in account reference and treats another account as not saved', async () => {

@@ -3,6 +3,7 @@ import { SESSION_REFERENCE_HEADER, type AuthDependencies } from '../auth/auth';
 import { requireSessionReference } from '../auth/sessionBinding';
 import { sendTooLarge } from '../security/bodyLimit';
 import { AUTHORITATIVE_LEGAL_SOURCES, type AuthoritativeSource } from '../legal/authoritativeCorpus';
+import { SUPPORT_DIRECTORY, type SupportDirectoryEntry } from '../legal/supportDirectory';
 import type { SavedResourceRecord, SavedResourceStore } from './savedResourceStore';
 
 export const SAVED_RESOURCES_PATH = '/api/resources/saved';
@@ -36,28 +37,44 @@ function generic(res: Response, status: number, code: string): void {
 /**
  * Catalog identity is the only input the client can supply. Stored rows are
  * re-resolved here so metadata never comes from request text and a catalog
- * removal makes stale rows inert.
+ * removal makes stale rows inert. The retrieval corpus and the Legal Support
+ * Center directory are separate catalogs; both are accepted here.
  */
-function catalogSource(sourceId: string): AuthoritativeSource | null {
-  return AUTHORITATIVE_LEGAL_SOURCES.find((source) => source.sourceId === sourceId) ?? null;
+type CatalogSource = AuthoritativeSource | SupportDirectoryEntry;
+
+function catalogSource(sourceId: string): CatalogSource | null {
+  return (
+    AUTHORITATIVE_LEGAL_SOURCES.find((source) => source.sourceId === sourceId) ??
+    SUPPORT_DIRECTORY.find((source) => source.sourceId === sourceId) ??
+    null
+  );
 }
 
-function resourcePayload(source: AuthoritativeSource, savedAt: number): Record<string, unknown> {
-  return {
+function resourcePayload(source: CatalogSource, savedAt: number): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
     sourceId: source.sourceId,
     authority: source.authority,
     title: source.title,
     officialUrl: source.officialUrl,
     jurisdiction: source.jurisdiction,
-    scenarios: source.scenarios,
-    summaryEn: source.summaryEn,
-    summaryEs: source.summaryEs,
-    limitationsEn: source.limitationsEn,
-    limitationsEs: source.limitationsEs,
-    savedAt: new Date(savedAt).toISOString(),
-    origin: 'authoritative',
-    synthetic: false,
   };
+  // `scenarios` belongs to the retrieval corpus only; directory entries do not
+  // acquire invented retrieval keys.
+  if ('scenarios' in source) payload['scenarios'] = source.scenarios;
+  payload['summaryEn'] = source.summaryEn;
+  payload['summaryEs'] = source.summaryEs;
+  payload['limitationsEn'] = source.limitationsEn;
+  payload['limitationsEs'] = source.limitationsEs;
+  if ('bestForEn' in source) {
+    payload['bestForEn'] = source.bestForEn;
+    payload['bestForEs'] = source.bestForEs;
+    payload['titleEs'] = source.titleEs;
+    if (source.officialUrlEs !== undefined) payload['officialUrlEs'] = source.officialUrlEs;
+  }
+  payload['savedAt'] = new Date(savedAt).toISOString();
+  payload['origin'] = 'authoritative';
+  payload['synthetic'] = false;
+  return payload;
 }
 
 function readSourceId(body: unknown): string | null {

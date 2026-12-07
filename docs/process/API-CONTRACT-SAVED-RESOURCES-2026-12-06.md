@@ -193,3 +193,42 @@ The `400`, `401`, `403`, `413`, `415` and `503` rows above are unchanged.
 - `405` responses on these paths now include `Cache-Control: no-store`, matching the contract's requirement that
   every response carries it.
 - The list order is `savedAt` descending, then `sourceId` ascending; the tests now assert that property directly.
+
+## Dated amendment — 2026-12-07 Legal Support Center directory entries
+
+Branch: `feature/saveable-directory-2026-12-07`. This amendment extends the valid `sourceId` set; it is a
+contract update, not independent verification, owner acceptance, merge approval or a production-security claim.
+
+### Second catalog
+
+A signed-in account may now save an entry from the Legal Support Center directory as well as from the retrieval
+corpus. The directory catalog is `apps/server/src/legal/supportDirectory.ts`; its wording and URLs are copied from
+`apps/web/src/dashboard/legalSupportCopy.ts`. Valid directory ids, in the web file's order, are:
+
+`dir-lsc`, `dir-lawhelp`, `dir-usagov`, `dir-fla`, `dir-referral`, `dir-nlada`, `dir-ftc`, `dir-eeoc`,
+`dir-cfpb`, `dir-cleanslate`.
+
+The directory catalog is **not** part of `AUTHORITATIVE_LEGAL_SOURCES`. The legal retrieval corpus and its
+retrieval behavior are unchanged.
+
+### Directory response fields
+
+An item whose id resolves to the directory carries the existing common fields plus:
+
+| Field | Directory source |
+| --- | --- |
+| `bestForEn` | English `bestFor` |
+| `bestForEs` | Spanish `bestFor` |
+| `titleEs` | Spanish `title` |
+| `officialUrlEs` | Spanish `url`, only where it differs from the English URL |
+
+`origin` remains `"authoritative"` and `synthetic` remains `false`. Directory items do not carry `scenarios`.
+The request body is still exactly `{ "sourceId": "..." }`; no directory wording, URL or other metadata is accepted
+from the client. Authentication, exact Origin, CSRF, the session-reference check, per-account isolation, body
+limits, fail-closed storage errors and purge behavior are unchanged.
+
+### Drift guard
+
+`apps/server/src/legal/supportDirectory.test.ts` compares every directory field against the English and Spanish
+Legal Support Center copy, including the conditional Spanish URL, and asserts that no directory id entered the
+retrieval corpus. The web copy remains the source of truth for wording.
