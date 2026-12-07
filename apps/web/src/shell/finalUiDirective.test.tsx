@@ -42,6 +42,30 @@ function mockMedia({ wide = true, reducedMotion = false }: { wide?: boolean; red
   );
 }
 
+/** A mutable media mock that can change without firing a change event (the race case). */
+function mockMutableMedia({ wide = true }: { wide?: boolean } = {}): { wide: boolean; reduced: boolean } {
+  const state = { wide, reduced: false };
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      get matches() {
+        return (
+          (state.wide && query.includes('min-width')) ||
+          (state.reduced && query.includes('prefers-reduced-motion: reduce'))
+        );
+      },
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+  return state;
+}
+
 function companion(): HTMLElement {
   const host = document.querySelector<HTMLElement>('[data-myra-companion]');
   if (host === null) throw new Error('companion host missing');
@@ -266,6 +290,25 @@ describe('docked card <-> picture-in-picture transition', () => {
     await waitFor(() => expect(host).toHaveAttribute('data-layout', 'docked'));
     expect(host.querySelector('section[aria-label="Live Myra avatar"]')).toBe(panel);
     act(() => undefined);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('reads the current reduced-motion preference even before the change re-renders', async () => {
+    installNetwork();
+    const media = mockMutableMedia();
+    window.history.replaceState(null, '', '/dashboard');
+    const user = userEvent.setup();
+    render(<AppShell renderPage={pagesWithDock} />);
+    const host = companion();
+    expect(host).toHaveAttribute('data-layout', 'docked');
+    animate.mockClear();
+
+    // The preference flips to reduce but no change event is delivered before
+    // the navigation, so React state still says "not reduced".
+    media.reduced = true;
+    await user.click(screen.getByRole('link', { name: 'Legal' }));
+
+    expect(host).toHaveAttribute('data-layout', 'pip');
     expect(animate).not.toHaveBeenCalled();
   });
 });

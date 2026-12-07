@@ -253,7 +253,10 @@ const MyraCompanionHost = forwardRef<
     const wasDocked = previous.startsWith('docked:');
     const crossesDock = wasDocked !== (layout === 'docked');
     const involvesSheet = previous.startsWith('sheet:') || layout === 'sheet';
-    if (!crossesDock || involvesSheet || hidden || reducedMotion || from === null) return;
+    // Read the live preference too: a change that has not re-rendered yet (or
+    // arrived without a change event) must still suppress the animation.
+    const prefersReduced = reducedMotion || (mediaQuery(REDUCED_MOTION_QUERY)?.matches ?? false);
+    if (!crossesDock || involvesSheet || hidden || prefersReduced || from === null) return;
     if (typeof host.animate !== 'function') return;
     const to = host.getBoundingClientRect();
     if (to.width === 0 || to.height === 0 || from.width === 0 || from.height === 0) return;

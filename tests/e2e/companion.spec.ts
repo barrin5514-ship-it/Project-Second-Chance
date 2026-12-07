@@ -66,6 +66,27 @@ test.describe('Myra companion on a desktop viewport', () => {
     await expand.click();
     await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
   });
+
+  test('honours reduced motion switched immediately before navigating away', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop picture-in-picture layout only');
+    await page.goto('/dashboard');
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    // Simulate the OS/browser setting changing right before the navigation.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.getByRole('link', { name: 'Legal support', exact: true }).first().click();
+    // Sample the companion for the whole animation window: none may run.
+    const maxAnimations = await page.evaluate(async () => {
+      let max = 0;
+      const start = performance.now();
+      while (performance.now() - start < 400) {
+        const host = document.querySelector('[data-myra-companion]');
+        max = Math.max(max, host?.getAnimations().length ?? 0);
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return max;
+    });
+    expect(maxAnimations).toBe(0);
+  });
 });
 
 test.describe('Myra companion on a phone viewport', () => {
