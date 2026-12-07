@@ -66,6 +66,8 @@ test.describe('document assistance', () => {
     const opened = page.waitForResponse((response) => response.url().endsWith('/open') && response.status() === 200);
     await openDocument(page, /^Open: Employment/);
     const { caseId, documentId } = await (await opened).json();
+    // Let the read finish: the engine reads one document at a time for everyone.
+    await expect(stepHeading(page, 3)).toBeVisible({ timeout: 20_000 });
 
     const other = await browser.newContext();
     const otherPage = await other.newPage();
