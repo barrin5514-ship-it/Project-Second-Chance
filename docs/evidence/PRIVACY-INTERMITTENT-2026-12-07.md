@@ -424,3 +424,21 @@ confirmations. It also remounted the legal page, which has its own browser-verif
 
 **Unchanged:** the intermittent stall and cache miss have no established cause and no fix. One passing run does not
 show they are gone. No privacy clearance. Independent verification is still pending.
+
+## Addendum 2 — 2026-12-07, Claude: reproduced, and the stall narrowed
+
+- **Repeated the cross-account test 30 times** (committed code `d7f70fe`, no temporary logging): **24 passed,
+  6 failed**, all six the same stall; no cache-miss failures this time. So DeepSeek's logging did not cause it.
+- In all six traces it is the **first page of a freshly launched test browser**: `/api/auth/csrf` and
+  `/api/auth/me` get no answer for 10 s and the page shows the service-unavailable state. The run never reaches
+  signing in, so no cross-account assertion is evaluated.
+- Fresh-browser experiment (temporary spec, removed afterwards): full Chromium, as this test launches it, stalled
+  **1 of 25**; the default headless shell **0 of 25**. Too few to say the browser build matters.
+- Chromium network log of the stalled visit: both requests were written to already-open loopback connections
+  within 9 ms; **no bytes arrived for 10,062 ms**; the replies then arrived and the page's own 10 s limit cancelled
+  the requests. With DeepSeek's timings (API replied in 1–4 ms), the delay is in delivery between the local dev
+  server (Vite proxy) and the browser.
+
+**Still not established:** why delivery is held (dev-server process or Windows loopback filtering are the open
+candidates). Not fixed. No run showed one account's data to another; that is not privacy clearance, because failed
+runs did not reach the assertion. A person who hits this sees "service unavailable" and can reload.
