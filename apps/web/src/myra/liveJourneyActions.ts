@@ -17,6 +17,7 @@ export type LiveSection = keyof typeof LIVE_SECTIONS;
 export type LiveAction =
   | { readonly type: 'navigate'; readonly section: LiveSection }
   | { readonly type: 'fill-draft-response'; readonly text: string }
+  | { readonly type: 'add-to-draft'; readonly text: string }
   | {
       readonly type: 'prefill-review-correction';
       readonly field: 'organization-name' | 'case-number' | 'court-name';
@@ -28,6 +29,8 @@ export const REVIEW_CORRECTION_FIELDS = ['organization-name', 'case-number', 'co
 export interface LiveActionRequest {
   readonly action: LiveAction;
   readonly description: string;
+  /** A page offered because the person asked for a draft and no draft box is open. */
+  readonly forDraft?: boolean;
 }
 
 type Listener = (request: LiveActionRequest) => boolean;
@@ -60,6 +63,22 @@ export function dispatchLiveAction(request: LiveActionRequest): boolean {
     }
   }
   return false;
+}
+
+let openDraftEditors = 0;
+
+/** The draft box announces itself, so a request is only offered where it can be carried out. */
+export function registerDraftEditor(): () => void {
+  openDraftEditors += 1;
+  let open = true;
+  return () => {
+    if (open) openDraftEditors -= 1;
+    open = false;
+  };
+}
+
+export function isDraftEditorOpen(): boolean {
+  return openDraftEditors > 0;
 }
 
 export function isAllowedSection(value: unknown): value is LiveSection {
@@ -131,5 +150,6 @@ export function liveJourneyTools(): readonly Record<string, unknown>[] {
 export function describeLiveAction(action: LiveAction): string {
   if (action.type === 'navigate') return `Open ${LIVE_SECTIONS[action.section]?.label ?? 'an unsupported section'}`;
   if (action.type === 'prefill-review-correction') return 'Open a document-review field with this proposed correction';
+  if (action.type === 'add-to-draft') return 'Add these words to the draft response';
   return 'Put this text into the draft response field';
 }

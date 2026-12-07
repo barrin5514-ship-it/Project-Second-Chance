@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import EmploymentJourney, { explainNotice, statedNoticeDates } from './EmploymentJourney';
 import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, syntheticEmploymentNotice } from './extractionClient';
 import { createSyntheticExtractionClient, type ExtractionReviewClient } from './extractionClient';
-import { dispatchLiveAction } from '../myra/liveJourneyActions';
+import { dispatchLiveAction, isDraftEditorOpen } from '../myra/liveJourneyActions';
 
 async function goToEvidence() {
   await userEvent.click(screen.getByRole('button', { name: /use the fictional sample notice/i }));
@@ -160,6 +160,30 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
     expect(screen.getByRole('checkbox', { name: /i have reviewed this draft/i })).not.toBeChecked();
     expect(screen.getByRole('button', { name: /copy draft/i })).toBeDisabled();
   });
+  it("adds the person's own words before the closing without replacing the draft", async () => {
+    const view = render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
+    expect(isDraftEditorOpen()).toBe(false);
+    await goToReviewedSummary();
+    const draft = (await screen.findByLabelText(/draft response/i)) as HTMLTextAreaElement;
+    const before = draft.value;
+    expect(isDraftEditorOpen()).toBe(true);
+    await userEvent.click(screen.getByRole('checkbox', { name: /i have reviewed this draft/i }));
+
+    act(() => {
+      expect(
+        dispatchLiveAction({ action: { type: 'add-to-draft', text: 'I need more time.' }, description: 'Add' }),
+      ).toBe(true);
+    });
+
+    expect(draft.value).toBe(
+      before.replace('Please let me know', 'I need more time.\n\nPlease let me know'),
+    );
+    expect(screen.getByRole('checkbox', { name: /i have reviewed this draft/i })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: /copy draft/i })).toBeDisabled();
+    view.unmount();
+    expect(isDraftEditorOpen()).toBe(false);
+  });
+
   it('requires approval before copying, copies only on request and never sends', async () => {
     const writeText = vi.fn(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', {

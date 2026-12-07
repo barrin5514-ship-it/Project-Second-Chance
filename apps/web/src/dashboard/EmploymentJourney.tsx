@@ -6,7 +6,7 @@ import { useSavedDraft } from '../saveResume/useSavedDraft';
 import DocumentReview, { FIELD_LABELS } from './DocumentReview';
 import { JOURNEY_COPY, type JourneyCopy } from './journeyCopy';
 import type { Language } from '../i18n/languages';
-import { subscribeLiveAction } from '../myra/liveJourneyActions';
+import { registerDraftEditor, subscribeLiveAction } from '../myra/liveJourneyActions';
 import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, type ExtractionReviewClient } from './extractionClient';
 import type { Extraction, FieldView, PageView, ReadyExtraction } from './extractionTypes';
 
@@ -135,6 +135,15 @@ export function buildResponseDraft(fields: readonly FieldView[]): string | null 
   ].join('\n');
 }
 
+/** Puts new words in the body: before the closing line or signature, else at the end. */
+function addToDraft(draft: string, words: string): string {
+  for (const closing of ['Please let me know if you need anything else from me.', '[Your name]']) {
+    const at = draft.indexOf(closing);
+    if (at >= 0) return `${draft.slice(0, at)}${words}\n\n${draft.slice(at)}`;
+  }
+  return draft.length === 0 ? words : `${draft.replace(/\n+$/, '')}\n\n${words}`;
+}
+
 export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX.Element {
   const seed = buildResponseDraft(fields);
   const { lang } = useI18n();
@@ -145,19 +154,34 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
   const headingId = useId();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const { edit } = draft;
+  const shown = seed !== null || draft.saved !== null;
+  const textRef = useRef(draft.text);
+  textRef.current = draft.text;
+
+  useEffect(() => (shown ? registerDraftEditor() : undefined), [shown]);
 
   useEffect(
     () =>
       subscribeLiveAction((request) => {
-        if (request.action.type !== 'fill-draft-response') return false;
-        if (seed === null) return false;
-        edit(request.action.text);
+        const { action } = request;
+        if (action.type === 'add-to-draft') {
+          if (!shown) return false;
+          const next = addToDraft(textRef.current, action.text);
+          if (next.length > 8000) return false;
+          textRef.current = next;
+          edit(next);
+        } else if (action.type === 'fill-draft-response') {
+          if (seed === null) return false;
+          edit(action.text);
+        } else {
+          return false;
+        }
         setCopied(false);
         setCopyError(false);
         textareaRef.current?.focus();
         return true;
       }),
-    [seed, edit],
+    [seed, shown, edit],
   );
 
   // A saved draft can be reopened even before details are confirmed again.
