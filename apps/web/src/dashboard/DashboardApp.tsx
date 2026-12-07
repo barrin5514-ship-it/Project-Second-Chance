@@ -6,6 +6,7 @@ import DashIcon, { type DashIconName } from './DashIcon';
 import AnamMyraPanel from '../myra/AnamMyraPanel';
 import DocumentReview from './DocumentReview';
 import EmploymentJourney from './EmploymentJourney';
+import PathProgress from './PathProgress';
 import ManualEntry from './ManualEntry';
 import MyraPortrait from './MyraPortrait';
 import PrivacyControls from './PrivacyControls';
@@ -262,9 +263,6 @@ function ReviewView({
   );
 }
 
-/** The product's path, in order. No step is marked complete: none is tracked yet. */
-const PATH_VIEWS: readonly DashboardView[] = ['home', 'review', 'action-plan', 'court-records', 'legal-support'];
-
 function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTMLAnchorElement>) => void }): JSX.Element {
   const copy = useI18n().t.dashboardHome;
   const cards = [
@@ -275,20 +273,7 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
   ] as const;
   return (
     <>
-      <nav className="dash-path" aria-label={copy.pathLabel}>
-        <ol>
-          {copy.path.map((label, index) => (
-            <li key={label} aria-current={index === 0 ? 'step' : undefined}>
-              <a href={pathFor(PATH_VIEWS[index]!)} onClick={go(PATH_VIEWS[index]!)}>
-                <span className="dash-path-number" aria-hidden="true">
-                  {index + 1}
-                </span>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <PathProgress hrefFor={pathFor} go={go} />
       <div className="dash-grid dash-grid--tasks">
         {cards.map((card) => (
           <section key={card.key} className={`dash-card dash-card--${card.tone}`} aria-labelledby={`dash-card-${card.key}`}>

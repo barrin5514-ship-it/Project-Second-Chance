@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useI18n } from '../i18n/useI18n';
+import { DRAFT_COPY } from '../saveResume/draftCopy';
+import { useSavedDraft } from '../saveResume/useSavedDraft';
 import DocumentReview, { FIELD_LABELS } from './DocumentReview';
 import { subscribeLiveAction } from '../myra/liveJourneyActions';
 import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, type ExtractionReviewClient } from './extractionClient';
@@ -138,33 +141,35 @@ export function buildResponseDraft(fields: readonly FieldView[]): string | null 
 
 export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX.Element {
   const seed = buildResponseDraft(fields);
-  const [draft, setDraft] = useState(seed ?? '');
-  const [approved, setApproved] = useState(false);
+  const { lang } = useI18n();
+  const copyText = DRAFT_COPY[lang];
+  const draft = useSavedDraft(seed);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
-  const draftId = useRef(`draft-${Math.random().toString(36).slice(2)}`);
+  const headingId = useId();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const { edit } = draft;
 
   useEffect(
     () =>
       subscribeLiveAction((request) => {
         if (request.action.type !== 'fill-draft-response') return false;
         if (seed === null) return false;
-        setDraft(request.action.text);
-        setApproved(false);
+        edit(request.action.text);
         setCopied(false);
         setCopyError(false);
         textareaRef.current?.focus();
         return true;
       }),
-    [seed],
+    [seed, edit],
   );
 
-  if (seed === null) {
+  // A saved draft can be reopened even before details are confirmed again.
+  if (seed === null && draft.saved === null) {
     return (
-      <section className="journey-draft" aria-label="Draft a response">
-        <h3>Draft a response</h3>
-        <p>Confirm at least one detail before drafting a response.</p>
+      <section className="journey-draft" aria-labelledby={headingId} lang={lang}>
+        <h3 id={headingId}>{copyText.heading}</h3>
+        <p>{copyText.needsDetail}</p>
       </section>
     );
   }
@@ -172,53 +177,92 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
   const copy = async () => {
     setCopyError(false);
     try {
-      await navigator.clipboard.writeText(draft);
+      await navigator.clipboard.writeText(draft.text);
       setCopied(true);
     } catch {
       setCopyError(true);
     }
   };
 
+  const unsaved = draft.text !== draft.saved?.text;
+
   return (
-    <section className="journey-draft" aria-labelledby={draftId.current}>
-      <h3 id={draftId.current}>Draft a response</h3>
-      <p>This draft is yours to review and edit. It uses only the details you confirmed or corrected.</p>
+    <section className="journey-draft" aria-labelledby={headingId} lang={lang}>
+      <h3 id={headingId}>{copyText.heading}</h3>
+      <p>{copyText.intro}</p>
       <label>
-        Draft response
+        {copyText.label}
         <textarea
           ref={textareaRef}
-          rows={8}
-          value={draft}
+          rows={12}
+          maxLength={8000}
+          value={draft.text}
           onChange={(event) => {
-            setDraft(event.target.value);
-            setApproved(false);
+            draft.edit(event.target.value);
             setCopied(false);
           }}
         />
       </label>
+      <p className="journey-save-state" role="status">
+        {draft.storage === 'checking' ? copyText.checking : null}
+        {draft.storage === 'account' ? (draft.saving ? copyText.saving : unsaved ? copyText.notSaved : copyText.saved) : null}
+        {draft.storage === 'signed-out' ? (
+          <>
+            {copyText.signedOut} <a href="/account">{copyText.signIn}</a>
+          </>
+        ) : null}
+        {draft.storage === 'unavailable' ? copyText.unavailable : null}
+      </p>
+      {draft.conflict !== null ? (
+        <div role="alert" className="review-alert">
+          <p>{copyText.conflict}</p>
+          <div className="journey-actions">
+            <button type="button" onClick={draft.useSaved}>
+              {copyText.useSaved}
+            </button>
+            <button type="button" className="button-quiet" onClick={draft.keepMine}>
+              {copyText.keepMine}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {draft.failed ? (
+        <div role="alert" className="review-alert">
+          <p>{copyText.failed}</p>
+          <button type="button" className="button-quiet" onClick={draft.retry}>
+            {copyText.retry}
+          </button>
+        </div>
+      ) : null}
       <label className="journey-approval">
-        <input type="checkbox" checked={approved} onChange={(event) => setApproved(event.target.checked)} />
-        I have reviewed this draft and approve copying it.
+        <input
+          type="checkbox"
+          checked={draft.approved || draft.approving}
+          onChange={(event) => draft.approve(event.target.checked)}
+        />
+        {copyText.approval}
       </label>
       <div className="journey-actions">
-        <button type="button" disabled={!approved} onClick={() => void copy()}>
-          Copy draft
+        <button type="button" disabled={!draft.approved} onClick={() => void copy()}>
+          {copyText.copy}
         </button>
+        {draft.saved !== null ? (
+          <button type="button" className="button-quiet" onClick={draft.remove}>
+            {copyText.remove}
+          </button>
+        ) : null}
       </div>
       {copyError ? (
         <p role="alert" className="review-alert">
-          The draft could not be copied. Select and copy it yourself.
+          {copyText.copyFailed}
         </p>
       ) : null}
       {copied ? (
         <p role="status" className="review-status">
-          Draft copied. Nothing was sent or filed.
+          {copyText.copied}
         </p>
       ) : null}
-      <p className="journey-boundary">
-        Myra does not send this, file it or decide what it means. Review every word and get qualified help if you are
-        unsure.
-      </p>
+      <p className="journey-boundary">{copyText.boundary}</p>
     </section>
   );
 }

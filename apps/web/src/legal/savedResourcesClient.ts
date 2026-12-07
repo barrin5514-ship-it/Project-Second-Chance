@@ -15,6 +15,10 @@ export interface SavedResource {
 }
 
 class SignedOut extends Error {}
+class AccountChanged extends Error {}
+
+/** Names the sign-in that read the list, so a write cannot land elsewhere. */
+const SESSION_HEADER = 'X-PSC-Session-Ref';
 
 const PATH = '/api/resources/saved';
 /** A stalled request must not leave a button or a list waiting for ever. */
@@ -35,6 +39,7 @@ function isResource(value: unknown): value is SavedResource {
 async function call(url: string, init: RequestInit = {}): Promise<Response> {
   const response = await fetch(url, { credentials: 'same-origin', signal: AbortSignal.timeout(TIME_LIMIT_MS), ...init });
   if (response.status === 401) throw new SignedOut();
+  if (response.status === 409) throw new AccountChanged();
   return response;
 }
 
@@ -45,19 +50,22 @@ async function csrfToken(): Promise<string> {
   return body.csrfToken;
 }
 
-async function list(): Promise<SavedResource[]> {
+async function list(): Promise<{ resources: SavedResource[]; sessionRef: string | null }> {
   const response = await call(PATH, { headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error('list');
   const body = (await response.json()) as { resources?: unknown };
   if (!Array.isArray(body.resources) || !body.resources.every(isResource)) throw new Error('invalid-list');
-  return body.resources;
+  return { resources: body.resources, sessionRef: response.headers.get(SESSION_HEADER) };
 }
 
-async function save(sourceId: string): Promise<SavedResource> {
+const bound = (sessionRef: string | null): Record<string, string> =>
+  sessionRef === null ? {} : { [SESSION_HEADER]: sessionRef };
+
+async function save(sourceId: string, sessionRef: string | null): Promise<SavedResource> {
   const token = await csrfToken();
   const response = await call(PATH, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'x-csrf-token': token },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'x-csrf-token': token, ...bound(sessionRef) },
     body: JSON.stringify({ sourceId }),
   });
   if (!response.ok) throw new Error('save');
@@ -66,11 +74,11 @@ async function save(sourceId: string): Promise<SavedResource> {
   return body.resource;
 }
 
-async function remove(sourceId: string): Promise<void> {
+async function remove(sourceId: string, sessionRef: string | null): Promise<void> {
   const token = await csrfToken();
   const response = await call(`${PATH}/${encodeURIComponent(sourceId)}`, {
     method: 'DELETE',
-    headers: { Accept: 'application/json', 'x-csrf-token': token },
+    headers: { Accept: 'application/json', 'x-csrf-token': token, ...bound(sessionRef) },
   });
   // 404 means it is already not saved, which is what was asked for.
   if (!response.ok && response.status !== 404) throw new Error('remove');
@@ -103,6 +111,7 @@ export function useSavedResources(enabled: boolean): SavedResourcesState {
   // Answers that belong to an earlier session or an unmounted page are ignored.
   const generation = useRef(0);
   const inFlight = useRef(new Set<string>());
+  const session = useRef<string | null>(null);
 
   const clear = useCallback(() => {
     generation.current += 1;
@@ -117,9 +126,10 @@ export function useSavedResources(enabled: boolean): SavedResourcesState {
   const fetchList = useCallback(async () => {
     const current = generation.current;
     try {
-      const resources = await list();
+      const found = await list();
       if (current !== generation.current) return;
-      setItems(resources);
+      session.current = found.sessionRef;
+      setItems(found.resources);
       setStatus('ready');
     } catch (error) {
       if (current !== generation.current) return;
@@ -171,6 +181,10 @@ export function useSavedResources(enabled: boolean): SavedResourcesState {
         setChanged(kind);
       } catch (error) {
         if (current !== generation.current) return;
+        if (error instanceof AccountChanged) {
+          reload();
+          return;
+        }
         if (error instanceof SignedOut) {
           setItems([]);
           setStatus('signed-out');
@@ -181,7 +195,7 @@ export function useSavedResources(enabled: boolean): SavedResourcesState {
       inFlight.current.delete(sourceId);
       setBusy(new Set(inFlight.current));
     },
-    [],
+    [reload],
   );
 
   return {
@@ -193,12 +207,12 @@ export function useSavedResources(enabled: boolean): SavedResourcesState {
     reload,
     save: (sourceId) =>
       void change(sourceId, 'saved', async () => {
-        const resource = await save(sourceId);
+        const resource = await save(sourceId, session.current);
         return (rows) => [resource, ...rows.filter((item) => item.sourceId !== sourceId)];
       }),
     remove: (sourceId) =>
       void change(sourceId, 'removed', async () => {
-        await remove(sourceId);
+        await remove(sourceId, session.current);
         return (rows) => rows.filter((item) => item.sourceId !== sourceId);
       }),
   };

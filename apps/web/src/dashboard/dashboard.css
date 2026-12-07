@@ -1660,6 +1660,38 @@ body.myra-companion-docked .dash-main-primary {
   color: #fffdf8;
 }
 
+.dash-path-state {
+  display: block;
+  margin-top: 0.2rem;
+  color: #4b5a6e;
+  font-size: 0.78rem;
+}
+
+.dash-path-toggle {
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #b8893f;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #0f2440;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.dash-path li[data-state='completed'] .dash-path-number {
+  border-color: #1f6a57;
+  background: #1f6a57;
+  color: #fffdf8;
+}
+
+.dash-path-note {
+  margin: -0.75rem 0 1.25rem;
+  color: #4b5a6e;
+  font-size: 0.85rem;
+}
+
 .dash-grid--tasks .dash-card {
   display: flex;
   flex-direction: column;
@@ -1710,6 +1742,22 @@ body.myra-companion-docked .dash-main-primary {
     display: flex;
     align-items: center;
     gap: 0.75rem;
+  }
+
+  .dash-path li[data-state] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .dash-path li[data-state] .dash-path-state {
+    grid-row: 2;
+    margin-left: 2.75rem;
+  }
+
+  .dash-path li[data-state] .dash-path-toggle {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 }
 
