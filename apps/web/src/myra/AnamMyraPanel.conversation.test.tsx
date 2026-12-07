@@ -280,3 +280,40 @@ describe("Myra's drafting tool against the real draft box", () => {
     expect(opened).toEqual(['/dashboard/employment-notice']);
   });
 });
+
+// Found in the live check of 2026-12-07.
+describe('what Myra is told about the app', () => {
+  it('says at the start that nothing can be sent from the app, only copied after approval', async () => {
+    await goLive();
+
+    expect(contexts()).toMatch(/cannot send, file or email anything/i);
+    expect(contexts()).toMatch(/copy/i);
+    expect(contexts()).toMatch(/never describe silence/i);
+  });
+
+  it('asks for the formal form of address in Spanish', async () => {
+    setLanguage('es');
+    await goLive(/Acepto una sesión con el avatar en vivo de Anam/, es.live.start);
+
+    expect(contexts()).toMatch(/usted/);
+    expect(contexts()).toMatch(/cannot send, file or email anything/i);
+  });
+});
+
+describe('stray cue tags in Myra captions', () => {
+  it('hides a bracketed cue at the start of what Myra says, and leaves the person’s words alone', async () => {
+    await goLive();
+
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { id: 'p1', role: 'persona', content: '[tí] He preparado esa frase.' },
+        { id: 'u9', role: 'user', content: '[note] my own words' },
+      ]);
+    });
+
+    const captions = screen.getByLabelText(en.live.captionsLabel);
+    expect(captions).toHaveTextContent('He preparado esa frase.');
+    expect(captions).not.toHaveTextContent('[tí]');
+    expect(captions).toHaveTextContent('[note] my own words');
+  });
+});

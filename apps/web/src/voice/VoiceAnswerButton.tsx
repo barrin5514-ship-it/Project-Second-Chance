@@ -146,12 +146,16 @@ export default function VoiceAnswerButton({ label, onText, disabled = false }: V
       recognition.continuous = false;
       recognition.interimResults = false;
       recognition.lang = SPEECH_TAGS[lang];
+      // A recognizer that was stopped or replaced can still report; only the one in use counts.
+      const inUse = () => recognitionRef.current === recognition;
       recognition.onstart = () => {
+        if (!inUse()) return;
         setFailed(false);
         setListening(true);
         setMessage('listening');
       };
       recognition.onresult = (event) => {
+        if (!inUse()) return;
         const transcripts: string[] = [];
         for (let index = event.resultIndex; index < event.results.length; index += 1) {
           const result = event.results[index];
@@ -166,6 +170,7 @@ export default function VoiceAnswerButton({ label, onText, disabled = false }: V
         }
       };
       recognition.onerror = (event) => {
+        if (!inUse()) return;
         setListening(false);
         setFailed(true);
         const reason = event.error ?? 'unknown';
@@ -178,6 +183,7 @@ export default function VoiceAnswerButton({ label, onText, disabled = false }: V
         }
       };
       recognition.onend = () => {
+        if (!inUse()) return;
         setListening(false);
       };
       recognitionRef.current = recognition;

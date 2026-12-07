@@ -36,8 +36,15 @@ const GREETING_FALLBACK_MS = 4_000;
 /** What Myra is told about the app language. Context only: it does not make her speak. */
 const LANGUAGE_CONTEXT = {
   en: 'The user chose English in the app. Speak and reply in English unless they ask for another language.',
-  es: 'The user chose Spanish in the app. Speak and reply in Spanish unless they ask for another language.',
+  es: 'The user chose Spanish in the app. Speak and reply in Spanish unless they ask for another language. Address them formally as "usted".',
 } as const;
+
+/** Facts the persona's own prompt cannot know; a live reply once offered to help send a letter from the app. */
+const APP_FACTS =
+  'This app cannot send, file or email anything and has no send button: after approving a draft the person can only copy it. Never offer to help send it from the app. Never describe silence or add stage directions; if the person is quiet, simply wait.';
+
+/** The speech model sometimes leaves a short cue such as "[tí]" at the start of a reply. */
+const withoutCue = (text: string): string => text.replace(/^(?:\s*\[[^\]\n]{1,16}\])+\s*/, '');
 
 const PAGE_NAMES_ES: Record<string, string> = {
   dashboard: 'Panel',
@@ -600,11 +607,16 @@ export default function AnamMyraPanel({
         if (generation !== generationRef.current || !mountedRef.current) return;
         const next = messages
           .filter((message) => typeof message.content === 'string' && message.content.trim().length > 0)
-          .map((message, index) => ({
-            id: typeof message.id === 'string' && message.id.length > 0 ? message.id : `message-${index}`,
-            role: message.role === 'user' ? ('user' as const) : ('myra' as const),
-            text: message.content.trim().slice(0, MAX_CAPTION_TEXT),
-          }));
+          .map((message, index) => {
+            const role = message.role === 'user' ? ('user' as const) : ('myra' as const);
+            const content = message.content.trim();
+            return {
+              id: typeof message.id === 'string' && message.id.length > 0 ? message.id : `message-${index}`,
+              role,
+              text: (role === 'myra' ? withoutCue(content) : content).slice(0, MAX_CAPTION_TEXT),
+            };
+          })
+          .filter((caption) => caption.text.length > 0);
         historyRef.current = next;
         for (const caption of next) {
           if (caption.role !== 'user' || offeredMessagesRef.current.has(caption.id)) continue;
@@ -629,8 +641,9 @@ export default function AnamMyraPanel({
         if (piece?.role === 'user' || typeof piece?.id !== 'string' || typeof piece.content !== 'string') return;
         const spoken = ((streamedRef.current.get(piece.id) ?? '') + piece.content).slice(0, MAX_CAPTION_TEXT);
         streamedRef.current.set(piece.id, spoken);
-        if (spoken.trim().length === 0) return;
-        setCaptions((current) => mergeCaptions(current, [{ id: piece.id, role: 'myra', text: spoken.trim() }]));
+        const shownText = withoutCue(spoken.trim());
+        if (shownText.length === 0) return;
+        setCaptions((current) => mergeCaptions(current, [{ id: piece.id, role: 'myra', text: shownText }]));
       });
 
       // This only initiates the connection. The panel does not claim "live"
@@ -724,7 +737,7 @@ export default function AnamMyraPanel({
   }
 
   useEffect(() => {
-    if (phase === 'live') tellMyra(LANGUAGE_CONTEXT[lang]);
+    if (phase === 'live') tellMyra(`${LANGUAGE_CONTEXT[lang]} ${APP_FACTS}`);
     // tellMyra only touches the client ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, lang]);
