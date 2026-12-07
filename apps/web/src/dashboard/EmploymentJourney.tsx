@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n/useI18n';
 import { DRAFT_COPY } from '../saveResume/draftCopy';
 import { useJourneyResume } from '../saveResume/useJourneyResume';
@@ -9,12 +9,21 @@ import type { Language } from '../i18n/languages';
 import { subscribeLiveAction } from '../myra/liveJourneyActions';
 import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, type ExtractionReviewClient } from './extractionClient';
 import type { Extraction, FieldView, PageView, ReadyExtraction } from './extractionTypes';
+import { DOCUMENT_COPY } from './documentCopy';
+import type { DemoDocumentSource, OpenedDemoDocument } from './demoDocuments';
 
 export interface EmploymentJourneyProps {
   client: ExtractionReviewClient;
   /** Live dashboard selection; synthetic preview defaults keep the sample ids. */
   caseId?: string;
   documentId?: string;
+  /** Signed-in fictional documents. Without them the on-page sample is used. */
+  demoDocuments?: DemoDocumentSource | null;
+  /** The opened document, held by the dashboard so other screens use it too. */
+  opened?: OpenedDemoDocument | null;
+  onOpened?: (document: OpenedDemoDocument | null) => void;
+  /** Link to the action plan for the opened document. */
+  actionPlanLink?: ReactNode;
 }
 
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -282,7 +291,15 @@ export default function EmploymentJourney({
   client,
   caseId = SYNTHETIC_CASE_ID,
   documentId = SYNTHETIC_DOCUMENT_ID,
+  demoDocuments = null,
+  opened = null,
+  onOpened,
+  actionPlanLink,
 }: EmploymentJourneyProps): JSX.Element {
+  const [openProblem, setOpenProblem] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const active = opened ?? { client, caseId, documentId };
+  const kind = opened?.kind ?? 'employment-notice';
   const [step, setStep] = useState<Step>(1);
   const [extraction, setExtraction] = useState<Extraction | null>(null);
   const [readProblem, setReadProblem] = useState(false);
@@ -293,6 +310,7 @@ export default function EmploymentJourney({
   const { lang } = useI18n();
   const copy = JOURNEY_COPY[lang].journey;
   const labels = JOURNEY_COPY[lang].fields;
+  const documentCopy = DOCUMENT_COPY[lang];
   const stepName = (value: Step) => copy.steps[value - 1]!;
 
   // Steps 1 and 2 are the start and the wait; neither is a place to return to.
@@ -312,6 +330,17 @@ export default function EmploymentJourney({
     };
   }, [client, caseId, documentId]);
 
+  const hadOpened = useRef(opened !== null);
+  useEffect(() => {
+    if (hadOpened.current && opened === null) {
+      selectionGeneration.current += 1;
+      setStep(1);
+      setExtraction(null);
+      setReadProblem(false);
+    }
+    hadOpened.current = opened !== null;
+  }, [opened]);
+
   // Move focus to the new step's heading so keyboard and screen-reader users
   // land on the change. Never on the first render: that would steal focus
   // (a first-render flag is not enough under StrictMode's repeated effects).
@@ -321,12 +350,12 @@ export default function EmploymentJourney({
     headingRef.current?.focus();
   }, [step]);
 
-  const read = async (target: Step = 3) => {
+  const read = async (target: Step = 3, from: typeof active = active) => {
     const generation = selectionGeneration.current;
     setStep(2);
     setReadProblem(false);
     try {
-      const load = await client.requestExtraction(caseId, documentId);
+      const load = await from.client.requestExtraction(from.caseId, from.documentId);
       if (generation !== selectionGeneration.current) return;
       if (load.kind === 'loaded') {
         setExtraction(load.extraction);
@@ -340,31 +369,101 @@ export default function EmploymentJourney({
     setReadProblem(true);
   };
 
+  const openDocument = async (id: string, target: Step = 3) => {
+    if (demoDocuments === null) return;
+    const generation = selectionGeneration.current;
+    setOpenProblem(false);
+    setOpening(true);
+    try {
+      const next = await demoDocuments.open(id);
+      if (generation !== selectionGeneration.current) return;
+      onOpened?.(next);
+      await read(target, next);
+    } catch {
+      if (generation === selectionGeneration.current) setOpenProblem(true);
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  const useSample = () => {
+    onOpened?.(null);
+    void read(3, { client, caseId, documentId });
+  };
+
+  const stopped = savedStep !== null && savedStep >= 3 ? (savedStep as Step) : null;
+
   const ready: ReadyExtraction | null = extraction?.status === 'ready' ? extraction : null;
   const back = (to: Step) => () => setStep(to);
 
   let content: JSX.Element;
   switch (step) {
     case 1:
-      content = (
-        <>
-          <p>{copy.about}</p>
-          <p className="journey-boundary">
-            <strong>{copy.sampleOnly}</strong> {copy.sampleOnlyDetail}
-          </p>
-          <button type="button" onClick={() => void read()}>
-            {copy.useSample}
-          </button>
-          {savedStep !== null && savedStep >= 3 ? (
-            <div className="journey-resume">
-              <p>{copy.stoppedAt(savedStep, stepName(savedStep as Step))}</p>
-              <button type="button" className="button-quiet" onClick={() => void read(savedStep as Step)}>
-                {copy.continueSaved}
-              </button>
-            </div>
-          ) : null}
-        </>
-      );
+      content =
+        demoDocuments !== null ? (
+          <>
+            <p>{documentCopy.about}</p>
+            <p className="journey-boundary">
+              <strong>{documentCopy.fictionalOnly}</strong> {documentCopy.fictionalOnlyDetail}
+            </p>
+            {stopped !== null ? <p>{copy.stoppedAt(stopped, stepName(stopped))}</p> : null}
+            <ul aria-label={documentCopy.listLabel} className="journey-documents">
+              {demoDocuments.documents.map((item) => {
+                const title = lang === 'es' ? item.titleEs : item.titleEn;
+                return (
+                  <li key={item.id}>
+                    <h3>{title}</h3>
+                    <p>{lang === 'es' ? item.summaryEs : item.summaryEn}</p>
+                    <div className="journey-actions">
+                      <button type="button" disabled={opening} onClick={() => void openDocument(item.id)}>
+                        {documentCopy.open(title)}
+                      </button>
+                      {stopped !== null ? (
+                        <button
+                          type="button"
+                          className="button-quiet"
+                          disabled={opening}
+                          onClick={() => void openDocument(item.id, stopped)}
+                        >
+                          {documentCopy.openAt(title, stopped)}
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {opening ? <p role="status">{documentCopy.opening}</p> : null}
+            {openProblem ? (
+              <>
+                <p role="alert" className="review-alert">
+                  {documentCopy.openProblem}
+                </p>
+                <button type="button" className="button-quiet" onClick={useSample}>
+                  {copy.useSample}
+                </button>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <p>{copy.about}</p>
+            <p className="journey-boundary">
+              <strong>{copy.sampleOnly}</strong> {copy.sampleOnlyDetail}
+            </p>
+            <button type="button" onClick={() => void read()}>
+              {copy.useSample}
+            </button>
+            {stopped !== null ? (
+              <div className="journey-resume">
+                <p>{copy.stoppedAt(stopped, stepName(stopped))}</p>
+                <button type="button" className="button-quiet" onClick={() => void read(stopped)}>
+                  {copy.continueSaved}
+                </button>
+              </div>
+            ) : null}
+          </>
+        );
       break;
     case 2:
       content =
@@ -376,7 +475,7 @@ export default function EmploymentJourney({
         ) : (
           <>
             <p role="alert" className="review-alert">
-              {copy.readProblem}
+              {opened !== null ? documentCopy.readProblem : copy.readProblem}
             </p>
             <div className="journey-actions">
               <button type="button" onClick={() => void read()}>
@@ -433,8 +532,8 @@ export default function EmploymentJourney({
         <>
           {extraction !== null ? (
             <DocumentReview
-              client={client}
-              caseId={caseId}
+              client={active.client}
+              caseId={active.caseId}
               initialLoad={{ kind: 'loaded', extraction }}
               onUpdated={setExtraction}
             />
@@ -456,8 +555,8 @@ export default function EmploymentJourney({
       const notRead = extraction !== null ? withheldPages(extraction) : [];
       content = (
         <>
-          <h3>{copy.mayBe}</h3>
-          <p>{explainNotice(ready?.fields ?? [], lang).text}</p>
+          <h3>{kind === 'employment-notice' ? copy.mayBe : documentCopy.mayBe}</h3>
+          <p>{kind === 'employment-notice' ? explainNotice(ready?.fields ?? [], lang).text : documentCopy.explain[kind]}</p>
           <h3>{copy.dates}</h3>
           {statedNoticeDates(ready?.fields ?? []).length > 0 ? (
             <ul aria-label={copy.dates}>
@@ -499,12 +598,17 @@ export default function EmploymentJourney({
 
           <h3>{copy.nextSteps}</h3>
           <ul className="journey-next">
-            {copy.next.map((item) => (
+            {(kind === 'employment-notice' ? copy.next : documentCopy.next[kind]).map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-          {copy.letterLanguage !== '' ? <p className="journey-boundary">{copy.letterLanguage}</p> : null}
-          <ResponseDraft fields={ready?.fields ?? []} />
+          {actionPlanLink}
+          {kind === 'employment-notice' ? (
+            <>
+              {copy.letterLanguage !== '' ? <p className="journey-boundary">{copy.letterLanguage}</p> : null}
+              <ResponseDraft fields={ready?.fields ?? []} />
+            </>
+          ) : null}
           <p className="journey-boundary">{copy.boundary}</p>
           <div className="journey-actions">
             <button type="button" className="button-quiet" onClick={back(4)}>
@@ -518,7 +622,11 @@ export default function EmploymentJourney({
   }
 
   return (
-    <section className="journey" aria-label={copy.regionLabel} lang={lang}>
+    <section
+      className="journey"
+      aria-label={kind === 'employment-notice' ? copy.regionLabel : documentCopy.regionLabel}
+      lang={lang}
+    >
       <ol aria-label={copy.progressLabel} className="journey-progress">
         {STEPS.map((s) => (
           <li

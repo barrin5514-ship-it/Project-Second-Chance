@@ -836,6 +836,27 @@
   margin-top: 0.75rem;
 }
 
+.journey-documents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.journey-documents > li {
+  border-top: 1px solid currentColor;
+  border-top-color: color-mix(in srgb, currentColor 18%, transparent);
+  padding: 0.75rem 0 1rem;
+}
+
+.journey-documents h3 {
+  margin: 0 0 0.25rem;
+}
+
+.journey-documents button {
+  max-width: 100%;
+  white-space: normal;
+}
+
 /* Journey */
 .journey-progress {
   list-style: none;

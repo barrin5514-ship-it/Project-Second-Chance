@@ -5,6 +5,9 @@ import CourtResources from './CourtResources';
 import DashIcon, { type DashIconName } from './DashIcon';
 import AnamMyraPanel from '../myra/AnamMyraPanel';
 import DocumentReview from './DocumentReview';
+import { loadDemoDocumentSource, type DemoDocumentSource, type OpenedDemoDocument } from './demoDocuments';
+import { DOCUMENT_COPY } from './documentCopy';
+import { useDemoDocuments } from './useDemoDocuments';
 import EmploymentJourney from './EmploymentJourney';
 import PathProgress from './PathProgress';
 import ManualEntry from './ManualEntry';
@@ -89,6 +92,8 @@ const TITLES: Record<DashboardView, string> = {
   assistant: 'Myra, your guide',
 };
 
+const openedSelection = ({ client, caseId, documentId }: OpenedDemoDocument) => ({ client, caseId, documentId });
+
 export function viewFromPath(path: string): DashboardView {
   const clean = path.replace(/\/+$/, '');
   return NAV.find((item) => item.path === clean)?.view ?? 'home';
@@ -112,6 +117,8 @@ export interface DashboardAppProps {
   /** Live API mode: the selected owned case/document. Synthetic mode ignores these. */
   caseId?: string;
   documentId?: string;
+  /** Injected by tests; defaults to the signed-in account's fictional documents. */
+  loadDemoDocuments?: () => Promise<DemoDocumentSource | null>;
 }
 
 const PREVIEW_STATES: readonly SyntheticScenario[] = ['sample', 'reader-updated', 'no-readable-text'];
@@ -441,6 +448,7 @@ export default function DashboardApp({
   initialView = 'home',
   caseId,
   documentId,
+  loadDemoDocuments = loadDemoDocumentSource,
 }: DashboardAppProps): JSX.Element {
   // Each "clear the preview" bumps the generation and swaps in a fresh
   // fictional double. Only an in-page double can be cleared; a connected
@@ -452,12 +460,16 @@ export default function DashboardApp({
   );
   const canClear = reviewClient.mode === 'ui-only-synthetic';
   const [view, setView] = useState<DashboardView>(initialView);
+  // Asked for only on the walkthrough, and only by the sample dashboard: a
+  // connected one already has a chosen case and document.
+  const demo = useDemoDocuments(canClear && view === 'employment', loadDemoDocuments);
   const [menuOpen, setMenuOpen] = useState(false);
   const { inShell } = useCompanion();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const focusedView = useRef<DashboardView>(initialView);
   const navId = useId();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const documentCopy = DOCUMENT_COPY[lang];
 
   useEffect(() => {
     const onPop = () => setView(viewFromPath(window.location.pathname));
@@ -491,6 +503,12 @@ export default function DashboardApp({
       }),
     [navigate],
   );
+
+  const selection = {
+    client: reviewClient,
+    ...(caseId === undefined ? {} : { caseId }),
+    ...(documentId === undefined ? {} : { documentId }),
+  };
 
   const go = useCallback(
     (next: DashboardView) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -568,7 +586,9 @@ export default function DashboardApp({
 
       <main id="dash-main" className="dash-main">
         <h1 ref={headingRef} tabIndex={-1}>
-          {t.dashboard.titles[view]}
+          {view === 'employment' && demo.opened !== null && demo.opened.kind !== 'employment-notice'
+            ? documentCopy.title
+            : t.dashboard.titles[view]}
         </h1>
         {/* The wrapper is always rendered so switching views never remounts the
             guidance or view content; only the welcome view adds the column. */}
@@ -592,27 +612,32 @@ export default function DashboardApp({
             <GuidanceAssistant currentView={view} navigate={navigate} initialMode={guidanceModeFromLocation()} />
             {view === 'settings' ? <Settings /> : null}
             {view === 'home' ? <HomeView go={go} /> : null}
-            {view === 'review' ? (
-              <ReviewView
-                client={reviewClient}
-                {...(caseId === undefined ? {} : { caseId })}
-                {...(documentId === undefined ? {} : { documentId })}
-              />
+            {demo.opened !== null && (view === 'review' || view === 'action-plan') ? (
+              <p className="journey-boundary">
+                {documentCopy.showing(lang === 'es' ? demo.opened.titleEs : demo.opened.titleEn)}
+              </p>
             ) : null}
+            {view === 'review' ? <ReviewView {...(demo.opened === null ? selection : openedSelection(demo.opened))} /> : null}
             {view === 'employment' ? (
               <EmploymentJourney
-                client={reviewClient}
-                {...(caseId === undefined ? {} : { caseId })}
-                {...(documentId === undefined ? {} : { documentId })}
+                {...selection}
+                demoDocuments={demo.source}
+                opened={demo.opened}
+                onOpened={demo.setOpened}
+                actionPlanLink={
+                  <p>
+                    <a href={pathFor('action-plan')} onClick={go('action-plan')}>
+                      {documentCopy.seePlan}
+                    </a>
+                  </p>
+                }
               />
             ) : null}
             {view === 'action-plan' ? (
               <ActionPlan
-                client={reviewClient}
+                {...(demo.opened === null ? selection : openedSelection(demo.opened))}
                 hrefFor={pathFor}
                 onNavigate={(to, event) => go(to)(event)}
-                {...(caseId === undefined ? {} : { caseId })}
-                {...(documentId === undefined ? {} : { documentId })}
               />
             ) : null}
             {view === 'court-records' ? <CourtResources /> : null}
