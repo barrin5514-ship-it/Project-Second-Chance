@@ -118,7 +118,7 @@ describe('single Myra presence on /dashboard', () => {
     mockMedia();
     window.history.replaceState(null, '', '/dashboard');
     render(<AppShell />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 })).toBeInTheDocument();
 
     expect(document.querySelectorAll('[data-myra-companion]')).toHaveLength(1);
     expect(companion()).toHaveAttribute('data-layout', 'docked');
@@ -140,7 +140,7 @@ describe('single Myra presence on /dashboard', () => {
     mockMedia();
     window.history.replaceState(null, '', '/dashboard');
     render(<AppShell />);
-    await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 });
+    await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 });
     const card = companion();
     expect(within(card).getByRole('img', { name: /myra, an ai guide/i })).toBeInTheDocument();
     const intro = within(card).getByText(/i.m myra, an ai guide, not a person/i);

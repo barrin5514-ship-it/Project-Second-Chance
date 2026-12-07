@@ -262,69 +262,63 @@ function ReviewView({
   );
 }
 
+/** The product's path, in order. No step is marked complete: none is tracked yet. */
+const PATH_VIEWS: readonly DashboardView[] = ['home', 'review', 'action-plan', 'court-records', 'legal-support'];
+
 function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTMLAnchorElement>) => void }): JSX.Element {
   const copy = useI18n().t.dashboardHome;
+  const cards = [
+    { key: 'documents', tone: 'blue', icon: 'document', view: 'review', heading: copy.reviewHeading, body: copy.reviewBody, link: copy.reviewLink },
+    { key: 'plan', tone: 'lavender', icon: 'plan', view: 'action-plan', heading: copy.planHeading, body: copy.planBody, link: copy.planLink },
+    { key: 'court', tone: 'green', icon: 'court', view: 'court-records', heading: copy.courtHeading, body: copy.courtBody, link: copy.courtLink },
+    { key: 'support', tone: 'peach', icon: 'shield', view: 'legal-support', heading: copy.supportHeading, body: copy.supportBody, link: copy.supportLink },
+  ] as const;
   return (
     <>
-      {/* Myra herself is the docked companion card beside this column (or the
-          corner companion on narrower screens); the welcome view adds no
-          second Myra introduction. */}
-      <div className="dash-grid">
-        <section className="dash-card dash-card--blue" aria-labelledby="dash-card-review">
-          <h2 id="dash-card-review">
-            <span className="dash-card-icon" aria-hidden="true">
-              <DashIcon name="document" size={22} />
-            </span>
-            {copy.reviewHeading}
-          </h2>
-          <p>{copy.reviewBody}</p>
-          <a className="dash-card-link" href={pathFor('review')} onClick={go('review')}>
-            {copy.reviewLink} <DashIcon name="arrow" size={16} />
-          </a>
-        </section>
-        <section className="dash-card dash-card--lavender" aria-labelledby="dash-card-steps">
-          <h2 id="dash-card-steps">
-            <span className="dash-card-icon" aria-hidden="true">
-              <DashIcon name="plan" size={22} />
-            </span>
-            {copy.stepsHeading}
-          </h2>
-          <ol className="dash-steps">
-            {copy.steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-          <a className="button-link dash-walkthrough-cta" href={pathFor('employment')} onClick={go('employment')}>
-            {copy.walkthroughCta}
-            <DashIcon name="arrow" size={18} />
-          </a>
-        </section>
-        <section className="dash-card dash-card--green" aria-labelledby="dash-card-assistant">
-          <h2 id="dash-card-assistant">
-            <span className="dash-card-icon" aria-hidden="true">
-              <DashIcon name="sparkle" size={22} />
-            </span>
-            {copy.askHeading}
-          </h2>
-          <p>{copy.askBody}</p>
-          <a className="dash-card-link" href={pathFor('assistant')} onClick={go('assistant')}>
-            {copy.askLink} <DashIcon name="arrow" size={16} />
-          </a>
-        </section>
-        <section className="dash-card dash-card--peach" aria-labelledby="dash-card-limits">
-          <h2 id="dash-card-limits">
-            <span className="dash-card-icon" aria-hidden="true">
-              <DashIcon name="shield" size={22} />
-            </span>
-            {copy.limitsHeading}
-          </h2>
-          <ul>
-            {copy.limits.map((limit) => (
-              <li key={limit}>{limit}</li>
-            ))}
-          </ul>
-        </section>
+      <nav className="dash-path" aria-label={copy.pathLabel}>
+        <ol>
+          {copy.path.map((label, index) => (
+            <li key={label} aria-current={index === 0 ? 'step' : undefined}>
+              <a href={pathFor(PATH_VIEWS[index]!)} onClick={go(PATH_VIEWS[index]!)}>
+                <span className="dash-path-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div className="dash-grid dash-grid--tasks">
+        {cards.map((card) => (
+          <section key={card.key} className={`dash-card dash-card--${card.tone}`} aria-labelledby={`dash-card-${card.key}`}>
+            <h2 id={`dash-card-${card.key}`}>
+              <span className="dash-card-icon" aria-hidden="true">
+                <DashIcon name={card.icon} size={22} />
+              </span>
+              {card.heading}
+            </h2>
+            <p>{card.body}</p>
+            <a className="dash-card-link" href={pathFor(card.view)} onClick={go(card.view)}>
+              {card.link} <DashIcon name="arrow" size={16} />
+            </a>
+            {card.key === 'documents' ? (
+              <a className="button-link dash-walkthrough-cta" href={pathFor('employment')} onClick={go('employment')}>
+                {copy.walkthroughCta}
+                <DashIcon name="arrow" size={18} />
+              </a>
+            ) : null}
+          </section>
+        ))}
       </div>
+      <section className="dash-limits" aria-labelledby="dash-limits-heading">
+        <h2 id="dash-limits-heading">{copy.limitsHeading}</h2>
+        <ul>
+          {copy.limits.map((limit) => (
+            <li key={limit}>{limit}</li>
+          ))}
+        </ul>
+      </section>
       <DemoCases />
     </>
   );
@@ -510,9 +504,7 @@ export default function DashboardApp({
             <span className="dash-brand-tagline">{t.dashboard.tagline}</span>
           </span>
         </span>
-        <span className="dash-boundary">
-          {reviewClient.mode === 'api' ? t.dashboard.boundaryApi : t.dashboard.boundaryPreview}
-        </span>
+        {reviewClient.mode === 'api' ? <span className="dash-boundary">{t.dashboard.boundaryApi}</span> : null}
         <LanguageSelector className="dash-language" />
       </header>
 
@@ -532,6 +524,14 @@ export default function DashboardApp({
               </a>
             </li>
           ))}
+          <li>
+            <a href="/account">
+              <span className="dash-nav-icon" aria-hidden="true">
+                <DashIcon name="arrow" size={20} />
+              </span>
+              {t.dashboard.accountLink}
+            </a>
+          </li>
         </ul>
         <p className="dash-sidebar-note">{t.dashboard.sidebarNote}</p>
       </nav>

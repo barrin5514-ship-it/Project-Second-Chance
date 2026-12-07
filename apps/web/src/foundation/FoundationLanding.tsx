@@ -217,7 +217,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
           <a href="#capabilities">{t.nav.resources}</a>
           <a href="/dashboard/privacy">{t.nav.privacy}</a>
           <LanguageSelector className="landing-language" />
-          <a className="landing-signin" href="/account">
+          <a className="landing-signin" href="/account?next=dashboard">
             {t.nav.signIn}
           </a>
         </nav>
@@ -229,7 +229,7 @@ export default function FoundationLanding({ loadHealth = fetchHealth }: Foundati
           <h1 id="landing-hero-heading">{t.landing.heading}</h1>
           <p className="landing-hero-lead">{t.landing.lead}</p>
           <div className="landing-hero-actions">
-            <a className="landing-get-started" href="/account">
+            <a className="landing-get-started" href="/account?next=dashboard">
               {t.landing.getStarted}
               <DashIcon name="arrow" size={20} />
             </a>

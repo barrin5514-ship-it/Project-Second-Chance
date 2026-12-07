@@ -118,7 +118,7 @@ test.describe('Myra companion on a phone viewport', () => {
 
   test('the account page create action can be brought clear of the expanded sheet', async ({ page }) => {
     await page.goto('/account');
-    await expect(page.getByRole('heading', { name: /create a fictional account/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^create account$/i })).toBeVisible();
     await page.getByRole('button', { name: 'Ask Myra' }).click();
     await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
 
@@ -167,19 +167,15 @@ test.describe('focus after an in-document page change', () => {
     await page.locator('#create-email').fill(email);
     await page.locator('#create-password').fill(PASSWORD);
     await page.getByRole('button', { name: /create account/i }).click();
-    await expect(page.getByRole('main').getByRole('status')).toContainText(/account request accepted/i);
-    await page.locator('#signin-password').fill(PASSWORD);
-    await page.getByRole('button', { name: /^sign in$/i }).click();
-    await expect(page.getByRole('heading', { name: /you are signed in/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard$/);
 
-    await page.goto('/');
     await page.evaluate(() => {
       (window as unknown as { __shellMarker?: string }).__shellMarker = 'same-document';
     });
-    await page.getByRole('link', { name: /sign in/i }).click();
+    await page.getByRole('link', { name: 'Account and sign out' }).click();
 
     await expect(page).toHaveURL(/\/account$/);
-    await expect(page.getByRole('heading', { name: /where would you like to start/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /you are signed in/i })).toBeVisible();
     await expect(page.getByTestId('shell-route-announcer')).toHaveText('Page changed: Account');
     // The page swapped in-document; it was not a full reload.
     expect(await page.evaluate(() => (window as unknown as { __shellMarker?: string }).__shellMarker)).toBe(

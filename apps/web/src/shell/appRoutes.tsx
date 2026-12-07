@@ -3,6 +3,7 @@ import FoundationLanding from '../foundation/FoundationLanding';
 import AccountPage from '../account/AccountPage';
 import CasesPage from '../cases/CasesPage';
 import LegalPage from '../legal/LegalPage';
+import { navigateApp } from './appNavigation';
 import { useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
 
@@ -123,7 +124,7 @@ function PageLoading(): JSX.Element {
 function routeElement(route: ShellRoute): ReactNode {
   switch (route.key) {
     case 'account':
-      return <AccountPage />;
+      return <AccountPage continueIntoApp={(options) => navigateApp('/dashboard', options)} />;
     case 'legal':
       return <LegalPage />;
     case 'cases':

@@ -32,22 +32,29 @@ async function createAccount(page: Page, email: string): Promise<void> {
   await page.locator('#create-email').fill(email);
   await page.locator('#create-password').fill(PASSWORD);
   await page.getByRole('button', { name: /create account/i }).click();
-  await expect(page.getByRole('main').getByRole('status')).toContainText(/account request accepted/i);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 async function signIn(page: Page, email: string): Promise<void> {
   if (!page.url().endsWith('/account')) await page.goto('/account');
-  await page.locator('#signin-email').fill(email);
-  await page.locator('#signin-password').fill(PASSWORD);
-  await page.getByRole('button', { name: /^sign in$/i }).click();
-  await expect(page.getByRole('heading', { name: /you are signed in/i })).toBeVisible();
+  const signedIn = page.getByRole('heading', { name: /you are signed in/i });
+  await expect(signedIn.or(page.locator('#signin-email'))).toBeVisible();
+  if (!(await signedIn.isVisible())) {
+    await page.locator('#signin-email').fill(email);
+    await page.locator('#signin-password').fill(PASSWORD);
+    await page.getByRole('button', { name: /^sign in$/i }).click();
+    // Signing in moves on to the dashboard; the account page is one link away.
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto('/account');
+  }
+  await expect(signedIn).toBeVisible();
   await expect(page.getByText(email, { exact: true })).toBeVisible();
 }
 
 async function signOut(page: Page): Promise<void> {
   if (!page.url().endsWith('/account')) await page.goto('/account');
   await page.getByRole('button', { name: /sign out/i }).click();
-  await expect(page.getByRole('heading', { name: /create a fictional account/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^create account$/i })).toBeVisible();
 }
 
 async function newAccount(page: Page, label: string): Promise<string> {

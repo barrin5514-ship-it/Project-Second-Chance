@@ -41,7 +41,7 @@ describe('pages inside the persistent shell', () => {
         <DashboardApp initialView="home" />,
       ),
     );
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Welcome' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /ask myra/i })).not.toBeInTheDocument();
     expect(document.querySelector('section[aria-label="Live Myra avatar"]')).toBeNull();
   });

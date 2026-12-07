@@ -319,8 +319,8 @@ describe('page focus after shell navigation', () => {
 
     await user.click(screen.getByRole('link', { name: 'Account' }));
 
-    // Wait until the signed-in content (and its onboarding heading) has rendered.
-    await screen.findByRole('heading', { name: /where would you like to start/i });
+    // Wait until the signed-in content has rendered.
+    await screen.findByRole('heading', { name: /you are signed in/i });
     await waitFor(() => expect(screen.getByTestId('shell-route-announcer')).toHaveTextContent('Page changed: Account'));
     expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toHaveFocus();
   });
