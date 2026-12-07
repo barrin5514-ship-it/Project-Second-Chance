@@ -150,6 +150,9 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
     registry,
     enabled: options.enabled ?? true,
     platform: options.platform ?? 'win32',
+    // These existing route suites exercise extraction mechanics with synthetic
+    // fixtures; the catalog allow-list is covered by demoDocumentExtractionGate.
+    extractionAllowed: () => true,
     ...(options.responseLimitBytes === undefined
       ? {}
       : { responseLimitBytes: options.responseLimitBytes }),

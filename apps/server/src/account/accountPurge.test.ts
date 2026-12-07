@@ -13,6 +13,7 @@ function deps() {
     savedResources: { purgeOwner: vi.fn() },
     progress: { purgeOwner: vi.fn() },
     employmentDraft: { purgeOwner: vi.fn() },
+    demoDocuments: { purgeOwner: vi.fn() },
     accounts: { deleteById: vi.fn(() => true), findById: vi.fn(() => null) },
     cleanupOperationalRows: vi.fn(),
   };
@@ -29,6 +30,7 @@ describe('account data purge', () => {
     expect(d.savedResources.purgeOwner).toHaveBeenCalledWith(OWNER);
     expect(d.progress.purgeOwner).toHaveBeenCalledWith(OWNER);
     expect(d.employmentDraft.purgeOwner).toHaveBeenCalledWith(OWNER);
+    expect(d.demoDocuments.purgeOwner).toHaveBeenCalledWith(OWNER);
     expect(d.accounts.deleteById).toHaveBeenCalledWith(OWNER);
     expect(d.privateStore.listCases).toHaveBeenCalledWith(OWNER);
   });
@@ -67,6 +69,16 @@ describe('account data purge', () => {
       throw new Error('manual purge failed');
     });
     expect(() => createAccountPurge(d as never).purgeOwnerData(OWNER)).toThrow('account-purge-failed');
+    expect(d.accounts.deleteById).not.toHaveBeenCalled();
+  });
+
+  it('fails without deleting private cases or the account when demonstration mapping purge fails', () => {
+    const d = deps();
+    d.demoDocuments.purgeOwner.mockImplementationOnce(() => {
+      throw new Error('demo mapping purge failed');
+    });
+    expect(() => createAccountPurge(d as never).purgeOwnerData(OWNER)).toThrow('account-purge-failed');
+    expect(d.privateStore.deleteCase).not.toHaveBeenCalled();
     expect(d.accounts.deleteById).not.toHaveBeenCalled();
   });
 

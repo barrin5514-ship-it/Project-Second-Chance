@@ -5,7 +5,10 @@ const OWNER = 'usr_myra_context';
 const CASE = 'case_AAAAAAAAAAAAAAAAAAAAAA';
 const DOC = 'doc_BBBBBBBBBBBBBBBBBBBBBB';
 
-function build(options: { reviews?: Record<string, { action: 'confirm' | 'correct' | 'revert' | 'mark-unknown'; value: string | null }> } = {}) {
+function build(options: {
+  reviews?: Record<string, { action: 'confirm' | 'correct' | 'revert' | 'mark-unknown'; value: string | null }>;
+  documentAllowed?: (sha256: string) => boolean;
+} = {}) {
   return createMyraContextReader({
     store: {
       getCase: (ownerId: string, caseId: string) =>
@@ -60,6 +63,8 @@ function build(options: { reviews?: Record<string, { action: 'confirm' | 'correc
         ),
       }) as never,
     } as never,
+    // This unit test exercises review assembly, not the catalog hash gate.
+    documentAllowed: options.documentAllowed ?? (() => true),
     manualAssertions: {
       listConfirmed: () => [
         {
@@ -115,5 +120,19 @@ describe('Myra confirmed-context reader', () => {
     expect(context?.entries[0]?.basis).toBe('manual-assertion');
     expect(read('usr_other', CASE)).toBeNull();
     expect(read(OWNER, 'case_ZZZZZZZZZZZZZZZZZZZZZZ')).toBeNull();
+  });
+
+  it('omits documents that are not eligible for extraction, even if legacy extraction rows exist', () => {
+    const read = build({ documentAllowed: () => false });
+    expect(read(OWNER, CASE)).toEqual({ caseId: CASE, entries: [], truncated: false });
+  });
+
+  it('fails closed when the eligibility gate throws', () => {
+    const read = build({
+      documentAllowed: () => {
+        throw new Error('gate unavailable');
+      },
+    });
+    expect(read(OWNER, CASE)).toEqual({ caseId: CASE, entries: [], truncated: false });
   });
 });
