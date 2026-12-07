@@ -131,21 +131,21 @@ describe('Anam usage ledger', () => {
     expect(store.read(AT).daily.usedSeconds).toBe(0);
   });
 
-  it('charges capped elapsed seconds on stop and never lowers on a second or unknown stop', () => {
+  it('keeps the full reservation on stop and never lowers on a second or unknown stop', () => {
     const { store } = openStore({ sessionCapSeconds: 150 });
 
     expect(store.reserve('att_1', AT)).toEqual({ ok: true });
     store.stop('att_1', AT + 12_300);
-    expect(store.read(AT).daily.usedSeconds).toBe(13);
+    expect(store.read(AT).daily.usedSeconds).toBe(150);
 
     store.stop('att_1', AT + 1_000);
-    expect(store.read(AT).daily.usedSeconds).toBe(13);
+    expect(store.read(AT).daily.usedSeconds).toBe(150);
     store.stop('att_unknown', AT + 20_000);
-    expect(store.read(AT).daily.usedSeconds).toBe(13);
+    expect(store.read(AT).daily.usedSeconds).toBe(150);
 
     expect(store.reserve('att_2', AT)).toEqual({ ok: true });
     store.stop('att_2', AT + 999_000);
-    expect(store.read(AT).daily.usedSeconds).toBe(163);
+    expect(store.read(AT).daily.usedSeconds).toBe(300);
   });
 
   it('rejects invalid limits and a non-positive session cap at the store boundary', () => {
