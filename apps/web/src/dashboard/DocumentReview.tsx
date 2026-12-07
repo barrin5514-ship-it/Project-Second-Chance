@@ -3,6 +3,9 @@ import type { ExtractionReviewClient } from './extractionClient';
 import { subscribeLiveAction } from '../myra/liveJourneyActions';
 import { useBrowserSpeech } from '../voice/browserSpeech';
 import BrowserSpeechNote from '../voice/BrowserSpeechNote';
+import type { Language } from '../i18n/languages';
+import { SPEECH_TAGS, useI18n } from '../i18n/useI18n';
+import { JOURNEY_COPY, type JourneyCopy } from './journeyCopy';
 import {
   MAX_CORRECTION_CHARS,
   type ExtractionLoad,
@@ -26,92 +29,62 @@ export interface DocumentReviewProps {
 }
 
 /** "2026-03-09" from the date control, as a person would write it. */
-function writtenDate(iso: string): string {
-  return new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+function writtenDate(iso: string, lang: Language): string {
+  return new Intl.DateTimeFormat(SPEECH_TAGS[lang], { dateStyle: 'long', timeZone: 'UTC' }).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
 }
 
-export const FIELD_LABELS: Record<FieldKey, string> = {
-  'document-type': 'Type of document',
-  'pre-adverse-notice-marker': 'Pre-adverse action notice wording',
-  'adverse-notice-marker': 'Adverse action notice wording',
-  'case-number': 'Case or reference number',
-  'court-name': 'Court name',
-  'organization-name': 'Organization name',
-  'stated-date': 'Date stated in the document',
-  'quoted-passage': 'Quoted passage',
-};
+/** English labels, for wording that is addressed to someone else or not yet translated. */
+export const FIELD_LABELS: Record<FieldKey, string> = JOURNEY_COPY.en.fields;
 
-const UNKNOWN_COPY: Record<UnknownReason, string> = {
-  'not-found': 'Not found in the readable text of this document.',
-  'not-found-in-extracted-pages':
-    'Not found in the pages that could be read. It may be on a page that was not read.',
-  'candidates-withheld':
-    'Something was found but held back because it could not be shown safely. Please check the document yourself.',
-};
-
-const SAFE_LOAD_COPY = {
-  loading: 'Loading what Myra found…',
-  none: 'This document has not been reviewed yet.',
-  stale: 'The saved review no longer matches the document, so it is not shown. Please run the review again.',
-  deleted: 'This document is no longer available. Nothing from it is shown.',
-  unavailable: 'The results cannot be shown right now. The original document is unchanged.',
-  'acknowledged-unrefreshed':
-    'The earlier review was deleted as you asked, but Myra could not load the current state just now. Reload the page to see it.',
-  'upgrade-invalidated':
-    "Myra's document reader was updated, so the earlier review is not shown. The original document is unchanged.",
-} as const;
-
-function describeWithheldPage(page: PageView): string {
+function describeWithheldPage(page: PageView, copy: JourneyCopy['review']): string {
   switch (page.state) {
     case 'image-only':
-      return 'contains images only (for example, a scan). There is no text recognition, so it was not read.';
+      return copy.withheldState.imageOnly;
     case 'unsupported':
-      return 'has text in a format this tool cannot read yet.';
+      return copy.withheldState.unsupported;
     case 'uncertain':
-      return 'has text that could not be read reliably, so it was held back rather than guessed.';
+      return copy.withheldState.uncertain;
     default:
-      return 'was not read.';
+      return copy.withheldState.other;
   }
 }
 
-function pageList(pages: number[]): string {
-  return pages.length === 1 ? `page ${pages[0]}` : `pages ${pages.join(', ')}`;
-}
-
-function describeWarning(warning: WarningView): string | null {
+function describeWarning(warning: WarningView, copy: JourneyCopy['review']): string | null {
   switch (warning.code) {
     case 'images-not-read':
-      return `Images on ${pageList(warning.pages)} were not read.`;
+      return copy.warnings.images(warning.pages);
     case 'annotations-not-extracted':
-      return `Notes or stamps added on ${pageList(warning.pages)} were not read.`;
+      return copy.warnings.annotations(warning.pages);
     case 'blank-pages':
-      return `${pageList(warning.pages)} appeared blank.`.replace(/^./, (c) => c.toUpperCase());
+      return copy.warnings.blank(warning.pages);
     case 'ambiguous-date':
-      return 'Some dates could be read more than one way (for example 03/04), so they were not converted.';
+      return copy.warnings.ambiguousDate;
     case 'invalid-date':
-      return 'Some dates are not real calendar dates. They are shown exactly as written.';
+      return copy.warnings.invalidDate;
     case 'field-value-too-long':
     case 'field-unsafe-value':
     case 'bidi-controls':
-      return 'Some text was held back because it could not be shown safely.';
+      return copy.warnings.heldBack;
     default:
       return null;
   }
 }
 
-function certaintyCopy(field: FieldView): string {
+function certaintyCopy(field: FieldView, copy: JourneyCopy['review']): string {
   switch (field.state) {
     case 'extracted':
-      return 'Found automatically — not yet checked by you.';
+      return copy.certainty.extracted;
     case 'confirmed':
-      return 'You confirmed this.';
+      return copy.certainty.confirmed;
     case 'corrected':
-      return 'You corrected this.';
+      return copy.certainty.corrected;
     case 'unknown':
       if (field.originalValue !== null) {
-        return 'You marked this as not in the document. The original finding is kept for reference.';
+        return copy.certainty.markedAbsent;
       }
-      return UNKNOWN_COPY[field.unknownReason ?? 'not-found'];
+      return copy.unknown[field.unknownReason ?? 'not-found'];
   }
 }
 
@@ -129,7 +102,9 @@ interface ReviewPrefill {
 }
 
 function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): JSX.Element {
-  const label = FIELD_LABELS[field.key];
+  const { lang } = useI18n();
+  const copy = JOURNEY_COPY[lang].review;
+  const label = JOURNEY_COPY[lang].fields[field.key];
   const inputId = useId();
   const errorId = useId();
   const [editing, setEditing] = useState(false);
@@ -174,11 +149,11 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
     event.preventDefault();
     const value = draft.trim();
     if (value.length === 0) {
-      setDraftError('Enter a value, or cancel.');
+      setDraftError(copy.enterValue);
       return;
     }
     if (value.length > MAX_CORRECTION_CHARS) {
-      setDraftError(`Keep it to ${MAX_CORRECTION_CHARS} characters or fewer.`);
+      setDraftError(copy.tooLong(MAX_CORRECTION_CHARS));
       return;
     }
     if (await onChange(field, { state: 'corrected', value })) {
@@ -202,30 +177,28 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
     <fieldset className={`field-card field-${field.state}`}>
       <legend>{label}</legend>
 
-      {shown !== null ? <p className="field-value">{shown}</p> : <p className="field-value field-empty">Not available</p>}
+      {shown !== null ? <p className="field-value">{shown}</p> : <p className="field-value field-empty">{copy.notAvailable}</p>}
 
       <p className="field-certainty">
         <span className={`certainty-badge certainty-${field.state}`} aria-hidden="true" />
-        {certaintyCopy(field)}
+        {certaintyCopy(field, copy)}
       </p>
 
       {field.state === 'corrected' ? (
         <p className="field-original">
-          {field.originalValue !== null ? `Originally found: ${field.originalValue}` : 'Originally: not found automatically.'}
+          {field.originalValue !== null ? copy.originallyFound(field.originalValue) : copy.originallyNone}
         </p>
       ) : null}
 
       {field.source !== null ? (
         <p className="field-source">
-          <span>Found on page {field.source.page}</span>
-          <span className="field-excerpt">{`“${field.source.excerpt}”`}</span>
+          <span>{copy.foundOnPage(field.source.page)}</span>
+          <span className="field-excerpt" lang="en">{`“${field.source.excerpt}”`}</span>
         </p>
       ) : null}
 
       {field.key === 'stated-date' ? (
-        <p className="field-note">
-          This is a date written in the document. It is not a deadline, and Myra does not work out deadlines.
-        </p>
+        <p className="field-note">{copy.dateNote}</p>
       ) : null}
 
       {editing ? (
@@ -241,7 +214,7 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
             }
           }}
         >
-          <label htmlFor={inputId}>Corrected {label.toLowerCase()}</label>
+          <label htmlFor={inputId}>{copy.correctedLabel(label)}</label>
           <input
             id={inputId}
             type="text"
@@ -259,21 +232,21 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
           ) : null}
           {field.key === 'stated-date' ? (
             <label className="field-calendar">
-              Or pick from a calendar
+              {copy.calendar}
               <input
                 type="date"
                 onChange={(event) => {
-                  if (event.target.value !== '') setDraft(writtenDate(event.target.value));
+                  if (event.target.value !== '') setDraft(writtenDate(event.target.value, lang));
                 }}
               />
             </label>
           ) : null}
           <div className="field-actions">
             <button type="submit" disabled={busy}>
-              Save correction
+              {copy.saveCorrection}
             </button>
             <button type="button" className="button-quiet" onClick={cancel}>
-              Cancel
+              {copy.cancel}
             </button>
           </div>
         </form>
@@ -281,21 +254,21 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
         <div className="field-actions">
           {field.state === 'unknown' && field.originalValue === null ? (
             <button ref={editButtonRef} type="button" disabled={busy} onClick={startEditing}>
-              Enter it yourself
+              {copy.enterYourself}
             </button>
           ) : (
             <>
               {field.state !== 'confirmed' ? (
                 <button type="button" disabled={busy} onClick={() => changeState({ state: 'confirmed' })}>
-                  This is correct
+                  {copy.correct}
                 </button>
               ) : null}
               <button ref={editButtonRef} type="button" className="button-secondary" disabled={busy} onClick={startEditing}>
-                Correct this
+                {copy.fix}
               </button>
               {field.state !== 'unknown' ? (
                 <button type="button" className="button-quiet" disabled={busy} onClick={() => changeState({ state: 'unknown' })}>
-                  Not in this document
+                  {copy.absent}
                 </button>
               ) : null}
             </>
@@ -327,17 +300,18 @@ function ReadyView({
   const [problem, setProblem] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<ReviewPrefill | null>(null);
   const speech = useBrowserSpeech();
+  const { lang } = useI18n();
+  const copy = JOURNEY_COPY[lang].review;
+  const labels = JOURNEY_COPY[lang].fields;
   const noticeHeadingId = useId();
   const speechNoteId = useId();
 
   const readReview = () => {
     const parts = extraction.fields.map((field) => {
       const value = field.state === 'corrected' ? field.correctedValue : field.originalValue;
-      return `${FIELD_LABELS[field.key]}: ${value ?? 'no value was found'}. ${certaintyCopy(field)}`;
+      return `${labels[field.key]}: ${value ?? copy.noValueSpoken}. ${certaintyCopy(field, copy)}`;
     });
-    speech.speak(
-      `Review of ${extraction.documentName}. ${parts.join(' ')} These are possible details, not legal advice. Nothing has been sent or filed.`,
-    );
+    speech.speak(copy.spoken(extraction.documentName, parts.join(' ')));
   };
 
   useEffect(
@@ -352,18 +326,16 @@ function ReadyView({
           text: action.text,
           nonce: Date.now(),
         });
-        setAnnouncement(
-          `Myra proposed text for ${FIELD_LABELS[action.field]}. Review it and choose Save correction only if it is right.`,
-        );
+        setAnnouncement(copy.proposed(labels[action.field]));
         return true;
       }),
-    [extraction.fields],
+    [extraction.fields, copy, labels],
   );
 
   const withheld = extraction.pages.filter((p) => p.state !== 'text' && p.state !== 'blank');
   const otherWarnings = extraction.warnings
     .filter((w) => w.code !== 'pages-not-extracted' && w.code !== 'no-usable-text')
-    .map(describeWarning)
+    .map((warning) => describeWarning(warning, copy))
     .filter((text): text is string => text !== null);
 
   const change = async (field: FieldView, fieldChange: FieldChange): Promise<boolean> => {
@@ -374,23 +346,17 @@ function ReadyView({
       if (result.ok) {
         onReplaced(result.extraction);
         onUpdated?.(result.extraction);
-        setAnnouncement(`${FIELD_LABELS[field.key]} saved.`);
+        setAnnouncement(copy.saved(labels[field.key]));
         return true;
       }
       if (result.reason === 'deleted') {
         onDeleted();
         return false;
       }
-      setProblem(
-        result.reason === 'conflict'
-          ? 'This review changed since you opened it, so your change was not saved. Reload to see the latest version.'
-          : result.reason === 'invalid'
-              ? 'That change could not be saved. Please check the value and try again.'
-              : 'Your change could not be saved right now. Please try again.',
-      );
+      setProblem(result.reason === 'conflict' ? copy.conflict : result.reason === 'invalid' ? copy.invalid : copy.failed);
       return false;
     } catch {
-      setProblem('Your change could not be saved right now. Please try again.');
+      setProblem(copy.failed);
       return false;
     } finally {
       setBusy(false);
@@ -401,7 +367,7 @@ function ReadyView({
     <>
       <p className="review-meta">
         <strong>{extraction.documentName}</strong> · {extraction.pages.length}{' '}
-        {extraction.pages.length === 1 ? 'page' : 'pages'}
+        {copy.pageCount(extraction.pages.length)}
       </p>
 
       <div className="review-read-controls">
@@ -411,11 +377,11 @@ function ReadyView({
           disabled={!speech.supported || speech.myraSpeaking}
           aria-describedby={speechNoteId}
         >
-          Read this review aloud with the browser voice
+          {copy.readAloud}
         </button>
         {speech.speaking ? (
           <button type="button" className="button-quiet" onClick={speech.stop}>
-            Stop reading
+            {copy.stopReading}
           </button>
         ) : null}
         <BrowserSpeechNote id={speechNoteId} className="review-read-note" myraSpeaking={speech.myraSpeaking} />
@@ -423,19 +389,16 @@ function ReadyView({
 
       {withheld.length > 0 ? (
         <section className="review-notice" aria-labelledby={noticeHeadingId}>
-          <h3 id={noticeHeadingId}>Some pages were not read</h3>
+          <h3 id={noticeHeadingId}>{copy.somePagesNotRead}</h3>
           <ul>
             {withheld.map((page) => (
-              <li key={page.page}>{`Page ${page.page} ${describeWithheldPage(page)}`}</li>
+              <li key={page.page}>{copy.withheld(page.page, describeWithheldPage(page, copy))}</li>
             ))}
           </ul>
-          <p>
-            These pages may still contain important information. Please read them yourself, and use “Enter it
-            yourself” for anything that is missing below.
-          </p>
+          <p>{copy.withheldAdvice}</p>
         </section>
       ) : (
-        <p className="review-complete">Every page with text was read.</p>
+        <p className="review-complete">{copy.allRead}</p>
       )}
 
       {otherWarnings.length > 0 ? (
@@ -470,24 +433,22 @@ function ReadyView({
  * user's own statements and never become extracted fields.
  */
 function UnsupportedView({ extraction }: { extraction: UnsupportedExtraction }): JSX.Element {
+  const { lang } = useI18n();
+  const copy = JOURNEY_COPY[lang].review;
   const withheld = extraction.pages.filter((p) => p.state !== 'text' && p.state !== 'blank');
   return (
     <>
       <p role="status" className="review-status">
-        No readable text was found in this document, so nothing was filled in automatically. This can happen with
-        scanned pages; there is no text recognition in this tool.
+        {copy.unsupportedIntro}
       </p>
       {withheld.length > 0 ? (
         <ul className="review-warnings">
           {withheld.map((page) => (
-            <li key={page.page}>{`Page ${page.page} ${describeWithheldPage(page)}`}</li>
+            <li key={page.page}>{copy.withheld(page.page, describeWithheldPage(page, copy))}</li>
           ))}
         </ul>
       ) : null}
-      <p className="review-status">
-        You can type the details yourself below, after reading the document. Anything you type is labelled as provided
-        by you and is not independently verified. Your original document is unchanged.
-      </p>
+      <p className="review-status">{copy.unsupportedManual}</p>
     </>
   );
 }
@@ -505,6 +466,8 @@ export default function DocumentReview({
   focusHeadingOnMount = false,
 }: DocumentReviewProps): JSX.Element {
   const headingId = useId();
+  const { lang } = useI18n();
+  const copy = JOURNEY_COPY[lang].review;
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const [load, setLoad] = useState<ExtractionLoad>(initialLoad);
   // Set when a save finds the document deleted: the loaded values are dropped
@@ -525,19 +488,19 @@ export default function DocumentReview({
   if (deletedDuringChange) {
     body = (
       <p role="alert" className="review-alert">
-        This document is no longer available. Your change was not saved, and nothing from it is shown.
+        {copy.deletedDuringChange}
       </p>
     );
   } else if (load.kind !== 'loaded') {
     body = (
       <p role="status" className="review-status">
-        {SAFE_LOAD_COPY[load.kind]}
+        {copy.load[load.kind]}
       </p>
     );
   } else if (load.extraction.status === 'error') {
     body = (
       <p role="status" className="review-status">
-        This document could not be read this time. The original document is unchanged, and you can try again later.
+        {copy.errorState}
       </p>
     );
   } else if (load.extraction.status === 'unsupported') {
@@ -559,19 +522,14 @@ export default function DocumentReview({
   }
 
   return (
-    <section className="review" aria-labelledby={headingId}>
+    <section className="review" aria-labelledby={headingId} lang={lang}>
       <h2 id={headingId} ref={headingRef} tabIndex={-1}>
-        Review what Myra found
+        {copy.heading}
       </h2>
       {client.mode === 'ui-only-synthetic' ? (
-        <p className="ui-only-label">
-          UI-only preview with fictional data. Not connected to a server, and no real records are used.
-        </p>
+        <p className="ui-only-label">{copy.uiOnly}</p>
       ) : null}
-      <p className="review-intro">
-        These are possible details read from the document. Check each one against the page it came from. Nothing here
-        is legal advice or a decision about your situation.
-      </p>
+      <p className="review-intro">{copy.intro}</p>
       {body}
     </section>
   );
