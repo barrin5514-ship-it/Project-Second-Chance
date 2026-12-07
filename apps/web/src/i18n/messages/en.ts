@@ -161,6 +161,11 @@ export const en = {
   companion: {
     title: 'Myra',
     live: 'Live session open',
+    modeLegend: 'How Myra helps',
+    modeVideo: 'Video call',
+    modeText: 'Text only (less data)',
+    textOnlyNote: 'Myra answers in writing. No video call is open and none starts.',
+    textOnly: 'Text only',
     notConnected: 'Not connected',
     portraitLabel: 'Myra, an AI guide',
     intro:
@@ -186,6 +191,10 @@ export const en = {
     micMuted: 'Microphone muted.',
     micOn: 'Microphone on.',
     statusStopping: 'Ending the live session and releasing the connection...',
+    quietWarning: 'Still there? To save minutes, this call will end soon if it stays quiet.',
+    keepTalking: 'Keep talking',
+    endedQuiet: 'The call ended after a minute of quiet, to save minutes.',
+    endedHidden: 'The call ended because the page was left in the background.',
     statusStopped: 'Live session ended. The text guide below remains available.',
     statusClosing: 'Live session may still be closing. Reload before starting again.',
     statusUnavailable: 'Live avatar unavailable. The text guide below remains available.',

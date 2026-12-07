@@ -164,6 +164,11 @@ export const es: Messages = {
   companion: {
     title: 'Myra',
     live: 'Sesión en vivo abierta',
+    modeLegend: 'Cómo ayuda Myra',
+    modeVideo: 'Videollamada',
+    modeText: 'Solo texto (menos datos)',
+    textOnlyNote: 'Myra responde por escrito. No hay videollamada abierta y no se inicia ninguna.',
+    textOnly: 'Solo texto',
     notConnected: 'Sin conexión',
     portraitLabel: 'Myra, una guía con IA',
     intro:
@@ -189,6 +194,10 @@ export const es: Messages = {
     micMuted: 'Micrófono silenciado.',
     micOn: 'Micrófono encendido.',
     statusStopping: 'Terminando la sesión en vivo y cerrando la conexión...',
+    quietWarning: '¿Sigue ahí? Para ahorrar minutos, la llamada terminará pronto si sigue en silencio.',
+    keepTalking: 'Seguir hablando',
+    endedQuiet: 'La llamada terminó después de un minuto de silencio, para ahorrar minutos.',
+    endedHidden: 'La llamada terminó porque la página quedó en segundo plano.',
     statusStopped: 'La sesión en vivo terminó. La guía de texto de abajo sigue disponible.',
     statusClosing: 'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra.',
     statusUnavailable: 'El avatar en vivo no está disponible. La guía de texto de abajo sigue disponible.',

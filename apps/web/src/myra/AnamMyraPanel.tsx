@@ -29,6 +29,10 @@ interface Caption {
 const MAX_SESSION_SECONDS = 150;
 const STARTUP_TIMEOUT_MS = 25_000;
 const STOP_TIMEOUT_MS = 10_000;
+// Provisional values (2026-12-07), chosen to protect the monthly minutes.
+const QUIET_WARN_MS = 45_000;
+const QUIET_END_MS = 60_000;
+const HIDDEN_END_MS = 30_000;
 
 /**
  * Live Myra avatar panel. It does not start, connect or use the microphone
@@ -41,12 +45,15 @@ const STOP_TIMEOUT_MS = 10_000;
 export default function AnamMyraPanel({
   compact = false,
   faceOnly = false,
+  lowData = false,
   onActiveChange,
   onNeedsAttention,
 }: {
   compact?: boolean;
   /** Show only Myra's video face, plus microphone controls while live. Nothing is unmounted. */
   faceOnly?: boolean;
+  /** Text-only mode: any call is ended and none can be started here. */
+  lowData?: boolean;
   /** Reports whether a live session may be holding the microphone (connecting, live, stopping or unconfirmed teardown). */
   onActiveChange?: (active: boolean) => void;
   /** A proposed change or a failure is waiting for the user. */
@@ -78,6 +85,13 @@ export default function AnamMyraPanel({
   const startupWatchdogRef = useRef<number | null>(null);
   const cancelPhaseRef = useRef<'stopped' | 'error'>('stopped');
   const stoppingRef = useRef(false);
+  const lastActivityRef = useRef(0);
+  const [quiet, setQuiet] = useState(false);
+  const [endedBy, setEndedBy] = useState<'quiet' | 'hidden' | null>(null);
+  const noteActivity = useCallback(() => {
+    lastActivityRef.current = Date.now();
+    setQuiet(false);
+  }, []);
   // Set once a live teardown fails or times out. The client is dropped at that
   // point, so no later stop can confirm teardown; only a reload clears it.
   const teardownUnconfirmedRef = useRef(false);
@@ -367,6 +381,8 @@ export default function AnamMyraPanel({
     historyRef.current = [];
     processedVoiceRef.current = new Map();
     setRemaining(MAX_SESSION_SECONDS);
+    setQuiet(false);
+    setEndedBy(null);
 
     startupTimerRef.current = window.setTimeout(() => {
       if (generation !== generationRef.current) return;
@@ -483,7 +499,15 @@ export default function AnamMyraPanel({
         setPhase('live');
         void reportAnamAttempt({ attemptId: grant.attemptId, action: 'started', csrf: grant.csrf });
         const deadline = Date.now() + MAX_SESSION_SECONDS * 1000;
+        lastActivityRef.current = Date.now();
         sessionTimerRef.current = window.setInterval(() => {
+          const silence = Date.now() - lastActivityRef.current;
+          if (silence >= QUIET_END_MS) {
+            if (mountedRef.current) setEndedBy('quiet');
+            void stopInternal('stopped');
+            return;
+          }
+          if (mountedRef.current) setQuiet(silence >= QUIET_WARN_MS);
           const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
           if (mountedRef.current) setRemaining(seconds);
           if (seconds <= 0) void stopInternal('stopped');
@@ -525,6 +549,7 @@ export default function AnamMyraPanel({
             text: message.content.trim().slice(0, 2000),
           }));
         historyRef.current = next;
+        noteActivity();
         captionsRef.current = next.slice(-30);
         setCaptions(captionsRef.current);
       });
@@ -555,11 +580,35 @@ export default function AnamMyraPanel({
         await stopInternal('error');
       }
     }
-  }, [clearTimers, consented, guardHeld, phase, settleAfterStartup, stopInternal, videoId]);
+  }, [clearTimers, consented, guardHeld, noteActivity, phase, settleAfterStartup, stopInternal, videoId]);
+
+  // A call left in a background tab is still billed, so it is ended.
+  useEffect(() => {
+    if (phase !== 'live') return undefined;
+    let timer: number | undefined;
+    const onVisibility = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState !== 'hidden') return;
+      timer = window.setTimeout(() => {
+        setEndedBy('hidden');
+        void stopInternal('stopped');
+      }, HIDDEN_END_MS);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [phase, stopInternal]);
+
+  useEffect(() => {
+    if (lowData && (phase === 'connecting' || phase === 'live')) void stopInternal('stopped');
+  }, [lowData, phase, stopInternal]);
 
   const toggleMute = () => {
     const client = clientRef.current;
     if (client === null) return;
+    noteActivity();
     const state = muted ? client.unmuteInputAudio() : client.muteInputAudio();
     setMuted(state.isMuted);
   };
@@ -571,6 +620,7 @@ export default function AnamMyraPanel({
     if (value.length === 0 || client === null || phase !== 'live') return;
     try {
       client.sendUserMessage(value);
+      noteActivity();
       setCaptions((current) => [...current, { id: 'typed-' + String(Date.now()), role: 'user' as const, text: value }].slice(-30));
       setText('');
     } catch {
@@ -714,9 +764,19 @@ export default function AnamMyraPanel({
           {phase === 'connecting' && t.live.statusConnecting}
           {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn, seconds: remaining })}
           {phase === 'stopping' && t.live.statusStopping}
-          {phase === 'stopped' && t.live.statusStopped}
+          {phase === 'stopped' &&
+            (endedBy === 'quiet' ? t.live.endedQuiet : endedBy === 'hidden' ? t.live.endedHidden : t.live.statusStopped)}
           {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
         </p>
+
+        {phase === 'live' && quiet ? (
+          <div className="anam-live-quiet" role="alert">
+            <p>{t.live.quietWarning}</p>
+            <button type="button" onClick={noteActivity}>
+              {t.live.keepTalking}
+            </button>
+          </div>
+        ) : null}
 
         {error !== null ? <p role="alert" className="anam-live-error">{t.live.errors[error]}</p> : null}
       </div>

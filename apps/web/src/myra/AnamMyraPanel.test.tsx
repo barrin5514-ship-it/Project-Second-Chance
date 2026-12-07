@@ -679,8 +679,15 @@ describe('AnamMyraPanel live lifecycle', () => {
       await act(async () => {
         sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
       });
+      for (let turn = 0; turn < 5; turn += 1) {
+        await act(async () => {
+          sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ id: `m${turn}`, role: 'user', content: 'still here' }]);
+          await vi.advanceTimersByTimeAsync(29_000);
+        });
+      }
+      expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(150_000);
+        await vi.advanceTimersByTimeAsync(5_000);
       });
       expect(sdk.client.stopStreaming).toHaveBeenCalled();
       expect(anam.reportAnamAttempt).toHaveBeenCalledWith({
@@ -691,6 +698,91 @@ describe('AnamMyraPanel live lifecycle', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  // Provisional values chosen 2026-12-07: warn at 45 s of quiet, end at 60 s; end 30 s after the page is hidden.
+  async function goLive(): Promise<void> {
+    render(<AnamMyraPanel />);
+    enableConsentSync();
+    fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+  }
+  const wait = (seconds: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(seconds * 1000);
+    });
+
+  it('warns after a quiet spell and then ends the call to save minutes', async () => {
+    vi.useFakeTimers();
+    try {
+      await goLive();
+      await wait(46);
+      expect(screen.getByRole('button', { name: 'Keep talking' })).toBeInTheDocument();
+      expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
+      await wait(16);
+      expect(sdk.client.stopStreaming).toHaveBeenCalled();
+      expect(screen.getByText(/ended after a minute of quiet/i)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the call open when the user asks to keep talking', async () => {
+    vi.useFakeTimers();
+    try {
+      await goLive();
+      await wait(50);
+      fireEvent.click(screen.getByRole('button', { name: 'Keep talking' }));
+      await wait(40);
+      expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'Keep talking' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends the call shortly after the page is left hidden, but not for a quick glance away', async () => {
+    vi.useFakeTimers();
+    let visibility: DocumentVisibilityState = 'visible';
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+    const turn = (next: DocumentVisibilityState) =>
+      act(async () => {
+        visibility = next;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    try {
+      await goLive();
+      await turn('hidden');
+      await wait(10);
+      await turn('visible');
+      await wait(25);
+      expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
+      await turn('hidden');
+      await wait(31);
+      expect(sdk.client.stopStreaming).toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(document, 'visibilityState');
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends a live call when low-data mode is chosen', async () => {
+    const view = render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+
+    view.rerender(<AnamMyraPanel lowData />);
+
+    await waitFor(() => expect(sdk.client.stopStreaming).toHaveBeenCalled());
   });
 
   it('registers the allowlisted guided-action tools when a live session starts', async () => {

@@ -80,6 +80,16 @@ function measure(host: HTMLElement): Boxes {
  * a session. Ending is always the explicit "End live conversation" control, and
  * she cannot be closed while a session may hold the microphone.
  */
+const TEXT_ONLY_KEY = 'psc.myra.textOnly';
+
+function readTextOnly(): boolean {
+  try {
+    return window.localStorage.getItem(TEXT_ONLY_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 const MyraCompanionHost = forwardRef<
   MyraCompanionHandle,
   {
@@ -98,6 +108,17 @@ const MyraCompanionHost = forwardRef<
   const [contentMounted, setContentMounted] = useState(!hidden);
   const [focusTarget, setFocusTarget] = useState<'body' | 'toggle' | 'reopen' | null>(null);
   const [active, setActive] = useState(false);
+  // Low-data mode is a display preference only, so this browser may keep it.
+  const [textOnly, setTextOnly] = useState(readTextOnly);
+  const chooseTextOnly = (next: boolean) => {
+    setTextOnly(next);
+    try {
+      window.localStorage.setItem(TEXT_ONLY_KEY, next ? '1' : '0');
+    } catch {
+      // Without storage the choice lasts until the page is closed.
+    }
+  };
+  const modeName = useId();
   const sheet = useMediaQuery(SHEET_QUERY);
   const canDock = dockSlot !== null && !hidden;
   const layout: CompanionLayout = canDock ? 'docked' : sheet ? 'sheet' : 'pip';
@@ -310,7 +331,7 @@ const MyraCompanionHost = forwardRef<
             {t.companion.title}
           </h2>
           <span className={`myra-companion-status${active ? ' is-active' : ''}`}>
-            {active ? t.companion.live : t.companion.notConnected}
+            {active ? t.companion.live : textOnly ? t.companion.textOnly : t.companion.notConnected}
           </span>
         </div>
         <p className="myra-companion-greeting">{t.companion.greeting}</p>
@@ -353,11 +374,25 @@ const MyraCompanionHost = forwardRef<
           <>
             <div className="myra-companion-extra" hidden={!expanded}>
               <LanguageSelector className="myra-companion-language" />
+              <fieldset className="myra-companion-mode">
+                <legend>{t.companion.modeLegend}</legend>
+                <label>
+                  <input type="radio" name={modeName} checked={!textOnly} onChange={() => chooseTextOnly(false)} />
+                  {t.companion.modeVideo}
+                </label>
+                <label>
+                  <input type="radio" name={modeName} checked={textOnly} onChange={() => chooseTextOnly(true)} />
+                  {t.companion.modeText}
+                </label>
+              </fieldset>
+              {textOnly ? <p className="myra-companion-textonly">{t.companion.textOnlyNote}</p> : null}
             </div>
-            <div className="dash myra-site-dock-scope">
+            {/* Hidden, never unmounted: it ends any call itself. */}
+            <div className="dash myra-site-dock-scope" hidden={textOnly && expanded}>
               <AnamMyraPanel
                 compact
                 faceOnly={!expanded}
+                lowData={textOnly}
                 onActiveChange={reportActive}
                 onNeedsAttention={reportAttention}
               />
