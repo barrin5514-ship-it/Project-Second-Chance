@@ -20,6 +20,8 @@ const server = {
   sessionRef: 'session-a',
   draft: null as Stored | null,
   writes: [] as { method: string; url: string; body: unknown; sessionRef: string | null }[],
+  /** While set, an approval request is not answered until it resolves. */
+  holdApproval: null as Promise<void> | null,
 };
 
 function reply(status: number, body?: unknown): Response {
@@ -62,6 +64,7 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
     return reply(200, payload(server.draft));
   }
   if (url === `${DRAFT}/approval` && server.draft !== null) {
+    if (method === 'POST' && server.holdApproval !== null) await server.holdApproval;
     if (method === 'POST' && (body as { version: number }).version !== server.draft.version) {
       return reply(409, { error: 'conflict' });
     }
@@ -100,6 +103,7 @@ describe('response draft saved to the account', () => {
     server.sessionRef = 'session-a';
     server.draft = null;
     server.writes = [];
+    server.holdApproval = null;
     writeText.mockClear();
     vi.stubGlobal('fetch', vi.fn(fakeFetch));
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -193,6 +197,26 @@ describe('response draft saved to the account', () => {
     await waitFor(() => expect(textbox()).toHaveValue('Approved'));
     expect(approval()).not.toBeChecked();
     expect(copyButton()).toBeDisabled();
+  });
+
+  it.each([
+    ['clearing', () => userEvent.clear(textbox())],
+    ['changing', () => userEvent.type(textbox(), ' more')],
+  ])('withdraws an approval still being saved after %s the draft and leaving', async (_name, change) => {
+    server.draft = { text: 'Waiting', version: 2, approved: false };
+    let release = () => {};
+    server.holdApproval = new Promise<void>((resolve) => (release = resolve));
+    const first = render(<ResponseDraft fields={FIELDS} />);
+    await waitFor(() => expect(textbox()).toHaveValue('Waiting'));
+    await userEvent.click(approval());
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST']));
+
+    await change();
+    first.unmount();
+    release();
+
+    await waitFor(() => expect(server.writes.map((write) => write.method)).toEqual(['POST', 'DELETE']));
+    expect(server.draft?.approved).toBe(false);
   });
 
   it('asks what to do with the saved text when the box is emptied', async () => {

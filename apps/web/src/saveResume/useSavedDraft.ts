@@ -211,9 +211,13 @@ export function useSavedDraft(seed: string | null): DraftState {
         await persist(isCurrent);
         const { saved, text, approving } = latest.current;
         if (!isCurrent() || !approving || saved === null || saved.text !== text) return;
-        const stored = await setDraftApproval(true, saved.version, sessionRef.current);
-        // Typing while the request was out leaves the new words unapproved.
-        if (isCurrent()) update({ saved: stored, approving: false, approved: latest.current.text === stored.text });
+        const session = sessionRef.current;
+        const stored = await setDraftApproval(true, saved.version, session);
+        // The words may have changed while the request was out, and the page may
+        // have been left since. Either way the new words must not stay approved.
+        const changed = latest.current.text !== stored.text;
+        const settled = changed ? await setDraftApproval(false, stored.version, session) : stored;
+        if (isCurrent()) update({ saved: settled, approving: false, approved: !changed });
       });
     },
     [enqueue, persist, update, withdraw],
