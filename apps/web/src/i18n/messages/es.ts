@@ -185,7 +185,7 @@ export const es: Messages = {
   live: {
     disclosureLead: 'Avatar de IA en vivo de Anam',
     disclosure:
-      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Sesión gratuita limitada a 2:30.',
+      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Cada sesión tiene un límite de 2:30.',
     voiceLanguageNote:
       'La voz del avatar en vivo de Myra está en inglés hasta que se apruebe una persona en español. La guía de texto y la lectura del navegador siguen el idioma que eligió.',
     statusIdle: 'Sin conexión. Iniciar es su decisión.',
