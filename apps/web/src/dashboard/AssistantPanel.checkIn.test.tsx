@@ -119,3 +119,24 @@ describe('the text guide and steps done outside the app', () => {
     expect(screen.getByText(/Envíe su respuesta, si decide hacerlo/)).toBeInTheDocument();
   });
 });
+
+describe('the text guide and requests for legal help', () => {
+  it('shows checked links instead of a scripted answer', async () => {
+    render(<AssistantPanel />);
+
+    await ask('Where can I get free legal help?');
+
+    expect(await screen.findByRole('heading', { name: 'Places that may help' })).toBeInTheDocument();
+    expect(screen.getByRole('log')).toHaveTextContent('Here are places that may help. I have listed them below.');
+    expect(screen.getByRole('log')).not.toHaveTextContent('Many offer free first conversations');
+  });
+
+  it('does the same in Spanish', async () => {
+    setLanguage('es');
+    render(<AssistantPanel />);
+
+    await ask('Necesito un abogado', /escriba una pregunta/i, 'Enviar');
+
+    expect(await screen.findByRole('heading', { name: 'Lugares que podrían ayudar' })).toBeInTheDocument();
+  });
+});

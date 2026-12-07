@@ -497,3 +497,30 @@ describe('steps done outside the app', () => {
     expect(screen.getByText(/Envíe su respuesta, si decide hacerlo/)).toBeInTheDocument();
   });
 });
+
+// Owner refinement 6 (2026-12-07): legal support inside the conversation.
+describe('asking for legal help during a live conversation', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 }))));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows checked links on screen and tells Myra only to describe those', async () => {
+    await goLive();
+
+    type('Where can I get free legal help?');
+
+    expect(screen.getByRole('heading', { name: 'Places that may help' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'LawHelp.org' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: en.live.actionHeading })).not.toBeInTheDocument();
+    expect(contexts()).toMatch(/showing these on screen.*LawHelp\.org/i);
+    expect(contexts()).toMatch(/do not name other organisations or read out web addresses/i);
+    expect(contexts()).toMatch(/not contacted anyone/i);
+  });
+
+  it('does the same for a spoken request', async () => {
+    await goLive();
+
+    await say('u1', 'I need a lawyer');
+
+    expect(screen.getByRole('heading', { name: 'Places that may help' })).toBeInTheDocument();
+  });
+});

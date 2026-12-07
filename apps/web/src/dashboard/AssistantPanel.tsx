@@ -9,6 +9,8 @@ import { subscribeSessionChange } from '../session/sessionSignal';
 import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
 import { detectOutsideStatement, type OutsideStep } from '../myra/myraOutsideActivity';
+import MyraResources from '../legal/MyraResources';
+import { detectResourceRequest, type ResourceTopic } from '../myra/myraResourceRequest';
 import { prepareOutsideStep, recordOutsideStep, type ReadyStep, type Recorded } from '../saveResume/outsideStep';
 
 interface Topic {
@@ -87,6 +89,7 @@ const en = {
   chatNote:
     'Simulated chat: replies are pre-scripted on this device. No AI service is connected for this text guide, and nothing you type here leaves this page. The optional live Anam avatar above is separate.',
   checkOutside: 'Check on steps outside the app',
+  resourcesListed: 'Here are places that may help. I have listed them below.',
   checkAsk: 'Have you done this already?',
   checkYes: 'Yes, mark it done',
   checkNo: 'Not yet',
@@ -113,6 +116,7 @@ const COPY: Record<Language, typeof en> = {
     chatNote:
       'Chat simulado: las respuestas están escritas de antemano en este dispositivo. Esta guía de texto no está conectada a ningún servicio de IA y nada de lo que escriba sale de esta página. El avatar en vivo de Anam, arriba, es opcional y aparte.',
     checkOutside: 'Revisar pasos fuera de la aplicación',
+    resourcesListed: 'Estos lugares podrían ayudar. Los puse en la lista de abajo.',
     checkAsk: '¿Ya hizo esto?',
     checkYes: 'Sí, marcarlo como hecho',
     checkNo: 'Todavía no',
@@ -174,6 +178,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
   const [error, setError] = useState<string | null>(null);
   const [checkIn, setCheckIn] = useState<ReadyStep | null>(null);
   const [checkResult, setCheckResult] = useState<CheckInResult | null>(null);
+  const [resourceTopic, setResourceTopic] = useState<ResourceTopic | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inputId = useId();
   const chatHintId = useId();
@@ -201,6 +206,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         setBusy(false);
         setCheckIn(null);
         setCheckResult(null);
+        setResourceTopic(null);
       }),
     [],
   );
@@ -262,6 +268,14 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       setQuery('');
       setError(null);
       await askAbout([step]);
+      return;
+    }
+    const topic = detectResourceRequest(question);
+    if (topic !== null) {
+      setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: copy.resourcesListed }]);
+      setQuery('');
+      setError(null);
+      setResourceTopic(topic);
       return;
     }
     const generation = replyGeneration.current;
@@ -384,6 +398,8 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       <p className="assistant-check-result" role="status">
         {checkResult === null ? '' : resultText(checkResult)}
       </p>
+
+      {resourceTopic !== null ? <MyraResources topic={resourceTopic} /> : null}
 
       <form className="assistant-chat" aria-label={copy.formLabel} onSubmit={(event) => void submit(event)}>
         <label htmlFor={inputId}>{copy.inputLabel}</label>

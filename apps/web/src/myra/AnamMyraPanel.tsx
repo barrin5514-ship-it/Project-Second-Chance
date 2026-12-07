@@ -3,6 +3,8 @@ import { AnamEvent, createClient, type AnamClient } from '@anam-ai/js-sdk';
 import { subscribeSessionChange } from '../session/sessionSignal';
 import { prepareOutsideStep, recordOutsideStep, type ReadyStep } from '../saveResume/outsideStep';
 import { detectOutsideQuestion, detectOutsideStatement, isPlainYes, type OutsideStep } from './myraOutsideActivity';
+import MyraResources, { resourceNames } from '../legal/MyraResources';
+import { detectResourceRequest, type ResourceTopic } from './myraResourceRequest';
 import { setMyraSpeechActive } from '../voice/browserSpeech';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
 import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_PROVIDER_NAME, ANAM_TERMS_URL } from './anamDisclosure';
@@ -133,6 +135,7 @@ export default function AnamMyraPanel({
   const [outside, setOutside] = useState<ReadyStep | null>(null);
   const [outsideNotice, setOutsideNotice] = useState<OutsideMessage | null>(null);
   const outsideRef = useRef<ReadyStep | 'checking' | null>(null);
+  const [resourceTopic, setResourceTopic] = useState<ResourceTopic | null>(null);
   const forgetOutside = useCallback(() => {
     outsideRef.current = null;
     setOutside(null);
@@ -454,6 +457,7 @@ export default function AnamMyraPanel({
     processedVoiceRef.current = new Map();
     offeredMessagesRef.current = new Set();
     typedHandledRef.current = [];
+    setResourceTopic(null);
     greetedRef.current = false;
     setSessionReady(false);
     setAskForWords(false);
@@ -820,6 +824,14 @@ export default function AnamMyraPanel({
     // Something they say they did, or a plain yes to Myra's own question about it.
     const step = detectOutsideStatement(message) ?? (isPlainYes(message) ? detectOutsideQuestion(myraAsked) : null);
     if (step !== null) return offerOutsideStep(step);
+    const topic = detectResourceRequest(message);
+    if (topic !== null) {
+      setResourceTopic(topic);
+      tellMyra(
+        `The app is showing these on screen, with links, what each does and its limits: ${resourceNames(topic).join('; ')}. Do not name other organisations or read out web addresses. You have not contacted anyone, cannot say whether they qualify, and must not give legal advice.`,
+      );
+      return true;
+    }
     const section = detectNavigationRequest(message);
     if (section === null) return false;
     const action = { type: 'navigate' as const, section };
@@ -1192,6 +1204,8 @@ export default function AnamMyraPanel({
           {t.live[OUTSIDE_MESSAGES[outsideNotice]]}
         </p>
       ) : null}
+
+      {phase === 'live' && resourceTopic !== null ? <MyraResources topic={resourceTopic} /> : null}
 
       {phase === 'live' && askForWords ? (
         <p className="anam-live-action-note" role="status">
