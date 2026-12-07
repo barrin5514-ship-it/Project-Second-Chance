@@ -114,6 +114,35 @@ test.describe('draft approval', () => {
     await expectNotApprovedAfterReload(page);
   });
 
+  test('a draft deleted and rewritten elsewhere is not approved by a page that never showed it', async ({ page }) => {
+    await newAccount(page);
+    await toDraft(page, { confirmOne: true });
+    await textbox(page).fill('The fictional words this page shows.');
+    await expect(page.getByText(/saved to your account/i)).toBeVisible();
+
+    // The same account, from somewhere else: delete, then write something new.
+    const read = await page.request.get(DRAFT);
+    const sessionRef = read.headers()['x-psc-session-ref']!;
+    const { csrfToken } = await (await page.request.get('/api/auth/csrf')).json();
+    const headers = {
+      'x-csrf-token': csrfToken,
+      'x-psc-session-ref': sessionRef,
+      origin: new URL(page.url()).origin,
+    };
+    expect((await page.request.delete(DRAFT, { headers })).status()).toBe(204);
+    const written = await page.request.put(DRAFT, {
+      headers,
+      data: { text: 'Different fictional words never shown here.', expectedVersion: null },
+    });
+    expect(written.status()).toBe(200);
+
+    await approval(page).click();
+
+    await expect(page.getByRole('alert')).toContainText(/changed somewhere else/i);
+    await expect(copyButton(page)).toBeDisabled();
+    expect(await serverApproved(page)).toBe(false);
+  });
+
   test('an approval survives a reload, enables Copy, and sends nothing anywhere', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const outside: string[] = [];

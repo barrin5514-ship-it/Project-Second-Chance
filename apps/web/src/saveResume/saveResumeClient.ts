@@ -108,13 +108,22 @@ export async function saveDraft(text: string, expectedVersion: number | null, se
 
 const APPROVAL = `${DRAFT}/approval`;
 
-async function approvalRevision(sessionRef: string): Promise<number> {
+type ReviewedDraft = Pick<SavedDraft, 'text' | 'version'>;
+
+/**
+ * The revision to approve against, but only while the account still holds the
+ * very words the person read. A deleted and rewritten draft starts again at the
+ * same version numbers, so the version alone cannot say that.
+ */
+async function approvalRevision(reviewed: ReviewedDraft, sessionRef: string): Promise<number> {
   const response = await call(DRAFT);
   if (!response.ok) throw new Error('read-failed');
   if (sessionOf(response) !== sessionRef) throw new AccountChanged();
-  const draft = (await json(response))['draft'] as { approval?: { revision?: unknown } } | null;
-  if (draft === null) throw new Conflict();
-  const revision = draft?.approval?.revision;
+  const draft = (await json(response))['draft'] as
+    | { text?: unknown; version?: unknown; approval?: { revision?: unknown } }
+    | null;
+  if (draft === null || draft.version !== reviewed.version || draft.text !== reviewed.text) throw new Conflict();
+  const revision = draft.approval?.revision;
   if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) throw new Error('invalid-draft');
   return revision;
 }
@@ -130,19 +139,19 @@ export async function withdrawDraftApproval(sessionRef: string): Promise<SavedDr
  * first and is marked to leave even if the page is closed or reloaded.
  *
  * The approval names the revision read just before it is sent. Every withdrawal
- * advances the revision, so the server refuses an approval that arrives after the
- * withdrawal meant to cancel it.
+ * and deletion advances the revision, so the server refuses an approval that
+ * arrives after the change meant to cancel it.
  */
 export async function approveDraft(
-  version: number,
+  reviewed: ReviewedDraft,
   sessionRef: string,
   stillWanted: () => boolean,
   onSent: (takeBack: () => void) => void,
 ): Promise<SavedDraft | null> {
   const csrf = await csrfToken();
-  const revision = await approvalRevision(sessionRef);
+  const revision = await approvalRevision(reviewed, sessionRef);
   if (!stillWanted()) return null;
-  const answer = send(APPROVAL, 'POST', sessionRef, csrf, { version, revision });
+  const answer = send(APPROVAL, 'POST', sessionRef, csrf, { version: reviewed.version, revision });
   onSent(() => {
     void fetch(APPROVAL, {
       method: 'DELETE',
