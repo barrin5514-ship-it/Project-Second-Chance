@@ -37,29 +37,24 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
 test.describe('Myra companion on a desktop viewport', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('size, minimise and expand controls stay clickable above the expanded panel', async ({ page }, testInfo) => {
+  test('minimise and expand controls stay clickable above the expanded panel', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'desktop picture-in-picture layout only');
     await page.goto('/legal');
     await page.getByRole('button', { name: 'Expand Myra' }).click();
     await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
     await expect(companion(page)).toHaveAttribute('data-layout', 'pip');
 
-    for (const size of ['Small', 'Large', 'Medium'] as const) {
-      const button = companion(page).getByRole('button', { name: size, exact: true });
-      expect(await receivesPointerAtCentre(button), `${size} is not covered`).toBe(true);
-      await button.click();
-      await expect(companion(page)).toHaveAttribute('data-size', size.toLowerCase());
-      await expect(button).toHaveAttribute('aria-pressed', 'true');
+    // The approved design removed the Small/Medium/Large controls entirely.
+    expect(await companion(page).getByRole('group', { name: /size/i }).count()).toBe(0);
+    expect(await companion(page).getByRole('button', { name: /^(small|medium|large)$/i }).count()).toBe(0);
 
-      // The header row never overlaps the scrolling body at this size. Both
-      // boxes are read in one frame because the width change is animated.
-      const gap = await companion(page).evaluate((host) => {
-        const bar = host.querySelector('.myra-companion-bar')!.getBoundingClientRect();
-        const body = host.querySelector('.myra-companion-body')!.getBoundingClientRect();
-        return body.top - bar.bottom;
-      });
-      expect(gap).toBeGreaterThanOrEqual(-1);
-    }
+    // The header row never overlaps the scrolling body.
+    const gap = await companion(page).evaluate((host) => {
+      const bar = host.querySelector('.myra-companion-bar')!.getBoundingClientRect();
+      const body = host.querySelector('.myra-companion-body')!.getBoundingClientRect();
+      return body.top - bar.bottom;
+    });
+    expect(gap).toBeGreaterThanOrEqual(-1);
 
     const minimise = page.getByRole('button', { name: 'Minimise Myra' });
     expect(await receivesPointerAtCentre(minimise)).toBe(true);
