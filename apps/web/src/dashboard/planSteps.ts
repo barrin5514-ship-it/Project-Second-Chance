@@ -1,4 +1,5 @@
-import { FIELD_LABELS } from './DocumentReview';
+import type { Language } from '../i18n/languages';
+import { JOURNEY_COPY } from './journeyCopy';
 import type { Extraction, ExtractionLoad, ReadyExtraction } from './extractionTypes';
 
 /** In-app pages a plan step may point to. Steps never link off-site. */
@@ -16,55 +17,120 @@ export interface PlanStep {
   linkLabel?: string;
 }
 
-const GENERAL_STEPS: readonly PlanStep[] = [
-  {
-    id: 'keep-original',
-    title: 'Keep the original notice somewhere safe',
-    detail: 'The original is what counts. Keep it unchanged so you can check anything Myra shows against it.',
-    origin: 'general',
-    status: 'to-do',
-  },
+const en = {
+  keepTitle: 'Keep the original notice somewhere safe',
+  keepDetail: 'The original is what counts. Keep it unchanged so you can check anything Myra shows against it.',
+  courtTitle: 'Look up court records on the official sites',
+  courtDetail: 'If you need court records, the guide explains where to look. Myra does not search them for you.',
+  courtLink: 'Open the official lookup guide',
+  helpTitle: 'Ask a qualified person about your situation',
+  helpDetail:
+    'If you have questions about what the notice means for you, a legal aid organization or a qualified lawyer can help.',
+  openReview: 'Open document review',
+  checkTitle: (count: number): string => `Check the ${count} ${count === 1 ? 'detail' : 'details'} Myra found`,
+  checkDetail: 'Confirm each one against the original notice, or correct it. Nothing is treated as checked until you do.',
+  findTitle: (label: string): string => `Look for the ${label.toLowerCase()} yourself`,
+  findUnreadPages: 'Myra did not find it in the pages it could read. It may be on a page that was not read.',
+  findNotThere: 'Myra did not find it in the readable text. The notice may not include it.',
+  readTitle: (pages: number[]): string =>
+    pages.length === 1
+      ? `Read page ${pages[0]} yourself`
+      : `Read pages ${pages.slice(0, -1).join(', ')} and ${pages[pages.length - 1]} yourself`,
+  readDetail: (count: number): string =>
+    `Myra could not read ${count === 1 ? 'this page' : 'these pages'}, so ${count === 1 ? 'it is' : 'they are'} not part of the review.`,
+  datesTitle: 'Compare the dates with the original notice',
+  datesDetail:
+    'Myra shows dates exactly as written and does not work out deadlines. If you are not sure what a date means for you, ask a qualified person.',
+  startTitle: 'Review the fictional sample notice',
+  startDetail: 'Your plan fills in once the review shows what was found. Until then only general steps are shown.',
+  rerunTitle: 'Decide about the earlier review',
+  rerunDetail:
+    'The document reader was updated, so earlier results are not used in your plan. Document review shows when they will be deleted.',
+  unreadableTitle: 'Read the notice yourself',
+  unreadableDetail: 'No readable text was found, so nothing was filled in automatically.',
+  manualTitle: 'Type the details yourself',
+  manualDetail:
+    'You can type what the notice says on the document review page. What you type is labelled as provided by you and is not independently verified, and it is used only after you confirm it.',
+  unavailableTitle: 'Open document review to see where things stand',
+  unavailableDetail: 'Your plan cannot use the review right now, so only general steps are shown.',
+};
+
+type Copy = typeof en;
+
+const es: Copy = {
+  keepTitle: 'Guarde el aviso original en un lugar seguro',
+  keepDetail: 'El original es lo que cuenta. Consérvelo sin cambios para comparar con él lo que muestre Myra.',
+  courtTitle: 'Consulte los registros judiciales en los sitios oficiales',
+  courtDetail: 'Si necesita registros judiciales, la guía explica dónde buscar. Myra no los busca por usted.',
+  courtLink: 'Abrir la guía de consulta oficial',
+  helpTitle: 'Consulte a una persona calificada sobre su situación',
+  helpDetail:
+    'Si tiene preguntas sobre lo que el aviso significa para usted, una organización de ayuda legal o un abogado calificado puede ayudarle.',
+  openReview: 'Abrir la revisión de documentos',
+  checkTitle: (count) => (count === 1 ? 'Revise el dato que Myra encontró' : `Revise los ${count} datos que Myra encontró`),
+  checkDetail: 'Confirme cada uno con el aviso original o corríjalo. Nada se considera revisado hasta que usted lo haga.',
+  findTitle: (label) => `Busque usted: ${label.toLowerCase()}`,
+  findUnreadPages: 'Myra no lo encontró en las páginas que pudo leer. Puede estar en una página que no se leyó.',
+  findNotThere: 'Myra no lo encontró en el texto legible. Puede que el aviso no lo incluya.',
+  readTitle: (pages) =>
+    pages.length === 1
+      ? `Lea usted la página ${pages[0]}`
+      : `Lea usted las páginas ${pages.slice(0, -1).join(', ')} y ${pages[pages.length - 1]}`,
+  readDetail: (count) =>
+    count === 1
+      ? 'Myra no pudo leer esta página, así que no forma parte de la revisión.'
+      : 'Myra no pudo leer estas páginas, así que no forman parte de la revisión.',
+  datesTitle: 'Compare las fechas con el aviso original',
+  datesDetail:
+    'Myra muestra las fechas tal como están escritas y no calcula plazos. Si no está seguro de lo que significa una fecha, consulte a una persona calificada.',
+  startTitle: 'Revise el aviso de ejemplo ficticio',
+  startDetail: 'Su plan se completa cuando la revisión muestre lo que se encontró. Hasta entonces solo hay pasos generales.',
+  rerunTitle: 'Decida sobre la revisión anterior',
+  rerunDetail:
+    'El lector de documentos se actualizó, así que los resultados anteriores no se usan en su plan. La revisión de documentos muestra cuándo se eliminarán.',
+  unreadableTitle: 'Lea usted el aviso',
+  unreadableDetail: 'No se encontró texto legible, así que no se completó nada automáticamente.',
+  manualTitle: 'Escriba usted los datos',
+  manualDetail:
+    'Puede escribir lo que dice el aviso en la página de revisión de documentos. Lo que escriba se marca como proporcionado por usted, no se verifica de forma independiente y se usa solo después de que lo confirme.',
+  unavailableTitle: 'Abra la revisión de documentos para ver cómo va',
+  unavailableDetail: 'Su plan no puede usar la revisión ahora, así que solo muestra pasos generales.',
+};
+
+const COPY: Record<Language, Copy> = { en, es };
+
+const generalSteps = (copy: Copy): PlanStep[] => [
+  { id: 'keep-original', title: copy.keepTitle, detail: copy.keepDetail, origin: 'general', status: 'to-do' },
   {
     id: 'court-records',
-    title: 'Look up court records on the official sites',
-    detail: 'If you need court records, the guide explains where to look. Myra does not search them for you.',
+    title: copy.courtTitle,
+    detail: copy.courtDetail,
     origin: 'general',
     status: 'to-do',
     link: 'court-records',
-    linkLabel: 'Open the official lookup guide',
+    linkLabel: copy.courtLink,
   },
-  {
-    id: 'qualified-help',
-    title: 'Ask a qualified person about your situation',
-    detail:
-      'If you have questions about what the notice means for you, a legal aid organization or a qualified lawyer can help.',
-    origin: 'general',
-    status: 'to-do',
-  },
+  { id: 'qualified-help', title: copy.helpTitle, detail: copy.helpDetail, origin: 'general', status: 'to-do' },
 ];
-
-function pageList(pages: number[]): string {
-  if (pages.length === 1) return `page ${pages[0]}`;
-  return `pages ${pages.slice(0, -1).join(', ')} and ${pages[pages.length - 1]}`;
-}
 
 function withheldPages(extraction: Extraction): number[] {
   if (extraction.status === 'error') return [];
   return extraction.pages.filter((p) => p.state !== 'text' && p.state !== 'blank').map((p) => p.page);
 }
 
-function readySteps(extraction: ReadyExtraction): PlanStep[] {
+function readySteps(extraction: ReadyExtraction, lang: Language): PlanStep[] {
+  const copy = COPY[lang];
   const steps: PlanStep[] = [];
   const unchecked = extraction.fields.filter((f) => f.state === 'extracted');
   if (unchecked.length > 0) {
     steps.push({
       id: 'check-details',
-      title: `Check the ${unchecked.length} ${unchecked.length === 1 ? 'detail' : 'details'} Myra found`,
-      detail: 'Confirm each one against the original notice, or correct it. Nothing is treated as checked until you do.',
+      title: copy.checkTitle(unchecked.length),
+      detail: copy.checkDetail,
       origin: 'your-review',
       status: 'to-do',
       link: 'review',
-      linkLabel: 'Open document review',
+      linkLabel: copy.openReview,
     });
   }
   // Only details that were looked for and not found; withheld candidates are
@@ -74,11 +140,8 @@ function readySteps(extraction: ReadyExtraction): PlanStep[] {
     if (field.unknownReason !== 'not-found' && field.unknownReason !== 'not-found-in-extracted-pages') continue;
     steps.push({
       id: `find-${field.key}`,
-      title: `Look for the ${FIELD_LABELS[field.key].toLowerCase()} yourself`,
-      detail:
-        field.unknownReason === 'not-found-in-extracted-pages'
-          ? 'Myra did not find it in the pages it could read. It may be on a page that was not read.'
-          : 'Myra did not find it in the readable text. The notice may not include it.',
+      title: copy.findTitle(JOURNEY_COPY[lang].fields[field.key]),
+      detail: field.unknownReason === 'not-found-in-extracted-pages' ? copy.findUnreadPages : copy.findNotThere,
       origin: 'your-review',
       status: 'to-do',
     });
@@ -87,8 +150,8 @@ function readySteps(extraction: ReadyExtraction): PlanStep[] {
   if (notRead.length > 0) {
     steps.push({
       id: 'read-pages',
-      title: `Read ${pageList(notRead)} yourself`,
-      detail: `Myra could not read ${notRead.length === 1 ? 'this page' : 'these pages'}, so ${notRead.length === 1 ? 'it is' : 'they are'} not part of the review.`,
+      title: copy.readTitle(notRead),
+      detail: copy.readDetail(notRead.length),
       origin: 'your-review',
       status: 'to-do',
     });
@@ -96,9 +159,8 @@ function readySteps(extraction: ReadyExtraction): PlanStep[] {
   if (extraction.fields.some((f) => f.key === 'stated-date' && f.state !== 'unknown')) {
     steps.push({
       id: 'compare-dates',
-      title: 'Compare the dates with the original notice',
-      detail:
-        'Myra shows dates exactly as written and does not work out deadlines. If you are not sure what a date means for you, ask a qualified person.',
+      title: copy.datesTitle,
+      detail: copy.datesDetail,
       origin: 'your-review',
       status: 'to-do',
     });
@@ -106,54 +168,53 @@ function readySteps(extraction: ReadyExtraction): PlanStep[] {
   return steps;
 }
 
-function reviewSteps(load: ExtractionLoad): PlanStep[] {
+function reviewSteps(load: ExtractionLoad, lang: Language): PlanStep[] {
+  const copy = COPY[lang];
   switch (load.kind) {
     case 'none':
       return [
         {
           id: 'start-review',
-          title: 'Review the fictional sample notice',
-          detail: 'Your plan fills in once the review shows what was found. Until then only general steps are shown.',
+          title: copy.startTitle,
+          detail: copy.startDetail,
           origin: 'general',
           status: 'to-do',
           link: 'review',
-          linkLabel: 'Open document review',
+          linkLabel: copy.openReview,
         },
       ];
     case 'upgrade-invalidated':
       return [
         {
           id: 'rerun-review',
-          title: 'Decide about the earlier review',
-          detail:
-            'The document reader was updated, so earlier results are not used in your plan. Document review shows when they will be deleted.',
+          title: copy.rerunTitle,
+          detail: copy.rerunDetail,
           origin: 'your-review',
           status: 'to-do',
           link: 'review',
-          linkLabel: 'Open document review',
+          linkLabel: copy.openReview,
         },
       ];
     case 'loaded': {
       const { extraction } = load;
-      if (extraction.status === 'ready') return readySteps(extraction);
+      if (extraction.status === 'ready') return readySteps(extraction, lang);
       if (extraction.status === 'unsupported') {
         return [
           {
             id: 'read-yourself',
-            title: 'Read the notice yourself',
-            detail: 'No readable text was found, so nothing was filled in automatically.',
+            title: copy.unreadableTitle,
+            detail: copy.unreadableDetail,
             origin: 'your-review',
             status: 'to-do',
           },
           {
             id: 'manual-entry',
-            title: 'Type the details yourself',
-            detail:
-              'You can type what the notice says on the document review page. What you type is labelled as provided by you and is not independently verified, and it is used only after you confirm it.',
+            title: copy.manualTitle,
+            detail: copy.manualDetail,
             origin: 'your-review',
             status: 'to-do',
             link: 'review',
-            linkLabel: 'Open document review',
+            linkLabel: copy.openReview,
           },
         ];
       }
@@ -165,12 +226,12 @@ function reviewSteps(load: ExtractionLoad): PlanStep[] {
   return [
     {
       id: 'review-unavailable',
-      title: 'Open document review to see where things stand',
-      detail: 'Your plan cannot use the review right now, so only general steps are shown.',
+      title: copy.unavailableTitle,
+      detail: copy.unavailableDetail,
       origin: 'your-review',
       status: 'to-do',
       link: 'review',
-      linkLabel: 'Open document review',
+      linkLabel: copy.openReview,
     },
   ];
 }
@@ -180,7 +241,7 @@ function reviewSteps(load: ExtractionLoad): PlanStep[] {
  * shows. It never states a deadline, eligibility or outcome; dated details are
  * sent back to the original notice and to qualified help.
  */
-export function buildActionPlan(load: ExtractionLoad): PlanStep[] {
+export function buildActionPlan(load: ExtractionLoad, lang: Language = 'en'): PlanStep[] {
   if (load.kind === 'loading') return [];
-  return [...reviewSteps(load), ...GENERAL_STEPS];
+  return [...reviewSteps(load, lang), ...generalSteps(COPY[lang])];
 }

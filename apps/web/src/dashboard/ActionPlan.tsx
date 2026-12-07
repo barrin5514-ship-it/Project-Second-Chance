@@ -7,6 +7,8 @@ import {
 } from './extractionClient';
 import type { ExtractionLoad } from './extractionTypes';
 import { buildActionPlan, type PlanLink } from './planSteps';
+import type { Language } from '../i18n/languages';
+import { useI18n } from '../i18n/useI18n';
 
 export interface ActionPlanProps {
   client: ExtractionReviewClient;
@@ -19,10 +21,44 @@ export interface ActionPlanProps {
 
 type PlanPreview = 'sample' | 'no-readable-text';
 
-const PLAN_PREVIEWS: readonly { preview: PlanPreview; label: string }[] = [
-  { preview: 'sample', label: 'Sample notice' },
-  { preview: 'no-readable-text', label: 'No readable text' },
-];
+const PLAN_PREVIEWS: readonly PlanPreview[] = ['sample', 'no-readable-text'];
+
+const en = {
+  previews: { sample: 'Sample notice', 'no-readable-text': 'No readable text' } as Record<PlanPreview, string>,
+  previewLegend: 'Fictional preview state (UI-only)',
+  previewGroup: 'Fictional preview state',
+  boundary:
+    'These are possible steps, not legal advice. Myra does not decide eligibility or work out deadlines, and nothing is sent or filed.',
+  loading: 'Loading…',
+  progress: (done: number, total: number): string => `${done} of ${total} steps marked done`,
+  progressNote: 'Ticks stay on this screen only and are not saved.',
+  listLabel: 'Your action plan',
+  fromReview: 'From your review',
+  general: 'General step',
+  pending: 'Pending owner decision',
+  markDoneFor: (title: string): string => `Mark done: ${title}`,
+  markDone: 'Mark as done',
+};
+
+const COPY: Record<Language, typeof en> = {
+  en,
+  es: {
+    previews: { sample: 'Aviso de ejemplo', 'no-readable-text': 'Sin texto legible' },
+    previewLegend: 'Estado de la vista ficticia (solo interfaz)',
+    previewGroup: 'Estado de la vista ficticia',
+    boundary:
+      'Estos son pasos posibles, no asesoría legal. Myra no decide si usted califica ni calcula plazos, y no se envía ni se presenta nada.',
+    loading: 'Cargando…',
+    progress: (done, total) => `${done} de ${total} pasos marcados como hechos`,
+    progressNote: 'Las marcas se quedan solo en esta pantalla y no se guardan.',
+    listLabel: 'Su plan de acción',
+    fromReview: 'De su revisión',
+    general: 'Paso general',
+    pending: 'Pendiente de decisión del propietario',
+    markDoneFor: (title) => `Marcar como hecho: ${title}`,
+    markDone: 'Marcar como hecho',
+  },
+};
 
 /**
  * Personalized action plan for the fictional case. UI-only: steps come from
@@ -45,6 +81,8 @@ export default function ActionPlan({
   const [load, setLoad] = useState<ExtractionLoad>({ kind: 'loading' });
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const previewName = useId();
+  const { lang } = useI18n();
+  const copy = COPY[lang];
 
   useEffect(() => {
     let current = true;
@@ -59,7 +97,7 @@ export default function ActionPlan({
     };
   }, [active, caseId, documentId]);
 
-  const steps = useMemo(() => buildActionPlan(load), [load]);
+  const steps = useMemo(() => buildActionPlan(load, lang), [load, lang]);
   const tickable = steps.filter((s) => s.status === 'to-do');
   const doneCount = tickable.filter((s) => done.has(s.id)).length;
 
@@ -75,38 +113,35 @@ export default function ActionPlan({
     <>
       {synthetic ? (
         <fieldset className="preview-states">
-          <legend>Fictional preview state (UI-only)</legend>
-          <div role="radiogroup" aria-label="Fictional preview state" className="preview-state-options">
+          <legend>{copy.previewLegend}</legend>
+          <div role="radiogroup" aria-label={copy.previewGroup} className="preview-state-options">
             {PLAN_PREVIEWS.map((option) => (
-              <label key={option.preview}>
+              <label key={option}>
                 <input
                   type="radio"
                   name={previewName}
-                  value={option.preview}
-                  checked={preview === option.preview}
-                  onChange={() => setPreview(option.preview)}
+                  value={option}
+                  checked={preview === option}
+                  onChange={() => setPreview(option)}
                 />
-                {option.label}
+                {copy.previews[option]}
               </label>
             ))}
           </div>
         </fieldset>
       ) : null}
 
-      <p className="plan-boundary">
-        These are possible steps, not legal advice. Myra does not decide eligibility or work out deadlines, and nothing
-        is sent or filed.
-      </p>
+      <p className="plan-boundary">{copy.boundary}</p>
 
       {load.kind === 'loading' ? (
-        <p role="status">Loading…</p>
+        <p role="status">{copy.loading}</p>
       ) : (
         <>
           <p className="plan-progress">
-            <span role="status">{`${doneCount} of ${tickable.length} steps marked done`}</span>
-            <span className="plan-progress-note">Ticks stay on this screen only and are not saved.</span>
+            <span role="status">{copy.progress(doneCount, tickable.length)}</span>
+            <span className="plan-progress-note">{copy.progressNote}</span>
           </p>
-          <ol className="plan-steps" aria-label="Your action plan">
+          <ol className="plan-steps" aria-label={copy.listLabel}>
             {steps.map((step) => (
               <li
                 key={step.id}
@@ -115,12 +150,12 @@ export default function ActionPlan({
                 <div className="plan-step-head">
                   <h2 className="plan-step-title">{step.title}</h2>
                   <span className={`plan-origin plan-origin-${step.origin}`}>
-                    {step.origin === 'your-review' ? 'From your review' : 'General step'}
+                    {step.origin === 'your-review' ? copy.fromReview : copy.general}
                   </span>
                 </div>
                 {step.status === 'pending-owner-decision' ? (
                   <p>
-                    <span className="pending-badge">Pending owner decision</span>
+                    <span className="pending-badge">{copy.pending}</span>
                   </p>
                 ) : null}
                 <p className="plan-step-detail">{step.detail}</p>
@@ -137,9 +172,9 @@ export default function ActionPlan({
                       type="checkbox"
                       checked={done.has(step.id)}
                       onChange={() => toggle(step.id)}
-                      aria-label={`Mark done: ${step.title}`}
+                      aria-label={copy.markDoneFor(step.title)}
                     />
-                    Mark as done
+                    {copy.markDone}
                   </label>
                 ) : null}
               </li>

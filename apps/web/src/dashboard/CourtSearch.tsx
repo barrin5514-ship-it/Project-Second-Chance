@@ -1,4 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
+import type { Language } from '../i18n/languages';
+import { useI18n } from '../i18n/useI18n';
 
 export interface FictionalCourtCandidate {
   readonly candidateId: string;
@@ -66,6 +68,58 @@ export function searchFictionalCourt(input: { state: 'GA' | 'NE'; query: string 
   );
 }
 
+const en = {
+  tooShort: 'Enter at least two characters of a name or other detail.',
+  title: 'Fictional court search (demo)',
+  boundary: `${FICTIONAL_COURT_BOUNDARY}. Search the project's small fictional demonstration data. This is not a live court search, and a name match is not proof that a record is yours.`,
+  nothingUsed: 'No real records, identifiers or court systems are used. Nothing is saved.',
+  state: 'State',
+  georgia: 'Georgia (fictional demo)',
+  nebraska: 'Nebraska (fictional demo)',
+  query: 'Name or details',
+  placeholder: 'For example: Rivera',
+  search: 'Search fictional records',
+  matches: 'Possible matches in this fictional data',
+  notProof: 'A name match is not proof that a record is yours. Compare details.',
+  candidates: 'Possible fictional candidates',
+  badge: 'Fictional demonstration record',
+  select: 'Select this candidate',
+  none: 'No fictional matches were found in this demonstration data. That is not proof that no case exists. Check the official court pages below or ask the court clerk.',
+  unavailable: 'The fictional search is unavailable right now. Nothing was changed or saved.',
+  selected: 'Selected fictional candidate',
+  selectedNote:
+    'Selected for this session only. Not attached to your account or saved, and not proof of identity. If you need to connect a real case, use the official court process and qualified help.',
+  clear: 'Clear selection',
+};
+
+const COPY: Record<Language, typeof en> = {
+  en,
+  es: {
+    tooShort: 'Escriba al menos dos caracteres de un nombre u otro dato.',
+    title: 'Búsqueda judicial ficticia (demostración)',
+    boundary:
+      'BÚSQUEDA JUDICIAL FICTICIA — NO SON REGISTROS REALES. Busca en un pequeño conjunto de datos de demostración. No es una búsqueda judicial real, y que coincida un nombre no demuestra que un registro sea suyo.',
+    nothingUsed: 'No se usan registros, identificadores ni sistemas judiciales reales. No se guarda nada.',
+    state: 'Estado',
+    georgia: 'Georgia (demostración ficticia)',
+    nebraska: 'Nebraska (demostración ficticia)',
+    query: 'Nombre o datos',
+    placeholder: 'Por ejemplo: Rivera',
+    search: 'Buscar registros ficticios',
+    matches: 'Posibles coincidencias en estos datos ficticios',
+    notProof: 'Una coincidencia de nombre no prueba que un registro sea suyo. Compare los datos.',
+    candidates: 'Posibles candidatos ficticios',
+    badge: 'Registro ficticio de demostración',
+    select: 'Elegir este candidato',
+    none: 'No se encontraron coincidencias ficticias en estos datos de demostración. Eso no demuestra que no exista un caso. Consulte abajo las páginas oficiales o pregunte en la secretaría del tribunal.',
+    unavailable: 'La búsqueda ficticia no está disponible ahora. No se cambió ni se guardó nada.',
+    selected: 'Candidato ficticio elegido',
+    selectedNote:
+      'Elegido solo para esta sesión. No se vincula a su cuenta ni se guarda, y no prueba su identidad. Para vincular un caso real, use el trámite oficial del tribunal y ayuda calificada.',
+    clear: 'Quitar la selección',
+  },
+};
+
 export interface CourtSearchProps {
   /** Injected by tests; production uses the in-memory fictional fixtures. */
   search?: (input: { state: 'GA' | 'NE'; query: string }) => Promise<CourtSearchOutcome>;
@@ -87,17 +141,19 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
   const [outcome, setOutcome] = useState<CourtSearchOutcome | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<FictionalCourtCandidate | null>(null);
-  const [inputError, setInputError] = useState<string | null>(null);
+  const [inputError, setInputError] = useState(false);
+  const { lang } = useI18n();
+  const copy = COPY[lang];
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const normalized = query.trim();
     if (normalized.length < 2) {
-      setInputError('Enter at least two characters of a name or other detail.');
+      setInputError(true);
       setOutcome(null);
       return;
     }
-    setInputError(null);
+    setInputError(false);
     setSelectedId(null);
     setSelected(null);
     setBusy(true);
@@ -112,53 +168,52 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
 
   return (
     <section className="dash-card court-search" aria-labelledby={searchId}>
-      <h2 id={searchId}>Fictional court search (demo)</h2>
+      <h2 id={searchId}>{copy.title}</h2>
       <p role="note" className="court-boundary">
-        {FICTIONAL_COURT_BOUNDARY}. Search the project's small fictional demonstration data. This is not a live court
-        search, and a name match is not proof that a record is yours.
+        {copy.boundary}
       </p>
-      <p className="court-checked">No real records, identifiers or court systems are used. Nothing is saved.</p>
+      <p className="court-checked">{copy.nothingUsed}</p>
 
       <form onSubmit={(event) => void submit(event)} noValidate>
         <div className="court-search-fields">
           <label>
-            State
+            {copy.state}
             <select value={stateCode} onChange={(event) => setStateCode(event.target.value === 'NE' ? 'NE' : 'GA')}>
-              <option value="GA">Georgia (fictional demo)</option>
-              <option value="NE">Nebraska (fictional demo)</option>
+              <option value="GA">{copy.georgia}</option>
+              <option value="NE">{copy.nebraska}</option>
             </select>
           </label>
-          <label htmlFor={queryId}>Name or details</label>
+          <label htmlFor={queryId}>{copy.query}</label>
           <input
             id={queryId}
             value={query}
             maxLength={100}
-            placeholder="For example: Rivera"
-            aria-invalid={inputError !== null}
-            aria-describedby={inputError !== null ? errorId : undefined}
+            placeholder={copy.placeholder}
+            aria-invalid={inputError}
+            aria-describedby={inputError ? errorId : undefined}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
         <div className="field-actions">
           <button type="submit" disabled={busy}>
-            Search fictional records
+            {copy.search}
           </button>
         </div>
       </form>
 
-      {inputError !== null ? (
+      {inputError ? (
         <p id={errorId} role="alert" className="review-alert">
-          {inputError}
+          {copy.tooShort}
         </p>
       ) : null}
 
       <div id={resultsId} aria-live="polite">
         {outcome?.kind === 'matches' ? (
           <>
-            <h3>Possible matches in this fictional data</h3>
-            <p className="review-notice-inline">A name match is not proof that a record is yours. Compare details.</p>
+            <h3>{copy.matches}</h3>
+            <p className="review-notice-inline">{copy.notProof}</p>
             <fieldset className="court-candidates">
-              <legend>Possible fictional candidates</legend>
+              <legend>{copy.candidates}</legend>
               {outcome.candidates.map((candidate) => (
                 <label key={candidate.candidateId} className="court-candidate">
                   <input
@@ -171,7 +226,7 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
                   <span>
                     {candidate.name} — {candidate.court} — {candidate.caseNumber}
                   </span>
-                  <span className="manual-badge">Fictional demonstration record</span>
+                  <span className="manual-badge">{copy.badge}</span>
                   <span className="court-candidate-details">{candidate.details.join(' · ')}</span>
                 </label>
               ))}
@@ -185,7 +240,7 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
                   setSelected(candidate);
                 }}
               >
-                Select this candidate
+                {copy.select}
               </button>
             </div>
           </>
@@ -193,29 +248,25 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
 
         {outcome?.kind === 'no-results' ? (
           <p role="status" className="review-status">
-            No fictional matches were found in this demonstration data. That is not proof that no case exists. Check
-            the official court pages below or ask the court clerk.
+            {copy.none}
           </p>
         ) : null}
 
         {outcome?.kind === 'unavailable' ? (
           <p role="alert" className="review-alert">
-            The fictional search is unavailable right now. Nothing was changed or saved.
+            {copy.unavailable}
           </p>
         ) : null}
       </div>
 
       {selected !== null ? (
         <section className="review-notice court-selected" aria-labelledby={`${resultsId}-selected`}>
-          <h3 id={`${resultsId}-selected`}>Selected fictional candidate</h3>
+          <h3 id={`${resultsId}-selected`}>{copy.selected}</h3>
           <p>
             {selected.name} — {selected.court} — {selected.caseNumber}
           </p>
-          <p className="manual-badge">Fictional demonstration record</p>
-          <p>
-            Selected for this session only. Not attached to your account or saved, and not proof of identity. If you
-            need to connect a real case, use the official court process and qualified help.
-          </p>
+          <p className="manual-badge">{copy.badge}</p>
+          <p>{copy.selectedNote}</p>
           <button
             type="button"
             className="button-quiet"
@@ -224,7 +275,7 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
               setSelectedId(null);
             }}
           >
-            Clear selection
+            {copy.clear}
           </button>
         </section>
       ) : null}
