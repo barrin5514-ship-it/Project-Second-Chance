@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { subscribeSessionChangeFromElsewhere } from '../session/sessionSignal';
 import MyraCompanionHost, { type MyraCompanionHandle } from '../myra/MyraCompanionHost';
 import { APP_NAVIGATION_EVENT, setAppNavigator } from './appNavigation';
 import { companionHiddenWhenIdle, renderAppPage, routeKeyForPath, type RouteKey, type ShellRoute } from './appRoutes';
@@ -59,6 +61,11 @@ function pageHeading(slot: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** The legal page clears and re-checks itself on restore; the shell leaves its content alone. */
+const CHECKS_ITSELF: ReadonlySet<RouteKey> = new Set<RouteKey>(['legal']);
+/** Pages that show account data and have no check of their own for other tabs. */
+const RELOADS_FOR_OTHER_TABS: ReadonlySet<RouteKey> = new Set<RouteKey>(['account', 'cases', 'dashboard-live']);
+
 /**
  * Persistent application shell. It owns the page slot and one Myra companion
  * host that is never unmounted. Same-origin page links, browser history and
@@ -76,6 +83,11 @@ export default function AppShell({
   const [announcement, setAnnouncement] = useState('');
   const [pageLabel, setPageLabel] = useState<string | undefined>(undefined);
   const [dockSlot, setDockSlot] = useState<HTMLElement | null>(null);
+  /** Bumped to throw away the page, or the companion, after a session boundary. */
+  const [pageEpoch, setPageEpoch] = useState(0);
+  const [companionEpoch, setCompanionEpoch] = useState(0);
+  const routeKey = useRef(route.key);
+  routeKey.current = route.key;
   const slotRef = useRef<HTMLDivElement | null>(null);
   const companionRef = useRef<MyraCompanionHandle | null>(null);
   const openCompanion = useCallback(() => companionRef.current?.open(), []);
@@ -107,6 +119,44 @@ export default function AppShell({
   }, []);
 
   useEffect(() => setAppNavigator(navigate), [navigate]);
+
+  /**
+   * Privacy boundary for restored documents. A bfcache restore brings back the
+   * frozen DOM and React state of whoever left the page, while the browser may
+   * already hold another account's cookie. The app is hidden before the frame is
+   * frozen, then the page and companion are thrown away so they load afresh.
+   *
+   * A sign-in change announced by another tab reloads only the pages that cannot
+   * check for themselves. This tab's own sign-in, sign-out and deletion are left
+   * alone, so their confirmation messages stay on screen.
+   */
+  useEffect(() => {
+    const hideFrozenPage = (): void => {
+      document.body.setAttribute('data-session-suspended', 'true');
+    };
+    const onPageShow = (event: PageTransitionEvent): void => {
+      if (!event.persisted) return;
+      flushSync(() => {
+        if (!CHECKS_ITSELF.has(routeKey.current)) setPageEpoch((epoch) => epoch + 1);
+        setCompanionEpoch((epoch) => epoch + 1);
+        setCompanionActive(false);
+        // The old dock target goes with the old page; never pass a detached node on.
+        if (!CHECKS_ITSELF.has(routeKey.current)) setDockSlot(null);
+      });
+      document.body.removeAttribute('data-session-suspended');
+    };
+    window.addEventListener('pagehide', hideFrozenPage);
+    window.addEventListener('pageshow', onPageShow);
+    const unsubscribe = subscribeSessionChangeFromElsewhere(() => {
+      if (RELOADS_FOR_OTHER_TABS.has(routeKey.current)) setPageEpoch((epoch) => epoch + 1);
+    });
+    return () => {
+      unsubscribe();
+      window.removeEventListener('pagehide', hideFrozenPage);
+      window.removeEventListener('pageshow', onPageShow);
+      document.body.removeAttribute('data-session-suspended');
+    };
+  }, []);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -181,13 +231,14 @@ export default function AppShell({
 
   return (
     <CompanionContext.Provider value={context}>
-      <div ref={slotRef} className="app-shell-page" key={`${route.key}:${route.seq}`}>
+      <div ref={slotRef} className="app-shell-page" key={`${route.key}:${route.seq}:${pageEpoch}`}>
         {renderPage({ key: route.key, path: route.path })}
       </div>
       <p className="visually-hidden" role="status" aria-live="polite" data-testid="shell-route-announcer">
         {announcement}
       </p>
       <MyraCompanionHost
+        key={companionEpoch}
         ref={companionRef}
         hidden={hideCompanion}
         pageLabel={pageLabel}

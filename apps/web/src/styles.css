@@ -12,6 +12,15 @@
   --psc-radius: 1rem;
 }
 
+/*
+ * A document that the browser froze for its back/forward cache may belong to a
+ * previous account. Hide the whole app from the moment it leaves the screen
+ * until the shell has thrown the frozen page and companion away.
+ */
+body[data-session-suspended="true"] #root {
+  visibility: hidden;
+}
+
 body {
   font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   line-height: 1.55;
