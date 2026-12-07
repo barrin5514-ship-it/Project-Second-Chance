@@ -275,6 +275,7 @@
 .account-panel .account-delete-confirm {
   border-color: #8f1d1d;
   background: #8f1d1d;
+  color: #fff;
 }
 
 .account-panel .account-delete-start:hover,

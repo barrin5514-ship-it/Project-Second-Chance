@@ -36,7 +36,7 @@ const en = {
   fromReview: 'From your review',
   general: 'General step',
   pending: 'Pending owner decision',
-  markDoneFor: (title: string): string => `Mark done: ${title}`,
+  markDoneFor: (title: string): string => `Mark as done: ${title}`,
   markDone: 'Mark as done',
 };
 

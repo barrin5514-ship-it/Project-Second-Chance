@@ -54,7 +54,7 @@ describe('ActionPlan', () => {
     renderPlan(await reviewedClient());
     await screen.findByRole('list', { name: 'Your action plan' });
     expect(screen.getByRole('status')).toHaveTextContent('0 of 7 steps marked done');
-    const box = screen.getByRole('checkbox', { name: 'Mark done: Check the 3 details Myra found' });
+    const box = screen.getByRole('checkbox', { name: 'Mark as done: Check the 3 details Myra found' });
     await userEvent.click(box);
     expect(box).toBeChecked();
     expect(screen.getByRole('status')).toHaveTextContent('1 of 7 steps marked done');
