@@ -76,12 +76,12 @@ describe('dashboard path progress', () => {
 
   it('marks a step done only when the user says so', async () => {
     show();
-    await screen.findByRole('button', { name: 'Mark Build your plan as done' });
+    await screen.findByRole('button', { name: 'Mark done: Build your plan' });
 
     await userEvent.click(screen.getByRole('link', { name: 'Build your plan' }));
     expect(server.writes).toEqual([]);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Mark Build your plan as done' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mark done: Build your plan' }));
 
     await waitFor(() => expect(step('Build your plan')).toHaveTextContent('Done'));
     expect(server.writes).toEqual([
@@ -94,7 +94,7 @@ describe('dashboard path progress', () => {
     server.states = { 'build-plan': 'completed' };
     show();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Mark Build your plan as not done' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo: Build your plan' }));
 
     await waitFor(() => expect(server.states['build-plan']).toBe('not-started'));
   });
@@ -103,7 +103,7 @@ describe('dashboard path progress', () => {
     server.refuse = true;
     show();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Mark Build your plan as done' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark done: Build your plan' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be saved/i);
     expect(step('Build your plan')).toHaveTextContent('Not started');
@@ -130,7 +130,7 @@ describe('dashboard path progress', () => {
     setLanguage('es');
     show();
 
-    expect(await screen.findByRole('button', { name: 'Marcar Crear su plan como terminado' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Marcar terminado: Crear su plan' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Su recorrido' })).toBeInTheDocument();
   });
 });

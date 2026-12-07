@@ -105,6 +105,8 @@ export function createMyraClient(deps: { fetch: typeof fetch; csrf: () => Promis
     async sessionReference() {
       try {
         const response = await request('/api/auth/me', { method: 'GET', headers: { Accept: 'application/json' } });
+        // Only a header is needed, but an unread body leaves the request open.
+        await response.text().catch(() => undefined);
         if (!response.ok) return null;
         const value = response.headers.get('x-psc-session-ref');
         return value === null || value.length === 0 ? null : value;
