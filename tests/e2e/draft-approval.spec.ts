@@ -18,8 +18,9 @@ async function newAccount(page: Page): Promise<void> {
 
 async function toDraft(page: Page, { confirmOne }: { confirmOne: boolean }): Promise<void> {
   await page.goto('/dashboard/employment-notice');
-  await page.getByRole('button', { name: 'Use the fictional sample notice' }).click();
+  await page.getByRole('button', { name: /^Open: Employment/ }).click();
   await page.getByRole('button', { name: 'Continue to check and correct' }).click();
+  // A confirmation from an earlier visit is kept with the stored document.
   if (confirmOne) {
     await page.getByRole('button', { name: 'This is correct' }).first().click();
   }

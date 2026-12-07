@@ -70,6 +70,8 @@ export default defineConfig({
         // Adds fictional unsupported/conflicting/untrusted legal fixtures for
         // the browser legal workflow; honored only with PSC_E2E_NO_KEY.
         PSC_E2E_LEGAL_FIXTURES: '1',
+        // Reads only the server's own fictional demonstration documents.
+        PSC_EXTRACTION_ENABLED: '1',
         // Isolate auth DB/session secret, private keys and blobs together.
         PSC_RUNTIME_DIR: isolatedRuntime,
         // Explicitly neutralize inherited narrow overrides too; PSC_RUNTIME_DIR
