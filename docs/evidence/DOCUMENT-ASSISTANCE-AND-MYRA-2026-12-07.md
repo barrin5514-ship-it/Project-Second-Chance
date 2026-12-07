@@ -153,3 +153,17 @@ allow-lists, bounds and purge were accepted. Findings:
 Also corrected, found while fixing F01: ticks still waiting when the person left the page were dropped.
 The browser test now checks a document's tick after a reload and its separation from the sample plan.
 Four tests were seen failing before these corrections. First correction round for this checkpoint.
+
+## Addendum 2026-12-07: independent re-verification of 24009c6 and merge
+
+- Codex tester on `24009c6768ba33744fe881e2a575204b226cd90d` (run `plan-and-live-r2-2026-12-07`, first correction round):
+  **PASS**, no findings. Typecheck exit 0; `npm test -- --no-cache` 189 files, 2340 tests passed in 903 s, uninterrupted;
+  publication check exit 0; F01 and F02 reproductions pass; queued ticks keep their original session reference and are
+  refused after an account change.
+- Claude reviewer stage: **PASS** with two informational notes. N1: after a `SignedOut` answer the waiting counter can
+  go below zero (no false "saved" claim results). N2: a reply that literally begins with `[laughter]`, `[ti]` or `[tí]`
+  still has that tag hidden. The reviewer could not run typecheck or tests (every npm command was refused in its
+  non-interactive session) and replayed F01 and F02 by reading only. Its assignment text wrongly addressed the
+  2ddf638 verdict to it as "your verdict"; that verdict was Codex's, and the reviewer flagged the discrepancy.
+- Not covered by either stage: browser tests (builder run only: 134 passed, 4 skipped) and any live provider session.
+- The local integration branch was fast-forwarded to `24009c6`. Nothing pushed, deployed or merged into `main`.
