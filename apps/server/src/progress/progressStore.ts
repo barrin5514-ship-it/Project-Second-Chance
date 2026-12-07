@@ -40,6 +40,10 @@ export const PLAN_STEP_IDS = [
   'read-yourself',
   'manual-entry',
   'review-unavailable',
+  'prepare-reply',
+  'save-resource',
+  'send-reply',
+  'attend-court',
 ] as const;
 
 export type PlanStepId = (typeof PLAN_STEP_IDS)[number];
@@ -91,11 +95,22 @@ export interface ProgressSnapshot {
   readonly resume: ResumePosition | null;
 }
 
+/** Explicit plan ticks and explicit not-done corrections are stored separately. */
+export interface PlanProgressLists {
+  readonly done: PlanStepId[];
+  readonly notDone: PlanStepId[];
+}
+
 export interface ProgressStore {
   read(ownerId: string): ProgressSnapshot;
+  /** Dashboard step ids the person explicitly set (including explicit not-started). */
+  explicitStepIds(ownerId: string): ProgressStepId[];
   setStep(ownerId: string, stepId: ProgressStepId, state: ProgressState, at?: number): ProgressSnapshot;
   setResume(ownerId: string, resume: ResumePosition, at?: number): ProgressSnapshot;
   readPlan(ownerId: string, subject: string): PlanStepId[];
+  readPlanProgress(ownerId: string, subject: string): PlanProgressLists;
+  /** True when any subject has at least one explicit done tick. */
+  hasDonePlanStep(ownerId: string): boolean;
   setPlanStep(
     ownerId: string,
     subject: string,
@@ -149,6 +164,7 @@ interface ResumeRow {
 
 interface PlanStepRow {
   step_id: string;
+  done: number;
 }
 
 interface PlanSubjectCountRow {
@@ -174,16 +190,39 @@ const SCHEMA = `
     owner_id TEXT NOT NULL,
     subject TEXT NOT NULL,
     step_id TEXT NOT NULL,
+    done INTEGER NOT NULL DEFAULT 1,
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (owner_id, subject, step_id)
   );
 `;
+
+interface SchemaColumn {
+  readonly name: string;
+}
+
+/**
+ * The plan table predates explicit not-done corrections. Existing rows are
+ * ticks, so they migrate to done = 1; the added column gives "the person said
+ * this is not done" its own durable row instead of deleting it.
+ */
+function migratePlanSchema(db: Database.Database): void {
+  const columns = db.prepare('PRAGMA table_info(dashboard_plan_progress)').all() as SchemaColumn[];
+  if (!columns.some((column) => column.name === 'done')) {
+    db.exec(
+      'ALTER TABLE dashboard_plan_progress ADD COLUMN done INTEGER NOT NULL DEFAULT 1',
+    );
+  }
+  // A partially migrated/nullable column would otherwise make every old row
+  // fail the done(0|1) integrity check. Old rows were ticks.
+  db.exec('UPDATE dashboard_plan_progress SET done = 1 WHERE done IS NULL');
+}
 
 export function createProgressStore(
   db: Database.Database,
   now: () => number = Date.now,
 ): ProgressStore {
   db.exec(SCHEMA);
+  migratePlanSchema(db);
   const selectSteps = db.prepare(
     'SELECT step_id, state FROM dashboard_progress WHERE owner_id = ?',
   );
@@ -207,7 +246,10 @@ export function createProgressStore(
       updated_at = excluded.updated_at
   `);
   const selectPlanSteps = db.prepare(
-    'SELECT step_id FROM dashboard_plan_progress WHERE owner_id = ? AND subject = ?',
+    'SELECT step_id, done FROM dashboard_plan_progress WHERE owner_id = ? AND subject = ?',
+  );
+  const selectAllPlanSteps = db.prepare(
+    'SELECT step_id, done FROM dashboard_plan_progress WHERE owner_id = ?',
   );
   const selectPlanStep = db.prepare(
     'SELECT 1 AS present FROM dashboard_plan_progress WHERE owner_id = ? AND subject = ? AND step_id = ?',
@@ -219,40 +261,73 @@ export function createProgressStore(
     'SELECT COUNT(DISTINCT subject) AS count FROM dashboard_plan_progress WHERE owner_id = ?',
   );
   const upsertPlanStep = db.prepare(`
-    INSERT INTO dashboard_plan_progress (owner_id, subject, step_id, updated_at)
-    VALUES (?, ?, ?, ?)
+    INSERT INTO dashboard_plan_progress (owner_id, subject, step_id, done, updated_at)
+    VALUES (?, ?, ?, ?, ?)
     ON CONFLICT (owner_id, subject, step_id)
-    DO UPDATE SET updated_at = excluded.updated_at
+    DO UPDATE SET done = excluded.done, updated_at = excluded.updated_at
   `);
-  const removePlanStep = db.prepare(
-    'DELETE FROM dashboard_plan_progress WHERE owner_id = ? AND subject = ? AND step_id = ?',
-  );
   const removeSteps = db.prepare('DELETE FROM dashboard_progress WHERE owner_id = ?');
   const removeResume = db.prepare('DELETE FROM dashboard_resume_position WHERE owner_id = ?');
   const removePlan = db.prepare('DELETE FROM dashboard_plan_progress WHERE owner_id = ?');
   const writePlanStep = db.transaction(
     (ownerId: string, subject: string, stepId: PlanStepId, done: boolean, at: number): void => {
-      if (!done) {
-        removePlanStep.run(ownerId, subject, stepId);
-        return;
-      }
-      if (selectPlanStep.get(ownerId, subject, stepId) !== undefined) return;
-      if (selectPlanSubject.get(ownerId, subject) === undefined) {
+      // A correction is a stored row too, so it creates a subject and counts
+      // toward the same fixed limit as a done tick.
+      if (
+        selectPlanStep.get(ownerId, subject, stepId) === undefined &&
+        selectPlanSubject.get(ownerId, subject) === undefined
+      ) {
         const stored = countPlanSubjects.get(ownerId) as PlanSubjectCountRow;
         if (stored.count >= MAX_PLAN_SUBJECTS) throw new PlanProgressLimitError();
       }
-      upsertPlanStep.run(ownerId, subject, stepId, at);
+      upsertPlanStep.run(ownerId, subject, stepId, done ? 1 : 0, at);
     },
   );
 
-  function readPlan(ownerId: string, subject: string): PlanStepId[] {
+  function planRows(ownerId: string, subject: string): PlanStepRow[] {
     if (!isPlanSubject(subject)) throw integrityFailure();
+    return selectPlanSteps.all(ownerId, subject) as PlanStepRow[];
+  }
+
+  /** Validates every stored row before exposing either explicit list. */
+  function readPlanProgress(ownerId: string, subject: string): PlanProgressLists {
     const done = new Set<PlanStepId>();
-    for (const row of selectPlanSteps.all(ownerId, subject) as PlanStepRow[]) {
-      if (!isPlanStepId(row.step_id)) throw integrityFailure();
-      done.add(row.step_id);
+    const notDone = new Set<PlanStepId>();
+    for (const row of planRows(ownerId, subject)) {
+      if (!isPlanStepId(row.step_id) || (row.done !== 0 && row.done !== 1)) {
+        throw integrityFailure();
+      }
+      (row.done === 1 ? done : notDone).add(row.step_id);
     }
-    return PLAN_STEP_IDS.filter((stepId) => done.has(stepId));
+    return {
+      done: PLAN_STEP_IDS.filter((stepId) => done.has(stepId)),
+      notDone: PLAN_STEP_IDS.filter((stepId) => notDone.has(stepId)),
+    };
+  }
+
+  function readPlan(ownerId: string, subject: string): PlanStepId[] {
+    return readPlanProgress(ownerId, subject).done;
+  }
+
+  function hasDonePlanStep(ownerId: string): boolean {
+    for (const row of selectAllPlanSteps.all(ownerId) as PlanStepRow[]) {
+      if (!isPlanStepId(row.step_id) || (row.done !== 0 && row.done !== 1)) {
+        throw integrityFailure();
+      }
+      if (row.done === 1) return true;
+    }
+    return false;
+  }
+
+  function explicitStepIds(ownerId: string): ProgressStepId[] {
+    const explicit = new Set<ProgressStepId>();
+    for (const row of selectSteps.all(ownerId) as StepRow[]) {
+      if (!isProgressStepId(row.step_id) || !isProgressState(row.state)) {
+        throw integrityFailure();
+      }
+      explicit.add(row.step_id);
+    }
+    return PROGRESS_STEP_IDS.filter((stepId) => explicit.has(stepId));
   }
 
   function read(ownerId: string): ProgressSnapshot {
@@ -292,7 +367,10 @@ export function createProgressStore(
 
   return {
     read,
+    explicitStepIds,
     readPlan,
+    readPlanProgress,
+    hasDonePlanStep,
     setPlanStep(ownerId, subject, stepId, done, at = now()) {
       if (!isPlanSubject(subject) || !isPlanStepId(stepId) || typeof done !== 'boolean') {
         throw integrityFailure();

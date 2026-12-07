@@ -11,4 +11,21 @@ describe('plan progress startup wiring', () => {
     expect(privateStartup).toBeGreaterThan(progressStore);
     expect(main).toContain('progress: progressStore,');
   });
+
+  it('wires activity facts from the existing stores after private storage opens', () => {
+    const main = readFileSync('apps/server/src/main.ts', 'utf8');
+    const privateBlockEnd = main.indexOf('const progressActivity = createProgressActivityFacts');
+    const activity = main.indexOf('createProgressActivityFacts({');
+    const router = main.indexOf('const progressRouter = createProgressRouter({');
+
+    expect(privateBlockEnd).toBeGreaterThan(main.indexOf('// CP-P7: the single-process lock'));
+    expect(activity).toBeGreaterThan(0);
+    expect(main).toContain('demoDocuments: demoDocumentStore');
+    expect(main).toContain('extractions: extractionStoreRef, reviews: reviewStoreRef');
+    expect(main).toContain('drafts: employmentDraftStore');
+    expect(main).toContain('resources: savedResourceStore,');
+    expect(main).toContain('progress: progressStore,');
+    expect(router).toBeGreaterThan(activity);
+    expect(main).toContain('activity: progressActivity,');
+  });
 });

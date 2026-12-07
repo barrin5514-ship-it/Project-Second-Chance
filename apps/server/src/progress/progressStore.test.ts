@@ -129,7 +129,114 @@ describe('progress store', () => {
     expect(store.setPlanStep('usr_a', 'sample', 'court-records', false, 2_003)).toEqual([]);
   });
 
-  it('allows at most twenty subjects per account and refuses the twenty-first done write', () => {
+  it('remembers an explicit not-done correction instead of deleting the row', () => {
+    const { store } = harness();
+
+    store.setPlanStep('usr_a', 'sample', 'keep-original', true, 2_000);
+    store.setPlanStep('usr_a', 'sample', 'save-resource', true, 2_001);
+
+    expect(store.setPlanStep('usr_a', 'sample', 'keep-original', false, 2_002)).toEqual([
+      'save-resource',
+    ]);
+    expect(store.readPlanProgress('usr_a', 'sample')).toEqual({
+      done: ['save-resource'],
+      notDone: ['keep-original'],
+    });
+    expect(store.hasDonePlanStep('usr_a')).toBe(true);
+
+    // Ticking it again clears the remembered correction.
+    expect(store.setPlanStep('usr_a', 'sample', 'keep-original', true, 2_003)).toEqual([
+      'keep-original',
+      'save-resource',
+    ]);
+    expect(store.readPlanProgress('usr_a', 'sample')).toEqual({
+      done: ['keep-original', 'save-resource'],
+      notDone: [],
+    });
+
+    // A not-done correction remains stored even when it was never ticked.
+    expect(store.setPlanStep('usr_a', 'sample', 'save-resource', false, 2_004)).toEqual([
+      'keep-original',
+    ]);
+    expect(store.readPlanProgress('usr_a', 'sample')).toEqual({
+      done: ['keep-original'],
+      notDone: ['save-resource'],
+    });
+  });
+
+  it('migrates a pre-existing plan table without a done column and keeps old rows as explicit done', () => {
+    const db = new Database(':memory:');
+    open.push(db);
+    db.exec(`
+      CREATE TABLE dashboard_plan_progress (
+        owner_id TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        step_id TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (owner_id, subject, step_id)
+      );
+    `);
+    db.prepare(
+      "INSERT INTO dashboard_plan_progress (owner_id, subject, step_id, updated_at) VALUES ('usr_a', 'sample', 'keep-original', 1)",
+    ).run();
+
+    const store = createProgressStore(db, () => 1_000);
+
+    const columns = db.prepare('PRAGMA table_info(dashboard_plan_progress)').all() as Array<{
+      name: string;
+    }>;
+    expect(columns.some((column) => column.name === 'done')).toBe(true);
+    expect(store.readPlan('usr_a', 'sample')).toEqual(['keep-original']);
+    expect(store.readPlanProgress('usr_a', 'sample')).toEqual({
+      done: ['keep-original'],
+      notDone: [],
+    });
+
+    // The migrated row can be corrected without losing the subject.
+    expect(store.setPlanStep('usr_a', 'sample', 'keep-original', false, 2_000)).toEqual([]);
+    expect(store.readPlanProgress('usr_a', 'sample')).toEqual({
+      done: [],
+      notDone: ['keep-original'],
+    });
+  });
+
+  it('makes every explicit not-done subject count toward the twenty-subject limit', () => {
+    const { store } = harness();
+    const subject = (index: number): string => `doc_${index.toString(36).padStart(22, 'd')}`;
+
+    for (let index = 0; index < 20; index += 1) {
+      expect(
+        store.setPlanStep('usr_a', subject(index), 'send-reply', false),
+      ).toEqual([]);
+    }
+    expect(store.hasDonePlanStep('usr_a')).toBe(false);
+    expect(store.readPlanProgress('usr_a', subject(0))).toEqual({
+      done: [],
+      notDone: ['send-reply'],
+    });
+
+    expect(() => store.setPlanStep('usr_a', subject(20), 'keep-original', true)).toThrow(
+      'plan-limit-reached',
+    );
+    expect(() => store.setPlanStep('usr_a', subject(20), 'send-reply', false)).toThrow(
+      'plan-limit-reached',
+    );
+    expect(store.readPlanProgress('usr_a', subject(20))).toEqual({ done: [], notDone: [] });
+  });
+
+  it('fails closed on a tampered plan done value', () => {
+    const { db, store } = harness();
+    store.setPlanStep('usr_a', 'sample', 'keep-original', true);
+
+    db.prepare("UPDATE dashboard_plan_progress SET done = 2 WHERE owner_id = 'usr_a'").run();
+
+    expect(() => store.readPlan('usr_a', 'sample')).toThrow();
+    expect(() => store.readPlanProgress('usr_a', 'sample')).toThrow();
+    expect(() => store.hasDonePlanStep('usr_a')).toThrow();
+    expect(() => store.setPlanStep('usr_a', 'sample', 'court-records', true)).toThrow();
+  });
+
+  it('allows at most twenty subjects per account and refuses the twenty-first write', () => {
     const { store } = harness();
     const subject = (index: number): string => `doc_${index.toString(36).padStart(22, 'b')}`;
 
@@ -144,7 +251,12 @@ describe('progress store', () => {
       'plan-limit-reached',
     );
     expect(store.readPlan('usr_a', subject(20))).toEqual([]);
-    expect(store.setPlanStep('usr_a', subject(20), 'keep-original', false)).toEqual([]);
+    // An explicit not-done row is a stored subject, so it also cannot create
+    // the twenty-first subject. This replaces the previous delete-on-false
+    // behaviour, which could not remember a correction.
+    expect(() => store.setPlanStep('usr_a', subject(20), 'keep-original', false)).toThrow(
+      'plan-limit-reached',
+    );
     expect(store.setPlanStep('usr_a', subject(0), 'court-records', true)).toEqual([
       'keep-original',
       'court-records',
@@ -158,12 +270,14 @@ describe('progress store', () => {
     const { store } = harness();
     const documentSubject = `doc_${'c'.repeat(22)}`;
     store.setPlanStep('usr_a', 'sample', 'keep-original', true);
+    store.setPlanStep('usr_a', 'sample', 'save-resource', false);
     store.setPlanStep('usr_a', documentSubject, 'court-records', true);
     store.setPlanStep('usr_b', documentSubject, 'court-records', true);
 
     store.purgeOwner('usr_a');
 
     expect(store.readPlan('usr_a', 'sample')).toEqual([]);
+    expect(store.readPlanProgress('usr_a', 'sample')).toEqual({ done: [], notDone: [] });
     expect(store.readPlan('usr_a', documentSubject)).toEqual([]);
     expect(store.readPlan('usr_b', documentSubject)).toEqual(['court-records']);
   });

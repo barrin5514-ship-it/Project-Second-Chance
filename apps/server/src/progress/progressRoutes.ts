@@ -9,8 +9,11 @@ import {
   isProgressStepId,
   isResumeDocumentId,
   isResumeStep,
+  PLAN_SAMPLE_SUBJECT,
+  PLAN_STEP_IDS,
   PlanProgressLimitError,
   RESUME_WALKTHROUGH,
+  type PlanProgressLists,
   type PlanStepId,
   type ProgressSnapshot,
   type ProgressState,
@@ -18,15 +21,50 @@ import {
   type ProgressStore,
   type ResumePosition,
 } from './progressStore';
+import type { ProgressActivityFacts } from './progressActivity';
 
 export const PROGRESS_PATH = '/api/progress';
 export const PLAN_PROGRESS_PATH = '/api/progress/plan/:subject';
 const MAX_BODY_BYTES = 1024;
 
+export type ProgressStepSource = 'you' | 'activity' | null;
+
+export interface DashboardStep {
+  readonly stepId: ProgressStepId;
+  readonly state: ProgressState;
+  readonly source: ProgressStepSource;
+}
+
+export interface DashboardSnapshot {
+  readonly steps: DashboardStep[];
+  readonly resume: ResumePosition | null;
+}
+
+export interface PlanProgressResponse {
+  readonly done: PlanStepId[];
+  readonly notDone: PlanStepId[];
+  readonly activity: PlanStepId[];
+}
+
 export interface ProgressRouterOptions {
   readonly auth: AuthDependencies;
   readonly store: ProgressStore;
+  /** Activity facts are derived at read time; missing dependencies are false. */
+  readonly activity?: ProgressActivityFacts;
 }
+
+const noFact = (): boolean => false;
+
+/** Used only when no activity sources are wired; every fact is false. */
+const NO_ACTIVITY: ProgressActivityFacts = {
+  documentOpened: noFact,
+  reviewComplete: noFact,
+  reviewCompleteAnyOpened: noFact,
+  draftApproved: noFact,
+  resourceSaved: noFact,
+  planTickDone: noFact,
+  openedEmploymentDocument: noFact,
+};
 
 type ProgressUpdate =
   | { readonly kind: 'step'; readonly stepId: ProgressStepId; readonly state: ProgressState }
@@ -90,12 +128,124 @@ function readPlanUpdate(body: unknown): PlanUpdate | null {
   return { stepId: value['stepId'], done: value['done'] };
 }
 
-function snapshotBody(snapshot: ProgressSnapshot): { progress: ProgressSnapshot } {
+/** A throwing activity read is false; it never turns a GET into a 503. */
+function fact(read: () => boolean): boolean {
+  try {
+    return read() === true;
+  } catch {
+    return false;
+  }
+}
+
+function dashboardActivity(
+  ownerId: string,
+  activity: ProgressActivityFacts,
+): Record<ProgressStepId, boolean> {
+  return {
+    'get-started': fact(() => activity.documentOpened(ownerId)),
+    'review-documents': fact(() => activity.reviewCompleteAnyOpened(ownerId)),
+    'build-plan': fact(() => activity.planTickDone(ownerId)) || fact(() => activity.draftApproved(ownerId)),
+    // Court assistance is not implemented, and preparing/saving something is
+    // not the same as sending a reply or attending court.
+    'address-records': false,
+    'next-steps': false,
+  };
+}
+
+/**
+ * Effective dashboard state:
+ * 1. an explicit completed/not-started write wins (source "you");
+ * 2. otherwise verified activity completes the step (source "activity");
+ * 3. otherwise the stored in-progress/not-started state is returned (source null).
+ * A stored app-written in-progress never blocks rule 2.
+ */
+function dashboardSnapshot(
+  snapshot: ProgressSnapshot,
+  explicitStepIds: readonly ProgressStepId[],
+  ownerId: string,
+  activity: ProgressActivityFacts,
+): DashboardSnapshot {
+  const explicit = new Set(explicitStepIds);
+  const verified = dashboardActivity(ownerId, activity);
+  return {
+    steps: snapshot.steps.map((step) => {
+      if (
+        explicit.has(step.stepId) &&
+        (step.state === 'completed' || step.state === 'not-started')
+      ) {
+        return { stepId: step.stepId, state: step.state, source: 'you' };
+      }
+      if (verified[step.stepId]) {
+        return { stepId: step.stepId, state: 'completed', source: 'activity' };
+      }
+      return { stepId: step.stepId, state: step.state, source: null };
+    }),
+    resume: snapshot.resume,
+  };
+}
+
+function readDashboard(
+  ownerId: string,
+  store: ProgressStore,
+  activity: ProgressActivityFacts,
+): DashboardSnapshot {
+  return dashboardSnapshot(
+    store.read(ownerId),
+    store.explicitStepIds(ownerId),
+    ownerId,
+    activity,
+  );
+}
+
+function snapshotBody(snapshot: DashboardSnapshot): { progress: DashboardSnapshot } {
   return { progress: snapshot };
+}
+
+/**
+ * Only these three ids may ever be inferred from activity. `send-reply` and
+ * `attend-court` are outside the application and remain person-only. An
+ * explicit not-done correction removes its step from the activity list so the
+ * correction cannot be mistaken for a completion.
+ */
+function planActivity(
+  ownerId: string,
+  subject: string,
+  notDone: readonly PlanStepId[],
+  activity: ProgressActivityFacts,
+): PlanStepId[] {
+  const verified = new Set<PlanStepId>();
+  if (subject !== PLAN_SAMPLE_SUBJECT && fact(() => activity.reviewComplete(ownerId, subject))) {
+    verified.add('check-details');
+  }
+  if (
+    fact(() => activity.draftApproved(ownerId)) &&
+    (subject === PLAN_SAMPLE_SUBJECT ||
+      fact(() => activity.openedEmploymentDocument(ownerId, subject)))
+  ) {
+    verified.add('prepare-reply');
+  }
+  if (fact(() => activity.resourceSaved(ownerId))) verified.add('save-resource');
+
+  const corrected = new Set(notDone);
+  return PLAN_STEP_IDS.filter((stepId) => verified.has(stepId) && !corrected.has(stepId));
+}
+
+function planBody(
+  lists: PlanProgressLists,
+  ownerId: string,
+  subject: string,
+  activity: ProgressActivityFacts,
+): PlanProgressResponse {
+  return {
+    done: lists.done,
+    notDone: lists.notDone,
+    activity: planActivity(ownerId, subject, lists.notDone, activity),
+  };
 }
 
 export function createProgressRouter(options: ProgressRouterOptions): Router {
   const { auth } = options;
+  const activity = options.activity ?? NO_ACTIVITY;
   const router = Router();
 
   const headers: RequestHandler = (req, res, next) => {
@@ -155,7 +305,7 @@ export function createProgressRouter(options: ProgressRouterOptions): Router {
       return;
     }
     try {
-      res.status(200).json(snapshotBody(options.store.read(ownerId)));
+      res.status(200).json(snapshotBody(readDashboard(ownerId, options.store, activity)));
     } catch {
       generic(res, 503, 'unavailable');
     }
@@ -173,11 +323,12 @@ export function createProgressRouter(options: ProgressRouterOptions): Router {
       return;
     }
     try {
-      const snapshot =
-        update.kind === 'step'
-          ? options.store.setStep(ownerId, update.stepId, update.state)
-          : options.store.setResume(ownerId, update.resume);
-      res.status(200).json(snapshotBody(snapshot));
+      if (update.kind === 'step') {
+        options.store.setStep(ownerId, update.stepId, update.state);
+      } else {
+        options.store.setResume(ownerId, update.resume);
+      }
+      res.status(200).json(snapshotBody(readDashboard(ownerId, options.store, activity)));
     } catch {
       generic(res, 503, 'unavailable');
     }
@@ -191,8 +342,11 @@ export function createProgressRouter(options: ProgressRouterOptions): Router {
       generic(res, 401, 'unauthenticated');
       return;
     }
+    const subject = req.params['subject']!;
     try {
-      res.status(200).json({ done: options.store.readPlan(ownerId, req.params['subject']!) });
+      res.status(200).json(
+        planBody(options.store.readPlanProgress(ownerId, subject), ownerId, subject, activity),
+      );
     } catch {
       generic(res, 503, 'unavailable');
     }
@@ -209,15 +363,12 @@ export function createProgressRouter(options: ProgressRouterOptions): Router {
       generic(res, 400, 'invalid-request');
       return;
     }
+    const subject = req.params['subject']!;
     try {
-      res.status(200).json({
-        done: options.store.setPlanStep(
-          ownerId,
-          req.params['subject']!,
-          update.stepId,
-          update.done,
-        ),
-      });
+      options.store.setPlanStep(ownerId, subject, update.stepId, update.done);
+      res.status(200).json(
+        planBody(options.store.readPlanProgress(ownerId, subject), ownerId, subject, activity),
+      );
     } catch (error) {
       if (error instanceof PlanProgressLimitError) {
         generic(res, 400, 'limit-reached');
