@@ -1,9 +1,10 @@
 import type { Language } from '../i18n/languages';
+import type { DemoDocumentKind } from './demoDocuments';
 import { JOURNEY_COPY } from './journeyCopy';
 import type { Extraction, ExtractionLoad, ReadyExtraction } from './extractionTypes';
 
 /** In-app pages a plan step may point to. Steps never link off-site. */
-export type PlanLink = 'review' | 'court-records';
+export type PlanLink = 'review' | 'court-records' | 'employment' | 'legal-support';
 
 export interface PlanStep {
   id: string;
@@ -27,6 +28,17 @@ const en = {
   helpDetail:
     'If you have questions about what the notice means for you, a legal aid organization or a qualified lawyer can help.',
   openReview: 'Open document review',
+  checkedTitle: 'Check the details Myra found',
+  replyTitle: 'Prepare a reply to the notice',
+  replyDetail: 'Myra can help you write a draft that you approve. Preparing a reply does not send it.',
+  replyLink: 'Open the employment notice help',
+  sendTitle: 'Send your reply, if you decide to',
+  sendDetail: 'This app cannot send anything. Mark this only after you have sent it yourself.',
+  saveTitle: 'Save a resource you may want later',
+  saveDetail: 'Keep a source or an organization with your account so you can find it again.',
+  saveLink: 'Open legal support',
+  attendTitle: 'Go to your court date, if you have one',
+  attendDetail: 'Check the date and place with the court. Mark this only after you have been.',
   checkTitle: (count: number): string => `Check the ${count} ${count === 1 ? 'detail' : 'details'} Myra found`,
   checkDetail: 'Confirm each one against the original notice, or correct it. Nothing is treated as checked until you do.',
   findTitle: (label: string): string => `Look for the ${label.toLowerCase()} yourself`,
@@ -95,11 +107,29 @@ const es: Copy = {
     'Puede escribir lo que dice el aviso en la página de revisión de documentos. Lo que escriba se marca como proporcionado por usted, no se verifica de forma independiente y se usa solo después de que lo confirme.',
   unavailableTitle: 'Abra la revisión de documentos para ver cómo va',
   unavailableDetail: 'Su plan no puede usar la revisión ahora, así que solo muestra pasos generales.',
+  checkedTitle: 'Revise los datos que encontró Myra',
+  replyTitle: 'Prepare una respuesta al aviso',
+  replyDetail: 'Myra puede ayudarle a escribir un borrador que usted aprueba. Preparar una respuesta no la envía.',
+  replyLink: 'Abrir la ayuda con el aviso de empleo',
+  sendTitle: 'Envíe su respuesta, si decide hacerlo',
+  sendDetail: 'Esta aplicación no puede enviar nada. Márquelo solo después de haberlo enviado usted.',
+  saveTitle: 'Guarde un recurso que quiera consultar después',
+  saveDetail: 'Conserve una fuente o una organización en su cuenta para volver a encontrarla.',
+  saveLink: 'Abrir el apoyo legal',
+  attendTitle: 'Asista a su cita en el tribunal, si tiene una',
+  attendDetail: 'Confirme la fecha y el lugar con el tribunal. Márquelo solo después de haber ido.',
 };
 
 const COPY: Record<Language, Copy> = { en, es };
 
-const generalSteps = (copy: Copy): PlanStep[] => [
+const generalStep = (
+  id: string,
+  title: string,
+  detail: string,
+  link?: { link: PlanLink; linkLabel: string },
+): PlanStep => ({ id, title, detail, origin: 'general', status: 'to-do', ...link });
+
+const generalSteps = (copy: Copy, kind: DemoDocumentKind): PlanStep[] => [
   { id: 'keep-original', title: copy.keepTitle, detail: copy.keepDetail, origin: 'general', status: 'to-do' },
   {
     id: 'court-records',
@@ -111,6 +141,15 @@ const generalSteps = (copy: Copy): PlanStep[] => [
     linkLabel: copy.courtLink,
   },
   { id: 'qualified-help', title: copy.helpTitle, detail: copy.helpDetail, origin: 'general', status: 'to-do' },
+  // Preparing and sending are separate on purpose: only the person knows about sending.
+  ...(kind === 'employment-notice'
+    ? [
+        generalStep('prepare-reply', copy.replyTitle, copy.replyDetail, { link: 'employment', linkLabel: copy.replyLink }),
+        generalStep('send-reply', copy.sendTitle, copy.sendDetail),
+      ]
+    : []),
+  generalStep('save-resource', copy.saveTitle, copy.saveDetail, { link: 'legal-support', linkLabel: copy.saveLink }),
+  ...(kind === 'court-notice' ? [generalStep('attend-court', copy.attendTitle, copy.attendDetail)] : []),
 ];
 
 function withheldPages(extraction: Extraction): number[] {
@@ -122,10 +161,12 @@ function readySteps(extraction: ReadyExtraction, lang: Language): PlanStep[] {
   const copy = COPY[lang];
   const steps: PlanStep[] = [];
   const unchecked = extraction.fields.filter((f) => f.state === 'extracted');
-  if (unchecked.length > 0) {
+  // The step stays once everything found has been checked, so it can show as done.
+  const found = extraction.fields.some((f) => f.originalValue !== null && f.state !== 'unknown');
+  if (unchecked.length > 0 || found) {
     steps.push({
       id: 'check-details',
-      title: copy.checkTitle(unchecked.length),
+      title: unchecked.length > 0 ? copy.checkTitle(unchecked.length) : copy.checkedTitle,
       detail: copy.checkDetail,
       origin: 'your-review',
       status: 'to-do',
@@ -241,7 +282,11 @@ function reviewSteps(load: ExtractionLoad, lang: Language): PlanStep[] {
  * shows. It never states a deadline, eligibility or outcome; dated details are
  * sent back to the original notice and to qualified help.
  */
-export function buildActionPlan(load: ExtractionLoad, lang: Language = 'en'): PlanStep[] {
+export function buildActionPlan(
+  load: ExtractionLoad,
+  lang: Language = 'en',
+  kind: DemoDocumentKind = 'employment-notice',
+): PlanStep[] {
   if (load.kind === 'loading') return [];
-  return [...reviewSteps(load, lang), ...generalSteps(COPY[lang])];
+  return [...reviewSteps(load, lang), ...generalSteps(COPY[lang], kind)];
 }

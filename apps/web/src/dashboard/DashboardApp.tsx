@@ -636,6 +636,7 @@ export default function DashboardApp({
             {view === 'action-plan' ? (
               <ActionPlan
                 {...(demo.opened === null ? selection : openedSelection(demo.opened))}
+                {...(demo.opened === null ? {} : { kind: demo.opened.kind })}
                 hrefFor={pathFor}
                 onNavigate={(to, event) => go(to)(event)}
               />

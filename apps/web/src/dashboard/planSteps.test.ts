@@ -3,7 +3,7 @@ import { buildActionPlan } from './planSteps';
 import { syntheticEmploymentNotice, syntheticUnsupportedNotice, syntheticUpgradeNotice } from './extractionClient';
 import type { ExtractionLoad, ReadyExtraction } from './extractionTypes';
 
-const GENERAL = ['keep-original', 'court-records', 'qualified-help'];
+const GENERAL = ['keep-original', 'court-records', 'qualified-help', 'prepare-reply', 'send-reply', 'save-resource'];
 
 function ids(load: ExtractionLoad): string[] {
   return buildActionPlan(load).map((step) => step.id);
@@ -41,12 +41,35 @@ describe('buildActionPlan', () => {
     for (const id of GENERAL) expect(byId[id]!.origin).toBe('general');
   });
 
-  it('drops the checking step once every found detail is confirmed or corrected', () => {
+  it('keeps the checking step after every found detail is checked, so it can show as done', () => {
     const notice = syntheticEmploymentNotice();
     notice.fields = notice.fields.map((f) =>
       f.state === 'extracted' ? { ...f, state: 'confirmed' as const } : f,
     );
-    expect(ids(loaded(notice))).not.toContain('check-details');
+    const check = buildActionPlan(loaded(notice)).find((s) => s.id === 'check-details');
+    expect(check?.title).toBe('Check the details Myra found');
+  });
+
+  it('offers a reply and its sending as separate steps for an employment notice', () => {
+    const steps = buildActionPlan({ kind: 'none' }, 'en', 'employment-notice');
+    const byId = Object.fromEntries(steps.map((s) => [s.id, s]));
+    expect(byId['prepare-reply']?.detail).toMatch(/does not send it/i);
+    expect(byId['send-reply']?.detail).toMatch(/cannot send anything/i);
+    expect(byId['attend-court']).toBeUndefined();
+  });
+
+  it('offers court attendance, not a reply, for a court notice', () => {
+    const found = buildActionPlan({ kind: 'none' }, 'en', 'court-notice').map((s) => s.id);
+    expect(found).toContain('attend-court');
+    expect(found).not.toContain('prepare-reply');
+    expect(found).not.toContain('send-reply');
+  });
+
+  it('offers neither a reply nor court attendance for an appointment notice', () => {
+    const found = buildActionPlan({ kind: 'none' }, 'en', 'appointment-notice').map((s) => s.id);
+    expect(found).not.toContain('attend-court');
+    expect(found).not.toContain('send-reply');
+    expect(found).toContain('save-resource');
   });
 
   it('uses singular wording for one detail and one page', () => {

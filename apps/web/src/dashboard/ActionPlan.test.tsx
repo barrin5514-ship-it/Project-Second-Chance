@@ -38,7 +38,7 @@ describe('ActionPlan', () => {
     renderPlan(await reviewedClient());
     const list = await screen.findByRole('list', { name: 'Your action plan' });
     const items = within(list).getAllByRole('listitem');
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(10);
     expect(within(items[0]!).getByRole('heading', { name: 'Check the 3 details Myra found' })).toBeInTheDocument();
     expect(within(items[0]!).getByText('From your review')).toBeInTheDocument();
     expect(within(items[6]!).getByText('General step')).toBeInTheDocument();
@@ -53,11 +53,11 @@ describe('ActionPlan', () => {
   it('lets the user tick steps on this screen only and announces progress', async () => {
     renderPlan(await reviewedClient());
     await screen.findByRole('list', { name: 'Your action plan' });
-    expect(screen.getByRole('status')).toHaveTextContent('0 of 7 steps marked done');
+    expect(screen.getByRole('status')).toHaveTextContent('0 of 10 steps marked done');
     const box = screen.getByRole('checkbox', { name: 'Mark as done: Check the 3 details Myra found' });
     await userEvent.click(box);
     expect(box).toBeChecked();
-    expect(screen.getByRole('status')).toHaveTextContent('1 of 7 steps marked done');
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 10 steps marked done');
     expect(screen.getByText(/ticks stay on this screen only and are not saved/i)).toBeInTheDocument();
   });
 
@@ -72,7 +72,7 @@ describe('ActionPlan', () => {
     expect(within(item).getByRole('link', { name: /open document review/i })).toHaveAttribute('href', '/dashboard/review');
     // The plan itself never holds a typed value.
     expect(within(item).queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('0 of 5 steps marked done');
+    expect(screen.getByRole('status')).toHaveTextContent('0 of 8 steps marked done');
   });
 
   it('navigates in-app from a step link', async () => {

@@ -71,4 +71,48 @@ test.describe('saved action plan ticks', () => {
     await expect(savedNote(page)).toBeVisible();
     await expect(keep(page)).not.toBeChecked();
   });
+  test('finishing the review updates the plan and the dashboard, and a correction sticks', async ({ page }) => {
+    await newAccount(page);
+    const finishReview = async (confirmAll: boolean): Promise<void> => {
+      await page.goto('/dashboard/employment-notice');
+      await page.getByRole('button', { name: /^Open: Employment/ }).click();
+      await expect(page.getByRole('heading', { name: /step 3 of 5/i })).toBeVisible({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Continue to check and correct' }).click();
+      const confirm = page.getByRole('button', { name: 'This is correct' });
+      if (confirmAll) {
+        await expect(confirm.first()).toBeVisible();
+        for (let left = await confirm.count(); left > 0; left -= 1) {
+          await confirm.first().click();
+          await expect(confirm).toHaveCount(left - 1);
+        }
+      }
+      await page.getByRole('button', { name: 'Continue to summary' }).click();
+      await page.getByRole('link', { name: 'See your action plan' }).click();
+      await expect(savedNote(page)).toBeVisible();
+    };
+    const checked = page.getByRole('checkbox', { name: /Check the details Myra found/ });
+
+    await finishReview(true);
+    await expect(checked).toBeChecked();
+    await expect(page.getByText('Done from what you did in this app.')).toBeVisible();
+    // Reviewing and preparing are not sending.
+    await expect(page.getByRole('checkbox', { name: /Send your reply/ })).not.toBeChecked();
+
+    await page.goto('/dashboard');
+    const path = page.getByRole('navigation', { name: 'Your path' });
+    await expect(path.getByRole('listitem').filter({ hasText: 'Review documents' })).toContainText(
+      'Done from your activity',
+    );
+    await expect(path.getByRole('listitem').filter({ hasText: 'Next steps' })).toContainText('Not started');
+
+    // The person's "not done" wins over what the app saw, and survives a reload.
+    await finishReview(false);
+    const saved = page.waitForResponse(
+      (response) => response.url().includes('/api/progress/plan/doc_') && response.request().method() === 'PUT',
+    );
+    await checked.click();
+    expect((await saved).status()).toBe(200);
+    await finishReview(false);
+    await expect(checked).not.toBeChecked();
+  });
 });

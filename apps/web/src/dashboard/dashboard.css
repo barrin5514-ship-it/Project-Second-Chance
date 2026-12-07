@@ -1888,3 +1888,10 @@ body.myra-companion-docked .dash-main-primary {
   min-height: 4.5rem;
   resize: vertical;
 }
+
+.plan-from-activity {
+  margin: 0 0 0.35rem;
+  color: #12543a;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

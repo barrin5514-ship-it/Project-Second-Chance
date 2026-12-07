@@ -13,6 +13,7 @@ const server = {
   refuse: false,
   sessionRef: 'session-a',
   states: {} as Record<string, string>,
+  sources: {} as Record<string, string>,
   writes: [] as { body: unknown; sessionRef: string | null }[],
 };
 
@@ -24,7 +25,14 @@ function reply(status: number, body: unknown): Response {
 }
 
 const snapshot = () => ({
-  progress: { steps: IDS.map((stepId) => ({ stepId, state: server.states[stepId] ?? 'not-started' })), resume: null },
+  progress: {
+    steps: IDS.map((stepId) => ({
+      stepId,
+      state: server.states[stepId] ?? 'not-started',
+      source: server.sources[stepId] ?? null,
+    })),
+    resume: null,
+  },
 });
 
 async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
@@ -52,12 +60,23 @@ describe('dashboard path progress', () => {
     server.down = false;
     server.refuse = false;
     server.states = {};
+    server.sources = {};
     server.writes = [];
     vi.stubGlobal('fetch', vi.fn(fakeFetch));
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('says when a step is done because of what the person did in the app', async () => {
+    server.states = { 'get-started': 'completed', 'review-documents': 'completed' };
+    server.sources = { 'get-started': 'activity', 'review-documents': 'you' };
+    show();
+
+    await waitFor(() => expect(step('Get started')).toHaveTextContent('Done from your activity'));
+    expect(step('Review documents')).toHaveTextContent('Done');
+    expect(step('Review documents')).not.toHaveTextContent('from your activity');
   });
 
   it('shows the five approved steps in order with the states the account saved', async () => {

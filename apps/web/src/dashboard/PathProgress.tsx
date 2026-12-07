@@ -23,6 +23,7 @@ const VIEWS: readonly DashboardView[] = ['home', 'review', 'action-plan', 'court
 const COPY = {
   en: {
     states: { 'not-started': 'Not started', 'in-progress': 'In progress', completed: 'Done' },
+    fromActivity: 'Done from your activity',
     markDone: 'Mark done',
     markNotDone: 'Undo',
     markDoneNamed: (step: string) => `Mark done: ${step}`,
@@ -34,6 +35,7 @@ const COPY = {
   },
   es: {
     states: { 'not-started': 'Sin empezar', 'in-progress': 'En curso', completed: 'Terminado' },
+    fromActivity: 'Terminado según su actividad',
     markDone: 'Marcar terminado',
     markNotDone: 'Deshacer',
     markDoneNamed: (step: string) => `Marcar terminado: ${step}`,
@@ -47,7 +49,7 @@ const COPY = {
 
 type Status = 'checking' | 'ready' | 'signed-out' | 'unavailable';
 
-/** The five-step path. A step is "done" only because the user said so. */
+/** The five-step path. A step is "done" because the user said so or the app saw it done; their answer wins. */
 export default function PathProgress({ hrefFor, go }: PathProgressProps): JSX.Element {
   const { lang, t } = useI18n();
   const copy = COPY[lang];
@@ -136,7 +138,9 @@ export default function PathProgress({ hrefFor, go }: PathProgressProps): JSX.El
               </a>
               {state === undefined ? null : (
                 <>
-                  <span className="dash-path-state">{copy.states[state]}</span>
+                  <span className="dash-path-state">
+                    {progress?.fromActivity.has(id) ? copy.fromActivity : copy.states[state]}
+                  </span>
                   <button
                     type="button"
                     className="dash-path-toggle"

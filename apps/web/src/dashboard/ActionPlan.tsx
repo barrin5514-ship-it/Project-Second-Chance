@@ -9,6 +9,7 @@ import type { ExtractionLoad } from './extractionTypes';
 import { buildActionPlan, type PlanLink } from './planSteps';
 import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
+import type { DemoDocumentKind } from './demoDocuments';
 import { usePlanTicks, type TickStorage } from '../saveResume/usePlanTicks';
 
 export interface ActionPlanProps {
@@ -18,6 +19,8 @@ export interface ActionPlanProps {
   /** Live dashboard selection; synthetic preview defaults keep the sample ids. */
   caseId?: string;
   documentId?: string;
+  /** Decides which outside steps apply. The sample is an employment notice. */
+  kind?: DemoDocumentKind;
 }
 
 type PlanPreview = 'sample' | 'no-readable-text';
@@ -27,6 +30,7 @@ const PLAN_PREVIEWS: readonly PlanPreview[] = ['sample', 'no-readable-text'];
 const en = {
   previews: { sample: 'Sample notice', 'no-readable-text': 'No readable text' } as Record<PlanPreview, string>,
   previewLegend: 'Your Action Plan',
+  fromActivity: 'Done from what you did in this app.',
   previewGroup: 'Your Action Plan',
   boundary:
     'These are possible steps, not legal advice. Myra does not decide eligibility or work out deadlines, and nothing is sent or filed.',
@@ -54,6 +58,7 @@ const COPY: Record<Language, typeof en> = {
   es: {
     previews: { sample: 'Aviso de ejemplo', 'no-readable-text': 'Sin texto legible' },
     previewLegend: 'Su plan de acción',
+    fromActivity: 'Hecho según lo que usted hizo en esta aplicación.',
     previewGroup: 'Su plan de acción',
     boundary:
       'Estos son pasos posibles, no asesoría legal. Myra no decide si usted califica ni calcula plazos, y no se envía ni se presenta nada.',
@@ -89,6 +94,7 @@ export default function ActionPlan({
   onNavigate,
   caseId = SYNTHETIC_CASE_ID,
   documentId = SYNTHETIC_DOCUMENT_ID,
+  kind = 'employment-notice',
 }: ActionPlanProps): JSX.Element {
   const synthetic = client.mode === 'ui-only-synthetic';
   const [preview, setPreview] = useState<PlanPreview>('sample');
@@ -121,7 +127,7 @@ export default function ActionPlan({
     };
   }, [active, caseId, documentId]);
 
-  const steps = useMemo(() => buildActionPlan(load, lang), [load, lang]);
+  const steps = useMemo(() => buildActionPlan(load, lang, kind), [load, lang, kind]);
   const tickable = steps.filter((s) => s.status === 'to-do');
   const doneCount = tickable.filter((s) => done.has(s.id)).length;
 
@@ -182,6 +188,7 @@ export default function ActionPlan({
                     </a>
                   </p>
                 ) : null}
+                {ticks.fromActivity.has(step.id) ? <p className="plan-from-activity">{copy.fromActivity}</p> : null}
                 {step.status === 'to-do' ? (
                   <label className="plan-done">
                     <input

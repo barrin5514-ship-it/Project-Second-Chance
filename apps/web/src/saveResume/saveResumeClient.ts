@@ -26,6 +26,8 @@ export type StepState = 'not-started' | 'in-progress' | 'completed';
 export interface Progress {
   readonly states: Record<StepId, StepState>;
   readonly resumeStep: number | null;
+  /** Completed steps the server verified from activity, not from the person's answer. */
+  readonly fromActivity: ReadonlySet<StepId>;
 }
 
 async function call(url: string, init: RequestInit = {}): Promise<Response> {
@@ -170,16 +172,20 @@ export async function deleteDraft(sessionRef: string): Promise<void> {
 
 async function progressFrom(response: Response): Promise<Progress> {
   const progress = (await json(response))['progress'] as
-    | { steps?: { stepId?: unknown; state?: unknown }[]; resume?: { step?: unknown } | null }
+    | { steps?: { stepId?: unknown; state?: unknown; source?: unknown }[]; resume?: { step?: unknown } | null }
     | undefined;
   const states = {} as Record<StepId, StepState>;
+  const fromActivity = new Set<StepId>();
   for (const id of STEP_IDS) {
     const state = progress?.steps?.find((item) => item.stepId === id)?.state;
     if (state !== 'not-started' && state !== 'in-progress' && state !== 'completed') throw new Error('invalid-progress');
     states[id] = state;
+    if (state === 'completed' && progress?.steps?.find((item) => item.stepId === id)?.source === 'activity') {
+      fromActivity.add(id);
+    }
   }
   const step = progress?.resume?.step;
-  return { states, resumeStep: typeof step === 'number' ? step : null };
+  return { states, fromActivity, resumeStep: typeof step === 'number' ? step : null };
 }
 
 export async function readProgress(): Promise<{ progress: Progress; sessionRef: string }> {
@@ -203,13 +209,22 @@ export async function setResumeStep(step: number, sessionRef: string): Promise<P
 
 const planUrl = (subject: string): string => `${PROGRESS}/plan/${encodeURIComponent(subject)}`;
 
-export async function readPlanTicks(subject: string): Promise<{ done: string[]; sessionRef: string }> {
+/** Only these may be believed to be done without the person saying so. */
+const FROM_ACTIVITY: ReadonlySet<string> = new Set(['check-details', 'prepare-reply', 'save-resource']);
+
+export async function readPlanTicks(
+  subject: string,
+): Promise<{ done: string[]; activity: string[]; sessionRef: string }> {
   const response = await call(planUrl(subject));
   if (!response.ok) throw new Error('read-failed');
   const sessionRef = sessionOf(response);
-  const done = (await json(response))['done'];
-  if (!Array.isArray(done) || !done.every((id): id is string => typeof id === 'string')) throw new Error('invalid-plan');
-  return { done, sessionRef };
+  const body = await json(response);
+  const ids = (value: unknown): string[] => {
+    if (!Array.isArray(value) || !value.every((id): id is string => typeof id === 'string')) throw new Error('invalid-plan');
+    return value;
+  };
+  const activity = body['activity'] === undefined ? [] : ids(body['activity']);
+  return { done: ids(body['done']), activity: activity.filter((id) => FROM_ACTIVITY.has(id)), sessionRef };
 }
 
 export async function setPlanTick(subject: string, stepId: string, done: boolean, sessionRef: string): Promise<void> {

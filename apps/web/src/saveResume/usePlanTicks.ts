@@ -8,6 +8,8 @@ export type TickStorage = 'screen' | 'checking' | 'account' | 'signed-out' | 'un
 interface View {
   storage: TickStorage;
   done: ReadonlySet<string>;
+  /** Steps the server verified from what the person did in the app. */
+  activity: ReadonlySet<string>;
   /** Changes sent or waiting that the account has not answered. */
   pending: number;
   /** Steps whose latest change the account did not take. */
@@ -32,6 +34,7 @@ export function usePlanTicks(subject: string | null) {
   const start = (): View => ({
     storage: subject === null ? 'screen' : 'checking',
     done: new Set(),
+    activity: new Set(),
     pending: 0,
     unsaved: new Set(),
   });
@@ -100,7 +103,9 @@ export function usePlanTicks(subject: string | null) {
         (found) => {
           if (current !== generation.current) return;
           sessionRef.current = found.sessionRef;
-          update({ storage: 'account', done: apply(new Set(found.done), early.current) });
+          const activity = new Set(found.activity);
+          for (const [id, on] of early.current) if (!on) activity.delete(id);
+          update({ storage: 'account', done: apply(new Set(found.done), early.current), activity });
           for (const [id, on] of early.current) send(subject, id, on);
         },
         (error: unknown) => {
@@ -118,8 +123,11 @@ export function usePlanTicks(subject: string | null) {
 
   const toggle = useCallback(
     (id: string) => {
-      const on = !latest.current.done.has(id);
-      update({ done: apply(latest.current.done, new Map([[id, on]])) });
+      const on = !(latest.current.done.has(id) || latest.current.activity.has(id));
+      const activity = new Set(latest.current.activity);
+      // The person's "not done" beats what the app saw.
+      if (!on) activity.delete(id);
+      update({ done: apply(latest.current.done, new Map([[id, on]])), activity });
       if (subject === null) return;
       if (latest.current.storage === 'checking') early.current.set(id, on);
       else if (latest.current.storage === 'account') send(subject, id, on);
@@ -127,5 +135,7 @@ export function usePlanTicks(subject: string | null) {
     [send, subject, update],
   );
 
-  return { ...view, toggle };
+  const done: ReadonlySet<string> = new Set([...view.done, ...view.activity]);
+  const fromActivity: ReadonlySet<string> = new Set([...view.activity].filter((id) => !view.done.has(id)));
+  return { storage: view.storage, pending: view.pending, unsaved: view.unsaved, done, fromActivity, toggle };
 }
