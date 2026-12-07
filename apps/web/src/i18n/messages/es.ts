@@ -70,10 +70,12 @@ export const es: Messages = {
       review: 'Revisión de documentos',
       employment: 'Aviso de empleo',
       'action-plan': 'Plan de acción',
-      'court-records': 'Ayuda con registros judiciales',
+      documents: 'Asistencia con documentos',
+      'court-records': 'Registros judiciales',
       'legal-support': 'Apoyo legal',
-      privacy: 'Privacidad',
+      privacy: 'Privacidad y seguridad',
       assistant: 'Asistente Myra',
+      settings: 'Configuración',
     },
     titles: {
       home: 'Le damos la bienvenida',
@@ -84,6 +86,7 @@ export const es: Messages = {
       'legal-support': 'Centro de Apoyo Legal',
       privacy: 'La privacidad y sus datos',
       assistant: 'Myra, su guía',
+      settings: 'Configuración',
     },
   },
   guidance: {

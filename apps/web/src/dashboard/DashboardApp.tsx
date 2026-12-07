@@ -23,6 +23,7 @@ import type { ExtractionLoad, UpgradeInvalidationNotice } from './extractionType
 import DemoCases from './DemoCases';
 import GuidanceAssistant from './GuidanceAssistant';
 import LegalSupportCenter from './LegalSupportCenter';
+import Settings from './Settings';
 import VoiceControl from '../voice/VoiceControl';
 import { LIVE_SECTIONS, subscribeLiveAction } from '../myra/liveJourneyActions';
 import { useCompanion } from '../shell/companionContext';
@@ -38,6 +39,7 @@ export type DashboardView =
   | 'court-records'
   | 'legal-support'
   | 'privacy'
+  | 'settings'
   | 'assistant';
 
 interface NavItem {
@@ -56,7 +58,23 @@ const NAV: readonly NavItem[] = [
   { view: 'legal-support', path: '/dashboard/legal-support', label: 'Legal support', icon: 'shield' },
   { view: 'privacy', path: '/dashboard/privacy', label: 'Privacy', icon: 'privacy' },
   { view: 'assistant', path: '/dashboard/assistant', label: 'Myra assistant', icon: 'sparkle' },
+  { view: 'settings', path: '/dashboard/settings', label: 'Settings', icon: 'settings' },
 ];
+
+/** The approved mockup's menu. Both document screens sit under one entry; Myra is the page companion. */
+const SIDEBAR: readonly { label: SidebarLabel; view: DashboardView; icon: DashIconName }[] = [
+  { label: 'home', view: 'home', icon: 'home' },
+  { label: 'documents', view: 'employment', icon: 'document' },
+  { label: 'action-plan', view: 'action-plan', icon: 'plan' },
+  { label: 'court-records', view: 'court-records', icon: 'court' },
+  { label: 'legal-support', view: 'legal-support', icon: 'shield' },
+  { label: 'privacy', view: 'privacy', icon: 'privacy' },
+  { label: 'settings', view: 'settings', icon: 'settings' },
+];
+
+type SidebarLabel = Exclude<DashboardView, 'review' | 'employment' | 'assistant'> | 'documents';
+
+const isDocumentView = (view: DashboardView) => view === 'review' || view === 'employment';
 
 const TITLES: Record<DashboardView, string> = {
   home: 'Welcome back',
@@ -66,6 +84,7 @@ const TITLES: Record<DashboardView, string> = {
   'court-records': 'Finding court records',
   'legal-support': 'Legal Support Center',
   privacy: 'Privacy and your data',
+  settings: 'Settings',
   assistant: 'Myra, your guide',
 };
 
@@ -495,17 +514,19 @@ export default function DashboardApp({
 
       <nav id={navId} className="dash-sidebar" aria-label={t.dashboard.mainNav}>
         <ul>
-          {NAV.map((item) => (
+          {SIDEBAR.map((item) => (
             <li key={item.view}>
               <a
-                href={item.path}
-                aria-current={item.view === view ? 'page' : undefined}
+                href={pathFor(item.view)}
+                aria-current={
+                  item.view === view || (item.label === 'documents' && isDocumentView(view)) ? 'page' : undefined
+                }
                 onClick={go(item.view)}
               >
                 <span className="dash-nav-icon" aria-hidden="true">
                   <DashIcon name={item.icon} size={20} />
                 </span>
-                {t.dashboard.nav[item.view]}
+                {t.dashboard.nav[item.label]}
               </a>
             </li>
           ))}
@@ -536,7 +557,22 @@ export default function DashboardApp({
         <div className="dash-main-layout">
           {inShell && view === 'home' ? <CompanionSlot /> : null}
           <div className="dash-main-primary">
+            {isDocumentView(view) ? (
+              <nav className="dash-subnav" aria-label={t.dashboard.nav.documents}>
+                {(['employment', 'review'] as const).map((section) => (
+                  <a
+                    key={section}
+                    href={pathFor(section)}
+                    aria-current={section === view ? 'page' : undefined}
+                    onClick={go(section)}
+                  >
+                    {t.dashboard.nav[section]}
+                  </a>
+                ))}
+              </nav>
+            ) : null}
             <GuidanceAssistant currentView={view} navigate={navigate} initialMode={guidanceModeFromLocation()} />
+            {view === 'settings' ? <Settings /> : null}
             {view === 'home' ? <HomeView go={go} /> : null}
             {view === 'review' ? (
               <ReviewView

@@ -101,8 +101,8 @@ describe('dashboard navigation', () => {
     useLanguage('es');
     render(<DashboardApp client={createSyntheticExtractionClient()} initialView="privacy" />);
     const nav = screen.getByRole('navigation', { name: es.dashboard.mainNav });
-    expect(within(nav).getByRole('link', { name: 'Revisión de documentos' })).toHaveAttribute('href', '/dashboard/review');
-    expect(within(nav).getByRole('link', { name: 'Privacidad' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Asistencia con documentos' })).toHaveAttribute('href', '/dashboard/employment-notice');
+    expect(within(nav).getByRole('link', { name: 'Privacidad y seguridad' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('heading', { level: 1, name: es.dashboard.titles.privacy })).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).getByRole('group', { name: 'Idioma' })).toBeInTheDocument();
   });

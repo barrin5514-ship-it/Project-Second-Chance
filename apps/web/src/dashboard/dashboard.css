@@ -1780,3 +1780,40 @@ body.myra-companion-docked .dash-main-primary {
   min-height: 2.75rem;
   font: inherit;
 }
+
+.dash-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.dash-subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid #c9d5e3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--dash-navy);
+  text-decoration: none;
+}
+
+.dash-subnav a[aria-current='page'] {
+  background: var(--dash-navy);
+  border-color: var(--dash-navy);
+  color: #fff;
+  font-weight: 700;
+}
+
+.dash-settings {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+}
+
+.dash-settings-note {
+  font-size: 0.9rem;
+  color: #4a5a70;
+}

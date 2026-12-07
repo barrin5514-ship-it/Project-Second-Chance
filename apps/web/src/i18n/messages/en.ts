@@ -68,10 +68,12 @@ export const en = {
       review: 'Document review',
       employment: 'Employment notice',
       'action-plan': 'Action plan',
-      'court-records': 'Court records help',
+      documents: 'Document assistance',
+      'court-records': 'Court records',
       'legal-support': 'Legal support',
-      privacy: 'Privacy',
+      privacy: 'Privacy and security',
       assistant: 'Myra assistant',
+      settings: 'Settings',
     },
     titles: {
       home: 'Welcome',
@@ -82,6 +84,7 @@ export const en = {
       'legal-support': 'Legal Support Center',
       privacy: 'Privacy and your data',
       assistant: 'Myra, your guide',
+      settings: 'Settings',
     },
   },
   guidance: {
