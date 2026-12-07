@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useBrowserSpeech } from '../voice/browserSpeech';
 import BrowserSpeechNote from '../voice/BrowserSpeechNote';
 import DashIcon from './DashIcon';
+import SavedResources from '../legal/SavedResources';
 import './legalSupport.css';
 
 interface LegalResource {
@@ -82,7 +83,7 @@ const PREPARATION = [
 const SUMMARY =
   'This page lists official directories for civil legal aid, free legal answers and lawyer referrals, and explains how to prepare for a conversation. It does not decide whether you qualify, does not promise representation and does not share your information automatically.';
 
-/** A directory of official legal-support pathways; no provider data is fetched or shared. */
+/** A directory of official legal-support pathways, plus the account's saved links. Nothing is sent to an organization. */
 export default function LegalSupportCenter(): JSX.Element {
   const headingId = useId();
   const prepId = useId();
@@ -153,6 +154,8 @@ export default function LegalSupportCenter(): JSX.Element {
           </section>
         ))}
       </div>
+
+      <SavedResources />
 
       <section className="legal-prep" aria-labelledby={prepId}>
         <h2 id={prepId}>Prepare for a conversation</h2>

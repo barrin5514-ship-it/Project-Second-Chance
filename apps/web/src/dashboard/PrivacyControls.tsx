@@ -124,6 +124,7 @@ export default function PrivacyControls({ onClearPreview, live = false }: Privac
             </p>
           </>
         )}
+        <p>{p.savedResources}</p>
       </section>
 
       <section className="dash-card privacy-section" aria-labelledby={clearId}>

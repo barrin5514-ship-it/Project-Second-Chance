@@ -803,6 +803,8 @@ export const es: Messages = {
     voiceHelp: 'Voice help',
     startListening: 'Start listening',
     docsHeading: 'Sus documentos',
+    savedResources:
+      'Los recursos legales guardados se almacenan con su cuenta. Puede quitarlos en la página de apoyo legal; al eliminar su cuenta también se eliminan.',
     docsLiveBody:
       'Sus casos y documentos se guardan cifrados en este dispositivo. Usted elige qué subir, y al eliminar un documento o un caso se quita del almacenamiento activo.',
     docsLiveLink: 'Ir a los casos para revisar o eliminar sus documentos',

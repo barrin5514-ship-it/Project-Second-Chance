@@ -799,6 +799,8 @@ export const en = {
     voiceHelp: 'Voice help',
     startListening: 'Start listening',
     docsHeading: 'Your documents',
+    savedResources:
+      'Saved legal resources are stored with your account. Remove any of them on the Legal support page; deleting your account removes them too.',
     docsLiveBody:
       'Your cases and documents are stored encrypted on this device. You choose what to upload, and deleting a document or case removes it from live storage.',
     docsLiveLink: 'Go to cases to review or delete your documents',

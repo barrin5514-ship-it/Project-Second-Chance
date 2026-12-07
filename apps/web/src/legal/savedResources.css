@@ -1,0 +1,74 @@
+.saved-resources {
+  margin: 0 0 1.1rem;
+  padding: 1rem;
+  border: 1px solid rgba(15, 36, 64, 0.14);
+  border-radius: 0.65rem;
+  background: #fffdf8;
+}
+
+.saved-resources h2 {
+  margin: 0 0 0.5rem;
+  color: #0f2440;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.25rem;
+}
+
+.saved-resources ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-resources li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid #efe7d8;
+}
+
+.saved-resources li p {
+  margin: 0.15rem 0 0;
+  color: #4b5a6e;
+  font-size: 0.85rem;
+}
+
+.saved-resources li button,
+.legal-official-save {
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid #b8893f;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #0f2440;
+  font: inherit;
+  cursor: pointer;
+}
+
+.legal-official-save {
+  margin-right: 0.75rem;
+}
+
+.saved-resources li button[aria-disabled='true'],
+.legal-official-save[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.saved-resources-retry {
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid #b8893f;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #0f2440;
+  font: inherit;
+  cursor: pointer;
+}
+
+.saved-resources-note {
+  margin: 0.6rem 0 0;
+  color: #4b5a6e;
+  font-size: 0.82rem;
+}
