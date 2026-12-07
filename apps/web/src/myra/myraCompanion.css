@@ -48,8 +48,14 @@
 }
 
 .myra-companion-greeting,
-.myra-companion-intro {
+.myra-companion-intro,
+.myra-companion-disclosure {
   margin: 0;
+}
+
+.myra-companion-disclosure {
+  color: #43556c;
+  font-size: 0.74rem;
 }
 
 .myra-companion-status {
@@ -285,8 +291,14 @@
 }
 
 .myra-companion[data-state='expanded'] .myra-companion-greeting,
-.myra-companion[data-state='expanded']:not([data-layout='docked']) .myra-companion-intro {
+.myra-companion[data-state='expanded']:not([data-layout='docked']) .myra-companion-intro,
+.myra-companion[data-state='expanded']:not([data-layout='docked']) .myra-companion-disclosure {
   display: none;
+}
+
+.myra-companion[data-state='expanded'] .myra-companion-disclosure {
+  order: 3;
+  flex-basis: 100%;
 }
 
 .myra-companion[data-state='expanded'] .myra-companion-intro {
@@ -396,7 +408,8 @@
 }
 
 .myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-greeting,
-.myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-intro {
+.myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-intro,
+.myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-disclosure {
   display: none;
 }
 

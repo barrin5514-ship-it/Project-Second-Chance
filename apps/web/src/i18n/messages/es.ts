@@ -175,7 +175,8 @@ export const es: Messages = {
     notConnected: 'Sin conexión',
     portraitLabel: 'Myra, una guía con IA',
     intro:
-      'Soy Myra, una guía con IA, no una persona. Comparto información legal, no asesoría legal, y no tomo decisiones sobre su situación.',
+      'Estoy aquí para ayudarle a entender sus documentos, explorar sus opciones y planear sus próximos pasos.',
+    disclosure: 'Guía con IA · Información legal, no asesoría legal.',
     greeting: 'Soy Myra, su guía en Project Second Chance.',
     invite: '¿En qué puedo ayudarle hoy?',
     ask: 'Preguntar a Myra',

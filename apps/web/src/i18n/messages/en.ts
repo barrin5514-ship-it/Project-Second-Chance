@@ -171,8 +171,8 @@ export const en = {
     textOnly: 'Text only',
     notConnected: 'Not connected',
     portraitLabel: 'Myra, an AI guide',
-    intro:
-      'I’m Myra, an AI guide, not a person. I share legal information, not legal advice, and I do not make decisions about your situation.',
+    intro: 'I’m here to help you understand your documents, explore your options, and plan your next steps.',
+    disclosure: 'AI guide · Legal information, not legal advice.',
     greeting: 'I’m Myra, your Project Second Chance guide.',
     invite: 'How can I help you today?',
     ask: 'Ask Myra',

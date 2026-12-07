@@ -160,7 +160,13 @@ describe('dashboard: Myra is an integrated face, not a settings form', () => {
       'aria-expanded',
       'false',
     );
-    expect(within(companion()).getByText(/an AI guide, not a person/i)).toBeVisible();
+    // Owner walkthrough wording (2026-12-07): a warm line plus a short disclosure.
+    expect(
+      within(companion()).getByText(
+        'I’m here to help you understand your documents, explore your options, and plan your next steps.',
+      ),
+    ).toBeVisible();
+    expect(within(companion()).getByText('AI guide · Legal information, not legal advice.')).toBeVisible();
     expect(within(companion()).queryByRole('checkbox', { name: CONSENT })).not.toBeInTheDocument();
     expect(within(companion()).queryByRole('button', { name: 'Start live conversation' })).not.toBeInTheDocument();
     expect(network.fetch).not.toHaveBeenCalled();
