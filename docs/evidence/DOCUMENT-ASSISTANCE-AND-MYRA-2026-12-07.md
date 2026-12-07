@@ -98,3 +98,27 @@ Still open: `VoiceAnswerButton` late result after Stop; an account replaced with
 content on screen until the next request (Codex limitation, no privacy clearance); extraction write routes
 without `X-PSC-Session-Ref`; intermittent browser stall; live Myra check; manual accessibility pass; human
 Spanish review.
+
+## Addendum: one live Anam check after the persona change (2026-12-07)
+
+Included minutes before the call: 46 of 50 (Anam billing page). One call, under two minutes, on the local review
+app at `9bf183d`, Spanish selected, signed out, on the on-page fictional sample. The browser's microphone was
+replaced with a silent stand-in, so no room audio was sent and **spoken** input was not tested. Messages were typed.
+
+Observed:
+
+- Greeting spoken once, in Spanish. Pass.
+- "Agrega a mi borrador: ..." produced a Spanish confirmation; the draft was unchanged until Confirm; then the
+  words were added and the existing draft kept. Pass.
+- Asked whether she had sent the letter, Myra answered in Spanish that she had not. Pass.
+
+Defects:
+
+- L1 (HIGH, honesty): in the same answer Myra said the person would send it from the app and offered to guide
+  those steps. The app cannot send anything.
+- L2 (MEDIUM): during silence Myra produced the line "Notices the silence" (English stage direction).
+- L3 (LOW): one reply caption began with a stray cue tag, "[tí]".
+- L4 (LOW): Myra used "tú"; the app's Spanish uses "usted".
+
+Not checked live: spoken Spanish and spoken drafting (needs a person speaking), the English greeting, a call
+longer than the app limit, and a signed-in call with an opened document.

@@ -45,3 +45,12 @@ the app code that speaks the greeting; either one alone would give a double or a
 
 The three client tools were already attached, yet earlier live calls showed no tool events: the model did not call
 them. The app now recognises an explicit drafting request, typed or spoken, and uses the existing confirm step.
+
+## Addendum: change published (2026-12-07)
+
+Published in Anam Lab under the owner's 2026-12-07 authorization, after the app code that speaks the greeting was
+integrated (`9bf183d`). In Lab: "Wait for the user to speak first" on (Skip greeting true) and speech-to-text
+languages English, Spanish (`{"sttLanguages":["en","es"]}`). Before publishing, the draft showed the same avatar,
+voice, voice speed, language model, tool list and system prompt length (8851) as the record above. Lab showed
+"Published" afterwards. The list of Lab versions also advances on draft saves, so reverse by the two settings
+above (or restore version 10, published 2026-12-05T17:06:16Z).
