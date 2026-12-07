@@ -29,6 +29,7 @@ import { LIVE_SECTIONS, subscribeLiveAction } from '../myra/liveJourneyActions';
 import { useCompanion } from '../shell/companionContext';
 import LanguageSelector from '../i18n/LanguageSelector';
 import { useI18n } from '../i18n/useI18n';
+import type { Language } from '../i18n/languages';
 import './dashboard.css';
 
 export type DashboardView =
@@ -115,6 +116,27 @@ export interface DashboardAppProps {
 
 const PREVIEW_STATES: readonly SyntheticScenario[] = ['sample', 'reader-updated', 'no-readable-text'];
 
+const REVIEW_COPY: Record<Language, Record<'loading' | 'none' | 'noneSample' | 'run' | 'runSample' | 'ackFailed', string>> = {
+  en: {
+    loading: 'Loading…',
+    none: 'This document has not been reviewed yet.',
+    noneSample: 'The fictional sample notice has not been reviewed yet.',
+    run: 'Run the review',
+    runSample: 'Run the fictional review',
+    ackFailed:
+      'Myra could not delete the earlier review just now. Nothing was changed. The warning and its deletion date still apply; you can try again.',
+  },
+  es: {
+    loading: 'Cargando…',
+    none: 'Este documento aún no se ha revisado.',
+    noneSample: 'El aviso de ejemplo ficticio aún no se ha revisado.',
+    run: 'Hacer la revisión',
+    runSample: 'Hacer la revisión ficticia',
+    ackFailed:
+      'Myra no pudo eliminar la revisión anterior en este momento. No se cambió nada. La advertencia y su fecha de eliminación siguen vigentes; puede intentarlo de nuevo.',
+  },
+};
+
 function ReviewView({
   client,
   caseId = SYNTHETIC_CASE_ID,
@@ -138,7 +160,8 @@ function ReviewView({
   const [userActed, setUserActed] = useState(false);
   const [ackFailed, setAckFailed] = useState(false);
   const stateName = useId();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const copy = REVIEW_COPY[lang];
   // Any action result that belongs to a previous document/client selection is
   // discarded; only the current selection may change what is rendered.
   const actionGeneration = useRef(0);
@@ -208,17 +231,13 @@ function ReviewView({
 
   let body: JSX.Element;
   if (load.kind === 'loading') {
-    body = <p role="status">Loading…</p>;
+    body = <p role="status">{copy.loading}</p>;
   } else if (load.kind === 'none') {
     body = (
       <div className="dash-card">
-        <p>
-          {client.mode === 'api'
-            ? 'This document has not been reviewed yet.'
-            : 'The fictional sample notice has not been reviewed yet.'}
-        </p>
+        <p>{client.mode === 'api' ? copy.none : copy.noneSample}</p>
         <button type="button" disabled={busy} onClick={() => void run()}>
-          {client.mode === 'api' ? 'Run the review' : 'Run the fictional review'}
+          {client.mode === 'api' ? copy.run : copy.runSample}
         </button>
       </div>
     );
@@ -228,8 +247,7 @@ function ReviewView({
       <>
         {ackFailed ? (
           <p role="alert" className="review-alert">
-            Myra could not delete the earlier review just now. Nothing was changed. The warning and its deletion date
-            still apply; you can try again.
+            {copy.ackFailed}
           </p>
         ) : null}
         <UpgradeNotice notice={notice} busy={busy} onAcknowledge={() => void acknowledge(notice)} />
