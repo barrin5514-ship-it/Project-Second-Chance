@@ -1,0 +1,69 @@
+Codex corrective final UI verification — 2026-12-06 America/New_York
+Verdict: PASS for scoped corrective UI checks; limitations in companion report.
+HEAD first/final: 3fabc60706e72a6753a654d5b38ce9b6b55ec73f (detached).
+No Git writes. No application/test/config/dependency changes. Existing servers preserved.
+
+Environment: Node 26.13.0; npm 11.20.0; TypeScript 5.7.2; Vitest 4.1.12;
+Vite 6.4.6; Playwright 1.65.1; axe-core and @axe-core/playwright 4.14.1.
+Axe dependencies present initially; install not needed/attempted.
+Initial untracked prior evidence/design files preserved. Tracked diff empty.
+
+Required commands: each RUN ONCE, sequentially.
+1. npm.cmd run typecheck
+   EXIT 0. No diagnostics.
+2. npx.cmd vitest run --no-cache --reporter=verbose
+   EXIT 0. Test Files 142 passed (142). Tests 1940 passed (1940).
+   Start 19:53:33 local; duration 554.43 seconds.
+   No timeout; no timed-out-file rerun.
+   New deterministic no-change-event reduced-motion regression passed (66 ms).
+3. npm.cmd run build
+   EXIT 0. Vite 6.4.6; 150 modules; built in 1.20 s.
+   Mixed static/dynamic import and chunk >500 kB warnings; not build failures.
+4. node scripts/check-publication-safety.mjs
+   EXIT 0. No prohibited content in current tracked/untracked working files.
+   Ran before new evidence files; subsequent direct evidence scan recorded below.
+5. PLAYWRIGHT_BROWSERS_PATH=<worktree>/.pw-browsers
+   PSC_E2E_EXTERNAL_SERVER=1
+   npx.cmd playwright test --config playwright.config.ts
+   EXIT 0, NATURAL EXIT. 80 passed; 4 skipped; 0 failed; 2.5 minutes.
+   Expected estimate 80/3 differs: new desktop-only motion case adds narrow skip.
+   Skips: chromium-narrow companion desktop controls; immediate-motion regression;
+   two legal back/forward-cache cases. All corresponding desktop cases passed.
+6. PLAYWRIGHT_BROWSERS_PATH=<worktree>/.pw-browsers
+   node scripts/axe-audit.mjs
+   EXIT 0. ok:true. Zero violating nodes in 12 page/viewport combinations.
+   Six paths at 1440 and 375; every violations array empty.
+   PowerShell formatted stderr summary as NativeCommandError; actual node exit 0.
+
+Supplemental checks, sequential:
+- In-memory mutation, first harness: EXIT 2; transforms=0, guard rejected evidence.
+  Existing test passed (1 passed/10 filtered), NOT counted as mutation proof.
+- Corrected in-memory mutation harness: EXIT 1 (intentional detected mutation).
+  transforms=1. One test failed/10 filtered. Assertion at finalUiDirective.test.tsx:312:
+  expected animate not called; actual one transform/opacity call, duration 300 ms.
+  Only synchronous matchMedia expression removed in transformed module memory.
+  No app/test/config file modification. Full-suite original test passed.
+- Browser probe first attempt: EXIT 1; language selector matched two buttons.
+- Completed browser probe: EXIT 0; selector scoped to first existing language button.
+  Normal dashboard -> legal: same host/panel, one 300 ms call, docked -> pip.
+  Return: same host/panel, second 300 ms call, docked/expanded restored.
+  Immediate reduce -> legal: matchMedia true, zero calls, max active 0 over 400 ms.
+  Reduced return: zero calls/active animations; same host/panel.
+  One host; no size controls/choice banner; EN/ES headings observed.
+  Consent false, Start disabled throughout sampled states.
+  Bootstrap/token requests 0; external origin attempts 0; no live session started.
+- npm.cmd run test:publication
+  EXIT 0. 12 passed; 0 failed/skipped.
+- git diff --exit-code HEAD
+  EXIT 0 before new evidence creation. Source/tests/config/server unchanged.
+- New evidence direct safety scan: scanText + prohibitedPath on both deliverables;
+  EXIT 0; zero findings in each file after creation.
+
+Full logs/tooling: node_modules/.cache/codex-verify-3fabc60/ (ignored/local).
+Prior generated artifacts backed up there before Playwright output cleanup.
+No full raw transcript implied by this ledger.
+
+Uncertified: strict new isolated checkout/server provenance; four narrow skips;
+other engines/manual accessibility/comprehensive visual review/live provider;
+publication history; production security and existing risk gates; Claude review;
+owner acceptance/merge. No push, merge or deployment authorization inferred.

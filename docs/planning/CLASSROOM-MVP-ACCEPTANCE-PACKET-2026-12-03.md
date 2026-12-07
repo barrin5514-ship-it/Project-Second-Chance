@@ -382,6 +382,23 @@ screen-reader and cross-browser audit; publication history; owner acceptance.
 - **Still gated pending owner approval:** UI/UX refinement package, legal navigator expansion, justice-system and
   document-type addendum. Assessments are recorded; no code was written for them.
 
+## Final UI/UX directive — implementation checkpoint `3fabc60` (2026-12-06 evening)
+
+All seven owner decisions (OD-1..OD-7) were resolved and implementation authorized.
+
+- **Completed:** one Myra on `/dashboard` (duplicate hero removed); Small/Medium/Large removed; "Your choice" banner
+  removed in favour of one compact guidance line; FLIP slide/shrink between the docked card and the corner PiP
+  (same node, 300 ms, instant under reduced motion); accessibility tooling installed with axe **0 violations / 12
+  page-viewport combinations**; landing name mismatch and dashboard demo-card contrast fixed with RED-first guards.
+- **Independent verdict: PASS at `3fabc60`.** Typecheck/build/publication 0; unit **1,940/1,940, 142 files**; browser
+  **80 passed / 0 failed / 4 skipped, natural exit 0**; reduced-motion race fixed and mutation-sensitive test verified.
+- **Blocked (OD-1):** Spanish spoken Myra. The current Anam key returns 403 for persona and voice reads, so Dana's
+  Spanish compatibility and any Spanish voice cannot be selected. See `docs/evidence/ANAM-MULTILINGUAL-2026-12-06.md`.
+- **Not yet implemented:** terminology sweep, progress steppers, unified Document Assistance, corrections/editor
+  redesign, saved resources, legal-navigator expansion, provider-backed drafting.
+- **Uncertified:** live provider behaviour/spoken Spanish, four narrow-project skips, full manual accessibility and
+  cross-browser audit, publication history, production security, owner acceptance.
+
 ## Final consolidated scope — requirement coverage classification (2026-12-05)
 
 This classification follows an inspection of the integrated tree at `affa5a4` / implementation `b157cd9`. It records

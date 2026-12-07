@@ -587,3 +587,14 @@ All seven owner decisions (OD-1..OD-7) were resolved and implementation was auth
   remediation: `docs/evidence/ANAM-MULTILINGUAL-2026-12-06.md`. The Spanish UI keeps its honest English-live-voice note.
 - **Also done:** terminology cleanup, steppers, document consolidation, saved resources and legal-navigator expansion
   are **not** implemented yet; they are the next workstreams after this checkpoint.
+
+### Independent verification
+
+- First round at `699dcce`: CHANGES_REQUIRED — a real defect (a reduced-motion change made immediately before
+  navigating still ran the 300 ms FLIP) plus a verifier-environment typecheck failure (axe missing in its worktree).
+- `3fabc60` reads `matchMedia` synchronously at transition time; a deterministic unit test flips the preference without
+  a change event and asserts `animate()` is never called (RED first, and Codex confirmed removing the fix fails the
+  test with one 300 ms animation).
+- **Second round at `3fabc60`: PASS.** Typecheck/build/publication 0; unit **1,940/1,940, 142 files**; browser
+  **80 passed / 0 failed / 4 skipped, natural exit 0**; axe **0 violating nodes / 12 combinations**. No weakened
+  assertions, one companion node, no size controls, no choice banner, zero bootstrap/token requests, consent unchanged.

@@ -1,0 +1,148 @@
+Codex independent verification; local date 2026-12-06 (America/New_York).
+Verdict: CHANGES_REQUIRED.
+HEAD initial and final: 699dcceeb30f27a051a39e55fd43cdb67658de3a
+Node 26.13.0; npm 11.20.0; Vitest 4.1.12; Playwright 1.65.1; axe 4.14.1.
+This is a command/result summary, not a complete raw transcript.
+
+1. npm.cmd run typecheck
+RUNS: 1. EXIT: 1.
+TS2307: tests/e2e/accessibility.spec.ts(2,24), @axe-core/playwright missing.
+TS7006: implicit-any parameters at (16,48), (18,27), (18,62),
+(29,46), (31,25), (31,60). Seven diagnostics total.
+No post-install typecheck rerun; passing typecheck remains uncertified.
+
+Dependency restoration, before remaining required checks:
+npm.cmd ci --ignore-scripts --no-audit --no-fund
+EXIT 1: EPERM against inaccessible default npm cache.
+npm.cmd ci --ignore-scripts --no-audit --no-fund --cache .npm-cache
+Certificate failures UNABLE_TO_VERIFY_LEAF_SIGNATURE; interrupted; EXIT 1.
+NODE_USE_SYSTEM_CA=1
+npm.cmd ci --ignore-scripts --no-audit --no-fund --cache test-results/npm-cache --fetch-retries=0 --fetch-timeout=20000
+EXIT 0: added 367 packages in 34 s. Exact committed lockfile; no TLS bypass.
+The failed worktree-cache directory was moved under test-results after
+checking its resolved location. Playwright later cleaned test-results.
+
+2. npx.cmd vitest run --no-cache --reporter=verbose
+RUNS: 1. EXIT: 0, natural completion.
+Test Files: 142 passed (142).
+Tests: 1939 passed (1939); 0 failed.
+Start: 19:27:28 local. Duration: 572.06 s.
+transform 4.50 s; setup 38.48 s; import 37.59 s;
+tests 386.95 s; environment 63.48 s.
+Timeouts requiring rerun: 0. File reruns: 0.
+Raw unit log was removed by subsequent Playwright output cleanup.
+Final result and real exit were captured in the tool transcript.
+
+3. npm.cmd run build
+RUNS: 1. EXIT: 0.
+Vite 6.4.6; 150 modules; build 1.49 s.
+Warnings: static/dynamic import overlap; minified entry chunk 502.80 kB.
+
+4. node scripts/check-publication-safety.mjs
+RUNS: 1. EXIT: 0.
+publication-safety: no prohibited content found in tracked/untracked working files.
+Scope: current files at execution, before this report pair was generated.
+History scanning/publication approval not certified.
+
+5. PLAYWRIGHT_BROWSERS_PATH=<worktree>/.pw-browsers
+PSC_E2E_EXTERNAL_SERVER=1
+npx.cmd playwright test --config playwright.config.ts
+RUNS: 1. EXIT: 0, natural completion, no server lifecycle management.
+79 passed; 0 failed; 3 skipped; 82 total; 3.8 min.
+Skipped on chromium-narrow: desktop-only companion control test;
+two legal back/forward-cache restoration tests.
+Both accessibility tests passed on both projects: four axe-backed tests.
+Raw log: test-results/codex-final-ui-browser.log
+
+6. PLAYWRIGHT_BROWSERS_PATH=<worktree>/.pw-browsers
+node scripts/axe-audit.mjs
+RUNS: 1. EXIT: 0.
+0 violating nodes across 12 completed page/viewport combinations.
+1440x900: /, /dashboard, /legal, /account, /myra, /dashboard/privacy => each 0.
+375x667: /, /dashboard, /legal, /account, /myra, /dashboard/privacy => each 0.
+Raw log: test-results/codex-final-ui-axe.log
+The script's default exit alone does not establish no violations;
+the returned per-combination zero counts were inspected.
+
+7. Ad hoc independent browser observations (completed probe EXIT 0):
+One companion host, docked and expanded; two images within that same card
+(accessible header portrait + decorative idle placeholder).
+Separate hero: absent. Hi-I'm-Myra heading: absent.
+Your choice banner: absent. Small/Medium/Large buttons: 0.
+Consent false; Start disabled; avatar phase idle.
+Normal dashboard -> legal: same node, pip/minimised, 300 ms transform.
+Legal -> dashboard: same node, docked, another 300 ms transform.
+Settled PiP: x1040 y814.40625 w384 h69.59375, right1424 bottom884.
+Bootstrap/token requests across completed probe: 0.
+External-origin attempts across completed probe: 0.
+Legal controls: no companion overlap; center hits true.
+Legal query textarea: overlap false; center hit true (separate check EXIT 0).
+Review: ten visible main controls; no companion intersection.
+Spanish html lang es; translated heading; unchecked consent; disabled Start.
+English restored to lang en / Welcome back.
+Selected demo-case meta span computed color rgb(75,90,110).
+Gradient endpoints rgb(255,248,232), rgb(255,253,248).
+Independent contrast ratios: 6.643978503935216 and 6.916301990542821.
+Contrast probe EXIT 0.
+
+Reduced-motion follow-up EXIT 0 (observational command, not acceptance PASS):
+initial-reduce: outbound/return same node; 0 animation calls, 0 active.
+dynamic-settled (two animation frames): same node; 0 calls, 0 active.
+dynamic-immediate: same node; ONE 300 ms animation while matchMedia reduce
+is already true; ONE active outbound animation. Required correction.
+Observed first in completed probe, reproduced in separate follow-up.
+
+Preliminary probes: EXIT 1 absent direct /legal anchor; EXIT 1 Spanish
+selector altered to Espa?ol by stdin encoding. Adapted only probe logic;
+no app/test/config edits and no required-suite reruns.
+
+Artifacts: test-results/codex-final-ui-699dcce-completed/
+dashboard-before.png
+legal-pip-after.png
+dashboard-restored.png
+legal-expanded.png
+review-expanded.png
+dashboard-spanish-settled.png
+observations.json
+reduced-motion-followup.json
+contrast.json
+legal-query.json
+These artifacts are ignored local generated files, not published assets.
+dashboard-spanish.png is an additional mid-transition capture.
+Earlier partial observations remain in test-results/codex-final-ui-699dcce/.
+
+Screenshot SHA-256:
+dashboard-before.png and dashboard-restored.png:
+D11C995F2F39D2131F29256BA792DB05C2058C6B9D6EE25186053D108B671540
+legal-pip-after.png:
+CCD6E72F4A230683ED8D23189FF58E7322D26F7B9BB35EFAAAADEAABDAFB3BAF
+legal-expanded.png:
+46040FF792302F4CFDA528363717CD9B52E3FD927CFBDE4EA08CAAAF82233C4D
+review-expanded.png:
+A4AB37D85FAFE2577BF1AC4BC97605046FC7C87002C164D11D529BF0D75AA2C5
+dashboard-spanish-settled.png:
+0F48EDF84B50EA37007167BD155218ACFCF0B7A1615DE8DDF7D2457670FFF285
+
+8. Inspection:
+git diff f0d5e89..699dcce -- apps/server => empty, EXIT 0.
+git diff --check f0d5e89..699dcce => empty, EXIT 0.
+git diff --quiet HEAD -- apps tests scripts package.json package-lock.json playwright.config.ts vitest.config.ts => EXIT 0.
+Auth and avatar consent/token source unchanged in compared range.
+Companion assertions retain hit-testing, layout gap and minimise/expand.
+Removed obsolete size interaction assertions become absence assertions.
+Landing still checks home destination; now checks actual visible brand.
+Real AxeBuilder.analyze calls and returned violation assertions inspected.
+@axe-core/playwright and axe-core both devDependencies / lockfile dev:true;
+resolved version 4.14.1, axe-core is the wrapper's only additional dependency.
+No security/consent implementation change found; broad security not certified.
+
+Integrity/limits:
+No Git writes, app/test/config edits, provider calls, supplied-server starts
+or stops, pushes, merges or deployments. Existing unrelated evidence preserved.
+Tracked source overlay absent. This supplied worktree is not a new isolated
+checkout; server provenance/environment supplied by owner, not reconstructed.
+Process metadata diagnostic denied; no bypass or process termination.
+Passing post-install typecheck and dynamic reduced-motion correction pending.
+Three narrow browser skips, screen readers, all engines/routes/viewports,
+live avatar behavior, history publication safety and production readiness
+remain uncertified. No Claude review/owner approval claimed.
