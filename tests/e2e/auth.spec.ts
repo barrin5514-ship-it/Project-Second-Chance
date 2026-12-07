@@ -77,6 +77,10 @@ test.describe('fictional-demo accounts', () => {
     await expect(page.getByRole('heading', { name: /where would you like to start/i })).toHaveCount(0);
 
     // Returning user: sign out from the dashboard's account link, then sign in.
+    // On a phone that link is behind the Menu button.
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
+    const menu = page.getByRole('button', { name: 'Menu' });
+    if (await menu.isVisible()) await menu.click();
     await page.getByRole('link', { name: 'Account and sign out' }).click();
     await signOut(page);
     await page.goto('/');

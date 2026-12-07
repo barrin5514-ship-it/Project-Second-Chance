@@ -453,7 +453,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
   test('does not restore an earlier account result or phrase through back/forward history', async ({ page, context }) => {
     await newAccount(page, 'legal-history-a');
     await showNoticeResult(page);
-    await page.getByRole('link', { name: /back to the foundation page/i }).click();
+    await page.getByRole('link', { name: /back to home/i }).click();
     await page.waitForURL(`${BASE}/`);
 
     const accountTab = await context.newPage();
