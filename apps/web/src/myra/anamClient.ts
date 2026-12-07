@@ -79,6 +79,8 @@ export async function reportAnamAttempt(
     const response = await fetchImpl(LIFECYCLE_PATH, {
       method: 'POST',
       credentials: 'same-origin',
+      // The stop report is also sent while the page is closing or reloading.
+      keepalive: true,
       cache: 'no-store',
       headers: {
         Accept: 'application/json',
