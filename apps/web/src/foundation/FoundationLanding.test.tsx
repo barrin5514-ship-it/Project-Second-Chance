@@ -29,7 +29,10 @@ describe('foundation landing', () => {
     const { container } = render(<FoundationLanding loadHealth={loadHealth} />);
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/navigate life/i);
-    expect(screen.getByRole('link', { name: /project second chance home/i })).toHaveAttribute('href', '/');
+    // The brand link's accessible name is its visible text (brand + subtitle), not an override.
+    const brand = screen.getByRole('link', { name: /project second chance/i });
+    expect(brand).toHaveAttribute('href', '/');
+    expect(brand).toHaveTextContent(/project second chance/i);
     expect(screen.getByRole('link', { name: /skip to main content/i })).toHaveAttribute('href', '#landing-content');
     expect(screen.getByRole('main')).toHaveTextContent(/fictional classroom demonstration/i);
     expect(screen.getByRole('main')).toHaveTextContent(/legal information, not legal advice/i);
