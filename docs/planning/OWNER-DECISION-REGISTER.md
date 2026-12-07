@@ -760,3 +760,8 @@ misreported tests. Myra's face, voice and personality unchanged.
 (see the assessment: Georgia has no confirmed unified public API; Nebraska search is paid and automation permission
 is unconfirmed; research of November 2026, not rechecked). Proposed for the MVP: guided questions, clearly labelled
 simulated retrieval, plain explanation, confirmation into the action plan, and official manual lookup.
+
+**Decided 2026-12-07 (owner: "Yes, approve"), on the open court records decision above:** for the MVP, guided
+questions, clearly labelled simulated retrieval, plain explanation, confirmation into the action plan and official
+manual lookup. Georgia and Nebraska only. Live court retrieval is not part of the MVP and nothing may suggest it
+works.
