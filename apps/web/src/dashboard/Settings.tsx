@@ -8,7 +8,11 @@ interface Window {
   readonly limitSeconds: number;
 }
 
-type Usage = { readonly daily: Window; readonly monthly: Window } | 'loading' | 'unavailable';
+type Usage =
+  | { readonly daily: Window; readonly monthly: Window; readonly sessionCap: number | null }
+  | 'loading'
+  | 'signed-out'
+  | 'unavailable';
 
 const COPY: Record<
   Language,
@@ -19,6 +23,8 @@ const COPY: Record<
     month: (used: string, limit: string) => string;
     checking: string;
     unavailable: string;
+    signIn: string;
+    counted: (cap: string) => string;
     scope: string;
     more: string;
     account: string;
@@ -33,6 +39,8 @@ const COPY: Record<
     month: (used, limit) => `Last 31 days: ${used} of ${limit}`,
     checking: 'Checking usage…',
     unavailable: 'Live minute usage is not available right now.',
+    signIn: 'Sign in to see live minute usage',
+    counted: (cap) => `Each conversation you start counts as ${cap}, even if you end it sooner.`,
     scope:
       'This counts only calls started from this app, and these limits are provisional. Your Anam account is the record of what is billed.',
     more: 'More',
@@ -47,6 +55,8 @@ const COPY: Record<
     month: (used, limit) => `Últimos 31 días: ${used} de ${limit}`,
     checking: 'Consultando el uso…',
     unavailable: 'El uso de minutos en vivo no está disponible en este momento.',
+    signIn: 'Inicie sesión para ver el uso de minutos en vivo',
+    counted: (cap) => `Cada conversación que inicia cuenta como ${cap}, aunque la termine antes.`,
     scope:
       'Solo cuenta las llamadas iniciadas desde esta aplicación, y estos límites son provisionales. Su cuenta de Anam es el registro de lo que se factura.',
     more: 'Más',
@@ -71,9 +81,14 @@ function useLiveUsage(): Usage {
     void (async () => {
       try {
         const response = await fetch('/api/anam/usage', { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
-        const body = (await response.json()) as { daily?: unknown; monthly?: unknown };
+        if (response.status === 401) {
+          if (current) setUsage('signed-out');
+          return;
+        }
+        const body = (await response.json()) as { daily?: unknown; monthly?: unknown; sessionCapSeconds?: unknown };
         if (!response.ok || !isWindow(body.daily) || !isWindow(body.monthly)) throw new Error('unavailable');
-        if (current) setUsage({ daily: body.daily, monthly: body.monthly });
+        const sessionCap = Number.isSafeInteger(body.sessionCapSeconds) ? (body.sessionCapSeconds as number) : null;
+        if (current) setUsage({ daily: body.daily, monthly: body.monthly, sessionCap });
       } catch {
         if (current) setUsage('unavailable');
       }
@@ -102,10 +117,16 @@ export default function Settings(): JSX.Element {
         <h2 id={minutesId}>{copy.minutes}</h2>
         {usage === 'loading' ? <p role="status">{copy.checking}</p> : null}
         {usage === 'unavailable' ? <p role="status">{copy.unavailable}</p> : null}
+        {usage === 'signed-out' ? (
+          <p>
+            <a href="/account">{copy.signIn}</a>
+          </p>
+        ) : null}
         {typeof usage === 'object' ? (
           <>
             <p>{copy.day(clock(usage.daily.usedSeconds), clock(usage.daily.limitSeconds))}</p>
             <p>{copy.month(clock(usage.monthly.usedSeconds), clock(usage.monthly.limitSeconds))}</p>
+            {usage.sessionCap === null ? null : <p>{copy.counted(clock(usage.sessionCap))}</p>}
           </>
         ) : null}
         <p className="dash-settings-note">{copy.scope}</p>
