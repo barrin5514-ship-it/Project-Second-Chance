@@ -7,6 +7,9 @@
  * sensitive requests return a safe explanation instead of an action.
  */
 
+import type { Language } from '../i18n/languages';
+import { parseSpanishVoiceCommand, VOICE_HELP_ES } from './voiceCommandsEs';
+
 export interface NavigationDestination {
   readonly label: string;
   readonly path: string;
@@ -71,7 +74,8 @@ function unsupported(message: string): VoiceCommand {
   return { type: 'unsupported', message };
 }
 
-export function parseVoiceCommand(input: string): VoiceCommand {
+export function parseVoiceCommand(input: string, lang: Language = 'en'): VoiceCommand {
+  if (lang === 'es') return parseSpanishVoiceCommand(input);
   const text = normalize(input);
   if (text.length === 0) {
     return unsupported('I did not hear a command. Try “read this page” or “open the dashboard”.');
@@ -159,3 +163,7 @@ export function parseVoiceCommand(input: string): VoiceCommand {
 
 export const VOICE_HELP =
   'You can say: read this page, explain this page, scroll down, scroll up, highlight the buttons, highlight the fields, open the dashboard, open document review, open the action plan, open Legal Support, open privacy, go back, guide me, on demand, pause, resume, repeat, stop reading, or stop listening. I cannot delete, submit, pay, file, or handle passwords by voice.';
+
+export function voiceHelp(lang: Language): string {
+  return lang === 'es' ? VOICE_HELP_ES : VOICE_HELP;
+}

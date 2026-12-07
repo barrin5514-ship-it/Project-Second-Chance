@@ -39,7 +39,7 @@ export default function PrivacyControls({ onClearPreview, live = false }: Privac
   const clearId = useId();
   const toldId = useId();
   const [cleared, setCleared] = useState(false);
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const p = t.privacy;
 
   return (
@@ -103,7 +103,11 @@ export default function PrivacyControls({ onClearPreview, live = false }: Privac
         </ul>
         <p>{p.sayNo}</p>
         <h3>{p.voiceHeading}</h3>
-        <p>{withEnglishTerms(p.voice, { voiceHelp: p.voiceHelp, startListening: p.startListening })}</p>
+        <p>
+          {lang === 'en'
+            ? withEnglishTerms(p.voice, { voiceHelp: p.voiceHelp, startListening: p.startListening })
+            : format(p.voice, { voiceHelp: p.voiceHelp, startListening: p.startListening })}
+        </p>
       </section>
 
       <section className="dash-card privacy-section" aria-labelledby={docsId}>

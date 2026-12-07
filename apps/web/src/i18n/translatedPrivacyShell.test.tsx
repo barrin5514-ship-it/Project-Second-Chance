@@ -100,7 +100,7 @@ describe('privacy page in Spanish', () => {
     expect(live).not.toHaveTextContent(/no se guarda ningún dato|no se conserva nada|está activada/i);
   });
 
-  it('translates the local text guide and browser voice help, marking the English control names', () => {
+  it('translates the local text guide and browser voice help, naming the Spanish voice controls', () => {
     useLanguage('es');
     render(<PrivacyControls />);
     const text = screen.getByRole('region', { name: 'Guía de texto local' });
@@ -122,10 +122,10 @@ describe('privacy page in Spanish', () => {
     expect(text).toHaveTextContent('Siempre puede decir que no y seguir usando la guía de texto local.');
     expect(within(text).getByRole('heading', { name: 'Ayuda de voz del navegador' })).toBeInTheDocument();
     expect(text).toHaveTextContent(
-      'El control opcional Voice help (ayuda de voz) usa el propio servicio de reconocimiento de voz de este navegador. Según el navegador, ese servicio puede enviar el audio del micrófono al proveedor del navegador para procesarlo. Project Second Chance no envía ese audio a Anam ni a su propio servidor de aplicaciones, y el avatar de Myra en vivo es una sesión separada que requiere consentimiento. Los comandos de voz escritos permanecen en este navegador. La narración en voz alta usa el servicio de síntesis de voz del navegador, que puede usar una voz remota según el navegador. El micrófono se solicita solo después de que pulse Start listening, y puede dejar de escuchar de inmediato.',
+      'El control opcional Ayuda de voz usa el propio servicio de reconocimiento de voz de este navegador. Según el navegador, ese servicio puede enviar el audio del micrófono al proveedor del navegador para procesarlo. Project Second Chance no envía ese audio a Anam ni a su propio servidor de aplicaciones, y el avatar de Myra en vivo es una sesión separada que requiere consentimiento. Los comandos de voz escritos permanecen en este navegador. La narración en voz alta usa el servicio de síntesis de voz del navegador, que puede usar una voz remota según el navegador. El micrófono se solicita solo después de que pulse Empezar a escuchar, y puede dejar de escuchar de inmediato.',
     );
-    expect(within(text).getByText('Voice help')).toHaveAttribute('lang', 'en');
-    expect(within(text).getByText('Start listening')).toHaveAttribute('lang', 'en');
+    // The control is Spanish now, so nothing in the paragraph is marked as English.
+    expect(text.querySelector('[lang="en"]')).toBeNull();
   });
 
   it('translates the preview documents and clear-preview sections without claiming anything was deleted', async () => {

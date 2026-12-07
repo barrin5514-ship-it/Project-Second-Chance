@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { FIELD_LABELS } from './DocumentReview';
+import { JOURNEY_COPY } from './journeyCopy';
+import type { Language } from '../i18n/languages';
+import { useI18n } from '../i18n/useI18n';
 import VoiceAnswerButton from '../voice/VoiceAnswerButton';
 import type { ManualEntryClient } from './extractionClient';
 import {
@@ -18,12 +21,103 @@ export interface ManualEntryProps {
 
 export const MANUAL_PROVENANCE_LABEL = 'Provided by you — not independently verified';
 
-const FAILURE_COPY: Record<Extract<ManualMutationResult, { ok: false }>['reason'], string> = {
-  conflict: 'This detail was changed somewhere else, so your change was not saved. Please reload the page and try again.',
-  deleted: 'This detail or document is no longer available. Nothing was changed.',
-  invalid: 'That could not be saved. Check the page number and the text, then try again.',
-  limit: 'You have reached the most details that can be saved for this document.',
-  unavailable: 'That could not be saved right now. Nothing was changed.',
+const en = {
+  failures: {
+    conflict: 'This detail was changed somewhere else, so your change was not saved. Please reload the page and try again.',
+    deleted: 'This detail or document is no longer available. Nothing was changed.',
+    invalid: 'That could not be saved. Check the page number and the text, then try again.',
+    limit: 'You have reached the most details that can be saved for this document.',
+    unavailable: 'That could not be saved right now. Nothing was changed.',
+  } as Record<Extract<ManualMutationResult, { ok: false }>['reason'], string>,
+  pageRange: `Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`,
+  typeValue: 'Type what the document says.',
+  title: 'Type the details yourself',
+  intro:
+    'What you type is saved as your own statement. It is not checked against the document, and it is not used anywhere until you confirm it.',
+  guideMe: 'Guide me through one detail',
+  guidedReview: 'Guided entry: review before saving',
+  guidedStep: (step: number): string => `Guided entry: step ${step} of 4`,
+  whichDetail: 'Which detail do you want to add? Choose one.',
+  detail: 'Detail',
+  whichPage: `Which page is it on? Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`,
+  pageLabel: `Page it is on (1–${MAX_MANUAL_PAGE})`,
+  whatExactly: 'What exactly does the document say? Type only what you see.',
+  valueLabel: 'What the document says',
+  readBack: 'Read this back. If it is right, save it as unconfirmed; you will confirm it separately below.',
+  page: 'Page',
+  previous: 'Previous question',
+  next: 'Next question',
+  save: 'Save as unconfirmed',
+  cancelGuided: 'Cancel guided entry',
+  formLabel: 'Add a detail yourself',
+  pendingList: 'Waiting for you to confirm',
+  editName: (label: string): string => `Edit ${label}`,
+  saveChanges: 'Save changes',
+  cancel: 'Cancel',
+  notConfirmed: 'Not confirmed — not used anywhere yet',
+  confirmName: (label: string): string => `Confirm ${label}`,
+  confirm: 'Confirm',
+  edit: 'Edit',
+  discardName: (label: string): string => `Discard ${label}`,
+  discard: 'Discard',
+  listFailed: 'The details you typed cannot be shown right now. Nothing was changed.',
+  confirmedList: 'Details you provided',
+  provenance: MANUAL_PROVENANCE_LABEL as string,
+  stopName: (label: string): string => `Stop using ${label}`,
+  stop: 'Stop using this',
+  none: 'No details you typed are in use.',
+  pageSuffix: (page: number): string => `page ${page}`,
+};
+
+const COPY: Record<Language, typeof en> = {
+  en,
+  es: {
+    failures: {
+      conflict: 'Este dato se cambió en otro lugar, así que su cambio no se guardó. Vuelva a cargar la página e inténtelo de nuevo.',
+      deleted: 'Este dato o documento ya no está disponible. No se cambió nada.',
+      invalid: 'No se pudo guardar. Revise el número de página y el texto, e inténtelo de nuevo.',
+      limit: 'Ya llegó al máximo de datos que se pueden guardar para este documento.',
+      unavailable: 'No se pudo guardar ahora. No se cambió nada.',
+    },
+    pageRange: `Escriba un número de página del 1 al ${MAX_MANUAL_PAGE}.`,
+    typeValue: 'Escriba lo que dice el documento.',
+    title: 'Escriba usted los datos',
+    intro:
+      'Lo que usted escriba se guarda como su propia declaración. No se compara con el documento y no se usa en ningún lugar hasta que usted lo confirme.',
+    guideMe: 'Guíeme con un dato',
+    guidedReview: 'Entrada guiada: revise antes de guardar',
+    guidedStep: (step) => `Entrada guiada: paso ${step} de 4`,
+    whichDetail: '¿Qué dato quiere agregar? Elija uno.',
+    detail: 'Dato',
+    whichPage: `¿En qué página está? Escriba un número del 1 al ${MAX_MANUAL_PAGE}.`,
+    pageLabel: `Página en la que está (1–${MAX_MANUAL_PAGE})`,
+    whatExactly: '¿Qué dice exactamente el documento? Escriba solo lo que ve.',
+    valueLabel: 'Lo que dice el documento',
+    readBack: 'Léalo de nuevo. Si está bien, guárdelo sin confirmar; después lo confirmará aparte, abajo.',
+    page: 'Página',
+    previous: 'Pregunta anterior',
+    next: 'Siguiente pregunta',
+    save: 'Guardar sin confirmar',
+    cancelGuided: 'Cancelar la entrada guiada',
+    formLabel: 'Agregar usted un dato',
+    pendingList: 'Pendiente de su confirmación',
+    editName: (label) => `Editar: ${label}`,
+    saveChanges: 'Guardar cambios',
+    cancel: 'Cancelar',
+    notConfirmed: 'Sin confirmar: todavía no se usa en ningún lugar',
+    confirmName: (label) => `Confirmar: ${label}`,
+    confirm: 'Confirmar',
+    edit: 'Editar',
+    discardName: (label) => `Descartar: ${label}`,
+    discard: 'Descartar',
+    listFailed: 'Los datos que escribió no se pueden mostrar ahora. No se cambió nada.',
+    confirmedList: 'Datos que usted proporcionó',
+    provenance: 'Proporcionado por usted — no verificado de forma independiente',
+    stopName: (label) => `Dejar de usar: ${label}`,
+    stop: 'Dejar de usar este dato',
+    none: 'Ningún dato escrito por usted está en uso.',
+    pageSuffix: (page) => `página ${page}`,
+  },
 };
 
 const FIELD_KEYS = Object.keys(FIELD_LABELS) as FieldKey[];
@@ -36,6 +130,9 @@ const FIELD_KEYS = Object.keys(FIELD_LABELS) as FieldKey[];
  */
 export default function ManualEntry({ client, caseId, documentId }: ManualEntryProps): JSX.Element {
   const headingId = useId();
+  const { lang } = useI18n();
+  const copy = COPY[lang];
+  const labels = JOURNEY_COPY[lang].fields;
   const fieldId = useId();
   const pageId = useId();
   const valueId = useId();
@@ -45,7 +142,7 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
   const [pending, setPending] = useState<ManualAssertionView[]>([]);
   const [confirmed, setConfirmed] = useState<ManualAssertionView[]>([]);
   const [listFailed, setListFailed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<'pageRange' | 'typeValue' | keyof typeof en.failures | null>(null);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPage, setEditPage] = useState('');
@@ -89,12 +186,12 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
   const checkGuidedValues = (): { pageNumber: number; text: string } | null => {
     const pageNumber = Number(page);
     if (!/^\d{1,2}$/.test(page.trim()) || pageNumber < 1 || pageNumber > MAX_MANUAL_PAGE) {
-      setError(`Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`);
+      setError('pageRange');
       return null;
     }
     const text = value.trim();
     if (text.length === 0) {
-      setError('Type what the document says.');
+      setError('typeValue');
       return null;
     }
     return { pageNumber, text };
@@ -105,12 +202,12 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
     if (guidedStep === 1) {
       const pageNumber = Number(page);
       if (!/^\d{1,2}$/.test(page.trim()) || pageNumber < 1 || pageNumber > MAX_MANUAL_PAGE) {
-        setError(`Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`);
+        setError('pageRange');
         return;
       }
     }
     if (guidedStep === 2 && value.trim().length === 0) {
-      setError('Type what the document says.');
+      setError('typeValue');
       return;
     }
     setGuidedStep((step) => Math.min(3, step + 1));
@@ -137,9 +234,9 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
     try {
       const result = await action();
       if (result.ok) onDone(result);
-      else setError(FAILURE_COPY[result.reason]);
+      else setError(result.reason);
     } catch {
-      setError(FAILURE_COPY.unavailable);
+      setError('unavailable');
     } finally {
       setBusy(false);
     }
@@ -149,12 +246,12 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
     event.preventDefault();
     const pageNumber = Number(page);
     if (!/^\d{1,2}$/.test(page.trim()) || pageNumber < 1 || pageNumber > MAX_MANUAL_PAGE) {
-      setError(`Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`);
+      setError('pageRange');
       return;
     }
     const text = value.trim();
     if (text.length === 0) {
-      setError('Type what the document says.');
+      setError('typeValue');
       return;
     }
     void run(
@@ -200,12 +297,12 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
     if (assertion === undefined) return;
     const pageNumber = Number(editPage);
     if (!/^\d{1,2}$/.test(editPage.trim()) || pageNumber < 1 || pageNumber > MAX_MANUAL_PAGE) {
-      setError(`Enter a page number from 1 to ${MAX_MANUAL_PAGE}.`);
+      setError('pageRange');
       return;
     }
     const text = editValue.trim();
     if (text.length === 0) {
-      setError('Type what the document says.');
+      setError('typeValue');
       return;
     }
     void run(
@@ -228,35 +325,32 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
   };
 
   const describe = (assertion: ManualAssertionView) =>
-    `${FIELD_LABELS[assertion.fieldId]}: ${assertion.value} (page ${assertion.page})`;
+    `${labels[assertion.fieldId]}: ${assertion.value} (${copy.pageSuffix(assertion.page)})`;
 
   return (
-    <section className="review-notice manual-entry" aria-labelledby={headingId}>
-      <h3 id={headingId}>Type the details yourself</h3>
-      <p>
-        What you type is saved as your own statement. It is not checked against the document, and it is not used
-        anywhere until you confirm it.
-      </p>
+    <section className="review-notice manual-entry" aria-labelledby={headingId} lang={lang}>
+      <h3 id={headingId}>{copy.title}</h3>
+      <p>{copy.intro}</p>
 
       {!guided ? (
         <div className="manual-entry-start">
           <button type="button" className="button-quiet" onClick={startGuided}>
-            Guide me through one detail
+            {copy.guideMe}
           </button>
         </div>
       ) : (
         <section className="manual-entry-guided" aria-labelledby={guidedHeadingId}>
           <h3 id={guidedHeadingId} ref={guidedHeadingRef} tabIndex={-1}>
-            {guidedStep === 3 ? 'Guided entry: review before saving' : `Guided entry: step ${guidedStep + 1} of 4`}
+            {guidedStep === 3 ? copy.guidedReview : copy.guidedStep(guidedStep + 1)}
           </h3>
           {guidedStep === 0 ? (
             <>
-              <p>Which detail do you want to add? Choose one.</p>
-              <label htmlFor={fieldId}>Detail</label>
+              <p>{copy.whichDetail}</p>
+              <label htmlFor={fieldId}>{copy.detail}</label>
               <select id={fieldId} value={field} onChange={(event) => setField(event.target.value as FieldKey)}>
                 {FIELD_KEYS.map((key) => (
                   <option key={key} value={key}>
-                    {FIELD_LABELS[key]}
+                    {labels[key]}
                   </option>
                 ))}
               </select>
@@ -264,8 +358,8 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
           ) : null}
           {guidedStep === 1 ? (
             <>
-              <p>Which page is it on? Enter a page number from 1 to {MAX_MANUAL_PAGE}.</p>
-              <label htmlFor={pageId}>Page it is on (1–{MAX_MANUAL_PAGE})</label>
+              <p>{copy.whichPage}</p>
+              <label htmlFor={pageId}>{copy.pageLabel}</label>
               <input
                 id={pageId}
                 type="number"
@@ -280,8 +374,8 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
           ) : null}
           {guidedStep === 2 ? (
             <>
-              <p>What exactly does the document say? Type only what you see.</p>
-              <label htmlFor={valueId}>What the document says</label>
+              <p>{copy.whatExactly}</p>
+              <label htmlFor={valueId}>{copy.valueLabel}</label>
               <textarea
                 id={valueId}
                 maxLength={MAX_MANUAL_VALUE_CHARS}
@@ -290,7 +384,7 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
                 onChange={(event) => setValue(event.target.value)}
               />
               <VoiceAnswerButton
-                label={FIELD_LABELS[field]}
+                label={labels[field]}
                 onText={(text) => setValue(text.slice(0, MAX_MANUAL_VALUE_CHARS))}
                 disabled={busy}
               />
@@ -298,13 +392,13 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
           ) : null}
           {guidedStep === 3 ? (
             <>
-              <p>Read this back. If it is right, save it as unconfirmed; you will confirm it separately below.</p>
+              <p>{copy.readBack}</p>
               <dl className="manual-entry-review">
-                <dt>Detail</dt>
-                <dd>{FIELD_LABELS[field]}</dd>
-                <dt>Page</dt>
+                <dt>{copy.detail}</dt>
+                <dd>{labels[field]}</dd>
+                <dt>{copy.page}</dt>
                 <dd>{page}</dd>
-                <dt>What the document says</dt>
+                <dt>{copy.valueLabel}</dt>
                 <dd>{value}</dd>
               </dl>
             </>
@@ -320,36 +414,36 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
                   setGuidedStep((step) => Math.max(0, step - 1));
                 }}
               >
-                Previous question
+                {copy.previous}
               </button>
             ) : null}
             {guidedStep < 3 ? (
               <button type="button" disabled={busy} onClick={nextGuided}>
-                Next question
+                {copy.next}
               </button>
             ) : (
               <button type="button" disabled={busy} onClick={saveGuided}>
-                Save as unconfirmed
+                {copy.save}
               </button>
             )}
             <button type="button" className="button-quiet" disabled={busy} onClick={cancelGuided}>
-              Cancel guided entry
+              {copy.cancelGuided}
             </button>
           </div>
         </section>
       )}
 
       {!guided ? (
-      <form className="manual-entry-form" aria-label="Add a detail yourself" onSubmit={submit} noValidate>
-        <label htmlFor={fieldId}>Detail</label>
+      <form className="manual-entry-form" aria-label={copy.formLabel} onSubmit={submit} noValidate>
+        <label htmlFor={fieldId}>{copy.detail}</label>
         <select id={fieldId} value={field} onChange={(event) => setField(event.target.value as FieldKey)}>
           {FIELD_KEYS.map((key) => (
             <option key={key} value={key}>
-              {FIELD_LABELS[key]}
+              {labels[key]}
             </option>
           ))}
         </select>
-        <label htmlFor={pageId}>Page it is on (1–{MAX_MANUAL_PAGE})</label>
+        <label htmlFor={pageId}>{copy.pageLabel}</label>
         <input
           id={pageId}
           type="number"
@@ -360,7 +454,7 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
           value={page}
           onChange={(event) => setPage(event.target.value)}
         />
-        <label htmlFor={valueId}>What the document says</label>
+        <label htmlFor={valueId}>{copy.valueLabel}</label>
         <textarea
           id={valueId}
           maxLength={MAX_MANUAL_VALUE_CHARS}
@@ -370,7 +464,7 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
         />
         <div className="field-actions">
           <button type="submit" disabled={busy}>
-            Save as unconfirmed
+            {copy.save}
           </button>
         </div>
       </form>
@@ -378,19 +472,19 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
 
       {error !== null ? (
         <p role="alert" className="review-alert">
-          {error}
+          {error === 'pageRange' || error === 'typeValue' ? copy[error] : copy.failures[error]}
         </p>
       ) : null}
 
       {pending.length > 0 ? (
-        <ul className="manual-entry-list" aria-label="Waiting for you to confirm">
+        <ul className="manual-entry-list" aria-label={copy.pendingList}>
           {pending.map((assertion) => (
             <li key={assertion.id}>
               {editingId === assertion.id ? (
-                <form aria-label={`Edit ${FIELD_LABELS[assertion.fieldId]}`} onSubmit={submitEdit} noValidate>
-                  <p>{FIELD_LABELS[assertion.fieldId]}</p>
+                <form aria-label={copy.editName(labels[assertion.fieldId])} onSubmit={submitEdit} noValidate>
+                  <p>{labels[assertion.fieldId]}</p>
                   <label>
-                    Page it is on (1–{MAX_MANUAL_PAGE})
+                    {copy.pageLabel}
                     <input
                       type="number"
                       inputMode="numeric"
@@ -402,7 +496,7 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
                     />
                   </label>
                   <label>
-                    What the document says
+                    {copy.valueLabel}
                     <textarea
                       maxLength={MAX_MANUAL_VALUE_CHARS}
                       rows={2}
@@ -412,7 +506,7 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
                   </label>
                   <div className="field-actions">
                     <button type="submit" disabled={busy}>
-                      Save changes
+                      {copy.saveChanges}
                     </button>
                     <button
                       type="button"
@@ -424,40 +518,40 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
                         setEditValue('');
                       }}
                     >
-                      Cancel
+                      {copy.cancel}
                     </button>
                   </div>
                 </form>
               ) : (
                 <>
                   <span>{describe(assertion)}</span>{' '}
-                  <span className="manual-badge">Not confirmed — not used anywhere yet</span>
+                  <span className="manual-badge">{copy.notConfirmed}</span>
                   <div className="field-actions">
                     <button
                       type="button"
                       disabled={busy}
-                      aria-label={`Confirm ${FIELD_LABELS[assertion.fieldId]}`}
+                      aria-label={copy.confirmName(labels[assertion.fieldId])}
                       onClick={() => void confirm(assertion)}
                     >
-                      Confirm
+                      {copy.confirm}
                     </button>
                     <button
                       type="button"
                       className="button-secondary"
                       disabled={busy}
-                      aria-label={`Edit ${FIELD_LABELS[assertion.fieldId]}`}
+                      aria-label={copy.editName(labels[assertion.fieldId])}
                       onClick={() => startEdit(assertion)}
                     >
-                      Edit
+                      {copy.edit}
                     </button>
                     <button
                       type="button"
                       className="button-quiet"
                       disabled={busy}
-                      aria-label={`Discard ${FIELD_LABELS[assertion.fieldId]}`}
+                      aria-label={copy.discardName(labels[assertion.fieldId])}
                       onClick={() => void discard(assertion)}
                     >
-                      Discard
+                      {copy.discard}
                     </button>
                   </div>
                 </>
@@ -469,29 +563,29 @@ export default function ManualEntry({ client, caseId, documentId }: ManualEntryP
 
       {listFailed ? (
         <p role="status" className="review-status">
-          The details you typed cannot be shown right now. Nothing was changed.
+          {copy.listFailed}
         </p>
       ) : confirmed.length > 0 ? (
-        <ul className="manual-entry-list" aria-label="Details you provided">
+        <ul className="manual-entry-list" aria-label={copy.confirmedList}>
           {confirmed.map((assertion) => (
             <li key={assertion.id}>
-              <span>{describe(assertion)}</span> <span className="manual-badge">{MANUAL_PROVENANCE_LABEL}</span>
+              <span>{describe(assertion)}</span> <span className="manual-badge">{copy.provenance}</span>
               <div className="field-actions">
                 <button
                   type="button"
                   className="button-secondary"
                   disabled={busy}
-                  aria-label={`Stop using ${FIELD_LABELS[assertion.fieldId]}`}
+                  aria-label={copy.stopName(labels[assertion.fieldId])}
                   onClick={() => void revoke(assertion)}
                 >
-                  Stop using this
+                  {copy.stop}
                 </button>
               </div>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="review-status">No details you typed are in use.</p>
+        <p className="review-status">{copy.none}</p>
       )}
     </section>
   );
