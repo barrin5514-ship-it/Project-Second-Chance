@@ -12,6 +12,7 @@ import { mountHealthRoute, mountReadinessRoute } from './health/health.routes';
 import { mintSessionToken, type FetchLike } from './avatar/nuanceGateway';
 import type { AnamMintResult } from './anam/anamGateway';
 import { ANAM_TOKEN_TTL_MS } from './anam/anamGateway';
+import type { AnamUsageStore } from './anam/anamUsageStore';
 import {
   CSRF_HEADER,
   SESSION_COOKIE,
@@ -65,6 +66,8 @@ export interface AppDependencies {
     readonly available: boolean;
     mint(endUserId: string): Promise<AnamMintResult>;
   };
+  /** Durable live-Anam usage ledger. Missing or failing means live Anam is unavailable. */
+  anamUsage?: AnamUsageStore;
 }
 
 interface SessionRecord {
@@ -78,6 +81,7 @@ const GENERIC = {
   unavailable: { error: 'unavailable' },
   provider: { error: 'provider-unavailable' },
   timeout: { error: 'provider-timeout' },
+  usageLimit: { error: 'usage-limit' },
   malformed: { error: 'provider-unavailable' },
   method: { error: 'method-not-allowed' },
 } as const;
@@ -85,6 +89,9 @@ const GENERIC = {
 export function createApp(deps: AppDependencies): Express {
   const app = express();
   const sessions = new Map<string, SessionRecord>();
+  // Only these attempt ids have an Anam reservation to settle. Nuance attempts
+  // must not depend on the Anam ledger to stop.
+  const anamAttempts = new Set<string>();
   const allowedOrigins: readonly string[] = LOCAL_ORIGINS;
 
   app.disable('x-powered-by');
@@ -118,6 +125,10 @@ export function createApp(deps: AppDependencies): Express {
   ]);
   const isSaveResumePath = (value: string): boolean =>
     SAVE_RESUME_PATHS.has(value.replace(/\/+$/, '').toLowerCase());
+  // Usage is a bodyless read. Skip the global parser so every non-GET method
+  // reaches the route's exact 405 response even if it sends a malformed body.
+  const isAnamUsagePath = (value: string): boolean =>
+    value.replace(/\/+$/, '').toLowerCase() === '/api/anam/usage';
   // F-06: every extraction mutation route parses its body locally after auth,
   // Origin/CSRF and activation. Trailing-slash and case-insensitive variants must
   // not slip into the pre-authentication global parser.
@@ -141,6 +152,7 @@ export function createApp(deps: AppDependencies): Express {
       isAccountMutationPath(req.path) ||
       isSavedResourcesPath(req.path) ||
       isSaveResumePath(req.path) ||
+      isAnamUsagePath(req.path) ||
       isExtractionMutationPath(req.path)
     ) {
       next();
@@ -153,6 +165,40 @@ export function createApp(deps: AppDependencies): Express {
   // Foundation contract: exact body, no configuration or provider access.
   mountHealthRoute(app);
   if (deps.privateReady !== undefined) mountReadinessRoute(app, deps.privateReady);
+
+  /**
+   * Read-only server-side live-Anam usage. Loopback Host is the only boundary
+   * the owner directive requires; the ledger contains no personal data. It is
+   * mounted before optional account session middleware so that boundary is the
+   * complete policy for this route.
+   */
+  app.all('/api/anam/usage', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!isLoopbackHost(req.headers.host)) {
+      res.status(403).json(GENERIC.forbidden);
+      return;
+    }
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      res.status(405).json(GENERIC.method);
+      return;
+    }
+    if (deps.anamUsage === undefined) {
+      res.status(503).json(GENERIC.unavailable);
+      return;
+    }
+    try {
+      const usage = deps.anamUsage.read(deps.clock.now());
+      res.status(200).json({
+        daily: { usedSeconds: usage.daily.usedSeconds, limitSeconds: usage.daily.limitSeconds },
+        monthly: { usedSeconds: usage.monthly.usedSeconds, limitSeconds: usage.monthly.limitSeconds },
+        sessionCapSeconds: usage.sessionCapSeconds,
+        scope: 'this-application-only',
+      });
+    } catch {
+      res.status(503).json(GENERIC.unavailable);
+    }
+  });
 
   // Account sessions are optional so the public foundation/health and Mira
   // tests can run without SQLite or an auth secret. They mount after health so
@@ -277,7 +323,7 @@ export function createApp(deps: AppDependencies): Express {
       return;
     }
 
-    void handleAnamMint(req, res, deps, sessionId);
+    void handleAnamMint(req, res, deps, sessionId, anamAttempts);
   });
 
   /**
@@ -339,6 +385,18 @@ export function createApp(deps: AppDependencies): Express {
     if (action === 'started') {
       deps.registry.markStarted(attemptId, sessionId);
     } else {
+      // An accepted stop settles an Anam reservation. A Nuance attempt has no
+      // ledger row and is a no-op. A ledger write failure fails closed so the
+      // browser can retry; the registry is not closed on that path.
+      if (deps.anamUsage !== undefined && anamAttempts.has(attemptId)) {
+        try {
+          deps.anamUsage.stop(attemptId, deps.clock.now());
+          anamAttempts.delete(attemptId);
+        } catch {
+          res.status(503).json(GENERIC.unavailable);
+          return;
+        }
+      }
       deps.registry.close(attemptId, sessionId, 'stopped');
     }
     res.status(204).end();
@@ -443,9 +501,11 @@ async function handleAnamMint(
   res: Response,
   deps: AppDependencies,
   sessionId: string,
+  anamAttempts: Set<string>,
 ): Promise<void> {
   const anam = deps.anam;
   if (anam === undefined) {
+    res.setHeader('Cache-Control', 'no-store');
     res.status(503).json(GENERIC.unavailable);
     return;
   }
@@ -472,10 +532,63 @@ async function handleAnamMint(
     return;
   }
 
-  const result = await anam.mint(`local-anam:${sessionId.slice(0, 12)}`);
+  // The ledger is written before the billable provider call. A missing or
+  // failing ledger fails closed; a limit refusal is made without the provider.
+  const usage = deps.anamUsage;
+  if (usage === undefined) {
+    deps.registry.close(attemptId, sessionId, 'failed');
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(503).json(GENERIC.unavailable);
+    return;
+  }
+  try {
+    const reservation = usage.reserve(attemptId, deps.clock.now());
+    if (!reservation.ok) {
+      deps.registry.close(attemptId, sessionId, 'failed');
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(429).json(GENERIC.usageLimit);
+      return;
+    }
+    anamAttempts.add(attemptId);
+  } catch {
+    deps.registry.close(attemptId, sessionId, 'failed');
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(503).json(GENERIC.unavailable);
+    return;
+  }
+
+  const releaseReservation = (): boolean => {
+    // No token reached the browser, so the reservation is not usage. If the
+    // release cannot be written, fail closed and keep the conservative charge.
+    try {
+      usage.release(attemptId, deps.clock.now());
+      anamAttempts.delete(attemptId);
+      return true;
+    } catch {
+      anamAttempts.delete(attemptId);
+      deps.registry.close(attemptId, sessionId, 'failed');
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(503).json(GENERIC.unavailable);
+      return false;
+    }
+  };
+
+  let result: AnamMintResult;
+  try {
+    result = await anam.mint(`local-anam:${sessionId.slice(0, 12)}`);
+  } catch {
+    // A thrown/rejected mint still must not leave a charged reservation or an
+    // unhandled rejection.
+    res.setHeader('Cache-Control', 'no-store');
+    if (!releaseReservation()) return;
+    deps.registry.close(attemptId, sessionId, 'failed');
+    res.status(502).json(GENERIC.provider);
+    return;
+  }
   res.setHeader('Cache-Control', 'no-store');
 
   if (!result.ok) {
+    if (!releaseReservation()) return;
     deps.registry.close(attemptId, sessionId, 'failed');
     if (result.requestTimedOut) {
       res.status(504).json(GENERIC.timeout);
