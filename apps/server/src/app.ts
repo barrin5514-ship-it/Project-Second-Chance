@@ -49,6 +49,10 @@ export interface AppDependencies {
   myraGuidance?: { router: RequestHandler };
   /** Authenticated saved-resource API; requires auth/account-lifecycle middleware. */
   savedResources?: { router: RequestHandler };
+  /** Authenticated dashboard progress and resume-position API. */
+  progress?: { router: RequestHandler };
+  /** Authenticated encrypted employment-notice draft API. */
+  employmentDraft?: { router: RequestHandler };
   /** Account lifecycle guard/API; requires auth middleware. */
   accountLifecycle?: { router?: RequestHandler; activeGuard?: RequestHandler };
   /** Optional readiness signal; absent means no readiness route. */
@@ -104,6 +108,16 @@ export function createApp(deps: AppDependencies): Express {
   // Origin/CSRF and the content-type/length checks.
   const isSavedResourcesPath = (value: string): boolean =>
     value.replace(/\/+$/, '').toLowerCase() === '/api/resources/saved';
+  // Save-and-resume mutations parse their own bounded JSON bodies locally,
+  // only after loopback/auth/Origin/CSRF checks. Case and trailing-slash
+  // variants must not reach the pre-authentication global parser.
+  const SAVE_RESUME_PATHS = new Set([
+    '/api/progress',
+    '/api/drafts/employment-notice',
+    '/api/drafts/employment-notice/approval',
+  ]);
+  const isSaveResumePath = (value: string): boolean =>
+    SAVE_RESUME_PATHS.has(value.replace(/\/+$/, '').toLowerCase());
   // F-06: every extraction mutation route parses its body locally after auth,
   // Origin/CSRF and activation. Trailing-slash and case-insensitive variants must
   // not slip into the pre-authentication global parser.
@@ -126,6 +140,7 @@ export function createApp(deps: AppDependencies): Express {
       isMyraGuidancePath(req.path) ||
       isAccountMutationPath(req.path) ||
       isSavedResourcesPath(req.path) ||
+      isSaveResumePath(req.path) ||
       isExtractionMutationPath(req.path)
     ) {
       next();
@@ -151,6 +166,10 @@ export function createApp(deps: AppDependencies): Express {
     // Mounted after accountLifecycle.activeGuard: disabled/deleting accounts
     // are rejected before this router can read or mutate saved references.
     if (deps.savedResources !== undefined) app.use(deps.savedResources.router);
+    // Mounted after accountLifecycle.activeGuard: disabled/deleting/deleted
+    // accounts are rejected before progress or draft data is touched.
+    if (deps.progress !== undefined) app.use(deps.progress.router);
+    if (deps.employmentDraft !== undefined) app.use(deps.employmentDraft.router);
     app.use(deps.auth.router);
   }
   if (deps.extraction !== undefined) app.use(deps.extraction.router);

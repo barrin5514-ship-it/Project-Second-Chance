@@ -1,0 +1,286 @@
+# API contract — account save-and-resume and the employment-notice draft — 2026-12-07
+
+Status: **frontend contract written before implementation** under the owner direction of 2026-12-07 (approved
+scope: account-based save-and-resume, accurate progress completion states, and a drafting editor whose work
+survives a reload). This document is a contract, not owner acceptance, independent verification, merge approval or
+a production-readiness claim. Backend implementation is on `feature/backend-save-resume-2026-12-07`.
+
+Scope: a signed-in synthetic demonstration account may persist (a) the state of the five dashboard path steps and
+one employment-notice walkthrough resume position, and (b) one employment-notice response draft, encrypted at rest.
+All data is keyed by the server-derived session owner. The client never supplies an account identifier. There is no
+send, file, export or external-provider action in this API.
+
+Non-goals: arbitrary or free-text step names, states, walkthrough names or document identifiers; multiple drafts;
+draft sharing; server-side send/file/export; browser storage as the source of truth; provider or AI requests;
+analytics; notifications; real personal data.
+
+## Fixed enums
+
+These are the only accepted values. Anything else is `400 invalid-request`.
+
+| Name | Values |
+| --- | --- |
+| `stepId` | `get-started`, `review-documents`, `build-plan`, `address-records`, `next-steps` |
+| `state` | `not-started`, `in-progress`, `completed` |
+| `walkthrough` | `employment-notice` |
+| `documentId` (resume) | `fictional-notice-001` |
+| resume `step` | integer `1`–`5` inclusive |
+
+The five steps are always returned in the order shown above. `fictional-notice-001` is the existing synthetic
+pre-adverse-action notice used by the walkthrough (`apps/web/src/dashboard/extractionClient.ts`); this contract
+introduces no new document identity.
+
+## Security model (all routes)
+
+Processing order:
+
+1. `Cache-Control: no-store` on every response, including failures.
+2. Loopback `Host` (`127.0.0.1`, `localhost`, `[::1]` with any port); otherwise `403 forbidden`.
+3. Authenticated account session; otherwise `401 unauthenticated`.
+4. Exact local `Origin` for every mutation; otherwise `403 forbidden`.
+5. CSRF header `x-csrf-token` for every mutation; otherwise `403 forbidden`.
+6. `Content-Type: application/json` for mutations; otherwise `415 unsupported-media-type`.
+7. Body limit before parsing; otherwise `413 request-too-large`.
+8. Strict body shape (exact keys, fixed enums, bounded text); otherwise `400 invalid-request`.
+9. Per-account store query keyed by the server-derived `req.user.id`. No owner/account identifier is accepted from
+   the client.
+10. Store failure or integrity/tamper failure: `503 unavailable`; no plaintext is returned or written.
+
+The router is mounted after the existing global account-lifecycle guard. A `deleting` or `deleted` account, and a
+disabled account, receive `401 unauthenticated`. Account purge removes the account's progress, resume position and
+draft row before the account row is deleted.
+
+Successful responses set `X-PSC-Session-Ref` to the existing one-way session label when the auth layer can derive
+it, so a page can discard a response from an older sign-in. The header is not an authenticator.
+
+No request body, draft text, digest or key is logged. Draft plaintext exists only in memory while handling a
+request; SQLite stores only an authenticated-encryption envelope and non-plaintext metadata.
+
+## GET `/api/progress`
+
+Authentication: required. CSRF: not needed.
+
+`200 OK`
+
+```json
+{
+  "progress": {
+    "steps": [
+      { "stepId": "get-started", "state": "not-started" },
+      { "stepId": "review-documents", "state": "in-progress" },
+      { "stepId": "build-plan", "state": "not-started" },
+      { "stepId": "address-records", "state": "completed" },
+      { "stepId": "next-steps", "state": "not-started" }
+    ],
+    "resume": {
+      "walkthrough": "employment-notice",
+      "step": 3,
+      "documentId": "fictional-notice-001"
+    }
+  }
+}
+```
+
+- A new account returns all five steps as `not-started` and `resume: null`.
+- `resume` is `null` until the client explicitly saves a position.
+- The server never derives a step state from another step, from the resume position or from activity. Only an
+  explicit `PUT` changes a step. Reading progress never changes it.
+- `401 { "error": "unauthenticated" }` when not signed in, disabled, deleting or deleted.
+- Any stored value outside the fixed enums is treated as tampered data: `503 { "error": "unavailable" }`. The
+  server does not silently coerce it to `not-started`.
+
+## PUT `/api/progress`
+
+Authentication, exact origin and CSRF required. `Content-Type: application/json`. Body limit 1 KiB. This is a
+partial update: exactly one operation per request. The body is exactly one of the two shapes below; mixing them,
+extra keys, arrays, `null` or an empty body is `400 invalid-request`.
+
+### Shape A — update one step
+
+```json
+{ "stepId": "review-documents", "state": "completed" }
+```
+
+- Exactly the keys `stepId` and `state`.
+- Updates only that step for this account. Every other step and the resume position are unchanged.
+- Repeating the same state is idempotent and returns `200`.
+- The server never marks any other step, and never marks this step as completed as a side effect. `completed` is
+  stored only when the client sends `completed` explicitly.
+- Any of the three states may be sent in any order; the server does not infer or enforce a linear transition.
+
+### Shape B — save the resume position
+
+```json
+{
+  "resume": {
+    "walkthrough": "employment-notice",
+    "step": 3,
+    "documentId": "fictional-notice-001"
+  }
+}
+```
+
+- Exactly the key `resume`. The nested object has exactly `walkthrough`, `step` and `documentId`.
+- `step` is a JSON integer from `1` to `5` (the five walkthrough steps shown by the UI). Strings, booleans,
+  fractions, `null` and out-of-range values are rejected.
+- Updates only the resume position. No step state changes.
+- Repeating the same position is idempotent and returns `200`.
+- There is no free-text step name, note, timestamp or document name. There is no separate clear operation in this
+  contract; a later request replaces the position.
+
+### Response
+
+`200 OK` with the full snapshot in the same shape as `GET /api/progress`, reflecting the write.
+
+### Failures
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| `400` | `{ "error": "invalid-request" }` | unknown/missing/extra key, wrong type, unknown enum, control characters, out-of-range resume step, mixed step/resume shapes |
+| `401` | `{ "error": "unauthenticated" }` | no/expired/revoked session, disabled or deleting/deleted account |
+| `403` | `{ "error": "forbidden" }` | foreign/missing Origin, missing/invalid CSRF token, non-loopback Host |
+| `413` | `{ "error": "request-too-large" }` | body over 1 KiB |
+| `415` | `{ "error": "unsupported-media-type" }` | not `application/json` |
+| `503` | `{ "error": "unavailable" }` | store failure or tampered stored data; nothing written |
+
+`405 { "error": "method-not-allowed" }` with `Allow: GET, PUT` for other methods on `/api/progress`.
+
+## Draft model
+
+One employment-notice response draft per account. The draft text is sensitive user content:
+
+- It is encrypted at rest with the project's existing authenticated-encryption envelope
+  (`apps/server/src/private/crypto.ts`, AES-256-GCM under the established private master key), using a draft-specific
+  AAD bound to the owner and the stored version. No new cryptographic primitive or dependency is introduced.
+- SQLite stores the ciphertext envelope plus non-plaintext metadata: version, keyed content binding, approval
+  metadata and timestamps. It never stores the plaintext, a plaintext-derived reversible value or a draft file.
+- Text limits: **1–8000 JavaScript characters** and **at most 16384 UTF-8 bytes**. The PUT body limit is 64 KiB
+  (enough to carry the bounded text even after JSON escaping);
+  the approval body limit is 1 KiB. Empty text is rejected; use `DELETE` to remove the draft.
+- Approval is bound to the exact saved content, not merely to a label. The server stores a keyed SHA-256 content
+  binding of the exact text. A successful save of different text clears approval atomically. A stale approval
+  request is rejected. Re-saving byte-identical text does not by itself revoke approval.
+- The draft object exposed to the client always reports server-computed approval, so a row whose stored approval no
+  longer matches its content is reported as `approved: false`.
+
+## GET `/api/drafts/employment-notice`
+
+Authentication: required. CSRF: not needed.
+
+`200 OK` — no draft saved:
+
+```json
+{ "draft": null }
+```
+
+`200 OK` — draft saved:
+
+```json
+{
+  "draft": {
+    "text": "Dear Example Widgets Co. (fictional), I am writing about the notice I received…",
+    "version": 2,
+    "updatedAt": "2026-12-07T18:04:11.000Z",
+    "approval": {
+      "approved": false,
+      "approvedAt": null
+    }
+  }
+}
+```
+
+- `version` is a positive integer that increases on each successful save.
+- `updatedAt` and `approvedAt` are ISO-8601 UTC instants; `approvedAt` is `null` unless `approved` is `true`.
+- `approval.approved` is computed by the server from the exact current content. It is never taken from the client.
+- `401` when not signed in, disabled, deleting or deleted. `503 { "error": "unavailable" }` when ciphertext or
+  binding integrity fails; no plaintext is returned.
+
+## PUT `/api/drafts/employment-notice`
+
+Authentication, exact origin and CSRF required. `Content-Type: application/json`. Body limit 64 KiB.
+
+Request body — exactly one key:
+
+```json
+{ "text": "Dear Example Widgets Co. (fictional), …" }
+```
+
+`200 OK` with `{ "draft": { …same shape as GET… } }`.
+
+- Creates the draft on first save, replaces it afterward, and increases `version`.
+- If the exact text is unchanged from the stored content, approval (if any) remains bound and valid; the version
+  still increases. If the text differs, any previous approval is cleared in the same write.
+- The server validates the text before writing. Unknown keys, non-string text, control characters other than
+  `\n`, `\r` and `\t`, empty text, over 8000 characters, over 16384 UTF-8 bytes or a non-JSON media type are
+  rejected. Nothing is written on a rejected request.
+- A tampered existing draft is not silently overwritten: the server validates the current envelope/content binding
+  first and returns `503`.
+- There is no `approved` field in this body. Approval is a separate, explicit action.
+
+## POST `/api/drafts/employment-notice/approval`
+
+Authentication, exact origin and CSRF required. `Content-Type: application/json`. Body limit 1 KiB.
+
+Request body — exactly one key:
+
+```json
+{ "version": 2 }
+```
+
+`200 OK` with `{ "draft": { …same shape as GET, approval.approved true… } }`.
+
+- `version` must be the current stored version the user saw. The server reads the stored ciphertext and binds
+  approval to the exact content.
+- If the draft does not exist: `404 { "error": "not-found" }`.
+- If `version` is stale or fractional: `409 { "error": "conflict" }` for a stale integer; `400 invalid-request`
+  for a non-integer or extra keys. A stale approval never approves newer text.
+- Approval is not a send, file or export. It only records that the user reviewed this exact content; copying is a
+  client-side action.
+
+## DELETE `/api/drafts/employment-notice`
+
+Authentication, exact origin and CSRF required. No body.
+
+- `204 No Content` — the draft and its approval metadata are removed for this account. A repeat delete returns `404`.
+- `404 { "error": "not-found" }` — this account has no draft. Another account's draft is never affected and is
+  indistinguishable from “no draft” for the caller.
+- Deletion does not decrypt the envelope. It removes the account's own row, so a tampered row can be discarded
+  safely; a later `GET` returns `{ "draft": null }`.
+
+## No send, file or export
+
+There is no `POST`/`PUT` send, file, export or transmission route. Requests to paths such as
+`/api/drafts/employment-notice/send` fall through to the application's generic `404 { "error": "not-found" }`.
+`GET /api/drafts/employment-notice` and `PUT /api/drafts/employment-notice` have no side effect beyond the account
+row. Copying the approved draft is performed by the browser; the server cannot send or file it.
+
+## Unsupported methods
+
+| Path | Allow | Other methods |
+| --- | --- | --- |
+| `/api/progress` | `GET, PUT` | `405 { "error": "method-not-allowed" }` |
+| `/api/drafts/employment-notice` | `GET, PUT, DELETE` | `405 { "error": "method-not-allowed" }` |
+| `/api/drafts/employment-notice/approval` | `POST` | `405 { "error": "method-not-allowed" }` |
+
+## Client notes
+
+- Treat the server as the source of truth after a reload: call `GET /api/progress` and
+  `GET /api/drafts/employment-notice` on load.
+- A step is shown as completed only when the server returns `completed` for that step. Do not derive completion
+  from visiting a page, completing the walkthrough or saving a resume position.
+- Send an explicit step state when the user confirms it. The server never infers completion.
+- Autosave the draft text with `PUT`; read the returned `version` and `approval`. When the user edits text, the
+  returned `approval.approved` becomes `false`; do not enable copy until the user re-approves the new version.
+- Approve with the current `version`; handle `409` by re-reading the draft and asking the user to review again.
+- Clear the draft with `DELETE` rather than saving an empty string.
+- Use the returned `X-PSC-Session-Ref` to discard responses belonging to an older sign-in.
+- The resume position is a bookmark only. It is not evidence that any step is complete and it does not assert that
+  the notice applies to the user.
+- The UI must preserve the existing “legal information, not legal advice”, uncertainty and “nothing was sent or
+  filed” disclosures.
+
+## Compatibility
+
+Additive only: new `/api/progress` and `/api/drafts/employment-notice` routes. Existing `/api/auth/*`,
+`/api/legal/*`, `/api/myra/*`, private/case, extraction, saved-resource and avatar routes are unchanged. No new
+dependency, no browser storage, no provider request and no change to `apps/web`.

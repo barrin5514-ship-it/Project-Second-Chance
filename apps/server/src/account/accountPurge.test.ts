@@ -11,6 +11,8 @@ function deps() {
     },
     manualAssertions: { purgeOwner: vi.fn() },
     savedResources: { purgeOwner: vi.fn() },
+    progress: { purgeOwner: vi.fn() },
+    employmentDraft: { purgeOwner: vi.fn() },
     accounts: { deleteById: vi.fn(() => true), findById: vi.fn(() => null) },
     cleanupOperationalRows: vi.fn(),
   };
@@ -25,6 +27,8 @@ describe('account data purge', () => {
     expect(d.cleanupOperationalRows).toHaveBeenCalledWith(OWNER);
     expect(d.manualAssertions.purgeOwner).toHaveBeenCalledWith(OWNER);
     expect(d.savedResources.purgeOwner).toHaveBeenCalledWith(OWNER);
+    expect(d.progress.purgeOwner).toHaveBeenCalledWith(OWNER);
+    expect(d.employmentDraft.purgeOwner).toHaveBeenCalledWith(OWNER);
     expect(d.accounts.deleteById).toHaveBeenCalledWith(OWNER);
     expect(d.privateStore.listCases).toHaveBeenCalledWith(OWNER);
   });
@@ -64,5 +68,25 @@ describe('account data purge', () => {
     });
     expect(() => createAccountPurge(d as never).purgeOwnerData(OWNER)).toThrow('account-purge-failed');
     expect(d.accounts.deleteById).not.toHaveBeenCalled();
+  });
+
+  it('fails without deleting the account row when progress or draft purge fails', () => {
+    const progressFailure = deps();
+    progressFailure.progress.purgeOwner.mockImplementationOnce(() => {
+      throw new Error('progress purge failed');
+    });
+    expect(() => createAccountPurge(progressFailure as never).purgeOwnerData(OWNER)).toThrow(
+      'account-purge-failed',
+    );
+    expect(progressFailure.accounts.deleteById).not.toHaveBeenCalled();
+
+    const draftFailure = deps();
+    draftFailure.employmentDraft.purgeOwner.mockImplementationOnce(() => {
+      throw new Error('draft purge failed');
+    });
+    expect(() => createAccountPurge(draftFailure as never).purgeOwnerData(OWNER)).toThrow(
+      'account-purge-failed',
+    );
+    expect(draftFailure.accounts.deleteById).not.toHaveBeenCalled();
   });
 });
