@@ -139,7 +139,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
     const item = page.locator('.legal-match').first();
     await expect(item.getByRole('heading', { name: NOTICE_TITLE })).toBeVisible();
     await expect(item).toContainText('Source authority: Synthetic Georgia Demonstration Authority');
-    await expect(item).toContainText('Synthetic source version: synthetic-v1');
+    await expect(item).toContainText('Sample source version: synthetic-v1');
     await expect(item).toContainText('Effective 2026-01-01 (no end date recorded)');
     await expect(item).toContainText('Jurisdiction: GA');
     const citation = `cit_syn-ga-notice-v1_${String(match['passageStart'])}_${String(match['passageEnd'])}`;
@@ -155,7 +155,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
     expect(excerpt).toBe(match['excerpt']);
     expect(excerpt!.length).toBe(Number(match['passageEnd']) - Number(match['passageStart']));
     expect(excerpt).toContain(NOTICE_CLAIM);
-    await expect(item.locator('.legal-supported-claim')).toContainText(`Verified synthetic claim: ${NOTICE_CLAIM}`);
+    await expect(item.locator('.legal-supported-claim')).toContainText(`Verified sample claim: ${NOTICE_CLAIM}`);
     await expect(page.getByText(/not legal advice/i).first()).toBeVisible();
     expect(external).toEqual([]);
   });
@@ -192,11 +192,11 @@ test.describe('legal workflow in a real browser (A7)', () => {
   test('shows abstention and unavailable states without inventing an answer', async ({ page }) => {
     await newAccount(page, 'legal-abstain');
     await search(page, 'zzqx');
-    await expect(page.getByText(/no sufficiently relevant synthetic passage/i)).toBeVisible();
+    await expect(page.getByText(/no sufficiently relevant sample passage/i)).toBeVisible();
     await expect(page.locator('.legal-match')).toHaveCount(0);
 
     await search(page, NOTICE_QUERY, { asOf: '2025-06-01' });
-    await expect(page.getByText(/no reviewed synthetic source is available/i)).toBeVisible();
+    await expect(page.getByText(/no reviewed sample source is available/i)).toBeVisible();
     await expect(page.locator('.legal-match')).toHaveCount(0);
 
     // Network-layer server failure: the page must report it, not guess.
