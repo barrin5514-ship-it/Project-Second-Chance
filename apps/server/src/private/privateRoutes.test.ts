@@ -1,4 +1,4 @@
-﻿import { afterEach, describe, expect, it } from 'vitest';
+﻿import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,6 +17,8 @@ import {
   type PrivateStore,
 } from './privateStore';
 import { createPrivateRouter } from './privateRoutes';
+import { PdfValidationError } from './pdfValidation';
+import * as pdfValidation from './pdfValidation';
 
 const HOST = '127.0.0.1:3001';
 const ORIGIN = LOCAL_ORIGINS[0];
@@ -46,6 +48,7 @@ async function harness(options: {
   absoluteTtlMs?: number;
   fileOps?: Partial<PrivateFileOps>;
   wrongKeys?: boolean;
+  pdfValidationTimeoutMs?: number;
 } = {}): Promise<Harness> {
   const root = mkdtempSync(join(tmpdir(), 'psc-private-routes-'));
   const dbPath = join(root, 'auth.sqlite');
@@ -76,7 +79,13 @@ async function harness(options: {
     registry: new AttemptRegistry({ clock: { now: () => Date.now() }, tokenTtlMs: 60_000 }),
     clock: { now: () => Date.now() },
     auth,
-    privateDocuments: { router: createPrivateRouter({ auth, store, pdfValidationTimeoutMs: 30_000 }) },
+    privateDocuments: {
+      router: createPrivateRouter({
+        auth,
+        store,
+        pdfValidationTimeoutMs: options.pdfValidationTimeoutMs ?? 30_000,
+      }),
+    },
   });
   const h = { root, dbPath, dataDir, keyDir, app, auth, store };
   open.push(h);
@@ -84,6 +93,7 @@ async function harness(options: {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const h of open.splice(0)) {
     try {
       h.auth.close();
@@ -335,6 +345,68 @@ describe('private cases and documents API', () => {
     expect((await alice.agent.get(`/api/cases/${caseId}/documents`).set('Host', HOST)).body).toEqual({
       documents: [],
     });
+  });
+
+  it('reports a valid PDF as validation-busy, not invalid, when the parser deadline expires', async () => {
+    const h = await harness({ pdfValidationTimeoutMs: 0 });
+    const alice = await registerAndLogin(h, 'busy-timeout@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+
+    const response = await alice.agent
+      .post(`/api/cases/${caseId}/documents`)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .attach('file', await pdf(), 'valid-but-slow.pdf');
+
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ error: 'validation-busy' });
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(
+      (await alice.agent.get(`/api/cases/${caseId}/documents`).set('Host', HOST)).body,
+    ).toEqual({ documents: [] });
+  });
+
+  it('reports exhausted parser worker capacity as validation-busy and stores nothing', async () => {
+    const h = await harness();
+    const alice = await registerAndLogin(h, 'busy-capacity@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+    vi.spyOn(pdfValidation, 'validatePdfInWorker').mockRejectedValueOnce(
+      new PdfValidationError('unavailable'),
+    );
+
+    const response = await alice.agent
+      .post(`/api/cases/${caseId}/documents`)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .attach('file', await pdf(), 'valid-but-no-worker.pdf');
+
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ error: 'validation-busy' });
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(
+      (await alice.agent.get(`/api/cases/${caseId}/documents`).set('Host', HOST)).body,
+    ).toEqual({ documents: [] });
+  });
+
+  it('still reports a genuinely invalid PDF as 400 invalid-upload and stores nothing', async () => {
+    const h = await harness();
+    const alice = await registerAndLogin(h, 'invalid-pdf@example.test');
+    const caseId = await createCase(alice.agent, alice.token);
+
+    const response = await alice.agent
+      .post(`/api/cases/${caseId}/documents`)
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', alice.token)
+      .attach('file', Buffer.from('%PDF-1.7\nnot a document\n%%EOF'), 'corrupt.pdf');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: 'invalid-upload' });
+    expect(
+      (await alice.agent.get(`/api/cases/${caseId}/documents`).set('Host', HOST)).body,
+    ).toEqual({ documents: [] });
   });
 
   it('returns a generic failure without plaintext when a blob is tampered', async () => {
