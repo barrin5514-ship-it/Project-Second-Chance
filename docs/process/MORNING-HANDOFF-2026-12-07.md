@@ -184,3 +184,16 @@ fd.org).
   and the single document flow miss the lock.
 - **Dec 14 MVP:** reachable for a synthetic classroom demonstration. Not a production or compliance claim.
 - Estimates are judgment, not measurements.
+
+## Amendment — December 7, about 10:30 AM: live limit raised
+
+The owner approved raising the live limit. This replaces the limit figures in "Read this first", item 1, which
+described the app before this change.
+
+- Daily (rolling 24 hours) limit: 15:00 → **30:00**. The 31-day limit stays at 45:00.
+- Read back from the running app: 6:51 of 30:00 counted in 24 hours, 6:51 of 45:00 in 31 days. That allows
+  **9 more calls now** and leaves room for 6 later within the 31 days.
+- The value 30:00 is Claude's choice and provisional. It is set by `PSC_ANAM_DAILY_SECONDS` when the server is
+  started, not in code: starting the app without it returns to 15:00.
+- Only the server was restarted. No live call was started. One fictional account was created on the local app to
+  read the limit.
