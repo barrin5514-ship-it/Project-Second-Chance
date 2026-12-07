@@ -76,6 +76,11 @@ export default function AccountPage({
   const [signinPassword, setSigninPassword] = useState('');
   const [deletion, setDeletion] = useState<DeletionLifecycle | null>(null);
   const requestId = useRef(0);
+  const messageRef = useRef<HTMLParagraphElement | null>(null);
+  // The message sits below both forms, often outside a laptop or phone screen.
+  useEffect(() => {
+    if (message !== null) messageRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [message]);
   const signedInHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const previousSignedInRef = useRef(false);
   // After an in-document shell navigation the shell moves focus to this page's
@@ -476,6 +481,7 @@ export default function AccountPage({
 
       {message !== null ? (
         <p
+          ref={messageRef}
           className={`account-message account-message--${message.kind}`}
           role={message.kind === 'error' ? 'alert' : 'status'}
           aria-live="polite"
