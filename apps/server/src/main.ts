@@ -44,6 +44,8 @@ import { createRecoveryExpiryService } from './account/recoveryExpiryService';
 import { createDeletionLedger, loadOrCreateLedgerKey } from './account/deletionLedger';
 import { createLegalRouter } from './legal/legalRoutes';
 import { createAuthoritativeLegalRouter } from './legal/authoritativeRoutes';
+import { createSavedResourceStore } from './resources/savedResourceStore';
+import { createSavedResourcesRouter } from './resources/savedResourcesRoutes';
 import { AuthoritativeLegalService } from './legal/authoritativeRetrieval';
 import { assertAuthoritativeCatalog } from './legal/authoritativeCorpus';
 import { Router } from 'express';
@@ -129,6 +131,8 @@ let reviewStoreRef: ReturnType<typeof createExtractionReviewStore> | null = null
 let manualAssertionsRef: ReturnType<typeof createManualAssertionStore> | null = null;
 const accountLifecycle = createAccountLifecycleStore(auth.accountStore.db);
 const myraConsent = createMyraConsentStore(auth.accountStore.db);
+const savedResourceStore = createSavedResourceStore(auth.accountStore.db);
+const savedResourcesRouter = createSavedResourcesRouter({ auth, store: savedResourceStore });
 const accountActiveGuard: RequestHandler = (req, res, next) => {
   const ownerId = typeof req.user?.id === 'string' ? req.user.id : null;
   if (ownerId === null) {
@@ -336,6 +340,7 @@ const accountPurge =
     ? createAccountPurge({
         privateStore: privateStore.store,
         ...(manualAssertionsRef === null ? {} : { manualAssertions: manualAssertionsRef }),
+        savedResources: savedResourceStore,
         accounts: auth.accountStore,
         cleanupOperationalRows: (ownerId) => {
           auth.accountStore.db
@@ -421,6 +426,7 @@ const app = createApp({
   ...(extractionRouter === null ? {} : { extraction: { router: extractionRouter } }),
   legalRetrieval: { router: legalRouters },
   ...(myraRouter === null ? {} : { myraGuidance: { router: myraRouter } }),
+  savedResources: { router: savedResourcesRouter },
   accountLifecycle: {
     activeGuard: accountActiveGuard,
     ...(accountRouter === null ? {} : { router: accountRouter }),
