@@ -63,8 +63,18 @@ function pageHeading(slot: HTMLElement): HTMLElement | null {
 
 /** The legal page clears and re-checks itself on restore; the shell leaves its content alone. */
 const CHECKS_ITSELF: ReadonlySet<RouteKey> = new Set<RouteKey>(['legal']);
-/** Pages that show account data and have no check of their own for other tabs. */
-const RELOADS_FOR_OTHER_TABS: ReadonlySet<RouteKey> = new Set<RouteKey>(['account', 'cases', 'dashboard-live']);
+/**
+ * Pages that can hold one account's data, typed words or reviewed details and
+ * must not keep them for the next. A page's own later check is not enough: the
+ * old content would stay on screen while that check runs.
+ */
+const RELOADS_FOR_OTHER_TABS: ReadonlySet<RouteKey> = new Set<RouteKey>([
+  'account',
+  'cases',
+  'dashboard',
+  'dashboard-live',
+  'myra',
+]);
 
 /**
  * Persistent application shell. It owns the page slot and one Myra companion

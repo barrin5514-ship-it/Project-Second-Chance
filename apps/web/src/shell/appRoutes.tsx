@@ -56,8 +56,10 @@ const DashboardLiveRoute = lazy(() => import('../dashboard/DashboardLivePage'));
 
 const DashboardRoute = lazy(() =>
   import('../dashboard/DashboardApp').then((dashboard) => ({
-    default: function DashboardRoutePage({ path }: { path: string }): JSX.Element {
-      return <dashboard.default initialView={dashboard.viewFromPath(path)} />;
+    default: function DashboardRoutePage(): JSX.Element {
+      // The address bar is current; the route that mounted the page may not be,
+      // because the dashboard changes its own views in place. Read on mount only.
+      return <dashboard.default initialView={dashboard.viewFromPath(window.location.pathname)} />;
     },
   })),
 );
@@ -139,7 +141,7 @@ function routeElement(route: ShellRoute): ReactNode {
       return <DashboardLiveRoute />;
     case 'dashboard':
       // UI-only dashboard preview: fictional data through a synthetic client double.
-      return <DashboardRoute path={route.path} />;
+      return <DashboardRoute />;
     default:
       return <FoundationLanding />;
   }
