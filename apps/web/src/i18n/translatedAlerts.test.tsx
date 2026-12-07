@@ -64,6 +64,7 @@ vi.mock('../myra/anamClient', () => ({
 
 import PrivacyControls from '../dashboard/PrivacyControls';
 import AnamMyraPanel from '../myra/AnamMyraPanel';
+import { registerDraftEditor } from '../myra/liveJourneyActions';
 import { ANAM_PLAIN_LANGUAGE_SUMMARY } from '../myra/anamDisclosure';
 import { LANGUAGE_STORAGE_KEY, type Language } from './languages';
 import { resetLanguageForTests, setLanguage } from './languageStore';
@@ -208,14 +209,32 @@ describe('live Myra panel alerts in Spanish', () => {
   it('says a confirmed action was unavailable in Spanish while still telling Myra in English', async () => {
     useLanguage('es');
     const user = await startLive(START_ES);
+    // Arrange an insertion that cannot happen: a draft box is announced, but nothing takes the words.
+    const closeDraftBox = registerDraftEditor();
+    try {
+      await act(async () => {
+        await sdk.client.tool('propose_draft_response', { text: 'A fictional draft.' });
+      });
+      await user.click(screen.getByRole('button', { name: 'Confirmar el cambio' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(ES.actionUnavailable);
+      expect(sdk.client.addContext).toHaveBeenCalledWith(
+        expect.stringMatching(/^The user confirmed this app action, but it was not available on the current page/),
+      );
+    } finally {
+      closeDraftBox();
+    }
+  });
+
+  it('offers the page in Spanish, and drafts nothing, when no draft box is open', async () => {
+    useLanguage('es');
+    await startLive(START_ES);
     await act(async () => {
       await sdk.client.tool('propose_draft_response', { text: 'A fictional draft.' });
     });
-    await user.click(screen.getByRole('button', { name: 'Confirmar el cambio' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(ES.actionUnavailable);
-    expect(sdk.client.addContext).toHaveBeenCalledWith(
-      expect.stringMatching(/^The user confirmed this app action, but it was not available on the current page/),
-    );
+    const prompt = screen.getByRole('region', { name: 'Myra pide hacer un cambio' });
+    expect(prompt).toHaveTextContent(es.live.openDraftDescription);
+    expect(prompt).toHaveTextContent(es.live.draftNotOpenNote);
+    expect(prompt).not.toHaveTextContent('A fictional draft.');
   });
 
   it('switches a shown alert when the language changes', async () => {

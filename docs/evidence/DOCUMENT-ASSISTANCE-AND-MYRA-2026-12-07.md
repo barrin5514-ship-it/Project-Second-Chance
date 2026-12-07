@@ -53,3 +53,25 @@ tests 26 files, 274 passed; typecheck passed.
   CSRF do apply). The new open route does check it.
 - The cause of the intermittent browser stall is not established. No privacy clearance is claimed.
 - Manual accessibility pass and human review of the Spanish wording are not done.
+
+## Addendum: verification of `c3dcd31` (2026-12-07)
+
+Codex verdict: CHANGES_REQUIRED, one finding, R2-MAINTAINED-SUITE (HIGH). Two tests under `apps/web/src/i18n`
+still expected Myra to replace the draft, and expected an insertion with no draft box open. Full run: 184 files
+passed, 2 failed; 2308 tests passed, 2 failed. Typecheck and publication check passed. Both earlier
+reproductions passed. Cause: the builder ran the Myra, voice and journey tests after the correction but not the
+whole web suite.
+
+Correction (tests only, no product code):
+
+- Both tests now announce a draft box before offering words. The failure test announces a box that takes
+  nothing, so "not available, nothing was changed" is still proven.
+- Changed assertion: the add-to-draft description is now expected in Spanish, and the previewed words are
+  expected to carry no `lang` label (previously `lang="en"`), because they can be the person's own words.
+- Added (passes on existing behaviour, so not test-first evidence): with no draft box open, the Spanish prompt
+  offers Document Assistance and shows no draft words.
+
+Codex also noted, as a limitation and not a finding, that `voice/VoiceAnswerButton.tsx` can still accept a late
+result after Stop while its form stays open. It is not changed in this correction and remains open.
+
+This is the second correction round for the combined verification.

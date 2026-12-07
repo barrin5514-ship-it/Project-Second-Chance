@@ -62,6 +62,7 @@ import AccountDeletionSection from '../account/AccountDeletionSection';
 import { AccountRequestError } from '../account/accountClient';
 import type { AccountDeletionClient } from '../account/accountDeletionClient';
 import AnamMyraPanel from '../myra/AnamMyraPanel';
+import { registerDraftEditor } from '../myra/liveJourneyActions';
 import { ANAM_PLAIN_LANGUAGE_SUMMARY } from '../myra/anamDisclosure';
 import { LANGUAGE_STORAGE_KEY, type Language } from './languages';
 import { resetLanguageForTests } from './languageStore';
@@ -281,6 +282,8 @@ describe('live Myra panel text in Spanish', () => {
     expect(userLine).not.toHaveAttribute('lang');
     expect(userLine).toHaveTextContent(/^Usted: /);
 
+    // Words are only offered for adding where a draft box is open.
+    const closeDraftBox = registerDraftEditor();
     await act(async () => {
       await sdk.client.tool('propose_draft_response', { text: 'A fictional draft.' });
     });
@@ -288,9 +291,10 @@ describe('live Myra panel text in Spanish', () => {
     expect(prompt).toHaveTextContent(
       'Nada cambia hasta que usted confirme. Puede responder hablando, pero la aplicación aún le pide que revise y pulse Confirmar el cambio. También puede cancelar.',
     );
-    // The app's action description and Myra's proposed text stay English and are marked so.
-    expect(within(prompt).getByText(/Put this text into the draft response field/)).toHaveAttribute('lang', 'en');
-    expect(within(prompt).getByText('A fictional draft.')).toHaveAttribute('lang', 'en');
+    // The description follows the chosen language. The proposed words are previewed as they are:
+    // they may be the person's own, in either language, so they are not labelled English.
+    expect(prompt).toHaveTextContent('Agregar estas palabras a su borrador:');
+    expect(within(prompt).getByText('A fictional draft.')).not.toHaveAttribute('lang');
     expect(within(prompt).getByRole('button', { name: 'Confirmar el cambio' })).toBeInTheDocument();
     await user.click(within(prompt).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('region', { name: 'Myra pide hacer un cambio' })).not.toBeInTheDocument();
@@ -315,6 +319,7 @@ describe('live Myra panel text in Spanish', () => {
       ]);
     });
     expect(await screen.findByText('Se canceló por voz. No se cambió nada.')).toBeInTheDocument();
+    closeDraftBox();
 
     await user.click(screen.getByRole('button', { name: 'Terminar la conversación en vivo' }));
     await user.click(await screen.findByRole('button', { name: 'Borrar la transcripción en vivo' }));
