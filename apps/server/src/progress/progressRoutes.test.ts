@@ -136,6 +136,29 @@ function put(
     .send(body as object);
 }
 
+function planRead(agent: ReturnType<typeof request.agent>, subject: string) {
+  return agent
+    .get(`/api/progress/plan/${encodeURIComponent(subject)}`)
+    .set('Host', HOST)
+    .set('Origin', ORIGIN);
+}
+
+function planPut(
+  agent: ReturnType<typeof request.agent>,
+  token: string,
+  ref: string,
+  subject: string,
+  body: unknown,
+) {
+  return agent
+    .put(`/api/progress/plan/${encodeURIComponent(subject)}`)
+    .set('Host', HOST)
+    .set('Origin', ORIGIN)
+    .set('x-csrf-token', token)
+    .set('X-PSC-Session-Ref', ref)
+    .send(body as object);
+}
+
 function statesOf(body: unknown): Record<string, string> {
   const steps = (body as { progress: { steps: Array<{ stepId: string; state: string }> } }).progress.steps;
   return Object.fromEntries(steps.map((step) => [step.stepId, step.state]));
@@ -486,5 +509,310 @@ describe('dashboard progress API', () => {
     expect(post.status).toBe(405);
     expect(post.headers.allow).toBe('GET, PUT');
     expect(post.body).toEqual({ error: 'method-not-allowed' });
+  });
+});
+
+describe('personalized action-plan progress API', () => {
+  it('reads and saves plan ticks for the signed-in account and subject', async () => {
+    const h = harness();
+    const first = await registerAndLogin(h, 'plan-progress-a@example.test');
+    const second = await registerAndLogin(h, 'plan-progress-b@example.test');
+    const documentSubject = `doc_${'a'.repeat(22)}`;
+
+    const empty = await planRead(first.agent, 'sample');
+    expect(empty.status).toBe(200);
+    expect(empty.headers['cache-control']).toBe('no-store');
+    expect(empty.headers['x-psc-session-ref']).toBe(first.ref);
+    expect(empty.body).toEqual({ done: [] });
+
+    const saved = await planPut(first.agent, first.token, first.ref, 'sample', {
+      stepId: 'keep-original',
+      done: true,
+    });
+    expect(saved.status).toBe(200);
+    expect(saved.headers['cache-control']).toBe('no-store');
+    expect(saved.headers['x-psc-session-ref']).toBe(first.ref);
+    expect(saved.body).toEqual({ done: ['keep-original'] });
+
+    expect((await planRead(first.agent, 'sample')).body).toEqual({ done: ['keep-original'] });
+    expect((await planRead(first.agent, documentSubject)).body).toEqual({ done: [] });
+    expect((await planRead(second.agent, 'sample')).body).toEqual({ done: [] });
+
+    const cleared = await planPut(first.agent, first.token, first.ref, 'sample', {
+      stepId: 'keep-original',
+      done: false,
+    });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body).toEqual({ done: [] });
+  });
+
+  it('returns one shape of 404 for every invalid subject and 400 for every invalid step or body', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'plan-progress-invalid@example.test');
+    const documentSubject = `doc_${'b'.repeat(22)}`;
+    const invalidSubjects = [
+      '',
+      'Sample',
+      'sample2',
+      'nope',
+      `doc_${'a'.repeat(21)}`,
+      `doc_${'a'.repeat(23)}`,
+      `doc_${'!'.repeat(22)}`,
+    ];
+
+    for (const subject of invalidSubjects) {
+      const read = await planRead(agent, subject);
+      expect(read.status).toBe(404);
+      expect(read.headers['cache-control']).toBe('no-store');
+      expect(read.body).toEqual({ error: 'not-found' });
+
+      const write = await planPut(agent, token, ref, subject, {
+        stepId: 'keep-original',
+        done: true,
+      });
+      expect(write.status).toBe(404);
+      expect(write.headers['cache-control']).toBe('no-store');
+      expect(write.body).toEqual({ error: 'not-found' });
+    }
+    expect((await planRead(agent, 'sample')).body).toEqual({ done: [] });
+
+    const validDocument = await planPut(agent, token, ref, documentSubject, {
+      stepId: 'find-case-number',
+      done: true,
+    });
+    expect(validDocument.status).toBe(200);
+    expect(validDocument.body).toEqual({ done: ['find-case-number'] });
+
+    const invalidBodies: unknown[] = [
+      { stepId: 'made-up', done: true },
+      { stepId: 'find-made-up', done: true },
+      { stepId: 'keep-original', done: 'true' },
+      { stepId: 'keep-original', done: 1 },
+      { stepId: 'keep-original' },
+      { done: true },
+      { stepId: 'keep-original', done: true, note: 'free text' },
+      {
+        stepId: 'keep-original',
+        done: true,
+        resume: { walkthrough: 'employment-notice', step: 1, documentId: 'fictional-notice-001' },
+      },
+      {},
+      [],
+    ];
+    for (const body of invalidBodies) {
+      const response = await planPut(agent, token, ref, 'sample', body);
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'invalid-request' });
+    }
+
+    expect((await planRead(agent, 'sample')).body).toEqual({ done: [] });
+    expect((await planRead(agent, documentSubject)).body).toEqual({ done: ['find-case-number'] });
+  });
+
+  it('refuses a twenty-first plan subject with limit-reached without writing it', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'plan-progress-limit@example.test');
+    const subject = (index: number): string => `doc_${index.toString(36).padStart(22, 'c')}`;
+
+    for (let index = 0; index < 20; index += 1) {
+      const response = await planPut(agent, token, ref, subject(index), {
+        stepId: 'keep-original',
+        done: true,
+      });
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ done: ['keep-original'] });
+    }
+
+    const refused = await planPut(agent, token, ref, subject(20), {
+      stepId: 'keep-original',
+      done: true,
+    });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toEqual({ error: 'limit-reached' });
+    expect((await planRead(agent, subject(20))).body).toEqual({ done: [] });
+
+    const clearNonExistent = await planPut(agent, token, ref, subject(20), {
+      stepId: 'keep-original',
+      done: false,
+    });
+    expect(clearNonExistent.status).toBe(200);
+    expect(clearNonExistent.body).toEqual({ done: [] });
+
+    const existingSubject = await planPut(agent, token, ref, subject(0), {
+      stepId: 'court-records',
+      done: true,
+    });
+    expect(existingSubject.status).toBe(200);
+    expect(existingSubject.body).toEqual({ done: ['keep-original', 'court-records'] });
+
+    const otherAccount = await registerAndLogin(h, 'plan-progress-limit-other@example.test');
+    const otherWrite = await planPut(otherAccount.agent, otherAccount.token, otherAccount.ref, subject(20), {
+      stepId: 'keep-original',
+      done: true,
+    });
+    expect(otherWrite.status).toBe(200);
+  });
+
+  it('applies the existing progress protections to plan reads and writes', async () => {
+    const h = harness();
+    const { agent, token, ref, id } = await registerAndLogin(h, 'plan-progress-guards@example.test');
+    const anonymous = request.agent(h.app);
+    const validBody = { stepId: 'keep-original', done: true };
+
+    expect((await planRead(anonymous, 'sample')).status).toBe(401);
+    expect((await planPut(anonymous, token, ref, 'sample', validBody)).status).toBe(401);
+
+    const foreignHost = await planRead(agent, 'sample').set('Host', '192.0.2.10:3001');
+    expect(foreignHost.status).toBe(403);
+
+    const foreignOrigin = await agent
+      .put('/api/progress/plan/sample')
+      .set('Host', HOST)
+      .set('Origin', 'http://evil.example')
+      .set('x-csrf-token', token)
+      .set('X-PSC-Session-Ref', ref)
+      .send(validBody);
+    expect(foreignOrigin.status).toBe(403);
+
+    const missingCsrf = await agent
+      .put('/api/progress/plan/sample')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('X-PSC-Session-Ref', ref)
+      .send(validBody);
+    expect(missingCsrf.status).toBe(403);
+
+    const wrongMedia = await agent
+      .put('/api/progress/plan/sample')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', token)
+      .set('X-PSC-Session-Ref', ref)
+      .set('Content-Type', 'text/plain')
+      .send('{"stepId":"keep-original","done":true}');
+    expect(wrongMedia.status).toBe(415);
+    expect(wrongMedia.body).toEqual({ error: 'unsupported-media-type' });
+
+    const prefixMedia = await agent
+      .put('/api/progress/plan/sample')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', token)
+      .set('X-PSC-Session-Ref', ref)
+      .set('Content-Type', 'application/json-patch+json')
+      .send('{"stepId":"keep-original","done":true}');
+    expect(prefixMedia.status).toBe(415);
+    expect(prefixMedia.body).toEqual({ error: 'unsupported-media-type' });
+
+    const oversized = await planPut(agent, token, ref, 'sample', {
+      stepId: 'keep-original',
+      done: true,
+      padding: 'x'.repeat(2048),
+    });
+    expect(oversized.status).toBe(413);
+    expect(oversized.body).toEqual({ error: 'request-too-large' });
+
+    const staleOversized = await planPut(agent, token, `${ref}-stale`, 'sample', {
+      stepId: 'keep-original',
+      done: true,
+      padding: 'x'.repeat(2048),
+    });
+    expect(staleOversized.status).toBe(413);
+    expect(staleOversized.body).toEqual({ error: 'request-too-large' });
+
+    const missingRef = await agent
+      .put('/api/progress/plan/sample')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', token)
+      .send(validBody);
+    expect(missingRef.status).toBe(409);
+    expect(missingRef.body).toEqual({ error: 'account-changed' });
+
+    const staleRef = await planPut(agent, token, `${ref}-stale`, 'sample', validBody);
+    expect(staleRef.status).toBe(409);
+    expect(staleRef.body).toEqual({ error: 'account-changed' });
+
+    expect((await planRead(agent, 'sample')).body).toEqual({ done: [] });
+
+    h.auth.accountStore.disable(id);
+    expect((await planRead(agent, 'sample')).status).toBe(401);
+    expect((await planPut(agent, token, ref, 'sample', validBody)).status).toBe(401);
+  });
+
+  it('fails closed without writing when a stored plan step id is tampered', async () => {
+    const h = harness();
+    const { agent, token, ref, id } = await registerAndLogin(h, 'plan-progress-tamper@example.test');
+    expect(
+      (
+        await planPut(agent, token, ref, 'sample', {
+          stepId: 'keep-original',
+          done: true,
+        })
+      ).status,
+    ).toBe(200);
+
+    h.auth.accountStore.db
+      .prepare("UPDATE dashboard_plan_progress SET step_id = 'invented-step' WHERE owner_id = ?")
+      .run(id);
+
+    expect((await planRead(agent, 'sample')).status).toBe(503);
+    const write = await planPut(agent, token, ref, 'sample', {
+      stepId: 'court-records',
+      done: true,
+    });
+    expect(write.status).toBe(503);
+    expect(write.body).toEqual({ error: 'unavailable' });
+    const stored = h.auth.accountStore.db
+      .prepare('SELECT step_id FROM dashboard_plan_progress WHERE owner_id = ? ORDER BY step_id')
+      .all(id);
+    expect(stored).toEqual([{ step_id: 'invented-step' }]);
+  });
+
+  it('rejects unsupported plan methods with 405 and an Allow header', async () => {
+    const h = harness();
+    const { agent, token } = await registerAndLogin(h, 'plan-progress-methods@example.test');
+
+    for (const method of ['post', 'delete', 'patch'] as const) {
+      const response = await agent[method]('/api/progress/plan/sample')
+        .set('Host', HOST)
+        .set('Origin', ORIGIN)
+        .set('x-csrf-token', token)
+        .send({ stepId: 'keep-original', done: true });
+      expect(response.status).toBe(405);
+      expect(response.headers.allow).toBe('GET, PUT');
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body).toEqual({ error: 'method-not-allowed' });
+    }
+  });
+
+  it('keeps case and trailing-slash plan variants behind auth and the session binding before parsing', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'plan-progress-parser@example.test');
+    const anonymous = request.agent(h.app);
+
+    const unsigned = await anonymous
+      .put('/API/PROGRESS/PLAN/SAMPLE/')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('Content-Type', 'application/json')
+      .send('{"stepId":');
+    expect(unsigned.status).toBe(401);
+    expect(unsigned.body).toEqual({ error: 'unauthenticated' });
+
+    const setPlanStep = vi.spyOn(h.store, 'setPlanStep');
+    const readPlan = vi.spyOn(h.store, 'readPlan');
+    const stale = await agent
+      .put('/API/PROGRESS/PLAN/SAMPLE/')
+      .set('Host', HOST)
+      .set('Origin', ORIGIN)
+      .set('x-csrf-token', token)
+      .set('X-PSC-Session-Ref', `${ref}-stale`)
+      .set('Content-Type', 'application/json')
+      .send('{"stepId":');
+    expect(stale.status).toBe(409);
+    expect(stale.body).toEqual({ error: 'account-changed' });
+    expect(setPlanStep).not.toHaveBeenCalled();
+    expect(readPlan).not.toHaveBeenCalled();
   });
 });

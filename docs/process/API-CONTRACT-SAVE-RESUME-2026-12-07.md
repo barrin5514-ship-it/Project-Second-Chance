@@ -387,3 +387,69 @@ Same authentication, exact `Origin`, CSRF and session-reference checks as the ot
   in either arrival order. If a withdrawal never reaches the server (lost request and closed page), the server
   cannot know it was intended.
 - A recreated draft starts above any revision an earlier draft of the same owner used.
+
+## Plan progress — 2026-12-07
+
+Status: backend contract implemented on `feature/plan-progress-2026-12-07`. This is a contract note, not owner
+acceptance, independent verification or a production-readiness claim.
+
+The action plan's "Mark as done" ticks are stored for the signed-in account, separately for each subject. A subject is
+the literal `sample` (the in-page synthetic preview) or a document id matching `^doc_[A-Za-z0-9_-]{22}$` (the live
+review's document). Anything else is a uniform `404 { "error": "not-found" }`; the endpoint does not distinguish an
+unknown subject from a malformed one.
+
+### GET `/api/progress/plan/:subject`
+
+Authentication required; CSRF not needed. Same loopback/Host, active-account and `no-store` rules as
+`GET /api/progress`. Successful responses set `X-PSC-Session-Ref` when the auth layer can derive it.
+
+```json
+{ "done": ["keep-original"] }
+```
+
+A new account or a subject with no ticks returns `{ "done": [] }`. The array is returned in the fixed allow-list order
+below. Naming another account's document id returns an empty array, never that account's ticks.
+
+### PUT `/api/progress/plan/:subject`
+
+Authentication, exact local `Origin`, CSRF and a matching `X-PSC-Session-Ref` required. `Content-Type` must be exactly
+`application/json`; the declared body limit is 1 KiB. The body is exactly:
+
+```json
+{ "stepId": "keep-original", "done": true }
+```
+
+Exactly the keys `stepId` and `done`; `done` must be a JSON boolean. A valid write returns `200` with the full
+`{ "done": [...] }` array for that subject. `done: false` removes only that step. Repeating a write is idempotent.
+Unknown, missing or extra keys, non-boolean `done` or a step id outside the allow-list return
+`400 { "error": "invalid-request" }` and write nothing.
+
+The body is parsed only after loopback Host, authentication, exact Origin, CSRF, media type, declared length and the
+session-reference check. Missing/stale session reference returns `409 { "error": "account-changed" }` before parsing.
+Other failures keep the existing progress route shapes (`401`, `403`, `413 request-too-large`,
+`415 unsupported-media-type`, `405 method-not-allowed` with `Allow: GET, PUT`, `503 unavailable` for store or
+tampered-data failure). Unsupported methods on the plan path return the same `405`.
+
+### Fixed step-id allow-list
+
+This list is exactly the set of ids `apps/web/src/dashboard/planSteps.ts` can produce. It is fixed on the server;
+`find-*` is not open-ended.
+
+| Group | Step ids |
+| --- | --- |
+| General | `keep-original`, `court-records`, `qualified-help` |
+| Review findings | `check-details`, `read-pages`, `compare-dates` |
+| Fields not found | `find-document-type`, `find-pre-adverse-notice-marker`, `find-adverse-notice-marker`, `find-case-number`, `find-court-name`, `find-organization-name`, `find-stated-date`, `find-quoted-passage` |
+| Review state | `start-review`, `rerun-review`, `read-yourself`, `manual-entry`, `review-unavailable` |
+
+### Storage bound and purge
+
+Rows are keyed by the server-derived owner id plus the subject. At most **20 subjects per account** are stored. A
+write that would add a twenty-first subject is refused with `400 { "error": "limit-reached" }` and nothing is written;
+an existing subject may still gain steps, and `done: false` never creates a subject. Only step ids, the subject id and
+the server-side row timestamp are stored — no titles, document text, notes or dates typed by the person.
+
+Account deletion/purge removes every plan row for the owner through the existing progress purge hook. `main.ts`
+constructs the progress store outside the private-storage startup block, so the same purge is wired on the normal and
+extraction-degraded startup paths; when private storage fails entirely, account deletion is not mounted rather than
+partially deleting an account.

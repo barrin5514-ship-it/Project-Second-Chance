@@ -108,6 +108,66 @@ describe('progress store', () => {
     expect(() => store.setStep('usr_a', 'build-plan', 'in-progress')).toThrow();
   });
 
+  it('stores only the explicitly ticked plan step for one account and subject', () => {
+    const { store } = harness();
+    const documentSubject = `doc_${'a'.repeat(22)}`;
+
+    expect(store.readPlan('usr_a', 'sample')).toEqual([]);
+    expect(store.setPlanStep('usr_a', 'sample', 'keep-original', true, 2_000)).toEqual(['keep-original']);
+    expect(store.setPlanStep('usr_a', 'sample', 'court-records', true, 2_001)).toEqual([
+      'keep-original',
+      'court-records',
+    ]);
+
+    expect(store.readPlan('usr_a', 'sample')).toEqual(['keep-original', 'court-records']);
+    expect(store.readPlan('usr_a', documentSubject)).toEqual([]);
+    expect(store.readPlan('usr_b', 'sample')).toEqual([]);
+
+    expect(store.setPlanStep('usr_a', 'sample', 'keep-original', false, 2_002)).toEqual([
+      'court-records',
+    ]);
+    expect(store.setPlanStep('usr_a', 'sample', 'court-records', false, 2_003)).toEqual([]);
+  });
+
+  it('allows at most twenty subjects per account and refuses the twenty-first done write', () => {
+    const { store } = harness();
+    const subject = (index: number): string => `doc_${index.toString(36).padStart(22, 'b')}`;
+
+    for (let index = 0; index < 20; index += 1) {
+      expect(store.setPlanStep('usr_a', subject(index), 'keep-original', true)).toEqual([
+        'keep-original',
+      ]);
+    }
+    expect(store.readPlan('usr_a', subject(19))).toEqual(['keep-original']);
+
+    expect(() => store.setPlanStep('usr_a', subject(20), 'keep-original', true)).toThrow(
+      'plan-limit-reached',
+    );
+    expect(store.readPlan('usr_a', subject(20))).toEqual([]);
+    expect(store.setPlanStep('usr_a', subject(20), 'keep-original', false)).toEqual([]);
+    expect(store.setPlanStep('usr_a', subject(0), 'court-records', true)).toEqual([
+      'keep-original',
+      'court-records',
+    ]);
+    expect(store.setPlanStep('usr_b', subject(20), 'keep-original', true)).toEqual([
+      'keep-original',
+    ]);
+  });
+
+  it('purges every plan subject for the owner and leaves another account intact', () => {
+    const { store } = harness();
+    const documentSubject = `doc_${'c'.repeat(22)}`;
+    store.setPlanStep('usr_a', 'sample', 'keep-original', true);
+    store.setPlanStep('usr_a', documentSubject, 'court-records', true);
+    store.setPlanStep('usr_b', documentSubject, 'court-records', true);
+
+    store.purgeOwner('usr_a');
+
+    expect(store.readPlan('usr_a', 'sample')).toEqual([]);
+    expect(store.readPlan('usr_a', documentSubject)).toEqual([]);
+    expect(store.readPlan('usr_b', documentSubject)).toEqual(['court-records']);
+  });
+
   it('fails closed on a tampered resume walkthrough, step or document id', () => {
     const { db, store } = harness();
 

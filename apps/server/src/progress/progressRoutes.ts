@@ -3,11 +3,15 @@ import { SESSION_REFERENCE_HEADER, type AuthDependencies } from '../auth/auth';
 import { requireSessionReference } from '../auth/sessionBinding';
 import { sendTooLarge } from '../security/bodyLimit';
 import {
+  isPlanStepId,
+  isPlanSubject,
   isProgressState,
   isProgressStepId,
   isResumeDocumentId,
   isResumeStep,
+  PlanProgressLimitError,
   RESUME_WALKTHROUGH,
+  type PlanStepId,
   type ProgressSnapshot,
   type ProgressState,
   type ProgressStepId,
@@ -16,6 +20,7 @@ import {
 } from './progressStore';
 
 export const PROGRESS_PATH = '/api/progress';
+export const PLAN_PROGRESS_PATH = '/api/progress/plan/:subject';
 const MAX_BODY_BYTES = 1024;
 
 export interface ProgressRouterOptions {
@@ -73,6 +78,18 @@ function readUpdate(body: unknown): ProgressUpdate | null {
   return { kind: 'step', stepId: value['stepId'], state: value['state'] };
 }
 
+interface PlanUpdate {
+  readonly stepId: PlanStepId;
+  readonly done: boolean;
+}
+
+function readPlanUpdate(body: unknown): PlanUpdate | null {
+  const value = record(body);
+  if (value === null || !hasExactKeys(value, ['stepId', 'done'])) return null;
+  if (!isPlanStepId(value['stepId']) || typeof value['done'] !== 'boolean') return null;
+  return { stepId: value['stepId'], done: value['done'] };
+}
+
 function snapshotBody(snapshot: ProgressSnapshot): { progress: ProgressSnapshot } {
   return { progress: snapshot };
 }
@@ -108,8 +125,15 @@ export function createProgressRouter(options: ProgressRouterOptions): Router {
     next();
   };
 
+  const requirePlanSubject: RequestHandler = (req, res, next) => {
+    if (!isPlanSubject(req.params['subject'])) {
+      generic(res, 404, 'not-found');
+      return;
+    }
+    next();
+  };
   const readChecks: RequestHandler[] = [headers, auth.requireLoopbackHost, auth.requireAuth];
-  const mutationChecks: RequestHandler[] = [
+  const mutationBase: RequestHandler[] = [
     headers,
     auth.requireLoopbackHost,
     auth.requireAuth,
@@ -118,8 +142,11 @@ export function createProgressRouter(options: ProgressRouterOptions): Router {
     requireJson,
     limitLength,
     requireSessionReference(auth),
-    parser,
   ];
+  const mutationChecks: RequestHandler[] = [...mutationBase, parser];
+  // The subject is validated after every protection and the session binding but
+  // before the bounded body is parsed. An invalid subject is a uniform 404.
+  const planMutationChecks: RequestHandler[] = [...mutationBase, requirePlanSubject, parser];
 
   router.get(PROGRESS_PATH, ...readChecks, (req: Request, res: Response) => {
     const ownerId = ownerOf(req);
@@ -156,7 +183,57 @@ export function createProgressRouter(options: ProgressRouterOptions): Router {
     }
   });
 
+  const planReadChecks: RequestHandler[] = [...readChecks, requirePlanSubject];
+
+  router.get(PLAN_PROGRESS_PATH, ...planReadChecks, (req: Request, res: Response) => {
+    const ownerId = ownerOf(req);
+    if (ownerId === null) {
+      generic(res, 401, 'unauthenticated');
+      return;
+    }
+    try {
+      res.status(200).json({ done: options.store.readPlan(ownerId, req.params['subject']!) });
+    } catch {
+      generic(res, 503, 'unavailable');
+    }
+  });
+
+  router.put(PLAN_PROGRESS_PATH, ...planMutationChecks, (req: Request, res: Response) => {
+    const ownerId = ownerOf(req);
+    if (ownerId === null) {
+      generic(res, 401, 'unauthenticated');
+      return;
+    }
+    const update = readPlanUpdate(req.body);
+    if (update === null) {
+      generic(res, 400, 'invalid-request');
+      return;
+    }
+    try {
+      res.status(200).json({
+        done: options.store.setPlanStep(
+          ownerId,
+          req.params['subject']!,
+          update.stepId,
+          update.done,
+        ),
+      });
+    } catch (error) {
+      if (error instanceof PlanProgressLimitError) {
+        generic(res, 400, 'limit-reached');
+        return;
+      }
+      generic(res, 503, 'unavailable');
+    }
+  });
+
   router.all(PROGRESS_PATH, (_req: Request, res: Response) => {
+    res.setHeader('Allow', 'GET, PUT');
+    res.setHeader('Cache-Control', 'no-store');
+    generic(res, 405, 'method-not-allowed');
+  });
+
+  router.all(PLAN_PROGRESS_PATH, (_req: Request, res: Response) => {
     res.setHeader('Allow', 'GET, PUT');
     res.setHeader('Cache-Control', 'no-store');
     generic(res, 405, 'method-not-allowed');

@@ -190,6 +190,9 @@ const demoDocumentsRouter = createDemoDocumentsRouter({
     },
   },
 });
+// Progress is SQLite-only and is opened before private storage, so the same
+// store (including plan-progress purge) exists on the normal and degraded
+// startup paths. Account purge is wired to it after the private-storage block.
 const progressStore = createProgressStore(auth.accountStore.db);
 const progressRouter = createProgressRouter({ auth, store: progressStore });
 let employmentDraftStore: EmploymentDraftStore | null = null;

@@ -14,6 +14,58 @@ export const PROGRESS_STATES = ['not-started', 'in-progress', 'completed'] as co
 
 export type ProgressState = (typeof PROGRESS_STATES)[number];
 
+/**
+ * Fixed allow-list for the personalized action plan. It must contain exactly
+ * the step ids `apps/web/src/dashboard/planSteps.ts` can produce: the three
+ * general steps, one `check-details`, `find-<FieldKey>` for each of the eight
+ * field keys, `read-pages`, `compare-dates`, and the five review-load states.
+ */
+export const PLAN_STEP_IDS = [
+  'keep-original',
+  'court-records',
+  'qualified-help',
+  'check-details',
+  'find-document-type',
+  'find-pre-adverse-notice-marker',
+  'find-adverse-notice-marker',
+  'find-case-number',
+  'find-court-name',
+  'find-organization-name',
+  'find-stated-date',
+  'find-quoted-passage',
+  'read-pages',
+  'compare-dates',
+  'start-review',
+  'rerun-review',
+  'read-yourself',
+  'manual-entry',
+  'review-unavailable',
+] as const;
+
+export type PlanStepId = (typeof PLAN_STEP_IDS)[number];
+
+export const PLAN_SAMPLE_SUBJECT = 'sample' as const;
+
+export const MAX_PLAN_SUBJECTS = 20;
+
+const PLAN_SUBJECT_PATTERN = /^doc_[A-Za-z0-9_-]{22}$/;
+
+/** The account already has the maximum number of stored plan subjects. */
+export class PlanProgressLimitError extends Error {
+  constructor() {
+    super('plan-limit-reached');
+    this.name = 'PlanProgressLimitError';
+  }
+}
+
+export function isPlanSubject(value: unknown): value is string {
+  return value === PLAN_SAMPLE_SUBJECT || (typeof value === 'string' && PLAN_SUBJECT_PATTERN.test(value));
+}
+
+export function isPlanStepId(value: unknown): value is PlanStepId {
+  return typeof value === 'string' && (PLAN_STEP_IDS as readonly string[]).includes(value);
+}
+
 export const RESUME_WALKTHROUGH = 'employment-notice' as const;
 
 export const RESUME_DOCUMENT_IDS = ['fictional-notice-001'] as const;
@@ -43,6 +95,14 @@ export interface ProgressStore {
   read(ownerId: string): ProgressSnapshot;
   setStep(ownerId: string, stepId: ProgressStepId, state: ProgressState, at?: number): ProgressSnapshot;
   setResume(ownerId: string, resume: ResumePosition, at?: number): ProgressSnapshot;
+  readPlan(ownerId: string, subject: string): PlanStepId[];
+  setPlanStep(
+    ownerId: string,
+    subject: string,
+    stepId: PlanStepId,
+    done: boolean,
+    at?: number,
+  ): PlanStepId[];
   purgeOwner(ownerId: string): void;
 }
 
@@ -87,6 +147,14 @@ interface ResumeRow {
   document_id: string;
 }
 
+interface PlanStepRow {
+  step_id: string;
+}
+
+interface PlanSubjectCountRow {
+  count: number;
+}
+
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS dashboard_progress (
     owner_id TEXT NOT NULL,
@@ -101,6 +169,13 @@ const SCHEMA = `
     step INTEGER NOT NULL,
     document_id TEXT NOT NULL,
     updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS dashboard_plan_progress (
+    owner_id TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    step_id TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (owner_id, subject, step_id)
   );
 `;
 
@@ -131,8 +206,54 @@ export function createProgressStore(
       document_id = excluded.document_id,
       updated_at = excluded.updated_at
   `);
+  const selectPlanSteps = db.prepare(
+    'SELECT step_id FROM dashboard_plan_progress WHERE owner_id = ? AND subject = ?',
+  );
+  const selectPlanStep = db.prepare(
+    'SELECT 1 AS present FROM dashboard_plan_progress WHERE owner_id = ? AND subject = ? AND step_id = ?',
+  );
+  const selectPlanSubject = db.prepare(
+    'SELECT 1 AS present FROM dashboard_plan_progress WHERE owner_id = ? AND subject = ? LIMIT 1',
+  );
+  const countPlanSubjects = db.prepare(
+    'SELECT COUNT(DISTINCT subject) AS count FROM dashboard_plan_progress WHERE owner_id = ?',
+  );
+  const upsertPlanStep = db.prepare(`
+    INSERT INTO dashboard_plan_progress (owner_id, subject, step_id, updated_at)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT (owner_id, subject, step_id)
+    DO UPDATE SET updated_at = excluded.updated_at
+  `);
+  const removePlanStep = db.prepare(
+    'DELETE FROM dashboard_plan_progress WHERE owner_id = ? AND subject = ? AND step_id = ?',
+  );
   const removeSteps = db.prepare('DELETE FROM dashboard_progress WHERE owner_id = ?');
   const removeResume = db.prepare('DELETE FROM dashboard_resume_position WHERE owner_id = ?');
+  const removePlan = db.prepare('DELETE FROM dashboard_plan_progress WHERE owner_id = ?');
+  const writePlanStep = db.transaction(
+    (ownerId: string, subject: string, stepId: PlanStepId, done: boolean, at: number): void => {
+      if (!done) {
+        removePlanStep.run(ownerId, subject, stepId);
+        return;
+      }
+      if (selectPlanStep.get(ownerId, subject, stepId) !== undefined) return;
+      if (selectPlanSubject.get(ownerId, subject) === undefined) {
+        const stored = countPlanSubjects.get(ownerId) as PlanSubjectCountRow;
+        if (stored.count >= MAX_PLAN_SUBJECTS) throw new PlanProgressLimitError();
+      }
+      upsertPlanStep.run(ownerId, subject, stepId, at);
+    },
+  );
+
+  function readPlan(ownerId: string, subject: string): PlanStepId[] {
+    if (!isPlanSubject(subject)) throw integrityFailure();
+    const done = new Set<PlanStepId>();
+    for (const row of selectPlanSteps.all(ownerId, subject) as PlanStepRow[]) {
+      if (!isPlanStepId(row.step_id)) throw integrityFailure();
+      done.add(row.step_id);
+    }
+    return PLAN_STEP_IDS.filter((stepId) => done.has(stepId));
+  }
 
   function read(ownerId: string): ProgressSnapshot {
     const states = new Map<ProgressStepId, ProgressState>();
@@ -171,6 +292,17 @@ export function createProgressStore(
 
   return {
     read,
+    readPlan,
+    setPlanStep(ownerId, subject, stepId, done, at = now()) {
+      if (!isPlanSubject(subject) || !isPlanStepId(stepId) || typeof done !== 'boolean') {
+        throw integrityFailure();
+      }
+      // Validate the subject's stored rows before writing, so tampered data
+      // fails closed without adding a new row first.
+      readPlan(ownerId, subject);
+      writePlanStep(ownerId, subject, stepId, done, at);
+      return readPlan(ownerId, subject);
+    },
     setStep(ownerId, stepId, state, at = now()) {
       if (!isProgressStepId(stepId) || !isProgressState(state)) throw integrityFailure();
       upsertStep.run(ownerId, stepId, state, at);
@@ -191,6 +323,7 @@ export function createProgressStore(
       db.transaction(() => {
         removeSteps.run(ownerId);
         removeResume.run(ownerId);
+        removePlan.run(ownerId);
       })();
     },
   };

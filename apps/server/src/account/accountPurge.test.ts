@@ -1,4 +1,6 @@
+import Database from 'better-sqlite3';
 import { describe, expect, it, vi } from 'vitest';
+import { createProgressStore } from '../progress/progressStore';
 import { createAccountPurge } from './accountPurge';
 
 const OWNER = 'usr_synthetic';
@@ -80,6 +82,47 @@ describe('account data purge', () => {
     expect(() => createAccountPurge(d as never).purgeOwnerData(OWNER)).toThrow('account-purge-failed');
     expect(d.privateStore.deleteCase).not.toHaveBeenCalled();
     expect(d.accounts.deleteById).not.toHaveBeenCalled();
+  });
+
+  it('removes real plan rows on a successful account purge', () => {
+    const db = new Database(':memory:');
+    try {
+      const progress = createProgressStore(db);
+      const documentSubject = `doc_${'d'.repeat(22)}`;
+      progress.setPlanStep(OWNER, 'sample', 'keep-original', true);
+      progress.setPlanStep(OWNER, documentSubject, 'court-records', true);
+      const d = deps();
+      Object.assign(d, { progress });
+
+      createAccountPurge(d as never).purgeOwnerData(OWNER);
+
+      expect(progress.readPlan(OWNER, 'sample')).toEqual([]);
+      expect(progress.readPlan(OWNER, documentSubject)).toEqual([]);
+      expect(d.accounts.deleteById).toHaveBeenCalledWith(OWNER);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('removes real plan rows before a degraded private-store purge fails', () => {
+    const db = new Database(':memory:');
+    try {
+      const progress = createProgressStore(db);
+      progress.setPlanStep(OWNER, 'sample', 'keep-original', true);
+      const d = deps();
+      Object.assign(d, { progress });
+      d.privateStore.listCases.mockImplementationOnce(() => {
+        throw new Error('private storage unavailable');
+      });
+
+      expect(() => createAccountPurge(d as never).purgeOwnerData(OWNER)).toThrow(
+        'account-purge-failed',
+      );
+      expect(progress.readPlan(OWNER, 'sample')).toEqual([]);
+      expect(d.accounts.deleteById).not.toHaveBeenCalled();
+    } finally {
+      db.close();
+    }
   });
 
   it('fails without deleting the account row when progress or draft purge fails', () => {

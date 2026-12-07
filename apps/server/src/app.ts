@@ -133,6 +133,13 @@ export function createApp(deps: AppDependencies): Express {
   ]);
   const isSaveResumePath = (value: string): boolean =>
     SAVE_RESUME_PATHS.has(value.replace(/\/+$/, '').toLowerCase());
+  // A personalized action-plan update is a save/resume mutation too. Express
+  // routes case-insensitively and tolerates a trailing slash, so all of those
+  // variants must reach the router's local parser, not the global one.
+  const isPlanProgressPath = (value: string): boolean => {
+    const normalized = value.replace(/\/+$/, '').toLowerCase();
+    return /^\/api\/progress\/plan(?:\/[^/]+)?$/.test(normalized);
+  };
   // Usage is a bodyless read. Skip the global parser so every non-GET method
   // reaches the route's exact 405 response even if it sends a malformed body.
   const isAnamUsagePath = (value: string): boolean =>
@@ -161,6 +168,7 @@ export function createApp(deps: AppDependencies): Express {
       isSavedResourcesPath(req.path) ||
       isDemoDocumentOpenPath(req.path) ||
       isSaveResumePath(req.path) ||
+      isPlanProgressPath(req.path) ||
       isAnamUsagePath(req.path) ||
       isExtractionMutationPath(req.path)
     ) {
