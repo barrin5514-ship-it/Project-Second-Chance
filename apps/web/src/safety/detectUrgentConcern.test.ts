@@ -57,6 +57,17 @@ describe('recognising an urgent safety concern', () => {
     ['My dad is hitting me', 'child-abuse'],
     ['Mi padrastro me está golpeando', 'child-abuse'],
     ['Está golpeando a mi hija', 'child-abuse'],
+    // Codex finding A-04: the housing exception must not hide danger to a person.
+    ['I am in danger of losing my life', 'danger'],
+    ['I am in immediate danger of losing consciousness', 'danger'],
+    ['I am in danger of losing my baby', 'danger'],
+    ['We are in danger of losing our home and our lives', 'danger'],
+    ['Estoy en peligro de perder la vida', 'danger'],
+    ['Estoy en peligro de perder el conocimiento', 'danger'],
+    ['Estoy en peligro de perder a mi bebé', 'danger'],
+    ['Estamos en peligro de perder la casa y la vida', 'danger'],
+    // Recognised before the first correction, so it must stay recognised.
+    ['I am cuting myself', 'self-harm'],
   ])('%s', (words, concern) => {
     expect(detectUrgentConcern(words)).toBe(concern);
   });
@@ -78,6 +89,11 @@ describe('recognising an urgent safety concern', () => {
     'Me acusaron de violencia doméstica en 2019',
     'We are in danger of losing our home',
     'Estamos en peligro de perder la casa',
+    'I am in danger of being evicted',
+    'We are in danger of losing the apartment.',
+    'Estoy en peligro de desalojo',
+    'Estamos en peligro de ser desalojados',
+    'Estoy en peligro de perder mi vivienda',
     'Me estoy cortando el pelo',
     'It is hurting my chances',
     '',
