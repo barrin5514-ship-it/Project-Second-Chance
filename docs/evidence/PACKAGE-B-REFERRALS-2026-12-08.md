@@ -99,3 +99,19 @@ both in Myra's links and in the Legal Support Center.
 Test first: 11 checks failed, then 24 files and 289 tests passed (recognition, referrals, Myra panels, Legal Support
 Center); typecheck passed apart from the known missing browser-test package in this copy. Builder checks only. This
 change goes beyond the two corrections and has not had independent review yet.
+
+## Addendum, 2026-12-08: review of the labelled design (`71189da`), package B not accepted
+
+Codex on a clean copy: typecheck and publication check passed; safety tests 167 passed; 210 files, 2794 tests passed.
+No browser tests. Claude's review did not run. B-02 is gone and the warning shows in both conversation panels.
+**Package B: CHANGES REQUIRED**, five medium findings. The builder confirmed the routing ones by running them and the
+saved-pages one by reading the code.
+
+- **B-03:** "Can you help with custody?", "Custody help please" and their Spanish forms give no links.
+- **B-04:** a second topic wins over custody: "child support and custody" gives child support only; "My son was arrested
+  and I need custody of his baby" gives juvenile only.
+- **B-05:** saved custody pages in the Legal Support Center show without the owner's warning.
+- **B-06:** "Mi ex no me deja ver a mi hija" gives no links; the English sentence does.
+- **B-07:** "I am facing criminal charges and need help" and "Me acusaron de un delito y necesito ayuda" give no links.
+
+Nothing was changed: package B has used its corrections and its approved design change, so the owner decides.

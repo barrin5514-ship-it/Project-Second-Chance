@@ -248,3 +248,13 @@ Test first: 29 checks failed, then 5 files and 209 safety tests passed; typechec
 browser-test package in this copy. Comparisons against `71189da` and `deaf173` over 4542 phrases lost none; of 9450
 charge sentences none stopped being recognised, and 375 plain statements of one's own past charge still do not open
 urgent help. Recognition is still by phrasing. Builder checks only.
+
+## Addendum, 2026-12-08: housing and end-of-call items, new findings at `71189da`
+
+Both passed at `8905f22` and `546f830` with the same code; this round tested further and found:
+
+- **H-01 (medium):** "I am in danger and need help with housing" and the Spanish with "vivienda" open urgent help with
+  no housing links beside it. Typed words were still not sent to the provider.
+- **END-01 (medium):** ending a call while Myra is minimised hides the message that points to the text guide.
+
+The builder confirmed H-01 by running it and END-01 by reading the code. Nothing was changed; the owner decides.
