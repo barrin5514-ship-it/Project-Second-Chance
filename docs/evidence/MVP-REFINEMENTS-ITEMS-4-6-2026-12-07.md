@@ -95,3 +95,9 @@ Failing first: three new tests (two in `ActionPlan.activity.test.tsx`, one in `P
 old code for those reasons. After the change: typecheck 0; the dashboard, save/resume and legal folders 49 files /
 594 tests passed; `action-plan-saved` and `legal` browser tests 38 passed, 2 skipped (existing skips). The whole
 maintained suite was not rerun by the builder after this change; the second independent run does so.
+
+## Amendment: second independent review of b308fd9 — PASS
+
+Run `refinements-4-6-r2-2026-12-07-1796705042595`. Codex: PASS, no findings; typecheck, 200 files / 2536 tests and the
+publication check passed in its run. Claude review stage: PASS on the same commit. Not covered: browser behaviour
+(Codex cannot start one), human Spanish or screen-reader checks, live Myra.

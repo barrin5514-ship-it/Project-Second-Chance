@@ -168,3 +168,11 @@ could not launch a browser.
   that branch. Codex describes it as a defect in the check, not an observed rendering failure.
 - The one additional cycle the owner authorised is used. **No further change was made.** Items 1 to 3 have not passed
   independent review and are not merged into the review app.
+
+
+## Amendment 2026-12-07: further checker correction authorised by the owner
+
+The finding on `b6de966` (browser-drawn focus outlines accepted without checks) is corrected: they must now be near the
+control, left showing and not see-through. Three counter-examples failed on the old check first. After the change all 8
+contrast tests passed on the desktop and narrow browser projects, including the three screen audits. Independent
+verification of this commit follows.

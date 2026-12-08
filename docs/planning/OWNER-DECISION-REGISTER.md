@@ -798,3 +798,67 @@ and D (scripted synthetic scenario) to build. Previously approved items 1 to 6 k
 cycle and the 31-failure classification through midday December 8; A by the end of December 8; B during December 9; C on
 December 10, which is feature lock, so **C carries the schedule risk**; D unlikely. Checkpoint: if B has not passed
 review by midday December 9, the scope of C comes back to the owner.
+
+## 2026-12-07: final MVP refinements and owner direction
+
+Feature lock December 10, MVP December 14, presentation December 17. Principle: the app adapts to the person.
+
+**Decided by the owner:**
+
+1. Continue approved work without interrupting reviews. Finish independent verification. **Update outdated test
+   expectations without weakening their safeguards.** Record unresolved and intermittent failures. Nothing is complete
+   until its verification passes.
+2. **Content scrolling under floating Myra is accepted on conditions:** every line can be brought fully into view; no
+   essential control becomes unreachable; Myra can easily be minimised; desktop and mobile independently verified;
+   keyboard and accessibility keep working.
+3. The open accessibility checker finding: **explain objection, impact, correction and time before asking for another
+   cycle.** Standards are not lowered for the deadline.
+4. Package A approved with conditions: urgent help without starting a live call; verified emergency, domestic violence,
+   crisis and child protection resources; quick exit and adult-facing safeguards; quick exit does not claim to erase
+   history or shared information; warn before a live call that speech goes to an outside provider; on a recognised
+   urgent concern show help and pause the microphone with an explanation, without implying sent information is
+   reversed; offer text help only after verifying its data boundaries; do not depend only on phrase recognition; no
+   juvenile records or needless sensitive information; English and Spanish. Order A, B, C; D only if time.
+5. Sections 4 (goal-based action plans), 5 (explanation styles), 6 (optional onboarding) are **assessment only**.
+   Section 7 (live avatar): keep Anam, no upgrades or spending, report limits and behaviour; refinements need
+   assessment first. No automatic restart of paid calls. Replacing the avatar provider is future work.
+6. This is the **final planned MVP refinement assessment**; focus then moves to stability, security, accessibility,
+   testing, demonstration and presentation.
+
+**Restrictions restated:** R13 open; synthetic documents only; no production keys or unauthorized outside processing;
+no purchases or spending; no push, deploy or merge to `main`; no fabricated resources, citations, deadlines or
+eligibility; no claim of legal advice; no misleading claim about simulated court retrieval.
+
+**Returned:** `FINAL-REFINEMENT-ASSESSMENT-2026-12-07.md`. **Open owner decisions:** (a) one correction cycle for the
+checker finding; (b) accept or change the recommendation to defer 4, 5, 6 and build the call-ending warning with A;
+(c) who does the ten-minute phone and computer check; (d) optional account changes: lower the Anam spend cap and set a
+call limit on the saved persona.
+
+## 2026-12-07: queued visual fix, desktop sidebar gap
+
+**Owner request, queued; current work is not interrupted.** From a screen recording of the review app: when scrolling,
+the navy sidebar ends before the bottom of the screen and leaves a cream gap. Wanted: sidebar stays in place and
+reachable; navy to the bottom of the visible screen; no layout shift or gap; every option reachable on short screens;
+mobile menu unchanged; colours, type, layout and Myra unchanged; desktop and mobile scrolling, keyboard and existing
+behaviour verified; before and after screenshots and independent results. Approved demonstration and fictional wording
+changes stay in scope, not duplicated, safety statements kept. Report first if it needs a large change or risks the
+deadline.
+
+**Cause (read, not yet changed):** in `dashboard.css` the wide-screen sidebar sticks to the top but is 4.25rem shorter
+than the screen, room meant for a header that scrolls away. Same on the review app and the current branch. Small style
+change; estimated about 1 hour with a browser test and screenshots. Queued after package A.
+
+## 2026-12-07, late evening: owner decisions and overnight authorization
+
+1. **Approved:** one more targeted correction of the accessibility checker finding, then Codex verification.
+2. **Deferred until after the MVP:** multiple personalised action plans; enhanced onboarding.
+3. **Adaptive explanations** (quick summary, plain language, step by step): the only optional new MVP enhancement.
+   Assess and estimate; **do not build without approval**; defer if it threatens commitments or feature lock.
+4. **Approved:** the owner tests on their own phone and computer. Prepare a checklist and a private access method,
+   preferably local Wi-Fi; no public deployment or hosting cost.
+5. Overnight: continue approved work in this order: verification and corrections; the six refinements; package A;
+   sidebar fix; B; C (within the agreed schedule and scope); D only if time; regression testing; refresh the review app.
+6. A question needing approval pauses only its own task. Approval is never assumed.
+
+**Not covered by these decisions:** the call-ending warning recommended with package A in the assessment. It is not
+approved and is not being built.
