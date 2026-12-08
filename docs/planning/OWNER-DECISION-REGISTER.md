@@ -897,3 +897,11 @@ Built in `7d6618c`; independent review still needed.
 
 The owner approved one more package A correction ("Yes, fix it"): set a past charge aside only when the person says it
 is their own, and recognise ordinary threats. Built in `93d2e6b`; independent review still needed.
+
+## 2026-12-08, afternoon: seven findings and a fixed pass mark for wording
+
+The owner approved both parts of the recommendation ("Yes, do both"): correct B-03 to B-07, H-01 and END-01 once, and
+judge word recognition, urgent words included, against a written list of sentences. Other wording missed is logged for
+after the MVP; a plain statement of present danger that is missed is still shown to the owner; faults on screen still
+fail. The list is `docs/planning/WORDING-ACCEPTANCE-LIST.md`. Built in `6df7560` and `b13d799`; independent review still
+needed.

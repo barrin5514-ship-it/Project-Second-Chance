@@ -115,3 +115,20 @@ saved-pages one by reading the code.
 - **B-07:** "I am facing criminal charges and need help" and "Me acusaron de un delito y necesito ayuda" give no links.
 
 Nothing was changed: package B has used its corrections and its approved design change, so the owner decides.
+
+## Addendum, 2026-12-08: B-03 to B-07 corrected (`6df7560`) and a fixed pass mark (`b13d799`)
+
+Approved by the owner ("Yes, do both").
+
+- B-03: wording that only asks for help now counts as asking.
+- B-04: when custody is named with another subject, both are shown in one list, with the custody warning.
+- B-05: saved custody pages carry the owner's warning.
+- B-06: "ver a mi hija / hijo" is read like the English.
+- B-07: criminal-charge wording reaches the criminal pages.
+
+Test first: 28 checks failed, then 57 files and 875 related tests passed and typecheck passed apart from the known
+missing browser-test package in this copy.
+
+Pass mark: `docs/planning/WORDING-ACCEPTANCE-LIST.md`, checked line by line by a test (79 checks). It was written after
+the fixes, so it records behaviour rather than driving it; run against the detector at `71189da`, 11 lines fail, so it
+does catch changes. Builder checks only.

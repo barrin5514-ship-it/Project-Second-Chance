@@ -258,3 +258,9 @@ Both passed at `8905f22` and `546f830` with the same code; this round tested fur
 - **END-01 (medium):** ending a call while Myra is minimised hides the message that points to the text guide.
 
 The builder confirmed H-01 by running it and END-01 by reading the code. Nothing was changed; the owner decides.
+
+## Addendum, 2026-12-08: H-01 and END-01 corrected (`6df7560`)
+
+Approved by the owner ("Yes, do both"). "Housing" and "vivienda" count as a home, so housing links come with urgent
+help. A call that ends while Myra is minimised now opens her, so the message pointing to the text guide is on screen; she
+can be minimised again. Checked with tests that failed first; not checked in a real browser, and live Myra was not used.
