@@ -67,6 +67,27 @@ test.describe('Myra companion on a desktop viewport', () => {
     await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
   });
 
+  test('still slides between the dashboard and the corner tile, both ways', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop picture-in-picture layout only');
+    await page.goto('/dashboard');
+    await expect(companion(page)).toHaveAttribute('data-layout', 'docked');
+    const animationsAfterClicking = async (link: string) => {
+      await page.getByRole('link', { name: link, exact: true }).first().click();
+      return page.evaluate(async () => {
+        let max = 0;
+        const start = performance.now();
+        while (performance.now() - start < 600) {
+          const host = document.querySelector('[data-myra-companion]');
+          max = Math.max(max, host?.getAnimations().length ?? 0);
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+        return max;
+      });
+    };
+    expect(await animationsAfterClicking('Legal support'), 'leaving the dashboard').toBeGreaterThan(0);
+    expect(await animationsAfterClicking('Dashboard'), 'coming back').toBeGreaterThan(0);
+  });
+
   test('honours reduced motion switched immediately before navigating away', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'desktop picture-in-picture layout only');
     await page.goto('/dashboard');
@@ -86,6 +107,28 @@ test.describe('Myra companion on a desktop viewport', () => {
       return max;
     });
     expect(maxAnimations).toBe(0);
+  });
+});
+
+test.describe('Myra companion on a very narrow phone', () => {
+  test.use({ viewport: { width: 320, height: 700 } });
+
+  test('never makes the page wider than the screen while her panel moves into place', async ({ page }) => {
+    // Every frame from the first one is looked at, so a momentary overflow counts.
+    await page.addInitScript(() => {
+      const seen = { widest: 0 };
+      (window as unknown as { seen: typeof seen }).seen = seen;
+      const started = performance.now();
+      const look = () => {
+        const root = document.documentElement;
+        if (root) seen.widest = Math.max(seen.widest, root.scrollWidth - root.clientWidth);
+        if (performance.now() - started < 3000) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto('/dashboard', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => (window as unknown as { seen: { widest: number } }).seen.widest)).toBeLessThanOrEqual(1);
   });
 });
 

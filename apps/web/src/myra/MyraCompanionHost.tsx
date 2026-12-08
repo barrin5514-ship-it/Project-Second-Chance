@@ -280,17 +280,28 @@ const MyraCompanionHost = forwardRef<
     if (typeof host.animate !== 'function') return;
     const to = measure(host);
     if (to.host.width === 0 || to.host.height === 0 || from.host.width === 0 || from.host.height === 0) return;
-    let transform: string;
+    let dx: number;
+    let dy: number;
+    let startWidth: number;
+    let scaled: string;
     if (from.face !== null && to.face !== null) {
       const scale = from.face.height / to.face.height;
-      const dx = from.face.left - to.host.left - scale * (to.face.left - to.host.left);
-      const dy = from.face.top - to.host.top - scale * (to.face.top - to.host.top);
-      transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+      dx = from.face.left - to.host.left - scale * (to.face.left - to.host.left);
+      dy = from.face.top - to.host.top - scale * (to.face.top - to.host.top);
+      startWidth = scale * to.host.width;
+      scaled = `scale(${scale})`;
     } else {
-      const dx = from.host.left - to.host.left;
-      const dy = from.host.top - to.host.top;
-      transform = `translate(${dx}px, ${dy}px) scale(${from.host.width / to.host.width}, ${from.host.height / to.host.height})`;
+      dx = from.host.left - to.host.left;
+      dy = from.host.top - to.host.top;
+      startWidth = from.host.width;
+      scaled = `scale(${from.host.width / to.host.width}, ${from.host.height / to.host.height})`;
     }
+    // Starting past the right edge would let the page scroll sideways for a
+    // moment, so the start is pulled back inside. If it cannot fit, switch at once.
+    const screenWidth = document.documentElement.clientWidth || window.innerWidth;
+    if (startWidth > screenWidth + 1) return;
+    dx -= Math.max(0, to.host.left + dx + startWidth - screenWidth);
+    const transform = `translate(${dx}px, ${dy}px) ${scaled}`;
     moveRef.current = host.animate(
       [
         { transformOrigin: 'top left', transform, opacity: 0.7 },
