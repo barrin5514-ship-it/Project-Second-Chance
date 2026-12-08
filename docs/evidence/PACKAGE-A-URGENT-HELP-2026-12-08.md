@@ -188,3 +188,10 @@ It confirmed the exception removal and that the housing links keep typed words a
   wording was already accurate.
 
 The comparison script now ends with a failing exit code if any phrase is lost.
+
+## Addendum, 2026-12-08: second round, housing help and end of call
+
+Codex, second round, on a clean copy of `409fb9a`: typecheck and publication check passed; safety tests 145 passed; 210 files, 2773 tests passed. No browser tests. Claude's review did not run, because Codex did not pass the batch.
+
+**Codex PASS** for the owner's housing-access item and end-of-call item, in automated tests only; browser and device
+behaviour not verified. A-07 and A-08 are corrected. **A-06 stays open** and package A was not assessed for acceptance.

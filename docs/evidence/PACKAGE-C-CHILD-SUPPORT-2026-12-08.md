@@ -41,3 +41,10 @@ and modification, a written request to Child Support Enforcement, R&M Unit, PO B
 child support services, 877-631-9973, option 2. No other numeric mismatch was found.
 
 Corrected in both languages, test first. The page gives no way to return a completed paper form, so none is stated.
+
+## Addendum, 2026-12-08: second round
+
+Codex, second round, on a clean copy of `409fb9a`: typecheck and publication check passed; safety tests 145 passed; 210 files, 2773 tests passed. No browser tests. Claude's review did not run, because Codex did not pass the batch.
+
+**Package C: Codex PASS.** The notes were checked against their four cited official pages; C-01 is corrected. Claude's
+review is still to come.

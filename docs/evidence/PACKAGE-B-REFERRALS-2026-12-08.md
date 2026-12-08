@@ -53,3 +53,18 @@ Corrected: "custody" held by police or immigration is no longer read as custody 
 custody requests, including state custody of one's children, still are. 9 recognition checks and 1 text-guide check
 failed first (one of them against the builder's first version, which also dropped the word "immigration"), then passed.
 Recognition is by phrasing and will miss some wording.
+
+## Addendum, 2026-12-08: second round and second correction
+
+Codex, second round, on a clean copy of `409fb9a`: typecheck and publication check passed; safety tests 145 passed; 210 files, 2773 tests passed. No browser tests. Claude's review did not run, because Codex did not pass the batch.
+
+**Package B: CHANGES REQUIRED.** B-01 was only partly fixed ("the police have custody of me", "la policia me tiene en
+su custodia" and "bajo custodia de las autoridades de inmigracion" still gave child custody pages). **B-02 (medium):**
+the first correction broke "My children are under the custody of the state" and "Mis hijos estan bajo custodia
+estatal". The builder's test set was too narrow to show either.
+
+Second correction (the last allowed): when an authority is named and nothing in the sentence is about family, "custody"
+is read as being held; "in custody of the state" is left as a family matter. 9 checks failed first, then 105
+recognition checks passed. Against the version before the first correction, over 84 generated family sentences none
+that gave custody pages stopped doing so, and none of 39 generated police or immigration sentences give them. It is
+still phrase recognition: some wording will be missed, for example "the police have my son in their custody".
