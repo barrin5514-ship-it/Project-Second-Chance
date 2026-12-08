@@ -59,6 +59,7 @@ vi.mock('@anam-ai/js-sdk', () => ({ createClient: sdk.createClient, AnamEvent: s
 vi.mock('./anamClient', () => anam);
 
 import AnamMyraPanel from './AnamMyraPanel';
+import MyraCompanionHost from './MyraCompanionHost';
 import { resetBrowserSpeechStateForTests } from '../voice/browserSpeech';
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 import { en } from '../i18n/messages/en';
@@ -466,5 +467,58 @@ describe('a danger stated after a past charge', () => {
 
     expect(shown).toHaveLength(1);
     expect(sdk.client.sendUserMessage).not.toHaveBeenCalled();
+  });
+});
+
+/** Review finding END-01: ending a minimised call hid the way on. */
+describe('a call ended while Myra is minimised', () => {
+  async function goLiveThenMinimise(): Promise<void> {
+    render(<MyraCompanionHost />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    fireEvent.click(screen.getByRole('button', { name: en.live.start }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      sdk.client.emit(sdk.AnamEvent.SESSION_READY);
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.companion.minimise }));
+  }
+  const status = () => document.querySelector('.anam-live-status');
+
+  it('opens her to show that the text guide is still there', async () => {
+    await goLiveThenMinimise();
+    expect(status()).not.toBeVisible();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: en.live.end }));
+    });
+
+    expect(status()).toBeVisible();
+    expect(status()).toHaveTextContent('The text guide below remains available.');
+  });
+
+  it('does so when the call ends on its own too', async () => {
+    await goLiveThenMinimise();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(62_000);
+    });
+
+    expect(status()).toBeVisible();
+    expect(status()).toHaveTextContent('The text guide below remains available.');
+  });
+
+  it('can be minimised again afterwards', async () => {
+    await goLiveThenMinimise();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: en.live.end }));
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: en.companion.minimise }));
+
+    expect(status()).not.toBeVisible();
   });
 });

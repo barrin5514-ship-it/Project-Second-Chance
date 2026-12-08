@@ -149,6 +149,12 @@ const MyraCompanionHost = forwardRef<
     setExpanded(true);
   }, []);
 
+  // Shows how to carry on after a call; unlike the above, she can be minimised again.
+  const showEnding = useCallback(() => {
+    setDismissed(false);
+    setExpanded(true);
+  }, []);
+
   useEffect(() => {
     if (!hidden) setContentMounted(true);
   }, [hidden]);
@@ -407,6 +413,7 @@ const MyraCompanionHost = forwardRef<
                 lowData={textOnly}
                 onActiveChange={reportActive}
                 onNeedsAttention={reportAttention}
+                onEndedFaceOnly={showEnding}
               />
             </div>
             <div className="myra-companion-extra" hidden={!expanded}>

@@ -1,6 +1,6 @@
 /** Owner refinement 6 (2026-12-07): legal support inside Myra's conversations. */
 import { describe, expect, it } from 'vitest';
-import { detectResourceRequest } from './myraResourceRequest';
+import { detectResourceRequest, detectResourceTopics, mentionsHome } from './myraResourceRequest';
 
 describe('asking Myra for help from people', () => {
   it.each([
@@ -116,5 +116,46 @@ describe('custody wording of any kind', () => {
     'I was taken into custody last year',
   ])('shows the labelled custody pages for "%s"', (said) => {
     expect(detectResourceRequest(said)).toBe('custody');
+  });
+});
+
+/** Review findings of 2026-12-08, corrections approved by the owner. */
+describe('short and plain requests', () => {
+  it.each([
+    ['Can you help with custody?', 'custody'],
+    ['Custody help please', 'custody'],
+    ['¿Puede ayudarme con la custodia?', 'custody'],
+    ['Ayuda con custodia por favor', 'custody'],
+    ['Mi ex no me deja ver a mi hija', 'custody'],
+    ['Mi ex no me deja ver a mi hijo', 'custody'],
+    ['I am facing criminal charges and need help', 'criminal'],
+    ['I was charged with a crime and need help', 'criminal'],
+    ['Me acusaron de un delito y necesito ayuda', 'criminal'],
+    ['Tengo cargos penales, ¿qué hago? Necesito ayuda', 'criminal'],
+    ['I need help with housing', 'housing'],
+    ['Necesito ayuda con la vivienda', 'housing'],
+  ])('%s', (words, topic) => {
+    expect(detectResourceRequest(words)).toBe(topic);
+  });
+
+  it.each([
+    'I am in danger and need help with housing',
+    'Estoy en peligro y necesito ayuda con la vivienda',
+  ])('knows "%s" is also about a home', (words) => {
+    expect(mentionsHome(words)).toBe(true);
+  });
+});
+
+describe('custody asked for alongside something else', () => {
+  it.each([
+    ['I need help with child support and custody', ['child-support', 'custody']],
+    ['Necesito manutención y custodia de mis hijos', ['child-support', 'custody']],
+    ['My son was arrested and I need custody of his baby', ['juvenile', 'custody']],
+    ['I need a protective order and custody of my kids', ['protective-orders', 'custody']],
+    ['I need help with custody', ['custody']],
+    ['I need help with child support', ['child-support']],
+    ['What does this notice mean?', []],
+  ])('%s', (words, topics) => {
+    expect(detectResourceTopics(words)).toEqual(topics);
   });
 });

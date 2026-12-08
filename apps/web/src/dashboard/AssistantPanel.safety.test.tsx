@@ -116,6 +116,26 @@ describe('urgent words that are also about a home', () => {
     expect(await screen.findByRole('heading', { name: 'Georgia Courts: landlord and tenant' })).toBeInTheDocument();
   });
 
+  it('shows the custody pages too when custody is asked for with child support', async () => {
+    render(<AssistantPanel />);
+
+    await ask('I need help with child support and custody');
+
+    expect(await screen.findByRole('heading', { name: 'Georgia Courts: child custody' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Nebraska Child Support' })).toBeInTheDocument();
+    expect(screen.getByText(/^These pages are about custody of children\./)).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Nebraska Courts: families and children' })).toHaveLength(1);
+  });
+
+  it('offers housing help after urgent words that ask for it', async () => {
+    render(<AssistantPanel />);
+
+    await ask('I am in danger and need help with housing');
+
+    expect(await screen.findByRole('heading', { name: 'Georgia Courts: landlord and tenant' })).toBeInTheDocument();
+    expect(sent()).not.toContain('I am in danger and need help with housing');
+  });
+
   it('heads the custody pages with what to do when someone is being held', async () => {
     act(() => setLanguage('es'));
     render(<AssistantPanel />);

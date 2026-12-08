@@ -4,7 +4,7 @@ import { subscribeSessionChange } from '../session/sessionSignal';
 import { prepareOutsideStep, recordOutsideStep, type ReadyStep } from '../saveResume/outsideStep';
 import { detectOutsideQuestion, detectOutsideStatement, isPlainYes, type OutsideStep } from './myraOutsideActivity';
 import MyraResources, { resourceNames } from '../legal/MyraResources';
-import { detectResourceRequest, mentionsHome, type ResourceTopic } from './myraResourceRequest';
+import { detectResourceTopics, mentionsHome, type ResourceTopic } from './myraResourceRequest';
 import { setMyraSpeechActive } from '../voice/browserSpeech';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
 import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_PROVIDER_NAME, ANAM_TERMS_URL } from './anamDisclosure';
@@ -110,6 +110,7 @@ export default function AnamMyraPanel({
   lowData = false,
   onActiveChange,
   onNeedsAttention,
+  onEndedFaceOnly,
 }: {
   compact?: boolean;
   /** Show only Myra's video face, plus microphone controls while live. Nothing is unmounted. */
@@ -120,6 +121,8 @@ export default function AnamMyraPanel({
   onActiveChange?: (active: boolean) => void;
   /** A proposed change or a failure is waiting for the user. */
   onNeedsAttention?: (needed: boolean) => void;
+  /** A call ended while only her face was showing. */
+  onEndedFaceOnly?: () => void;
 }): JSX.Element {
   const { lang, t } = useI18n();
   const [phase, setPhase] = useState<Phase>('idle');
@@ -148,7 +151,7 @@ export default function AnamMyraPanel({
   const [outside, setOutside] = useState<ReadyStep | null>(null);
   const [outsideNotice, setOutsideNotice] = useState<OutsideMessage | null>(null);
   const outsideRef = useRef<ReadyStep | 'checking' | null>(null);
-  const [resourceTopic, setResourceTopic] = useState<ResourceTopic | null>(null);
+  const [resourceTopics, setResourceTopics] = useState<readonly ResourceTopic[]>([]);
   const forgetOutside = useCallback(() => {
     outsideRef.current = null;
     setOutside(null);
@@ -410,6 +413,13 @@ export default function AnamMyraPanel({
     onNeedsAttention?.(pendingAction !== null || error !== null);
   }, [pendingAction, error, onNeedsAttention]);
 
+  // The face alone cannot say what to do next, so the ending asks to be opened.
+  const faceOnlyRef = useRef(faceOnly);
+  faceOnlyRef.current = faceOnly;
+  useEffect(() => {
+    if ((phase === 'stopped' || phase === 'error') && faceOnlyRef.current) onEndedFaceOnly?.();
+  }, [phase, onEndedFaceOnly]);
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -472,7 +482,7 @@ export default function AnamMyraPanel({
     typedHandledRef.current = [];
     setUrgent(null);
     urgentHeardRef.current = new Set();
-    setResourceTopic(null);
+    setResourceTopics([]);
     greetedRef.current = false;
     setSessionReady(false);
     setAskForWords(false);
@@ -691,7 +701,7 @@ export default function AnamMyraPanel({
               pauseForUrgent(concern, 'spoken');
             }
             // Housing links, on screen only, when the urgent words are about a home.
-            if (!heardBefore && mentionsHome(caption.text)) setResourceTopic('housing');
+            if (!heardBefore && mentionsHome(caption.text)) setResourceTopics(['housing']);
             continue;
           }
           if (offeredMessagesRef.current.has(caption.id)) continue;
@@ -882,11 +892,12 @@ export default function AnamMyraPanel({
     // Something they say they did, or a plain yes to Myra's own question about it.
     const step = detectOutsideStatement(message) ?? (isPlainYes(message) ? detectOutsideQuestion(myraAsked) : null);
     if (step !== null) return offerOutsideStep(step);
-    const topic = detectResourceRequest(message);
-    if (topic !== null) {
-      setResourceTopic(topic);
+    const topics = detectResourceTopics(message);
+    const [topic, also] = topics;
+    if (topic !== undefined) {
+      setResourceTopics(topics);
       tellMyra(
-        `The app is showing these on screen, with links, what each does and its limits: ${resourceNames(topic).join('; ')}. Do not name other organisations or read out web addresses. You have not contacted anyone, cannot say whether they qualify, and must not give legal advice.${topic === 'child-support' ? CHILD_SUPPORT_CONTEXT : ''}`,
+        `The app is showing these on screen, with links, what each does and its limits: ${resourceNames(topic, also).join('; ')}. Do not name other organisations or read out web addresses. You have not contacted anyone, cannot say whether they qualify, and must not give legal advice.${topic === 'child-support' ? CHILD_SUPPORT_CONTEXT : ''}`,
       );
       return true;
     }
@@ -980,7 +991,7 @@ export default function AnamMyraPanel({
       setText('');
       noteActivity();
       pauseForUrgent(concern, 'typed');
-      if (mentionsHome(value)) setResourceTopic('housing');
+      if (mentionsHome(value)) setResourceTopics(['housing']);
       return;
     }
     try {
@@ -1277,7 +1288,9 @@ export default function AnamMyraPanel({
         </p>
       ) : null}
 
-      {phase === 'live' && resourceTopic !== null ? <MyraResources topic={resourceTopic} /> : null}
+      {phase === 'live' && resourceTopics[0] !== undefined ? (
+        <MyraResources topic={resourceTopics[0]} also={resourceTopics[1]} />
+      ) : null}
 
       {phase === 'live' && askForWords ? (
         <p className="anam-live-action-note" role="status">

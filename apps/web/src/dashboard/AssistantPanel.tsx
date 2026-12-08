@@ -13,7 +13,7 @@ import MyraResources from '../legal/MyraResources';
 import { detectNavigationRequest } from '../myra/myraNavigationRequest';
 import { detectUrgentConcern } from '../safety/detectUrgentConcern';
 import { showUrgentHelp } from '../safety/urgentSignal';
-import { detectResourceRequest, mentionsHome, type ResourceTopic } from '../myra/myraResourceRequest';
+import { detectResourceTopics, mentionsHome, type ResourceTopic } from '../myra/myraResourceRequest';
 import { prepareOutsideStep, recordOutsideStep, type ReadyStep, type Recorded } from '../saveResume/outsideStep';
 
 interface Topic {
@@ -191,7 +191,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
   const [error, setError] = useState<string | null>(null);
   const [checkIn, setCheckIn] = useState<ReadyStep | null>(null);
   const [checkResult, setCheckResult] = useState<CheckInResult | null>(null);
-  const [resourceTopic, setResourceTopic] = useState<ResourceTopic | null>(null);
+  const [resourceTopics, setResourceTopics] = useState<readonly ResourceTopic[]>([]);
   const [courtAsked, setCourtAsked] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inputId = useId();
@@ -220,7 +220,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         setBusy(false);
         setCheckIn(null);
         setCheckResult(null);
-        setResourceTopic(null);
+        setResourceTopics([]);
         setCourtAsked(false);
       }),
     [],
@@ -287,7 +287,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       setCheckIn(null);
       setCheckResult(null);
       // Housing links stay within reach when the urgent words are about a home.
-      setResourceTopic(mentionsHome(question) ? 'housing' : null);
+      setResourceTopics(mentionsHome(question) ? ['housing'] : []);
       setCourtAsked(false);
       showUrgentHelp(concern);
       return;
@@ -301,12 +301,12 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       await askAbout([step]);
       return;
     }
-    const topic = detectResourceRequest(question);
-    if (topic !== null) {
+    const topics = detectResourceTopics(question);
+    if (topics.length > 0) {
       setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: copy.resourcesListed }]);
       setQuery('');
       setError(null);
-      setResourceTopic(topic);
+      setResourceTopics(topics);
       return;
     }
     if (detectNavigationRequest(question) === 'court_records') {
@@ -437,7 +437,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         {checkResult === null ? '' : resultText(checkResult)}
       </p>
 
-      {resourceTopic !== null ? <MyraResources topic={resourceTopic} /> : null}
+      {resourceTopics[0] !== undefined ? <MyraResources topic={resourceTopics[0]} also={resourceTopics[1]} /> : null}
       {courtAsked ? (
         <p className="assistant-court-link">
           <a href="/dashboard/court-records">{copy.courtLink}</a>

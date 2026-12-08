@@ -133,10 +133,20 @@ function cardsFor(topic: ResourceTopic, lang: Language): Card[] {
   return directory('dir-lsc', 'dir-lawhelp', 'dir-usagov');
 }
 
-/** The names on screen, so the conversation model can be told what the person sees. */
-export const resourceNames = (topic: ResourceTopic): string[] => cardsFor(topic, 'en').map((card) => card.title);
+/** One list for everything asked about, with no page twice. */
+function cardsForAll(topics: readonly ResourceTopic[], lang: Language): Card[] {
+  const cards = topics.flatMap((topic) => cardsFor(topic, lang));
+  return cards.filter((card, index) => cards.findIndex((other) => other.sourceId === card.sourceId) === index);
+}
 
-export default function MyraResources({ topic }: { topic: ResourceTopic }): JSX.Element {
+const withAlso = (topic: ResourceTopic, also: ResourceTopic | undefined): ResourceTopic[] =>
+  also === undefined ? [topic] : [topic, also];
+
+/** The names on screen, so the conversation model can be told what the person sees. */
+export const resourceNames = (topic: ResourceTopic, also?: ResourceTopic): string[] =>
+  cardsForAll(withAlso(topic, also), 'en').map((card) => card.title);
+
+export default function MyraResources({ topic, also }: { topic: ResourceTopic; also?: ResourceTopic }): JSX.Element {
   const headingId = useId();
   const { lang } = useI18n();
   const copy = COPY[lang];
@@ -152,9 +162,15 @@ export default function MyraResources({ topic }: { topic: ResourceTopic }): JSX.
   return (
     <section className="myra-resources" aria-labelledby={headingId}>
       <h3 id={headingId}>{copy.heading}</h3>
-      {isReferralTopic(topic) ? <p className="myra-resources-topic">{TOPIC_COPY[lang][topic].note}</p> : null}
+      {withAlso(topic, also).map((subject) =>
+        isReferralTopic(subject) ? (
+          <p key={subject} className="myra-resources-topic">
+            {TOPIC_COPY[lang][subject].note}
+          </p>
+        ) : null,
+      )}
       <ul>
-        {cardsFor(topic, lang).map((card) => (
+        {cardsForAll(withAlso(topic, also), lang).map((card) => (
           <li key={card.sourceId}>
             <h4>{card.title}</h4>
             <p className="myra-resources-org">{card.official}</p>

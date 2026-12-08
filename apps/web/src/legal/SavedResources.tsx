@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { useI18n } from '../i18n/useI18n';
 import { useSavedResources } from './savedResourcesClient';
 import { SAVED_COPY } from './savedResourcesCopy';
+import { CUSTODY_WARNING, referralPagesFor } from './topicReferrals';
 import './savedResources.css';
 
 /** The signed-in account's saved official pages. */
@@ -64,6 +65,9 @@ export default function SavedResources(): JSX.Element {
                 </p>
                 {item[lang === 'es' ? 'summaryEs' : 'summaryEn'] ? (
                   <p className="saved-resources-summary">{item[lang === 'es' ? 'summaryEs' : 'summaryEn']}</p>
+                ) : null}
+                {referralPagesFor('custody').some((page) => page.sourceId === item.sourceId) ? (
+                  <p className="saved-resources-limits">{CUSTODY_WARNING[lang]}</p>
                 ) : null}
                 {item[lang === 'es' ? 'limitationsEs' : 'limitationsEn'] ? (
                   <p className="saved-resources-limits">

@@ -267,3 +267,27 @@ describe('a saved directory organisation in Spanish', () => {
     });
   });
 });
+
+/** Review finding B-05: a saved custody page keeps the owner's warning. */
+describe('a saved custody page', () => {
+  const custody = (sourceId: string) => ({ ...GA_LABOR, sourceId, title: sourceId });
+
+  it.each(['ref-ga-custody', 'ref-ne-families'])('%s says what to do if someone is being held', async (sourceId) => {
+    fakeServer({ saved: [custody(sourceId)] });
+    render(<SavedResources />);
+
+    expect(
+      await screen.findByText(/These pages are about custody of children\. If someone is being held by police or immigration/),
+    ).toBeVisible();
+    act(() => setLanguage('es'));
+    expect(screen.getByText(/Si la policía o inmigración tiene detenida a una persona/)).toBeVisible();
+  });
+
+  it('is the only kind that does', async () => {
+    fakeServer({ saved: [GA_LABOR] });
+    render(<SavedResources />);
+
+    expect(await screen.findByRole('link', { name: /Georgia Department of Labor/ })).toBeInTheDocument();
+    expect(screen.queryByText(/custody of children/)).not.toBeInTheDocument();
+  });
+});
