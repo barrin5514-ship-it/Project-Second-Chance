@@ -941,3 +941,8 @@ right now" to urgent help and the wording list ("Yes, fix all"). The Spanish equ
   failing test. Corrected in `9c191cc`, one older browser check steadied in `36eeb2e`. Review of the corrected work
   pending. Not complete until it passes.
 - Builder's reading, stricter than before: a press made while the signed-in account has changed is not saved.
+
+## 2026-12-08, 18:39: collapsible navigation passed code review
+
+- Passed at `7347424` after two corrections (not yet owner accepted). Independent browser check outstanding.
+- Open, low: SIDEBAR-05, a momentary width after an unnoticed sign-in change. Builder's recommendation: after the MVP.

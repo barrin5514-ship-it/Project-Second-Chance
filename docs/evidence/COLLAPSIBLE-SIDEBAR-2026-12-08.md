@@ -124,3 +124,13 @@ requires of Copy.
 - All browser tests (Chromium): **213 passed, 0 failed, 53 skipped**, 11.8 minutes.
 - Whole web suite: **1,825 passed, 0 failed**.
 - Both are builder runs. The final independent review follows; independent browser verification is still outstanding.
+
+## Addendum, 2026-12-08, 18:39: independent code review passed at `7347424`
+
+- Codex: **PASS**, no findings. Typecheck, 1,825 web tests and publication check passed; 8 late-reply probes passed.
+- Claude reviewer: **PASS** from source and Codex's evidence; it ran no commands.
+- Neither ran a browser. **Independent browser verification is still outstanding**, so this is not complete.
+- Open, low, not blocking (SIDEBAR-05): if the sign-in changes without this tab hearing of it and the button is then
+  pressed, the next dashboard page can show that width for a moment before reading the new account's own. Nothing is
+  saved or read across accounts.
+- Open, cosmetic: an extra blank line at the end of `tests/e2e/accessibility.spec.ts`.
