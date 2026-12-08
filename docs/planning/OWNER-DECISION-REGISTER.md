@@ -892,3 +892,8 @@ not hide it.
 After three review rounds the owner approved the recommended design ("Yes, do that"): show the custody pages for any
 custody request, headed by a plain warning for someone held by police or immigration, instead of guessing from wording.
 Built in `7d6618c`; independent review still needed.
+
+## 2026-12-08, afternoon: review findings A-09 and A-10
+
+The owner approved one more package A correction ("Yes, fix it"): set a past charge aside only when the person says it
+is their own, and recognise ordinary threats. Built in `93d2e6b`; independent review still needed.

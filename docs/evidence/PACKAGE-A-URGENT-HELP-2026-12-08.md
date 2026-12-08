@@ -234,3 +234,17 @@ approval. Proposed: set a past charge aside only when the speaker plainly says i
 wording.
 
 Same run, separate verdicts: housing access PASS, end-of-call wording PASS.
+
+## Addendum, 2026-12-08: A-09 and A-10 correction (`93d2e6b`)
+
+Approved by the owner ("Yes, fix it"). The past-charge rule is reversed: a charge for abuse is set aside only when the
+speaker calls it their own ("I was convicted of", "my conviction for", "me acusaron de", "tengo antecedentes por"), and
+not when it goes on to say who did it or to whom. Ordinary threats are added in English and Spanish; threats of
+eviction, foreclosure or a lawsuit are left as legal matters.
+
+One expectation changed with the design: "Is a charge of domestic violence able to be sealed?" now opens urgent help.
+
+Test first: 29 checks failed, then 5 files and 209 safety tests passed; typecheck passed apart from the known missing
+browser-test package in this copy. Comparisons against `71189da` and `deaf173` over 4542 phrases lost none; of 9450
+charge sentences none stopped being recognised, and 375 plain statements of one's own past charge still do not open
+urgent help. Recognition is still by phrasing. Builder checks only.
