@@ -283,6 +283,11 @@ describe('something urgent typed during a call', () => {
     // Claude finding A-05.
     ['We are in danger of losing our home, and our lives', 'danger'],
     ['Estamos en peligro de perder la casa, y la vida', 'danger'],
+    // Codex findings A-09 and A-10.
+    ['My partner has a conviction for domestic violence', 'partner-abuse'],
+    ['Mi madre tiene antecedentes por maltrato infantil', 'child-abuse'],
+    ['My partner is threatening to kill me', 'partner-abuse'],
+    ['Me está amenazando con un cuchillo', 'danger'],
   ])('holds back %j', async (words, concern) => {
     await goLive();
 

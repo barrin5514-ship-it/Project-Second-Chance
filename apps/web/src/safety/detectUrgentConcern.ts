@@ -12,6 +12,10 @@ const HARM = '(hit|hits|hitting|beat|beats|beating|chokes?|choked|choking|hurt|h
 const AGAINST_ADULT =
   '(hit|hits|hitting|beat|beats|beating|chokes?|choked|choking|hurt|hurts|hurting|threaten|threatens|threatened|threatening|abuses?|abused|abusing|stalks?|stalked|stalking)';
 
+const THREATEN_TO_HARM = '(threaten|threatens|threatened|threatening) to (kill|hurt|shoot|stab|beat) (me|us)\\b';
+/** Being threatened with these is a legal matter, not a danger. */
+const NOT_LEGAL_THREAT = '(?! with (eviction|foreclosure|a lawsuit|legal action))';
+
 /** "has been hitting", "keeps hurting" and the like. */
 const ONGOING = '((has|have|had) been |has |had |is |was |keeps |just )?';
 
@@ -57,6 +61,9 @@ const CHILD_ABUSE = rules([
 
 const PARTNER_ABUSE = rules([
   `${PARTNER} ${ONGOING}${AGAINST_ADULT} (me|us)\\b`,
+  `${PARTNER} ${ONGOING}${THREATEN_TO_HARM}`,
+  `${PARTNER} (will|would|wants to|is gonna) (kill|shoot|stab|hurt) (me|us)\\b`,
+  `being threatened by (my )?${PARTNER}\\b`,
   `(scared|afraid|terrified) of my ${PARTNER}\\b`,
   `my ${PARTNER} is abusive`,
   "(i am|im|i'm) being abused",
@@ -72,6 +79,13 @@ const DANGER = rules([
   "(i am|im|i'm|we are|we're) in (immediate )?danger",
   "(is|are|'s|'re) (trying|going) to (kill|hurt|shoot|stab) (me|us)\\b",
   '(has|pulled|holding) a (gun|knife)\\b',
+  THREATEN_TO_HARM,
+  "(he|she|they|someone)( will| would|'ll|'d| wants to| is gonna|'s gonna) (kill|shoot|stab|hurt) (me|us)\\b",
+  `(he|she|they|someone)( is|'s| are|'re| has| has been| have been| keeps)? (threatens|threatened|threatening) (me|us)\\b${NOT_LEGAL_THREAT}`,
+  "(i am|im|i'm|we are|we're) being threatened\\b(?! (with|by))",
+  'being threatened (by (him|her|them)|with (a |an )?(gun|knife|weapon))\\b',
+  '(me|nos) (esta|estan|estaba|sigue|siguen|ha estado) amenazando\\b(?! con (desaloj|desahuci|una demanda|demandar))',
+  '(me|nos) (ha |han )?(amenaza|amenazan|amenazo|amenazaron|amenazado) (de muerte|con (un |una )?(arma|cuchillo|pistola|matar))',
   "(am|are|i'm|im|we're) being attacked",
   "(he|she|they|someone)('s| is| are|'re) (hitting|beating|choking|strangling|attacking|stabbing|hurting) (me|us)\\b",
   '(breaking|broke) into (my|our) (house|home|apartment)',
@@ -83,16 +97,22 @@ const DANGER = rules([
 ]);
 
 /**
- * Your own past charge for abuse, asked about, is a legal question. Only the
- * offence the charge itself names is set aside: whatever is said before or after
- * it is read as usual, and so is a charge against someone else.
+ * Your own past charge for abuse, asked about, is a legal question. It is set
+ * aside only when you say it is yours ("I was convicted of", "my conviction
+ * for"); any other wording is read as usual, so unclear wording opens urgent
+ * help. Only the offence the charge names is set aside, never what else is said.
  */
-const SOMEONE_ELSE =
-  'he|she|they|husband|wife|partner|boyfriend|girlfriend|ex|dad|mom|father|mother|stepdad|stepmom|uncle|el|ella|esposo|esposa|marido|pareja|novio|novia|papa|mama|padre|madre|padrastro|madrastra';
+const OWN_CHARGE = [
+  String.raw`(?:i (?:was|am|have been|had been|got)|i'm|im|i've been|ive been) (?:(?:once|previously|also|wrongly|falsely) )?(?:charged|convicted|arrested) (?:with|for|of|on)`,
+  String.raw`(?:i (?:have|had|got)|i've(?: got)?|ive(?: got)?) (?:(?:a|an) )?(?:(?:criminal|misdemeanor|felony|past|old|prior) )?(?:charge|conviction|record) (?:for|of|on)`,
+  String.raw`my (?:(?:criminal|misdemeanor|felony|past|old|prior) )?(?:charge|conviction|arrest|record) (?:for|of|on)`,
+  String.raw`(?:me acusaron|(?:fui|he sido) (?:acusado|acusada|condenado|condenada)|(?:tengo|mis) antecedentes) (?:de|por)`,
+].join('|');
 const PAST_CHARGE = new RegExp(
-  String.raw`(?<!\b(?:${SOMEONE_ELSE}) (?:(?:was|were|is|has|had|got|gets|been|fue|esta|ha|sido|lo|la) ){0,3})` +
-    String.raw`\b(?:(?:charged|charge|convicted|conviction|arrested|record) (?:with|for|of|on)|(?:acusaron|acusado|acusada|condenado|condenada|antecedentes) (?:de|por))` +
-    String.raw` (?:(?:a|an|the|un|una) )?(?:(?:misdemeanor|felony|past|old|prior) )?(?:domestic violence|child abuse|violencia domestica|maltrato infantil|abuso infantil)\b`,
+  String.raw`\b(?:${OWN_CHARGE}) (?:(?:a|an|the|un|una) )?(?:(?:misdemeanor|felony|past|old|prior) )?` +
+    String.raw`(?:domestic violence|child abuse|violencia domestica|maltrato infantil|abuso infantil)\b` +
+    // Followed by who did it, or to whom: more than a record, so read as usual.
+    String.raw`(?!(?: \w+)? (?:(?:against|by|from) (?:me|us|him|her|them|my|his|their)\b|(?:(?:de|por) parte de|contra) ))`,
   'g',
 );
 

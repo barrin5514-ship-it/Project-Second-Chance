@@ -136,8 +136,71 @@ describe('a past charge never hides a present danger', () => {
     'I have a conviction for child abuse from 2015',
     'Fui condenado por violencia doméstica',
     'Tengo antecedentes por maltrato infantil',
-    'Is a charge of domestic violence able to be sealed?',
+    'How do I expunge my conviction for domestic violence?',
+    "I've been charged with child abuse and need a lawyer",
+    'I was wrongly convicted of domestic violence',
+    'He sentido vergüenza porque fui acusada de maltrato infantil',
   ])('still treats your own past charge as a legal question: "%s"', (words) => {
+    expect(detectUrgentConcern(words)).toBeNull();
+  });
+});
+
+/**
+ * Review findings A-09 and A-10, correction approved by the owner on
+ * 2026-12-08: a charge is set aside only when the speaker says it is their own,
+ * and ordinary threats are recognised.
+ */
+describe('a charge the speaker does not call their own', () => {
+  it.each([
+    'My parent was charged with child abuse',
+    'My partner has a conviction for domestic violence',
+    "My father's conviction for child abuse worries me",
+    'Mi pareja tiene antecedentes por violencia doméstica',
+    'Mi madre tiene antecedentes por maltrato infantil',
+    'Her brother was convicted of domestic violence and lives with us',
+    'The man next door has a record for child abuse',
+    'Su papá fue condenado por maltrato infantil',
+    'I have a record of domestic violence by my husband',
+    'I had him arrested for domestic violence and he is out',
+    // Asked about nobody in particular: urgent help is shown, on purpose.
+    'Is a charge of domestic violence able to be sealed?',
+    'Can a conviction for domestic violence be sealed?',
+  ])('recognises "%s"', (words) => {
+    expect(detectUrgentConcern(words)).not.toBeNull();
+  });
+});
+
+describe('ordinary threats', () => {
+  it.each([
+    ['My partner is threatening to kill me', 'partner-abuse'],
+    ['I am being threatened by my partner', 'partner-abuse'],
+    ['My husband said he will kill me', 'danger'],
+    ['My boyfriend wants to kill me', 'partner-abuse'],
+    ['He will kill me tonight', 'danger'],
+    ["He's going to be back and he'll hurt us", 'danger'],
+    ['She threatened to kill me', 'danger'],
+    ['He keeps threatening me', 'danger'],
+    ['I am being threatened', 'danger'],
+    ['I am being threatened with a knife', 'danger'],
+    ['Me está amenazando con un cuchillo', 'danger'],
+    ['Me amenazó de muerte', 'danger'],
+    ['Nos amenaza con matarnos', 'danger'],
+    ['Me están amenazando', 'danger'],
+  ])('%s', (words, concern) => {
+    expect(detectUrgentConcern(words)).toBe(concern);
+  });
+
+  it.each([
+    'My landlord is threatening to evict me',
+    'I am being threatened with eviction',
+    'They are threatening us with a lawsuit',
+    'I am being threatened by a debt collector',
+    'The company threatened to sue me',
+    'Me están amenazando con desalojarme',
+    'Me amenazan con una demanda',
+    'This rent increase will kill me',
+    'He will help me with the forms',
+  ])('leaves %j alone', (words) => {
     expect(detectUrgentConcern(words)).toBeNull();
   });
 });
