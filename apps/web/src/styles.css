@@ -413,3 +413,12 @@ body a.psc-skip-link {
   font-size: 0.75rem;
   text-align: center;
 }
+
+/* A focus outline must show against what surrounds the control (3:1). These
+   links sit on navy bands, where the usual blue outline nearly disappears. */
+body .account-header a:focus-visible,
+body .cases-page > header a:focus-visible,
+body .legal-page > header a:focus-visible {
+  outline: 3px solid #f6dfa4;
+  outline-offset: 2px;
+}

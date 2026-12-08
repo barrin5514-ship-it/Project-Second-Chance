@@ -4,7 +4,10 @@ import { test, expect, type Page } from '@playwright/test';
  * Text stays readable, and focus stays visible, while a control is hovered,
  * focused or pressed. Each state is forced on every control in turn (so nothing
  * is skipped because another element covers it) and the text is measured against
- * what is behind it: WCAG AA 4.5:1, or 3:1 for large text.
+ * what is behind it: WCAG AA 4.5:1, or 3:1 for large text. That includes what is
+ * typed into a field, its placeholder and the chosen option of a list. A focus
+ * indicator counts only if it differs from rest, reaches 3:1 against what
+ * surrounds the control and is not clipped away.
  *
  * Not measured: text laid over a picture or video. This supplements a manual
  * pass; it does not certify WCAG conformance. Chromium only.
@@ -19,9 +22,15 @@ const STATES: Array<{ name: string; pseudo: string[] }> = [
   { name: 'pressed', pseudo: ['hover', 'active'] },
 ];
 
+/** One way a control can show focus: how it looks, and its contrast with its surroundings. */
+interface Indicator {
+  look: string;
+  ratio: number;
+}
+
 interface Reading {
   low: string[];
-  ring: string;
+  indicators: Indicator[];
 }
 
 /** Runs in the page. */
@@ -78,13 +87,15 @@ function read(probe: number): Reading {
    * is painted at the spot counts, not only ancestors: a header can lie over a
    * dark hero that is its sibling.
    */
-  const behind = (node: Element): Rgba[] | null => {
+  const behind = (node: Element, withItself = true): Rgba[] | null => {
     node.scrollIntoView({ block: 'center', inline: 'center' });
     const box = node.getBoundingClientRect();
     const painted = document.elementsFromPoint(box.left + Math.min(box.width / 2, 8), box.top + box.height / 2);
     const from = painted.indexOf(node);
     let chain: Element[] = from < 0 ? [] : painted.slice(from).reverse();
     if (chain.length === 0) for (let at: Element | null = node; at; at = at.parentElement) chain.unshift(at);
+    // What surrounds a control is everything under it, without the control or its content.
+    if (!withItself) chain = chain.filter((at) => !node.contains(at));
     let colours: Rgba[] = [[255, 255, 255, 1]];
     let picture = false;
     for (const at of chain) {
@@ -126,36 +137,95 @@ function read(probe: number): Reading {
     return picture ? null : colours;
   };
 
-  const el = document.querySelector(`[data-psc-probe="${probe}"]`);
-  if (!el) return { low: [], ring: '' };
-  const style = getComputedStyle(el);
-  const outline =
-    style.outlineStyle !== 'none' && (style.outlineStyle === 'auto' || parseFloat(style.outlineWidth) >= 2)
-      ? `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`
-      : 'none';
+  const el = document.querySelector<HTMLElement>(`[data-psc-probe="${probe}"]`);
+  if (!el) return { low: [], indicators: [] };
+
   const low: string[] = [];
+  const check = (holder: Element, words: string, colour: string, opacity = 1): void => {
+    const backs = behind(holder);
+    if (!backs) return;
+    const own = getComputedStyle(holder);
+    let alpha = opacity;
+    for (let at: Element | null = holder; at; at = at.parentElement) alpha *= Number(getComputedStyle(at).opacity);
+    const ink = rgba(colour);
+    const worst = Math.min(...backs.map((back) => ratio(over([ink[0], ink[1], ink[2], ink[3] * alpha], back), back)));
+    const size = parseFloat(own.fontSize);
+    const need = size >= 24 || (size >= 18.66 && Number(own.fontWeight) >= 700) ? 3 : 4.5;
+    if (worst < need - 0.01) low.push(`"${words.slice(0, 50)}" ${worst.toFixed(2)}:1 (needs ${need}:1)`);
+  };
+  const shown = (holder: Element): boolean => {
+    if (!holder.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    const box = holder.getBoundingClientRect();
+    return box.width > 2 && box.height > 2 && box.right > 0 && box.bottom + window.scrollY > 0;
+  };
+
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let text = walker.nextNode(); text; text = walker.nextNode()) {
     const words = (text.textContent ?? '').trim().replace(/\s+/g, ' ');
     const holder = text.parentElement;
     if (!words || !/[\p{L}\p{N}]/u.test(words) || !holder || holder.tagName === 'OPTION') continue;
-    if (!holder.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
-    const box = holder.getBoundingClientRect();
-    if (box.width <= 2 || box.height <= 2 || box.right <= 0 || box.bottom + window.scrollY <= 0) continue;
-    const backs = behind(holder);
-    if (!backs) continue;
-    const own = getComputedStyle(holder);
-    let alpha = 1;
-    for (let at: Element | null = holder; at; at = at.parentElement) alpha *= Number(getComputedStyle(at).opacity);
-    const colour = rgba(own.color);
-    const worst = Math.min(
-      ...backs.map((back) => ratio(over([colour[0], colour[1], colour[2], colour[3] * alpha], back), back)),
-    );
-    const size = parseFloat(own.fontSize);
-    const need = size >= 24 || (size >= 18.66 && Number(own.fontWeight) >= 700) ? 3 : 4.5;
-    if (worst < need - 0.01) low.push(`"${words.slice(0, 50)}" ${worst.toFixed(2)}:1 (needs ${need}:1)`);
+    if (shown(holder)) check(holder, words, getComputedStyle(holder).color);
   }
-  return { low, ring: `${outline} | ${style.boxShadow} | ${style.borderTopColor} ${style.borderTopWidth}` };
+
+  // Field text is not a text node, so it is read from the field itself.
+  const noText = ['checkbox', 'radio', 'range', 'color', 'file', 'image', 'hidden'];
+  if (el instanceof HTMLSelectElement && shown(el)) {
+    check(el, el.selectedOptions[0]?.text ?? '(chosen option)', getComputedStyle(el).color);
+  } else if ((el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !noText.includes(el.type))) && shown(el)) {
+    check(el, el.value || '(typed text)', getComputedStyle(el).color);
+    if (el.placeholder && !el.value) {
+      const hint = getComputedStyle(el, '::placeholder');
+      check(el, el.placeholder, hint.color, Number(hint.opacity));
+    }
+  }
+
+  const style = getComputedStyle(el);
+  /** Contrast with the surroundings; over a picture it cannot be measured, so it is not refused. */
+  const against = (colour: string, inside: boolean): number => {
+    const backs = behind(el, inside);
+    if (!backs) return 21;
+    const ink = rgba(colour);
+    return Math.min(...backs.map((back) => ratio(over(ink, back), back)));
+  };
+  /** True when every side of the outline falls outside a box that cuts off its content. */
+  const clipped = (offset: number): boolean => {
+    if (offset < 0) return false;
+    const own = el.getBoundingClientRect();
+    for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) {
+      const overflow = getComputedStyle(at);
+      if (overflow.overflowX === 'visible' && overflow.overflowY === 'visible') continue;
+      const area = at.getBoundingClientRect();
+      if (
+        area.left >= own.left - offset &&
+        area.top >= own.top - offset &&
+        area.right <= own.right + offset &&
+        area.bottom <= own.bottom + offset
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const indicators: Indicator[] = [];
+  const offset = parseFloat(style.outlineOffset);
+  const width = parseFloat(style.outlineWidth);
+  let outline: Indicator = { look: 'none', ratio: 0 };
+  if (style.outlineStyle === 'auto') outline = { look: 'auto', ratio: 21 };
+  else if (style.outlineStyle !== 'none' && width >= 2) {
+    outline = {
+      look: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
+      ratio: clipped(offset) ? 0 : against(style.outlineColor, offset < 0),
+    };
+  }
+  indicators.push(outline);
+  const shadows = style.boxShadow.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/g) ?? [];
+  indicators.push({ look: style.boxShadow, ratio: Math.max(0, ...shadows.map((colour) => against(colour, false))) });
+  indicators.push({
+    look: `${style.borderTopColor} ${style.borderTopWidth}`,
+    ratio: parseFloat(style.borderTopWidth) > 0 ? against(style.borderTopColor, false) : 0,
+  });
+  return { low, indicators };
 }
 
 async function audit(page: Page, where: string, found: Set<string>): Promise<void> {
@@ -185,14 +255,16 @@ async function audit(page: Page, where: string, found: Set<string>): Promise<voi
       const kind = `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`;
       return `${kind} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
     }, probe);
-    let restingRing = '';
+    let resting: Indicator[] = [];
     for (const state of STATES) {
       await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: state.pseudo });
       const reading = await page.evaluate(read, probe);
       for (const line of reading.low) found.add(`${where} [${state.name}] ${label}: ${line}`);
-      if (state.name === 'resting') restingRing = reading.ring;
-      if (state.name === 'focus' && !label.startsWith('label.') && reading.ring === restingRing) {
-        found.add(`${where} [focus] ${label}: no visible focus indicator`);
+      if (state.name === 'resting') resting = reading.indicators;
+      const seen = reading.indicators.some((now, kind) => now.look !== resting[kind]?.look && now.ratio >= 3);
+      if (state.name === 'focus' && !label.startsWith('label.') && !seen) {
+        const best = Math.max(0, ...reading.indicators.map((now) => now.ratio));
+        found.add(`${where} [focus] ${label}: no visible focus indicator (best ${best.toFixed(2)}:1, needs 3:1)`);
       }
     }
     await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
@@ -209,6 +281,42 @@ async function visit(page: Page, route: string, found: Set<string>): Promise<voi
 
 test.describe('readable interactive states', () => {
   test.setTimeout(600_000);
+
+  // The check is only worth something if it notices what is wrong.
+  test('reports faint field text and faint or hidden focus indicators', async ({ page }) => {
+    await page.setContent(`
+      <style>
+        body { background: #fffdf8; color: #102237; font: 16px sans-serif; }
+        input, select, button { background: #fff; color: #102237; border: 1px solid #102237; margin: 12px; }
+        #value { color: #cfcfcf; }
+        #placeholder::placeholder { color: #d4d4d4; }
+        #select { color: #cfcfcf; }
+        #faint:focus-visible { outline: 3px solid #f6dfa4; outline-offset: 2px; }
+        #clear:focus-visible { outline: 3px solid transparent; outline-offset: 2px; }
+        .clip { overflow: hidden; display: inline-block; margin: 12px; }
+        .clip button { margin: 0; }
+        #clipped:focus-visible { outline: 3px solid #1b5fd1; outline-offset: 4px; }
+        #good:focus-visible { outline: 3px solid #1b5fd1; outline-offset: 2px; }
+      </style>
+      <input id="value" aria-label="value" value="Typed words">
+      <input id="placeholder" aria-label="placeholder" placeholder="Hint words">
+      <select id="select" aria-label="select"><option>Chosen words</option></select>
+      <button id="faint">faint</button>
+      <button id="clear">clear</button>
+      <span class="clip"><button id="clipped">clipped</button></span>
+      <button id="good">good</button>`);
+    const found = new Set<string>();
+    await audit(page, 'self', found);
+    const report = [...found].join(String.fromCharCode(10));
+
+    expect(report).toContain('"Typed words"');
+    expect(report).toContain('"Hint words"');
+    expect(report).toContain('"Chosen words"');
+    for (const name of ['faint', 'clear', 'clipped']) {
+      expect(report).toContain(`[focus] button. "${name}": no visible focus indicator`);
+    }
+    expect(report).not.toContain('"good"');
+  });
 
   test('signed-out screens', async ({ page }) => {
     const found = new Set<string>();

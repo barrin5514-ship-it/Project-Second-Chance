@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import LegalPage from './LegalPage';
+import { announceSessionChange } from '../session/sessionSignal';
 
 const SESSION_HEADER = 'x-psc-session-ref';
 const TITLE = 'Synthetic notice title';
@@ -500,6 +501,48 @@ describe('R1 controls: existing lifecycle behavior is preserved', () => {
     expect(world.retrieveSignals[0]!.aborted).toBe(true);
     gate.release();
     await settle();
+    expectNoResult();
+  });
+});
+
+describe('a search made right after signing out elsewhere is answered', () => {
+  /** Signs out in "another tab" and holds back this page's own who-is-signed-in check. */
+  async function signOutElsewhere(world: ReturnType<typeof fakeServer>) {
+    const check = deferred();
+    const before = world.meCalls;
+    world.session = null;
+    world.meGate = check.promise;
+    announceSessionChange();
+    await waitFor(() => expect(world.meCalls).toBe(before + 1));
+    return check;
+  }
+
+  it('keeps a search that is still running when the check says nobody is signed in', async () => {
+    const world = fakeServer();
+    const { user } = renderPage();
+    await showResultFor(user, 'user-a');
+    const check = await signOutElsewhere(world);
+    const searching = deferred();
+    world.meGate = searching.promise;
+    await search(user);
+    check.release();
+    await settle();
+    searching.release();
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(/sign in is required/i);
+    expectNoResult();
+  });
+
+  it('keeps the sign-in message when the check answers after the search', async () => {
+    const world = fakeServer();
+    const { user } = renderPage();
+    await showResultFor(user, 'user-a');
+    const check = await signOutElsewhere(world);
+    await search(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/sign in is required/i);
+    check.release();
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(/sign in is required/i);
     expectNoResult();
   });
 });

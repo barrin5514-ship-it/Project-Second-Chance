@@ -1456,3 +1456,8 @@
   font-size: 0.82rem;
   line-height: 1.4;
 }
+
+/* The capability band is cream, so the page's pale gold outline does not show. */
+.landing .landing-capability:focus-visible {
+  outline-color: #1b5fd1;
+}

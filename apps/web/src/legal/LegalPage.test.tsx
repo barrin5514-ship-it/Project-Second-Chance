@@ -181,7 +181,7 @@ describe('LegalPage', () => {
       await user.type(screen.getByLabelText(/question or search phrase/i), 'notice');
       await user.click(screen.getByRole('button', { name: /search sample sources/i }));
       expect(await screen.findByText(/legal retrieval is unavailable/i)).toBeInTheDocument();
-      expect(screen.queryByText(/Verified synthetic claim/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Verified sample claim/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/Synthetic supported claim/)).not.toBeInTheDocument();
       expect(screen.queryByText(/Synthetic notice title/)).not.toBeInTheDocument();
       unmount();

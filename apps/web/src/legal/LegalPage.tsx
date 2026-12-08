@@ -144,7 +144,10 @@ export default function LegalPage({
       // Only the newest check may establish trust or reveal a held result.
       if (!isLatest) return;
       if (current === null) {
-        reset();
+        // Nothing is held for anyone (a held session was handled above), so
+        // there is nothing to take down. Clearing here cancelled a search made
+        // while this check was out, or removed its sign-in message.
+        setWithheld(false);
         return;
       }
       bind(current);
