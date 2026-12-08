@@ -35,12 +35,12 @@ test.describe('complete local guided journey', () => {
     });
 
     await page.goto('/dashboard?guidance=guided', { waitUntil: 'networkidle' });
-    await expect(page.getByRole('heading', { name: /start with the fictional notice/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /start with the sample notice/i })).toBeVisible();
     await page.getByRole('button', { name: /open document review/i }).click();
     await expect(page).toHaveURL(/\/dashboard\/review$/);
 
     await expect(page.getByRole('heading', { level: 1, name: /document review/i })).toBeVisible();
-    await page.getByRole('button', { name: /run the fictional review/i }).click();
+    await page.getByRole('button', { name: /run the sample review/i }).click();
     await expect(page.getByRole('heading', { name: /review what myra found/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /read this review aloud/i })).toBeVisible();
     await page.getByRole('button', { name: /read this review aloud/i }).click();
