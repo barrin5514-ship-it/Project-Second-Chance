@@ -99,6 +99,7 @@ const en = {
   selectedNote:
     'Selected for this session only. Not attached to your account or saved, and not proof of identity. If you need to connect a real case, use the official court process and qualified help.',
   clear: 'Clear selection',
+  noJuvenile: 'Juvenile records are not searched. Do not enter a child’s name or details.',
 };
 
 const COPY: Record<Language, typeof en> = {
@@ -109,6 +110,7 @@ const COPY: Record<Language, typeof en> = {
     boundary:
       'Búsqueda simulada. No son registros judiciales reales, y que coincida un nombre no demuestra que un registro sea suyo.',
     nothingUsed: 'No se usan registros, identificadores ni sistemas judiciales reales. No se guarda nada.',
+    noJuvenile: 'No se buscan expedientes de menores. No escriba el nombre ni los datos de un menor.',
     state: 'Estado',
     georgia: 'Georgia',
     nebraska: 'Nebraska',
@@ -193,6 +195,7 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
         {copy.boundary}
       </p>
       <p className="court-checked">{copy.nothingUsed}</p>
+      <p className="court-checked">{copy.noJuvenile}</p>
 
       <div role="group" aria-labelledby={`${searchId}-guide`} className="court-guide">
         <h3 id={`${searchId}-guide`}>{copy.guide}</h3>

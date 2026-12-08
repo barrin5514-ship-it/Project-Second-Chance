@@ -1,0 +1,219 @@
+/**
+ * Package A (owner approved 2026-12-07): when a live conversation touches an
+ * urgent safety concern, help is shown and the microphone is paused, without
+ * suggesting that anything already sent can be taken back.
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const sdk = vi.hoisted(() => {
+  const listeners = new Map<string, ((arg?: unknown) => void)[]>();
+  const tools = new Map<string, { onStart: (payload: { arguments: Record<string, unknown> }) => Promise<string> }>();
+  const client = {
+    registerToolCallHandler: vi.fn(
+      (name: string, handler: { onStart: (payload: { arguments: Record<string, unknown> }) => Promise<string> }) => {
+        tools.set(name, handler);
+        return () => tools.delete(name);
+      },
+    ),
+    tool: (name: string, args: Record<string, unknown>) => tools.get(name)!.onStart({ arguments: args }),
+    addListener: vi.fn((event: string, callback: (arg?: unknown) => void) => {
+      listeners.set(event, [...(listeners.get(event) ?? []), callback]);
+    }),
+    removeListener: vi.fn(),
+    streamToVideoElement: vi.fn(async (): Promise<void> => undefined),
+    stopStreaming: vi.fn((): Promise<void> => Promise.resolve()),
+    sendUserMessage: vi.fn(),
+    addContext: vi.fn((_content: string) => undefined),
+    talk: vi.fn(async (_content: string): Promise<void> => undefined),
+    muteInputAudio: vi.fn(() => ({ isMuted: true })),
+    unmuteInputAudio: vi.fn(() => ({ isMuted: false })),
+    emit(event: string, arg?: unknown) {
+      for (const callback of listeners.get(event) ?? []) callback(arg);
+    },
+    reset() {
+      listeners.clear();
+      client.talk.mockClear();
+      client.addContext.mockClear();
+    },
+  };
+  return {
+    client,
+    createClient: vi.fn(() => client),
+    AnamEvent: {
+      CONNECTION_ESTABLISHED: 'CONNECTION_ESTABLISHED',
+      SESSION_READY: 'SESSION_READY',
+      CONNECTION_CLOSED: 'CONNECTION_CLOSED',
+      MIC_PERMISSION_DENIED: 'MIC_PERMISSION_DENIED',
+      MESSAGE_HISTORY_UPDATED: 'MESSAGE_HISTORY_UPDATED',
+      MESSAGE_STREAM_EVENT_RECEIVED: 'MESSAGE_STREAM_EVENT_RECEIVED',
+    },
+  };
+});
+const anam = vi.hoisted(() => ({
+  requestAnamToken: vi.fn(async () => ({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1' })),
+  reportAnamAttempt: vi.fn(async () => true),
+}));
+
+vi.mock('@anam-ai/js-sdk', () => ({ createClient: sdk.createClient, AnamEvent: sdk.AnamEvent }));
+vi.mock('./anamClient', () => anam);
+
+import AnamMyraPanel from './AnamMyraPanel';
+import { resetBrowserSpeechStateForTests } from '../voice/browserSpeech';
+import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
+import { en } from '../i18n/messages/en';
+import { es } from '../i18n/messages/es';
+import { subscribeUrgentHelp } from '../safety/urgentSignal';
+
+let shown: (string | null)[] = [];
+let unsubscribe: () => void;
+
+beforeEach(() => {
+  sdk.client.reset();
+  sdk.client.muteInputAudio.mockClear();
+  sdk.client.sendUserMessage.mockClear();
+  sdk.client.stopStreaming.mockClear();
+  resetBrowserSpeechStateForTests();
+  window.history.replaceState(null, '', '/dashboard');
+  shown = [];
+  unsubscribe = subscribeUrgentHelp((concern) => shown.push(concern));
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  unsubscribe();
+  act(() => {
+    setLanguage('en');
+    resetLanguageForTests();
+  });
+  vi.useRealTimers();
+});
+
+async function goLive(consent = /I agree to a live Anam avatar session/i, start = en.live.start): Promise<void> {
+  render(<AnamMyraPanel />);
+  fireEvent.click(screen.getByRole('checkbox', { name: consent }));
+  fireEvent.click(screen.getByRole('button', { name: start }));
+  await act(async () => {
+    await Promise.resolve();
+  });
+  await act(async () => {
+    sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    sdk.client.emit(sdk.AnamEvent.SESSION_READY);
+  });
+}
+
+const contexts = () => sdk.client.addContext.mock.calls.map((call) => String(call[0])).join(String.fromCharCode(10));
+
+function type(message: string): void {
+  const box = screen.getByLabelText(en.live.textLabel);
+  fireEvent.change(box, { target: { value: message } });
+  fireEvent.submit(box.closest('form')!);
+}
+
+const say = (id: string, content: string) =>
+  act(async () => {
+    sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ id, role: 'user', content }]);
+  });
+
+describe('before a live call', () => {
+  it('warns that speech goes to Anam and points urgent matters elsewhere', () => {
+    render(<AnamMyraPanel />);
+
+    expect(screen.getByText(en.live.urgentBefore)).toBeInTheDocument();
+    expect(en.live.urgentBefore).toMatch(/sent to Anam/);
+    expect(en.live.urgentBefore).toMatch(/Urgent help/);
+  });
+
+  it('tells Myra, not only the phrase check, to ask for no details', async () => {
+    await goLive();
+
+    expect(contexts()).toMatch(/do not ask for details/i);
+    expect(contexts()).toMatch(/never ask for a child's name/i);
+  });
+});
+
+describe('something urgent said aloud', () => {
+  it('pauses the microphone, shows help and says what pausing cannot do', async () => {
+    await goLive();
+
+    await say('u1', 'My husband hits me');
+
+    expect(sdk.client.muteInputAudio).toHaveBeenCalledTimes(1);
+    expect(shown).toEqual(['partner-abuse']);
+    expect(screen.getByText(en.live.pausedSpoken)).toBeInTheDocument();
+    expect(en.live.pausedSpoken).toMatch(/already said was sent to Anam/);
+    expect(en.live.pausedSpoken).toMatch(/does not take it back/);
+    expect(screen.getByRole('button', { name: en.live.unmute })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: en.live.actionHeading })).not.toBeInTheDocument();
+  });
+
+  it('does not pause again for the same words, so the person stays in charge', async () => {
+    await goLive();
+    await say('u1', 'My husband hits me');
+    fireEvent.click(screen.getByRole('button', { name: en.live.unmute }));
+
+    await say('u1', 'My husband hits me');
+
+    expect(sdk.client.muteInputAudio).toHaveBeenCalledTimes(1);
+    expect(shown).toHaveLength(1);
+  });
+
+  it('ends the call if the microphone cannot be paused', async () => {
+    await goLive();
+    sdk.client.muteInputAudio.mockImplementationOnce(() => {
+      throw new Error('no mute');
+    });
+
+    await say('u1', 'I want to kill myself');
+
+    expect(sdk.client.stopStreaming).toHaveBeenCalled();
+    expect(screen.queryByText(en.live.pausedSpoken)).not.toBeInTheDocument();
+    expect(shown).toEqual(['self-harm']);
+  });
+
+  it('shows help again from the notice', async () => {
+    await goLive();
+    await say('u1', 'My husband hits me');
+
+    fireEvent.click(screen.getByRole('button', { name: en.live.showUrgent }));
+
+    expect(shown).toEqual(['partner-abuse', 'partner-abuse']);
+  });
+
+  it('speaks Spanish when Spanish is chosen', async () => {
+    act(() => setLanguage('es'));
+    await goLive(/Acepto una sesión/i, es.live.start);
+
+    await say('u1', 'Mi esposo me pega');
+
+    expect(screen.getByText(es.live.pausedSpoken)).toBeInTheDocument();
+    expect(es.live.pausedSpoken).toMatch(/no lo retira/);
+    expect(es.live.urgentBefore).toMatch(/Anam/);
+  });
+});
+
+describe('something urgent typed during a call', () => {
+  it('is held back from Anam, and says so', async () => {
+    await goLive();
+    sdk.client.addContext.mockClear();
+
+    type('Someone is abusing my daughter');
+
+    expect(sdk.client.sendUserMessage).not.toHaveBeenCalled();
+    expect(sdk.client.addContext).not.toHaveBeenCalled();
+    expect(sdk.client.muteInputAudio).toHaveBeenCalledTimes(1);
+    expect(shown).toEqual(['child-abuse']);
+    expect(screen.getByText(en.live.pausedTyped)).toBeInTheDocument();
+    expect(en.live.pausedTyped).toMatch(/was not sent to Anam/);
+    expect(screen.queryByText('Someone is abusing my daughter')).not.toBeInTheDocument();
+  });
+
+  it('leaves ordinary messages alone', async () => {
+    await goLive();
+
+    type('What does this notice mean?');
+
+    expect(sdk.client.sendUserMessage).toHaveBeenCalledWith('What does this notice mean?');
+    expect(sdk.client.muteInputAudio).not.toHaveBeenCalled();
+    expect(shown).toEqual([]);
+  });
+});

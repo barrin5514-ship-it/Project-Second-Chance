@@ -223,6 +223,14 @@ export const es: Messages = {
     end: 'Terminar la conversación en vivo',
     mute: 'Silenciar el micrófono',
     unmute: 'Activar el micrófono',
+    urgentBefore:
+      "Su voz se envía a Anam, una empresa externa. Ante un peligro, un maltrato o algo sobre un menor, use Ayuda urgente en la parte superior en vez de una llamada en vivo.",
+    pausedSpoken:
+      "Su micrófono está apagado. Lo que ya dijo se envió a Anam; apagar el micrófono no lo retira. Ayuda urgente está en la parte superior. Puede volver a encender el micrófono cuando quiera.",
+    pausedTyped:
+      "Ese mensaje no se envió a Anam y su micrófono está apagado. Ayuda urgente está en la parte superior. La guía de texto responde dentro de su navegador.",
+    showUrgent:
+      "Mostrar ayuda urgente",
     textFormLabel: 'Enviar un mensaje de texto a Myra en vivo',
     textLabel: 'Escríbale a Myra en lugar de hablar',
     send: 'Enviar',
@@ -424,6 +432,7 @@ export const es: Messages = {
     syntheticBadge: 'FUENTE DE EJEMPLO — NO ES UNA LEY REAL',
   },
   account: {
+    adults: 'Este servicio es para personas adultas, de 18 años o más.',
     skipToMain: 'Saltar al contenido principal',
     banner: 'Use un correo inventado',
     heading: 'Cuenta',

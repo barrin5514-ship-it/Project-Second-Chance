@@ -6,6 +6,7 @@ import { APP_NAVIGATION_EVENT, setAppNavigator } from './appNavigation';
 import { companionHiddenWhenIdle, renderAppPage, routeKeyForPath, type RouteKey, type ShellRoute } from './appRoutes';
 import { CompanionContext } from './companionContext';
 import { useI18n } from '../i18n/useI18n';
+import UrgentHelpBar from '../safety/UrgentHelpBar';
 
 export type { ShellRoute } from './appRoutes';
 
@@ -243,6 +244,7 @@ export default function AppShell({
 
   return (
     <CompanionContext.Provider value={context}>
+      <UrgentHelpBar />
       <p className="psc-demo-notice" role="note">
         {t.demoNotice}
       </p>

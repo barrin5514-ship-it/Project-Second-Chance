@@ -19,6 +19,8 @@ import {
 import { detectVerbalIntent, type VerbalIntent } from './myraVerbalIntent';
 import { detectNavigationRequest } from './myraNavigationRequest';
 import { detectDraftRequest } from './myraDraftRequest';
+import { detectUrgentConcern, type UrgentConcern } from '../safety/detectUrgentConcern';
+import { showUrgentHelp } from '../safety/urgentSignal';
 import { MAX_CAPTION_TEXT, mergeCaptions, typedCaption, type Caption } from './liveCaptions';
 import { format, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
@@ -45,7 +47,11 @@ const LANGUAGE_CONTEXT = {
 
 /** Facts the persona's own prompt cannot know; a live reply once offered to help send a letter from the app. */
 const APP_FACTS =
-  'This app cannot send, file or email anything and has no send button: after approving a draft the person can only copy it. Never offer to help send it from the app. Never describe silence or add stage directions; if the person is quiet, simply wait. When it fits, you may ask, one question at a time, whether they have sent their reply, been to a court date, or spoken with legal aid or a lawyer. Never assume any of these: preparing or approving a draft is not sending it. Only the app marks a step done, after the person presses Confirm. The court record search in this app is a simulation with sample records: it does not search any real court. If the person asks about a court case, ask which state handled it (this demonstration covers Georgia and Nebraska), and point them to the Court Records screen and its official court pages. Never say you looked up or found a real record.';
+  'This app cannot send, file or email anything and has no send button: after approving a draft the person can only copy it. Never offer to help send it from the app. Never describe silence or add stage directions; if the person is quiet, simply wait. When it fits, you may ask, one question at a time, whether they have sent their reply, been to a court date, or spoken with legal aid or a lawyer. Never assume any of these: preparing or approving a draft is not sending it. Only the app marks a step done, after the person presses Confirm. The court record search in this app is a simulation with sample records: it does not search any real court. If the person asks about a court case, ask which state handled it (this demonstration covers Georgia and Nebraska), and point them to the Court Records screen and its official court pages. Never say you looked up or found a real record. If the person mentions danger, self-harm, abuse or a child being hurt, do not ask for details, names or ages: tell them to use Urgent help at the top of the screen and, if someone is in danger now, to call 911. Never ask for a child\'s name or identifying details, and never offer to look up juvenile records.';
+
+/** Said to the persona after the microphone was paused; it carries nothing the person said. */
+const URGENT_CONTEXT =
+  'The app paused the microphone and is showing urgent help numbers on screen. In one short, calm sentence, point the person to them. Ask for no details.';
 
 type OutsideMessage = 'saved' | 'already' | 'no-step' | 'signed-out' | 'changed' | 'failed';
 
@@ -123,6 +129,9 @@ export default function AnamMyraPanel({
   const [guardHeld, setGuardHeld] = useState(false);
   const [pendingAction, setPendingAction] = useState<LiveActionRequest | null>(null);
   const pendingActionRef = useRef<LiveActionRequest | null>(null);
+  /** Set when something urgent came up: how it was said, and what it was about. */
+  const [urgent, setUrgent] = useState<{ how: 'spoken' | 'typed'; concern: UrgentConcern } | null>(null);
+  const urgentHeardRef = useRef(new Set<string>());
   const [voiceNotice, setVoiceNotice] = useState<Exclude<VerbalIntent, 'none'> | null>(null);
   /** Myra's speech so far, by message id, while it is still arriving. */
   const streamedRef = useRef<Map<string, string>>(new Map());
@@ -458,6 +467,8 @@ export default function AnamMyraPanel({
     processedVoiceRef.current = new Map();
     offeredMessagesRef.current = new Set();
     typedHandledRef.current = [];
+    setUrgent(null);
+    urgentHeardRef.current = new Set();
     setResourceTopic(null);
     greetedRef.current = false;
     setSessionReady(false);
@@ -664,7 +675,19 @@ export default function AnamMyraPanel({
           .filter((caption) => caption.text.length > 0);
         historyRef.current = next;
         for (const caption of next) {
-          if (caption.role !== 'user' || offeredMessagesRef.current.has(caption.id)) continue;
+          if (caption.role !== 'user') continue;
+          // Checked first and on every wording of a message, which can grow while it is transcribed.
+          const concern = detectUrgentConcern(caption.text);
+          if (concern !== null) {
+            offeredMessagesRef.current.add(caption.id);
+            processedVoiceRef.current.set(caption.id, caption.text);
+            if (!urgentHeardRef.current.has(caption.id)) {
+              urgentHeardRef.current.add(caption.id);
+              pauseForUrgent(concern, 'spoken');
+            }
+            continue;
+          }
+          if (offeredMessagesRef.current.has(caption.id)) continue;
           const typed = typedHandledRef.current.indexOf(caption.text.toLowerCase());
           if (typed >= 0) {
             typedHandledRef.current.splice(typed, 1);
@@ -719,6 +742,33 @@ export default function AnamMyraPanel({
       }
     }
   }, [clearTimers, consented, guardHeld, noteActivity, phase, settleAfterStartup, stopInternal, videoId]);
+
+  /**
+   * Shows urgent help and stops sending the microphone. If it cannot be paused,
+   * the call is ended instead, so the screen never claims a pause that did not
+   * happen. Uses only refs and state setters, like the listener that calls it.
+   */
+  function pauseForUrgent(concern: UrgentConcern, how: 'spoken' | 'typed'): void {
+    forgetOutside();
+    pendingActionRef.current = null;
+    setPendingAction(null);
+    setVoiceNotice(null);
+    showUrgentHelp(concern);
+    let paused = false;
+    try {
+      paused = clientRef.current?.muteInputAudio().isMuted === true;
+    } catch {
+      paused = false;
+    }
+    if (!paused) {
+      void stopInternal('stopped');
+      return;
+    }
+    setMuted(true);
+    setUrgent({ how, concern });
+    // A typed message was held back, so the provider is told nothing about it.
+    if (how === 'spoken') tellMyra(URGENT_CONTEXT);
+  }
 
   /** Tells Myra what the app did, so she does not claim something else. */
   function tellMyra(context: string): void {
@@ -918,6 +968,13 @@ export default function AnamMyraPanel({
     const value = text.trim();
     const client = clientRef.current;
     if (value.length === 0 || client === null || phase !== 'live') return;
+    const concern = detectUrgentConcern(value);
+    if (concern !== null) {
+      setText('');
+      noteActivity();
+      pauseForUrgent(concern, 'typed');
+      return;
+    }
     try {
       client.sendUserMessage(value);
       noteActivity();
@@ -1021,6 +1078,12 @@ export default function AnamMyraPanel({
         {t.live.voiceLanguageNote.length > 0 ? (
           // The live persona (Dana voice) speaks English only; never imply otherwise.
           <p className="anam-live-language-note" hidden={faceOnly}>{t.live.voiceLanguageNote}</p>
+        ) : null}
+
+        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
+          <p className="anam-live-urgent-before" hidden={faceOnly}>
+            {t.live.urgentBefore}
+          </p>
         ) : null}
 
         {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
@@ -1212,6 +1275,15 @@ export default function AnamMyraPanel({
         <p className="anam-live-action-note" role="status">
           {t.live.draftAskWords}
         </p>
+      ) : null}
+
+      {urgent !== null ? (
+        <div className="anam-live-urgent" role="status">
+          <p>{urgent.how === 'spoken' ? t.live.pausedSpoken : t.live.pausedTyped}</p>
+          <button type="button" onClick={() => showUrgentHelp(urgent.concern)}>
+            {t.live.showUrgent}
+          </button>
+        </div>
       ) : null}
 
       {phase === 'live' && voiceNotice !== null ? (

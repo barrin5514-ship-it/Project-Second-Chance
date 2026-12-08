@@ -220,6 +220,14 @@ export const en = {
     end: 'End live conversation',
     mute: 'Mute microphone',
     unmute: 'Unmute microphone',
+    urgentBefore:
+      "Your speech is sent to Anam, an outside company. For danger, abuse or anything about a child, use Urgent help at the top of the screen instead of a live call.",
+    pausedSpoken:
+      "Your microphone is off. What you already said was sent to Anam; turning the microphone off does not take it back. Urgent help is at the top of the screen. You can turn the microphone back on when you choose.",
+    pausedTyped:
+      "That message was not sent to Anam, and your microphone is off. Urgent help is at the top of the screen. The text guide answers inside your browser.",
+    showUrgent:
+      "Show urgent help",
     textFormLabel: 'Send a text message to the live Myra',
     textLabel: 'Type to Myra instead of speaking',
     send: 'Send',
@@ -425,6 +433,7 @@ export const en = {
     syntheticBadge: 'SAMPLE SOURCE — NOT REAL LAW',
   },
   account: {
+    adults: 'This service is for adults, 18 or older.',
     skipToMain: 'Skip to main content',
     banner: 'Use a made-up email',
     heading: 'Account',

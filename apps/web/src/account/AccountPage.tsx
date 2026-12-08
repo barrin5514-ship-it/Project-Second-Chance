@@ -362,6 +362,7 @@ export default function AccountPage({
         <p className="account-banner">{copy.banner}</p>
         <h1>{copy.heading}</h1>
         <p>{copy.intro}</p>
+        <p>{copy.adults}</p>
         <p>
           <a href="/">{copy.back}</a>
         </p>

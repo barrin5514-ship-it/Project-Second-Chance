@@ -11,6 +11,8 @@ import { useI18n } from '../i18n/useI18n';
 import { detectOutsideStatement, type OutsideStep } from '../myra/myraOutsideActivity';
 import MyraResources from '../legal/MyraResources';
 import { detectNavigationRequest } from '../myra/myraNavigationRequest';
+import { detectUrgentConcern } from '../safety/detectUrgentConcern';
+import { showUrgentHelp } from '../safety/urgentSignal';
 import { detectResourceRequest, type ResourceTopic } from '../myra/myraResourceRequest';
 import { prepareOutsideStep, recordOutsideStep, type ReadyStep, type Recorded } from '../saveResume/outsideStep';
 
@@ -91,6 +93,8 @@ const en = {
     'Simulated chat: replies are pre-scripted on this device. No AI service is connected for this text guide, and nothing you type here leaves this page. The optional live Anam avatar above is separate.',
   checkOutside: 'Check on steps outside the app',
   resourcesListed: 'Here are places that may help. I have listed them below.',
+  urgent:
+    'Please use Urgent help at the top of the screen. If someone is in danger now, call 911. What you type here stays in this browser.',
   courtHelp:
     'Which state handled the case? The search on the Court Records screen is a demonstration for Georgia and Nebraska: it uses sample records and does not search real courts. That screen also lists official court pages. For another state, ask that state’s court clerk.',
   courtLink: 'Open Court Records',
@@ -121,6 +125,8 @@ const COPY: Record<Language, typeof en> = {
       'Chat simulado: las respuestas están escritas de antemano en este dispositivo. Esta guía de texto no está conectada a ningún servicio de IA y nada de lo que escriba sale de esta página. El avatar en vivo de Anam, arriba, es opcional y aparte.',
     checkOutside: 'Revisar pasos fuera de la aplicación',
     resourcesListed: 'Estos lugares podrían ayudar. Los puse en la lista de abajo.',
+    urgent:
+      'Use Ayuda urgente en la parte superior de la pantalla. Si alguien corre peligro ahora, llame al 911. Lo que escribe aquí se queda en este navegador.',
     courtHelp:
       '¿Qué estado tramitó el caso? La búsqueda de la pantalla Registros judiciales es una demostración para Georgia y Nebraska: usa registros de ejemplo y no busca en tribunales reales. Esa pantalla también muestra páginas oficiales de los tribunales. Para otro estado, pregunte en la secretaría del tribunal de ese estado.',
     courtLink: 'Abrir Registros judiciales',
@@ -270,6 +276,21 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const question = query.trim();
+    // Checked before anything else, even while another reply is on its way.
+    const concern = detectUrgentConcern(question);
+    if (concern !== null) {
+      replyGeneration.current += 1;
+      setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: copy.urgent }]);
+      setQuery('');
+      setError(null);
+      setBusy(false);
+      setCheckIn(null);
+      setCheckResult(null);
+      setResourceTopic(null);
+      setCourtAsked(false);
+      showUrgentHelp(concern);
+      return;
+    }
     if (busy || question.length < 2 || question.length > MAX_QUESTION) return;
     const step = detectOutsideStatement(question);
     if (step !== null) {

@@ -301,3 +301,38 @@
   font-size: 0.82rem;
   line-height: 1.4;
 }
+
+/* Urgent safety wording must stand out and stay readable. */
+.anam-live-urgent-before {
+  margin: 0.5rem 0;
+  font-weight: 600;
+}
+
+.anam-live-urgent {
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  background: #fff1ef;
+  color: #102237;
+  border-left: 4px solid #8c1d18;
+  border-radius: 0.5rem;
+}
+
+.anam-live-urgent p {
+  margin: 0 0 0.5rem;
+}
+
+.anam-live-urgent button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+  background: #8c1d18;
+  color: #ffffff;
+  border: 2px solid #8c1d18;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.anam-live-urgent button:focus-visible {
+  outline: 3px solid #1b5fd1;
+  outline-offset: 2px;
+}

@@ -682,3 +682,13 @@ describe('Myra video companion presentation', () => {
     expect(livePanel()).toHaveAttribute('data-anam-phase', 'live');
   });
 });
+
+describe('urgent help on every screen', () => {
+  it.each(['/', '/account', '/cases', '/legal', '/myra', '/dashboard'])('is on %s before anything is started', (path) => {
+    window.history.replaceState(null, '', path);
+    render(<AppShell renderPage={testPages} />);
+
+    expect(screen.getByRole('button', { name: 'Urgent help' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Leave quickly' })).toBeInTheDocument();
+  });
+});
