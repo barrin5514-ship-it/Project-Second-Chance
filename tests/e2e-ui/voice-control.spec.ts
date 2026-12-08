@@ -31,7 +31,7 @@ test.describe('application voice-control foundation', () => {
 
   test('switches the dashboard guide to guided mode from a typed voice command', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /ask myra/i }).first().click();
+    await page.getByRole('button', { name: 'How can I help you today?' }).click();
     await expect(page.getByRole('heading', { name: /voice help/i })).toBeVisible();
     await page.getByRole('textbox', { name: /type a command/i }).fill('guide me');
     await page.getByRole('button', { name: /run command/i }).click();

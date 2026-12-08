@@ -49,13 +49,13 @@ Mark each one on **computer (C)** and **phone (P)**.
 | 4 | Press **Leave quickly**, then sign in again | A weather page; you were signed out. Browser history is not erased | | |
 | 5 | Switch to **Español**, look around, switch back | Pages and Myra's text in Spanish | | |
 | 6 | Computer: scroll the dashboard. Phone: open **Menu** | Computer: navy sidebar to the bottom. Phone: menu opens and closes | | |
-| 7 | **Employment notice**: open a sample, check the details, finish | A summary of what you confirmed | | |
+| 7 | **Document assistance**: open a sample, check the details, finish | A summary of what you confirmed | | |
 | 8 | **Action plan**: tick a step, reload | The tick is still there | | |
 | 9 | Write the reply draft, approve it, copy it | Copy works only after approval; nothing is sent | | |
 | 10 | Ask Myra in writing: "I need help with child support" | Official links, Georgia and Nebraska notes, legal aid | | |
 | 11 | Ask in writing: "I was served with court papers" | It says it cannot work out your deadline | | |
 | 12 | **Legal support**: open "Help by topic" and one link | Every topic listed; the official page opens | | |
-| 13 | **Court records help**: pick a state, type a made-up name, search | Marked "Simulated search", with the official lookup | | |
+| 13 | **Court records**: pick a state, type a made-up name, search | Marked "Simulated search", with the official lookup | | |
 | 14 | Open and minimise Myra on several pages | She never hides a button you need | | |
 | 15 | Computer only: use Tab and Enter; zoom to 200% | Focus is visible; nothing is cut off | | – |
 

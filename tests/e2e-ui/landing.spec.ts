@@ -12,7 +12,8 @@ test.describe('public landing page', () => {
 
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/navigate life/i);
-    await expect(page.getByRole('link', { name: /project second chance home/i })).toHaveAttribute('href', '/');
+    // The name is the visible brand text (label-in-name), not a separate label.
+    await expect(page.getByRole('link', { name: /^project second chance/i })).toHaveAttribute('href', '/');
     await expect(page.getByRole('link', { name: /understand documents/i })).toHaveAttribute(
       'href',
       '/dashboard/review',
@@ -51,6 +52,11 @@ test.describe('public landing page', () => {
 
   test('provides a keyboard skip link to the landing main content', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
+    // Urgent help and quick exit come first on every page, then the skip link.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Urgent help', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Leave quickly', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: /skip to main content/i });
     await expect(skip).toBeFocused();

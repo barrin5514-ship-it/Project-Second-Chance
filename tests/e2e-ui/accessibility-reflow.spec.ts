@@ -1,6 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const ROUTES = ['/', '/account', '/legal', '/dashboard', '/dashboard/review', '/dashboard/privacy'];
+
+/** Urgent help and quick exit come first on every page; the next Tab reaches the skip link. */
+async function tabPastUrgentHelp(page: Page): Promise<void> {
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Urgent help', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Leave quickly', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+}
 
 test.describe('text resize and reflow', () => {
   test('stays within the viewport at 200% text size on a 320px screen', async ({ page }) => {
@@ -41,7 +50,7 @@ test.describe('text resize and reflow', () => {
     ];
     for (const [route, target] of targets) {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
-      await page.keyboard.press('Tab');
+      await tabPastUrgentHelp(page);
       const skip = page.getByRole('link', { name: /skip to main content/i });
       await expect(skip).toBeFocused();
       await page.keyboard.press('Enter');
@@ -66,7 +75,7 @@ test.describe('text resize and reflow', () => {
     );
     await page.goto('/cases', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { level: 1, name: /private cases/i })).toBeVisible();
-    await page.keyboard.press('Tab');
+    await tabPastUrgentHelp(page);
     await expect(page.getByRole('link', { name: /skip to main content/i })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.locator('#cases-content')).toBeFocused();
