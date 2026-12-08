@@ -68,3 +68,17 @@ is read as being held; "in custody of the state" is left as a family matter. 9 c
 recognition checks passed. Against the version before the first correction, over 84 generated family sentences none
 that gave custody pages stopped doing so, and none of 39 generated police or immigration sentences give them. It is
 still phrase recognition: some wording will be missed, for example "the police have my son in their custody".
+
+## Addendum, 2026-12-08: third round, package B not accepted
+
+Codex on a clean copy of `8905f22`: typecheck and publication check passed; safety tests 145 passed; 210 files, 2797
+tests passed. **Package B: CHANGES REQUIRED.** Claude's review did not run. Confirmed by the builder:
+
+- B-01: a child held by police or immigration still brings up child custody pages ("The police have custody of my
+  son", "La policia tiene la custodia de mi hijo").
+- B-02: a family request that mentions the other parent in jail or in the police now gets nothing ("I need help with
+  custody because my ex is in jail", "Mi ex es policia"). The builder's rule caused this.
+
+Both allowed corrections are used, so nothing more was changed. Package B is not accepted. Phrase rules have failed
+three times; the owner decides: stop guessing and label the custody pages (recommended), another rule correction, or
+accept the two gaps as recorded limits.
