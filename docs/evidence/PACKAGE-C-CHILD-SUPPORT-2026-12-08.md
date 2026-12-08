@@ -53,3 +53,15 @@ review is still to come.
 
 Package C: PASS. Codex reports all 15 notes checked against their cited Georgia and Nebraska pages, with no unsupported
 fact and no amount or deadline worked out. Claude's review is still outstanding; Spanish has had no human review.
+
+## Addendum, 2026-12-08: separate review of `71189da`; Claude could not finish
+
+Codex: PASS (typecheck and publication check passed; 210 files, 2794 tests passed; all 15 notes supported by their cited
+pages). **Claude: BLOCKED, not a pass.** It read the source and found no defect, but its session may not run commands or
+open web pages, and the task's criteria read as if it had to. It could not itself confirm the facts against the pages.
+It noted two small things: the disclaimer did not use the words "legal advice", now added (`4577165`, test first, 187
+related tests passed), and slight English and Spanish wording differences left for human translation review.
+
+Package C is reviewed again together with A and B, with the reviewer told that running checks and opening pages is the
+tester's part and that it must say what it did not do itself. In that arrangement only Codex confirms the facts against
+the official pages.
