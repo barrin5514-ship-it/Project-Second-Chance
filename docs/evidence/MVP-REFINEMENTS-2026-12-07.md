@@ -125,3 +125,5 @@ could not launch a browser.
 - One test, "guided panel remains usable at 320px", failed 2 of 3 times on this branch and 0 of 6 times on `dc67bf6`.
   Frame-by-frame measurement shows the same momentary overflow on both (383px for about 150ms while Myra's panel
   slides in), so the test depends on timing. The flicker itself is a real, small, open flaw.
+- Full run of that suite on `bb6c2fa`: **39 passed, 31 failed**, the same tests failing for the same reasons as on
+  `dc67bf6`. The timing-dependent test passed in this run.
