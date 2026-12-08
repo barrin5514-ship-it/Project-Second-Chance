@@ -382,3 +382,53 @@ describe('urgent words that are also about a home', () => {
     expect(landlordPage()).toBeInTheDocument();
   });
 });
+
+/** Owner decision of 2026-12-08: however a call ends, the person is told how to carry on. */
+describe('every end of a call points to the text guide', () => {
+  const pass = (seconds: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(seconds * 1000);
+    });
+  const hidePage = () => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  afterEach(() => {
+    delete (document as unknown as Record<string, unknown>).visibilityState;
+  });
+
+  const endings: [string, () => Promise<void>][] = [
+    ['the End button', async () => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: en.live.end }));
+      });
+    }],
+    ['the time limit', async () => {
+      // Typing keeps the call from ending for quiet first.
+      for (let step = 0; step < 4; step += 1) {
+        await pass(40);
+        if (screen.queryByLabelText(en.live.textLabel) === null) return;
+        await act(async () => type('still here'));
+      }
+    }],
+    ['a minute of quiet', () => pass(62)],
+    ['the page being left in the background', async () => {
+      await act(async () => hidePage());
+      await pass(40);
+    }],
+  ];
+
+  it.each(endings)('after %s', async (_name, end) => {
+    await goLive();
+
+    await end();
+
+    expect(document.querySelector('.anam-live-status')).toHaveTextContent('The text guide below remains available.');
+  });
+
+  it('in Spanish too', () => {
+    for (const message of [es.live.endedQuiet, es.live.endedHidden, es.live.statusStopped]) {
+      expect(message).toMatch(/La guía de texto de abajo sigue disponible\./);
+    }
+  });
+});
