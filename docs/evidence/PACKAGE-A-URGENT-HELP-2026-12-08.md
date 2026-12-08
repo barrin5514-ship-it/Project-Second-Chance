@@ -124,3 +124,17 @@ A-01 and the A-02 examples confirmed corrected. A-03 satisfied: typecheck and pu
 **Package A is therefore not accepted.** Both allowed corrections are used, so nothing more was changed. The owner
 decides: allow one more correction (set the exception aside only when the home phrase ends the sentence, tests first,
 then one review), or accept the gap as a recorded limit of phrase recognition. Builder recommends the correction.
+
+## Addendum, 2026-12-08: A-05 corrected, with the owner's approval
+
+The owner approved one more correction ("Yes, fix it", 2026-12-08).
+
+The home and eviction exception is **removed**, rather than narrowed as first proposed: any exception on the words
+after "in danger" can set aside a real danger worded another way, including one said before it. So "I am in danger of
+losing my home" now opens urgent help and, typed in a call, is not sent to Anam. It will not bring up the housing
+cards.
+
+- 11 new or reversed checks failed first (the home-only examples moved from "left alone" to "recognised"), then passed.
+  Safety, live-panel and text-guide safety tests: 119 passed.
+- Over the same 4542 generated phrases, nothing recognised at deaf173 is now missed.
+- Independent review: with packages B and C, on one commit.

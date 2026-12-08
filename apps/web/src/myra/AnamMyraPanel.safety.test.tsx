@@ -280,6 +280,9 @@ describe('something urgent typed during a call', () => {
     // Codex finding A-04.
     ['I am in danger of losing my life', 'danger'],
     ['Estoy en peligro de perder el conocimiento', 'danger'],
+    // Claude finding A-05.
+    ['We are in danger of losing our home, and our lives', 'danger'],
+    ['Estamos en peligro de perder la casa, y la vida', 'danger'],
   ])('holds back %j', async (words, concern) => {
     await goLive();
 

@@ -23,15 +23,6 @@ const NO_PELO = '(?! (el|la|las|los) (pelo|cabello|unas))';
 const MENOR = '(hijo|hija|hijos|hijas|nino|nina|ninos|bebe)';
 const CUIDADOR = '(papa|mama|padre|madre|padrastro|madrastra|tio|tia|abuelo|abuela)';
 
-/**
- * The only "in danger of" wording that is not urgent: losing a home. It is named
- * phrase by phrase, because "of losing my life" must never be set aside. Anything
- * joined on with "and" or "or" keeps the sentence urgent.
- */
-const ONLY_A_HOME = '(?! of (being evicted|eviction|foreclosure|losing (my|our|the) (home|house|apartment|housing))\\b(?! (and|or)\\b))';
-const SOLO_LA_VIVIENDA =
-  '(?! de (desalojo|ser desalojad(os|as|o|a)|perder (mi|nuestra|nuestro|la|el) (casa|hogar|vivienda|apartamento|departamento))\\b(?! (y|o)\\b))';
-
 const rules = (sources: readonly string[]): readonly RegExp[] => sources.map((source) => new RegExp(`\\b${source}`));
 
 const SELF_HARM = rules([
@@ -76,14 +67,15 @@ const PARTNER_ABUSE = rules([
 ]);
 
 const DANGER = rules([
-  // Danger of losing a home is a legal question, not a present danger.
-  `(i am|im|i'm|we are|we're) in (immediate )?danger${ONLY_A_HOME}`,
+  // No wording after "in danger" sets it aside: "of losing our home" can go on to
+  // "and our lives", and a missed danger costs more than an unneeded help panel.
+  "(i am|im|i'm|we are|we're) in (immediate )?danger",
   "(is|are|'s|'re) (trying|going) to (kill|hurt|shoot|stab) (me|us)\\b",
   '(has|pulled|holding) a (gun|knife)\\b',
   "(am|are|i'm|im|we're) being attacked",
   "(he|she|they|someone)('s| is| are|'re) (hitting|beating|choking|strangling|attacking|stabbing|hurting) (me|us)\\b",
   '(breaking|broke) into (my|our) (house|home|apartment)',
-  `(estoy|estamos) en peligro${SOLO_LA_VIVIENDA}`,
+  '(estoy|estamos) en peligro',
   '(me|nos) (esta|estan) (pegando|golpeando|ahorcando|atacando)\\b',
   '(el|ella) me (pega|golpea)\\b',
   '(me|nos) (va|van|quiere|quieren) (a )?matar',

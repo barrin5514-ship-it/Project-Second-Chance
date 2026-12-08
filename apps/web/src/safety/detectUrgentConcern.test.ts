@@ -68,6 +68,17 @@ describe('recognising an urgent safety concern', () => {
     ['Estamos en peligro de perder la casa y la vida', 'danger'],
     // Recognised before the first correction, so it must stay recognised.
     ['I am cuting myself', 'self-harm'],
+    // Claude finding A-05: no wording after "in danger" sets it aside.
+    ['We are in danger of losing our home, and our lives', 'danger'],
+    ['Estamos en peligro de perder la casa, y la vida', 'danger'],
+    ['I am in danger of losing my home because he said he will kill me', 'danger'],
+    ['He said he will kill me and I am in danger of losing my home', 'danger'],
+    ['We are in danger of losing our home. He said he will kill us', 'danger'],
+    // Home and eviction wording on its own opens urgent help too, on purpose.
+    ['We are in danger of losing our home', 'danger'],
+    ['I am in danger of being evicted', 'danger'],
+    ['Estamos en peligro de perder la casa', 'danger'],
+    ['Estoy en peligro de desalojo', 'danger'],
   ])('%s', (words, concern) => {
     expect(detectUrgentConcern(words)).toBe(concern);
   });
@@ -87,13 +98,6 @@ describe('recognising an urgent safety concern', () => {
     'La fecha me está matando',
     'Quiero terminar el contrato',
     'Me acusaron de violencia doméstica en 2019',
-    'We are in danger of losing our home',
-    'Estamos en peligro de perder la casa',
-    'I am in danger of being evicted',
-    'We are in danger of losing the apartment.',
-    'Estoy en peligro de desalojo',
-    'Estamos en peligro de ser desalojados',
-    'Estoy en peligro de perder mi vivienda',
     'Me estoy cortando el pelo',
     'It is hurting my chances',
     '',
