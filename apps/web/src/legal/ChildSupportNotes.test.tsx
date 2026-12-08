@@ -29,7 +29,7 @@ describe('child support notes on screen', () => {
     const { container } = render(<ChildSupportNotes />);
 
     expect(container).toHaveTextContent('Read on the official pages on 8 December 2026.');
-    expect(container).toHaveTextContent('They are not advice about your case');
+    expect(container).toHaveTextContent('They are not legal advice or advice about your case');
   });
 
   it('speaks Spanish and says the pages are in English', () => {
@@ -38,6 +38,7 @@ describe('child support notes on screen', () => {
 
     expect(screen.getByRole('heading', { name: 'Manutención atrasada' })).toBeInTheDocument();
     expect(container).toHaveTextContent('La revisión no cambia la manutención que ya está atrasada.');
+    expect(container).toHaveTextContent('No es asesoría legal ni un consejo sobre su caso');
     expect(container).toHaveTextContent('Las páginas están en inglés.');
   });
 });

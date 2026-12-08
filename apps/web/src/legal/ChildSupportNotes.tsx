@@ -16,7 +16,7 @@ const COPY: Record<
   en: {
     heading: 'What the official pages say',
     intro:
-      'Read on the official pages on 8 December 2026. They are not advice about your case, and rules can change. Check the page.',
+      'Read on the official pages on 8 December 2026. They are not legal advice or advice about your case, and rules can change. Check the page.',
     source: 'Official page',
     newTab: '(opens in a new tab)',
     subjects: { change: 'Changing an order', 'past-due': 'Past-due support', trouble: 'If paying is hard' },
@@ -24,7 +24,7 @@ const COPY: Record<
   es: {
     heading: 'Lo que dicen las páginas oficiales',
     intro:
-      'Leído en las páginas oficiales el 8 de diciembre de 2026. No es un consejo sobre su caso y las reglas pueden cambiar. Revise la página. Las páginas están en inglés.',
+      'Leído en las páginas oficiales el 8 de diciembre de 2026. No es asesoría legal ni un consejo sobre su caso, y las reglas pueden cambiar. Revise la página. Las páginas están en inglés.',
     source: 'Página oficial',
     newTab: '(se abre en una pestaña nueva)',
     subjects: { change: 'Cambiar una orden', 'past-due': 'Manutención atrasada', trouble: 'Si le cuesta pagar' },
