@@ -1916,3 +1916,24 @@ body.myra-companion-docked .dash-main-primary {
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+/* Court records assistance */
+.court-guide {
+  border: 1px solid var(--dash-line);
+  border-radius: var(--dash-radius);
+  padding: 0.25rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.court-guide h3 {
+  font-size: 1rem;
+  margin: 0.4rem 0 0;
+}
+
+.court-added:empty {
+  margin: 0;
+}
+
+.plan-court {
+  margin-bottom: 0.75rem;
+}

@@ -19,6 +19,12 @@ describe('explicit page requests', () => {
     ['Llévame al plan de acción', 'action_plan'],
     ['Abre la revisión de documentos, por favor', 'document_review'],
     ['quiero ir al apoyo legal', 'legal_support'],
+    ['Open court records', 'court_records'],
+    ['Take me to the court records page, please', 'court_records'],
+    ['Help me find my court case', 'court_records'],
+    ['Can you search my court records?', 'court_records'],
+    ['Quiero buscar mi caso', 'court_records'],
+    ['Abre registros judiciales', 'court_records'],
   ])('reads "%s"', (phrase, section) => {
     expect(detectNavigationRequest(phrase)).toBe(section);
   });

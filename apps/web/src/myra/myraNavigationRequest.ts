@@ -23,8 +23,14 @@ const SECTIONS: readonly (readonly [LiveSection, RegExp])[] = [
   ['employment_notice', /\b(employment (notice|resources)|job notice|aviso de empleo)\b/],
   ['legal_support', /\b(legal (support|help|aid)|apoyo legal|ayuda legal)\b/],
   ['privacy', /\b(privacy|my data|privacidad|mis datos)\b/],
+  ['court_records', /\b(court records|registros judiciales)\b(?!\s+(of|for|de|para)\b)/],
   ['dashboard', /\b(dashboard|home page|home screen|panel|pagina de inicio)\b/],
 ];
+
+// "Find my case" asks for the court records screen without saying "open". The
+// records of anyone else are never offered.
+const COURT_SEARCH =
+  /\b(find|search|look up|check|buscar|busco|encontrar|consultar)\b[^.?!]{0,20}\b(my (court )?(case|records)|mi caso|mis registros judiciales)\b/;
 
 export function detectNavigationRequest(text: string): LiveSection | null {
   if (text.length === 0 || text.length > MAX_REQUEST) return null;
@@ -33,7 +39,9 @@ export function detectNavigationRequest(text: string): LiveSection | null {
     .replace(/’/g, "'")
     .normalize('NFD')
     .replace(/\p{M}/gu, '');
-  if (!VERBS.test(plain) || REFUSED.test(plain)) return null;
+  if (REFUSED.test(plain)) return null;
+  if (COURT_SEARCH.test(plain)) return 'court_records';
+  if (!VERBS.test(plain)) return null;
   const named = SECTIONS.filter(([, pattern]) => pattern.test(plain));
   return named.length === 1 ? named[0]![0] : null;
 }

@@ -8,6 +8,7 @@ export const LIVE_SECTIONS: Record<string, { view: DashboardView; path: string; 
   employment_notice: { view: 'employment', path: '/dashboard/employment-notice', label: 'Employment notice' },
   action_plan: { view: 'action-plan', path: '/dashboard/action-plan', label: 'Action plan' },
   legal_support: { view: 'legal-support', path: '/dashboard/legal-support', label: 'Legal Support Center' },
+  court_records: { view: 'court-records', path: '/dashboard/court-records', label: 'Court records' },
   privacy: { view: 'privacy', path: '/dashboard/privacy', label: 'Privacy and your data' },
   myra: { view: 'assistant', path: '/dashboard/assistant', label: 'Myra assistant' },
 };

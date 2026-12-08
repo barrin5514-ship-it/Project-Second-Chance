@@ -16,6 +16,7 @@ describe('live guided actions', () => {
       'employment_notice',
       'action_plan',
       'legal_support',
+      'court_records',
       'privacy',
       'myra',
     ]);

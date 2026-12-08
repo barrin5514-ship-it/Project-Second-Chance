@@ -1,6 +1,7 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, useSyncExternalStore, type FormEvent } from 'react';
 import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
+import { courtFollowUp, setCourtFollowUp, subscribeCourtFollowUp } from '../saveResume/courtFollowUp';
 
 export interface FictionalCourtCandidate {
   readonly candidateId: string;
@@ -85,7 +86,15 @@ const en = {
   badge: 'Sample record',
   select: 'Select this candidate',
   none: 'No matches were found in the sample data. That is not proof that no case exists. Check the official court pages below or ask the court clerk.',
-  unavailable: 'The sample search is unavailable right now. Nothing was changed or saved.',
+  unavailable:
+    'The sample search is unavailable right now. Nothing was changed or saved. Please use the official court pages below, or ask the court clerk.',
+  guide: 'Myra’s help with your search',
+  guideNeeds: 'Tell the search two things: which state handled the case, and a name or case number.',
+  guideCoverage: 'This demonstration covers Georgia and Nebraska. For any other state, ask that state’s court clerk how to look up a case.',
+  meaning: (court: string, caseNumber: string): string =>
+    `This sample record names ${court} as the court and gives the case number ${caseNumber}. It does not show a result, a deadline or whether it is yours. Confirm those with the court.`,
+  addToPlan: 'Add to my action plan',
+  added: 'Added to your action plan for this visit. It is not saved to your account.',
   selected: 'Selected sample record',
   selectedNote:
     'Selected for this session only. Not attached to your account or saved, and not proof of identity. If you need to connect a real case, use the official court process and qualified help.',
@@ -112,7 +121,16 @@ const COPY: Record<Language, typeof en> = {
     badge: 'Registro de ejemplo',
     select: 'Elegir este candidato',
     none: 'No se encontraron coincidencias en los datos de ejemplo. Eso no demuestra que no exista un caso. Consulte abajo las páginas oficiales o pregunte en la secretaría del tribunal.',
-    unavailable: 'La búsqueda de ejemplo no está disponible ahora. No se cambió ni se guardó nada.',
+    unavailable:
+      'La búsqueda de ejemplo no está disponible ahora. No se cambió ni se guardó nada. Use abajo las páginas oficiales de los tribunales o pregunte en la secretaría.',
+    guide: 'La ayuda de Myra para su búsqueda',
+    guideNeeds: 'La búsqueda necesita dos datos: qué estado tramitó el caso, y un nombre o número de caso.',
+    guideCoverage:
+      'Esta demostración cubre Georgia y Nebraska. Para cualquier otro estado, pregunte en la secretaría del tribunal de ese estado cómo consultar un caso.',
+    meaning: (court, caseNumber) =>
+      `Este registro de ejemplo indica que el tribunal es ${court} y que el número de caso es ${caseNumber}. No muestra un resultado, un plazo ni si es suyo. Confírmelo con el tribunal.`,
+    addToPlan: 'Añadir a mi plan de acción',
+    added: 'Añadido a su plan de acción para esta visita. No se guarda en su cuenta.',
     selected: 'Registro de ejemplo elegido',
     selectedNote:
       'Elegido solo para esta sesión. No se vincula a su cuenta ni se guarda, y no prueba su identidad. Para vincular un caso real, use el trámite oficial del tribunal y ayuda calificada.',
@@ -144,6 +162,8 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
   const [inputError, setInputError] = useState(false);
   const { lang } = useI18n();
   const copy = COPY[lang];
+  const followUp = useSyncExternalStore(subscribeCourtFollowUp, courtFollowUp);
+  const added = selected !== null && followUp?.caseNumber === selected.caseNumber;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -173,6 +193,12 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
         {copy.boundary}
       </p>
       <p className="court-checked">{copy.nothingUsed}</p>
+
+      <div role="group" aria-labelledby={`${searchId}-guide`} className="court-guide">
+        <h3 id={`${searchId}-guide`}>{copy.guide}</h3>
+        <p>{copy.guideNeeds}</p>
+        <p>{copy.guideCoverage}</p>
+      </div>
 
       <form onSubmit={(event) => void submit(event)} noValidate>
         <div className="court-search-fields">
@@ -266,7 +292,15 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
             {selected.name} — {selected.court} — {selected.caseNumber}
           </p>
           <p className="manual-badge">{copy.badge}</p>
+          <p>{copy.meaning(selected.court, selected.caseNumber)}</p>
           <p>{copy.selectedNote}</p>
+          <button
+            type="button"
+            aria-disabled={added}
+            onClick={() => setCourtFollowUp({ court: selected.court, caseNumber: selected.caseNumber })}
+          >
+            {copy.addToPlan}
+          </button>{' '}
           <button
             type="button"
             className="button-quiet"
@@ -277,6 +311,9 @@ export default function CourtSearch({ search = searchFictionalCourt }: CourtSear
           >
             {copy.clear}
           </button>
+          <p role="status" className="court-added">
+            {added ? copy.added : ''}
+          </p>
         </section>
       ) : null}
     </section>

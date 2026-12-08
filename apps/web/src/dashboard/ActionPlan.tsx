@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import {
   createSyntheticScenarioClient,
   SYNTHETIC_CASE_ID,
@@ -11,6 +11,7 @@ import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
 import type { DemoDocumentKind } from './demoDocuments';
 import { usePlanTicks, type TickStorage } from '../saveResume/usePlanTicks';
+import { courtFollowUp, setCourtFollowUp, subscribeCourtFollowUp } from '../saveResume/courtFollowUp';
 
 export interface ActionPlanProps {
   client: ExtractionReviewClient;
@@ -51,6 +52,10 @@ const en = {
   pending: 'Pending owner decision',
   markDoneFor: (title: string): string => `Mark as done: ${title}`,
   markDone: 'Mark as done',
+  courtHeading: 'From your court search',
+  courtNote: (court: string, caseNumber: string): string =>
+    `Sample record: ${court}, case number ${caseNumber}. It does not show that a real case exists or that it is yours. Before relying on anything about a case, confirm it with the court.`,
+  courtRemove: 'Remove from plan',
 };
 
 const COPY: Record<Language, typeof en> = {
@@ -79,6 +84,10 @@ const COPY: Record<Language, typeof en> = {
     pending: 'Pendiente de decisión del propietario',
     markDoneFor: (title) => `Marcar como hecho: ${title}`,
     markDone: 'Marcar como hecho',
+    courtHeading: 'De su búsqueda judicial',
+    courtNote: (court, caseNumber) =>
+      `Registro de ejemplo: ${court}, número de caso ${caseNumber}. No demuestra que exista un caso real ni que sea suyo. Antes de confiar en algo sobre un caso, confírmelo con el tribunal.`,
+    courtRemove: 'Quitar del plan',
   },
 };
 
@@ -114,6 +123,8 @@ export default function ActionPlan({
   const previewName = useId();
   const { lang } = useI18n();
   const copy = COPY[lang];
+  const fromCourt = useSyncExternalStore(subscribeCourtFollowUp, courtFollowUp);
+  const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     let current = true;
@@ -163,7 +174,26 @@ export default function ActionPlan({
             <span role="status">{copy.progress(doneCount, tickable.length)}</span>
             <span className="plan-progress-note">{tickNote()}</span>
           </p>
-          <ol className="plan-steps" aria-label={copy.listLabel}>
+          {fromCourt !== null ? (
+            <section className="plan-step plan-court" aria-labelledby={`${previewName}-court`}>
+              <h2 id={`${previewName}-court`} className="plan-step-title">
+                {copy.courtHeading}
+              </h2>
+              <p className="plan-step-detail">{copy.courtNote(fromCourt.court, fromCourt.caseNumber)}</p>
+              <button
+                type="button"
+                className="button-quiet"
+                onClick={() => {
+                  setCourtFollowUp(null);
+                  // The button goes away with the note, so focus moves to the plan.
+                  list.current?.focus();
+                }}
+              >
+                {copy.courtRemove}
+              </button>
+            </section>
+          ) : null}
+          <ol ref={list} tabIndex={-1} className="plan-steps" aria-label={copy.listLabel}>
             {steps.map((step) => (
               <li
                 key={step.id}

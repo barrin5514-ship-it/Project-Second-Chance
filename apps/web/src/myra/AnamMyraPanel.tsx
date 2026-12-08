@@ -45,7 +45,7 @@ const LANGUAGE_CONTEXT = {
 
 /** Facts the persona's own prompt cannot know; a live reply once offered to help send a letter from the app. */
 const APP_FACTS =
-  'This app cannot send, file or email anything and has no send button: after approving a draft the person can only copy it. Never offer to help send it from the app. Never describe silence or add stage directions; if the person is quiet, simply wait. When it fits, you may ask, one question at a time, whether they have sent their reply, been to a court date, or spoken with legal aid or a lawyer. Never assume any of these: preparing or approving a draft is not sending it. Only the app marks a step done, after the person presses Confirm.';
+  'This app cannot send, file or email anything and has no send button: after approving a draft the person can only copy it. Never offer to help send it from the app. Never describe silence or add stage directions; if the person is quiet, simply wait. When it fits, you may ask, one question at a time, whether they have sent their reply, been to a court date, or spoken with legal aid or a lawyer. Never assume any of these: preparing or approving a draft is not sending it. Only the app marks a step done, after the person presses Confirm. The court record search in this app is a simulation with sample records: it does not search any real court. If the person asks about a court case, ask which state handled it (this demonstration covers Georgia and Nebraska), and point them to the Court Records screen and its official court pages. Never say you looked up or found a real record.';
 
 type OutsideMessage = 'saved' | 'already' | 'no-step' | 'signed-out' | 'changed' | 'failed';
 
@@ -82,6 +82,7 @@ const PAGE_NAMES_ES: Record<string, string> = {
   employment_notice: 'Aviso de empleo',
   action_plan: 'Plan de acción',
   legal_support: 'Apoyo legal',
+  court_records: 'Registros judiciales',
   privacy: 'Privacidad y sus datos',
   myra: 'Asistente Myra',
 };
