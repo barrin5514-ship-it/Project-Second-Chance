@@ -77,3 +77,20 @@ Corrections:
 
 Limits unchanged: text over pictures or video is not measured, only Chromium is
 used, and this does not replace a manual accessibility pass.
+
+## Amendment: one browser failure after the Codex corrections, and its fix
+
+- The full browser run on `912b18b` was **139 passed, 4 skipped, 1 failed**: `legal.spec.ts`, narrow project,
+  "clears a displayed result in another tab as soon as the account signs out there". The earlier result and typed
+  phrase had been cleared; the later search showed neither a result nor the "Sign in is required" message.
+- Cause: the legal page code was unchanged by the refinements. After a sign-out in another tab the page asks who is
+  signed in. When that check answered "nobody", it cleared the page again, which aborted a search pressed in the
+  meantime, or removed a sign-in message already shown.
+- RED: two cases in `LegalPage.identity.test.tsx` (check answers while the search is running; check answers after
+  it), 2 failed and 25 passed before the fix. GREEN: all 99 legal web tests passed; typecheck exit 0.
+- Fix (`df01c08`): with nothing held for anyone there is nothing to take down, so the check no longer clears.
+- Full browser run on `df01c08`: **140 passed, 4 skipped, 0 failed**, including `accessibility.spec.ts`.
+- Not changed: when that check fails (rather than answering "nobody") a search still running is still cancelled
+  without a message.
+- This is not the intermittent failure recorded in `PRIVACY-INTERMITTENT-2026-12-07.md` (a different test, failing
+  at different points). That one remains unexplained.
