@@ -142,3 +142,29 @@ Codex verdict: **CHANGES_REQUIRED**, one finding.
   passed independent review and are not merged into the review app. The owner decides what happens next.
 - Since that run: the momentary 320px overflow recorded above is fixed in `ab8d98d`, which is outside the commit
   Codex reviewed for items 1 to 3.
+
+## Amendment: one more correction and review, authorised by the owner
+
+The owner authorised one additional controlled correction and independent review for F1, with no weakening of
+verification requirements.
+
+- Five new cases were added to the check's self-test first. The check accepted all five: a focus shadow far off screen,
+  one moved to one side, a wide haze, an outline far from its control, and a ring clipped to a 1px sliver.
+- The check now counts a shadow only as a solid ring on the control (no offset, no blur, 2 to 12px, at least 2px left
+  showing), and an outline only if it is within 8px of the control with at least 2px left showing. It refuses more than
+  before; nothing it used to refuse is now accepted.
+- Afterwards all six contrast tests passed, on desktop and narrow: no screen relies on a mark now refused.
+- No application code changed.
+- Limits of the check remain as its header says: it does not measure text over pictures or video and does not certify
+  WCAG conformance. A manual pass is still needed.
+
+## Amendment: fourth Codex run (on b6de966)
+
+Codex verdict: **CHANGES_REQUIRED**, one finding. Typecheck, 190 files / 2354 tests and the publication check passed; it
+could not launch a browser.
+
+- F1 (medium): the check still accepts the browser's automatic focus outline (`outline-style: auto`) without testing
+  how far it sits from the control or whether it is clipped. The finding is correct; the builder's correction missed
+  that branch. Codex describes it as a defect in the check, not an observed rendering failure.
+- The one additional cycle the owner authorised is used. **No further change was made.** Items 1 to 3 have not passed
+  independent review and are not merged into the review app.
