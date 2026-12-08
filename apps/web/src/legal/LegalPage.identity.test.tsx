@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import LegalPage from './LegalPage';
 import { announceSessionChange } from '../session/sessionSignal';
+import { en } from '../i18n/messages/en';
 
 const SESSION_HEADER = 'x-psc-session-ref';
 const TITLE = 'Synthetic notice title';
@@ -271,7 +272,8 @@ describe('R1: a pending retrieval is bound before it can be answered', () => {
       gate.release();
       await settle();
       expectNoResult();
-      expect(screen.queryByText(/Loading synthetic legal passages/i)).not.toBeInTheDocument();
+      // The catalog's own words, so a later rewording cannot empty this check.
+      expect(screen.queryByText(en.legalSearch.loading)).not.toBeInTheDocument();
     });
   }
 

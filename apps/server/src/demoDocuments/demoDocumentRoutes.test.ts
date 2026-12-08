@@ -206,7 +206,7 @@ describe('bundled demonstration document API', () => {
     const spanish = DEMO_DOCUMENTS.map((d) => `${d.titleEs} ${d.summaryEs}`).join(' ');
 
     expect(spanish).toMatch(/acción/);
-    expect(spanish).not.toMatch(/(accion|numero|extraccion|reintegracion)/i);
+    expect(spanish).not.toMatch(/\b(accion|numero|extraccion|reintegracion)\b/i);
   });
 
   it('offers and opens nothing while documents cannot be read', async () => {

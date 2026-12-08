@@ -75,12 +75,27 @@ function read(probe: number): Reading {
     }
     return [...parts, part];
   };
-  /** The darkest and lightest candidates are the only ones that can be worst. */
-  const extremes = (all: Rgba[]): Rgba[] => {
-    if (all.length <= 24) return all;
+  /**
+   * The worst background is the one closest in lightness to the text, which can
+   * be anywhere in the range, so the whole range is kept, evenly thinned.
+   */
+  const spread = (all: Rgba[]): Rgba[] => {
+    if (all.length <= 96) return all;
     const sorted = [...all].sort((a, b) => light(a) - light(b));
-    return [...sorted.slice(0, 12), ...sorted.slice(-12)];
+    return Array.from({ length: 96 }, (_, i) => sorted[Math.round((i * (sorted.length - 1)) / 95)]!);
   };
+  /** A gradient also paints every colour between one stop and the next. */
+  const along = (stops: Rgba[]): Rgba[] =>
+    stops.flatMap((from, i) => {
+      const to = stops[i + 1];
+      if (!to) return [from];
+      return Array.from({ length: 32 }, (_, step): Rgba => {
+        const t = step / 32;
+        const alpha = from[3] + (to[3] - from[3]) * t;
+        const mix = (c: 0 | 1 | 2) => (alpha === 0 ? 0 : (from[c] * from[3] * (1 - t) + to[c] * to[3] * t) / alpha);
+        return [mix(0), mix(1), mix(2), alpha];
+      });
+    });
 
   /**
    * Every colour that may sit behind `node`, or null when it is a picture. What
@@ -130,7 +145,7 @@ function read(probe: number): Reading {
         }
         const stops = (layer.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/g) ?? []).map(rgba);
         if (stops.length === 0) continue;
-        colours = extremes(stops.flatMap((s) => colours.map((c) => over(s, c))));
+        colours = spread(along(stops).flatMap((s) => colours.map((c) => over(s, c))));
         if (stops.every((s) => s[3] === 1)) picture = false;
       }
     }
@@ -219,8 +234,17 @@ function read(probe: number): Reading {
     };
   }
   indicators.push(outline);
-  const shadows = style.boxShadow.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/g) ?? [];
-  indicators.push({ look: style.boxShadow, ratio: Math.max(0, ...shadows.map((colour) => against(colour, false))) });
+  // A shadow counts only if it paints at least 2px beyond the edge and is not cut off.
+  const shadows = layers(style.boxShadow).map((shadow) => {
+    const colour = shadow.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/)?.[0];
+    if (!colour) return 0;
+    const lengths = shadow.replace(colour, '').match(/-?[\d.]+px/g) ?? [];
+    const [x = 0, y = 0, , reach = 0] = lengths.map(parseFloat);
+    const inside = /\binset\b/.test(shadow);
+    if (reach + Math.max(Math.abs(x), Math.abs(y)) < 2 || (!inside && clipped(0))) return 0;
+    return against(colour, inside);
+  });
+  indicators.push({ look: style.boxShadow, ratio: Math.max(0, ...shadows) });
   indicators.push({
     look: `${style.borderTopColor} ${style.borderTopWidth}`,
     ratio: parseFloat(style.borderTopWidth) > 0 ? against(style.borderTopColor, false) : 0,
@@ -297,6 +321,14 @@ test.describe('readable interactive states', () => {
         .clip button { margin: 0; }
         #clipped:focus-visible { outline: 3px solid #1b5fd1; outline-offset: 4px; }
         #good:focus-visible { outline: 3px solid #1b5fd1; outline-offset: 2px; }
+        /* Readable against both ends of the gradient, invisible half way along it. */
+        #between { color: #757575; background: linear-gradient(90deg, #000, #fff); }
+        #nothing:focus-visible { outline: none; box-shadow: 0 0 0 0 #000; }
+        .clip.tight button { display: block; }
+        #cut:focus-visible { outline: none; box-shadow: 0 0 0 4px #1b5fd1; }
+        #ring:focus-visible { outline: none; box-shadow: 0 0 0 3px #1b5fd1; }
+        /* Drawn inside the edge, so the clipping box cannot cut it off. */
+        #inner:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #1b5fd1; }
       </style>
       <input id="value" aria-label="value" value="Typed words">
       <input id="placeholder" aria-label="placeholder" placeholder="Hint words">
@@ -304,7 +336,12 @@ test.describe('readable interactive states', () => {
       <button id="faint">faint</button>
       <button id="clear">clear</button>
       <span class="clip"><button id="clipped">clipped</button></span>
-      <button id="good">good</button>`);
+      <button id="good">good</button>
+      <button id="between">between words</button>
+      <button id="nothing">nothing</button>
+      <span class="clip tight"><button id="cut">cut</button></span>
+      <button id="ring">ring</button>
+      <span class="clip tight"><button id="inner">inner</button></span>`);
     const found = new Set<string>();
     await audit(page, 'self', found);
     const report = [...found].join(String.fromCharCode(10));
@@ -312,10 +349,13 @@ test.describe('readable interactive states', () => {
     expect(report).toContain('"Typed words"');
     expect(report).toContain('"Hint words"');
     expect(report).toContain('"Chosen words"');
-    for (const name of ['faint', 'clear', 'clipped']) {
-      expect(report).toContain(`[focus] button. "${name}": no visible focus indicator`);
+    for (const name of ['faint', 'clear', 'clipped', 'nothing', 'cut']) {
+      expect.soft(report).toContain(`[focus] button. "${name}": no visible focus indicator`);
     }
+    expect.soft(report).toContain('"between words" 1.');
     expect(report).not.toContain('"good"');
+    expect(report).not.toContain('"ring": no visible focus indicator');
+    expect(report).not.toContain('"inner": no visible focus indicator');
   });
 
   test('signed-out screens', async ({ page }) => {
