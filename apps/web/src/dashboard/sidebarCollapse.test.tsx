@@ -247,6 +247,30 @@ describe('the choice is remembered, and kept to whoever made it', () => {
   });
 });
 
+/** An unread reply stays open in the browser and holds one of its few connections. */
+describe('looking up who is signed in', () => {
+  it.each([
+    ['nobody', 401],
+    ['a refused request', 403],
+    ['a server fault', 500],
+  ])('reads the whole reply for %s', async (_who, status) => {
+    const replies: Response[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        const reply = new Response('{"error":"x"}', { status });
+        replies.push(reply);
+        return reply;
+      }),
+    );
+
+    await loadSidebarChoice();
+
+    expect(replies.length).toBeGreaterThan(0);
+    for (const reply of replies) expect(reply.bodyUsed).toBe(true);
+  });
+});
+
 describe('the dashboard address', () => {
   it('draws the navigation at the chosen width the first time', async () => {
     signedIn = 'usr_alpha';

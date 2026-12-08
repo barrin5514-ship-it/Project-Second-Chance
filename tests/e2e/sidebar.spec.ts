@@ -10,7 +10,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 const NAVY_AT_LEFT_EDGE = async (page: Page, y: number): Promise<boolean> =>
   page.evaluate((height) => {
     // What is painted under the point: the first ancestor with a background of its own.
-    let element = document.elementFromPoint(8, height);
+    let element = document.elementFromPoint(3, height);
     while (element !== null) {
       const style = getComputedStyle(element);
       const paint = `${style.backgroundImage} ${style.backgroundColor}`;
@@ -352,7 +352,7 @@ test.describe('narrowed to icons, tooltips and motion', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/employment-notice$/);
-    expect(await widthOf(page, '.dash-sidebar')).toBe(76);
+    await expect.poll(() => widthOf(page, '.dash-sidebar')).toBe(76);
   });
 });
 
@@ -425,3 +425,8 @@ for (const [label, size] of [
     });
   });
 }
+
+test('the Dashboard finishes loading for a signed-out visitor', async ({ page }) => {
+  await page.goto('/dashboard/privacy', { waitUntil: 'networkidle', timeout: 20_000 });
+});
+

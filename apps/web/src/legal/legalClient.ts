@@ -101,6 +101,8 @@ export async function fetchSessionIdentity(
     },
     signal,
   });
+  // A reply nobody reads stays open and holds one of the browser's few connections.
+  if (!response.ok) await response.text().catch(() => '');
   if (response.status === 401 || response.status === 403) return null;
   if (!response.ok) throw new LegalApiError(response.status, 'session-unavailable');
   const body: unknown = await readJson(response);
