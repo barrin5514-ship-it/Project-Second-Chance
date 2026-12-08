@@ -53,3 +53,16 @@ during an earlier run of 63 files and passed alone (7 of 7); cause unknown.
 - The Georgia and Nebraska pages are in English. No human review of the Spanish wording.
 - Numbers and pages can change. Recheck them before the presentation.
 - R13 stays open.
+
+## Addendum, 2026-12-08: regressions found by the full browser run
+
+On commit a580f75 the full browser suite gave 154 passed, 10 skipped and **8 failed**, all caused by the new bar:
+
+- A skip link with keyboard focus was hidden behind the bar on the dashboard, and drawn over it on the account and
+  legal pages, where its focus ring did not show (6 failures of the screen contrast checks). Fixed: both skip links
+  now appear below the bar. A new check in `urgent-help.spec.ts` failed first, then passed.
+- On a 375x667 dashboard, Myra's docked button now starts just below the screen (2 failures, desktop and phone
+  projects). Nothing covers it. The test now brings it into view before checking it is uncovered; the other checks in
+  that test are unchanged, and a floating tile does not move.
+
+After the fix: companion, sidebar, screen contrast and urgent help tests, 66 passed, 8 skipped, 0 failed.

@@ -134,3 +134,18 @@ test('leaving quickly signs out and goes to an unrelated page', async ({ page, c
   await expect(page).toHaveURL('https://www.weather.gov/');
   expect((await context.request.get('/api/auth/me')).status()).toBe(401);
 });
+
+test('never hides a skip link that has keyboard focus', async ({ page }) => {
+  for (const route of ['/', '/account', '/legal', '/dashboard']) {
+    await page.goto(route);
+    await expect(page.locator('h1').first()).toBeVisible();
+    const skip = page.locator('a.psc-skip-link, a.skip-link').first();
+    await skip.focus();
+    await expect(skip, route).toBeInViewport();
+    expect(await receivesPointerAtCentre(skip), `${route}: covered`).toBe(true);
+    // Wholly below the bar, so its focus ring keeps the page behind it.
+    const clear = await skip.evaluate((link) => link.getBoundingClientRect().top);
+    const barBottom = await exit(page).evaluate((button) => button.parentElement!.getBoundingClientRect().bottom);
+    expect(clear, `${route}: overlaps the bar`).toBeGreaterThanOrEqual(barBottom);
+  }
+});

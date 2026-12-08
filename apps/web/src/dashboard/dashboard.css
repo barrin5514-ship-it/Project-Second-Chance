@@ -81,7 +81,8 @@
 }
 
 .skip-link:focus {
-  top: 0.5rem;
+  /* Below the urgent help bar, which is always at the top. */
+  top: calc(var(--urgent-bar-height, 0px) + 0.5rem);
 }
 
 /* Buttons and links */

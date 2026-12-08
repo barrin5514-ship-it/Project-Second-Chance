@@ -255,6 +255,9 @@ test.describe('Myra tile carrying a warning or live controls', () => {
       expect(await receivesPointerAtCentre(warning), 'warning not covered').toBe(true);
       expect(await overlap(warning, toggle), 'warning clear of the Ask Myra button').toBe(false);
       expect(await overlap(warning, host.locator('.anam-live-stage')), 'warning below her face').toBe(false);
+      // Docked in the page, her button can start below a short screen; it must be
+      // uncovered once brought into view. A floating tile does not move.
+      await toggle.scrollIntoViewIfNeeded();
       expect(await receivesPointerAtCentre(toggle)).toBe(true);
       await expectNoHorizontalOverflow(page);
     });

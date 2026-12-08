@@ -352,7 +352,8 @@ body a.psc-skip-link {
 
 .psc-skip-link:focus {
   left: 1rem;
-  top: 1rem;
+  /* Below the urgent help bar, which is always at the top. */
+  top: calc(var(--urgent-bar-height, 0px) + 1rem);
 }
 
 /* WCAG text-resize reflow fixes: default intrinsic form widths otherwise
