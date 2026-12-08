@@ -58,3 +58,28 @@ Preview copy at `9b1e007`, fictional data. For the state before this work, see t
 ![collapsed](collapsible-sidebar-2026-12-08/collapsed-desktop.png)
 ![tooltip, bottom of page, Minimise](collapsible-sidebar-2026-12-08/details.png)
 ![tablet and phone](collapsible-sidebar-2026-12-08/tablet-phone.png)
+
+## Addendum, 2026-12-08, 17:02: independent review not passed
+
+Codex returned **CHANGES_REQUIRED** at `8bd0cf0`; Claude did not run. Typecheck and publication check passed. Web tests:
+1,811 passed, **1 failed**. No browser tests (outside the reviewer's reach).
+
+- **SIDEBAR-01 (high):** a save still waiting for its sign-in answer could write one account's width under another's.
+- **SIDEBAR-02 (high):** a first lookup asked before a sign-in change could restore the previous account's width.
+- **SIDEBAR-03 (medium):** a Dashboard test listing every request failed on the new sign-in lookups. The builder had run
+  only related tests, not the whole web suite, before recording the work above.
+
+The width is a layout setting; no records or documents were involved.
+
+## Addendum, 2026-12-08: correction `9c191cc`
+
+- A waiting save is dropped if the sign-in changes, the page is left or a newer press follows. It carries the value that
+  was pressed, not whatever is on screen when the answer arrives.
+- A press made on one account's page is not filed under another, even when no sign-in signal arrived. The next press is
+  saved to the account then signed in. The earlier builder test expecting the first press to be saved to the new account
+  was replaced with this stricter one.
+- A first lookup asked before a sign-in change is ignored, and the sidebar is wide until the new answer.
+- The Dashboard request-list test now allows only the passive sign-in lookup beside the progress read.
+- Late-reply tests: 6 failed before the correction. 3 more (two presses; first lookup failing or given up on) passed
+  already and stay as guards.
+- Whole web suite: **1,820 passed, 0 failed**. Publication check passed.

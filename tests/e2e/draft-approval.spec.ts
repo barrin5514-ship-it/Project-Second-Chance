@@ -158,12 +158,22 @@ test.describe('draft approval', () => {
     await approval(page).check();
     await expect.poll(() => serverApproved(page)).toBe(true);
 
-    await toDraft(page, { confirmOne: false });
-    await expect(approval(page)).toBeChecked();
     const writes: string[] = [];
     page.on('request', (request) => {
       if (request.method() !== 'GET') writes.push(`${request.method()} ${new URL(request.url()).pathname}`);
     });
+    await toDraft(page, { confirmOne: false });
+    await expect(approval(page)).toBeChecked();
+    // The walkthrough saves its place as steps are reached, one write after another.
+    // Let those finish, so that only what Copy itself sends is counted.
+    await expect
+      .poll(async () => {
+        const seen = writes.length;
+        await page.waitForTimeout(1_000);
+        return writes.length - seen;
+      })
+      .toBe(0);
+    writes.length = 0;
     await copyButton(page).click();
 
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
