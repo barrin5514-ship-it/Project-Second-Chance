@@ -100,5 +100,12 @@ describe('legal topic referrals', () => {
     expect(TOPIC_COPY.en['court-papers'].note).toContain('cannot work out your deadline');
     expect(TOPIC_COPY.en.juvenile.note).toContain('Juvenile records are not searched.');
     expect(TOPIC_COPY.en['protective-orders'].note).toContain('call 911');
+    // Shown for any custody wording, so it has to say what the pages are not about.
+    expect(TOPIC_COPY.en.custody.note.startsWith(
+      'These pages are about custody of children. If someone is being held by police or immigration, ask a lawyer or legal aid.',
+    )).toBe(true);
+    expect(TOPIC_COPY.es.custody.note.startsWith(
+      'Estas páginas tratan sobre la custodia de los hijos. Si la policía o inmigración tiene detenida a una persona, consulte a un abogado o a la ayuda legal.',
+    )).toBe(true);
   });
 });

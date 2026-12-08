@@ -16,29 +16,11 @@ const ASKING =
 const ABOUT_ME = /\b(?:i|i'm|im|my|me|we|our|yo|mi|mis|tengo|nos|estoy|recibi|creo|quiero|necesito)\b/;
 
 /**
- * Words that look like a topic and are about something else: someone being held,
- * or a separation notice from work. Only the word "custody" is taken out, so
- * "immigration" still names its topic. "My children are in the custody of the
- * state" is left alone.
+ * Words that look like a topic and are about something else. "Custody" is not
+ * guessed at: those pages say what they are about and what to do if someone is
+ * being held (owner decision, 2026-12-08).
  */
-const NOT_THESE = new RegExp(
-  [
-    // Held: "in police custody", "under custody"; not "in custody of the state".
-    String.raw`(?<=\b(?:in|into|under) (?:the )?(?:police |ice |immigration |federal |jail |sheriff )?)custody\b(?! of\b)`,
-    String.raw`(?<=\b(?:police|ice|immigration|federal|jail|sheriff) )custody\b`,
-    String.raw`\bcustody(?= of (?:the )?(?:police|sheriff|immigration|ice|jail|marshals?|authorities)\b)`,
-    String.raw`\bcustodia(?= (?:policial|(?:de|del) (?:la |las |los )?(?:policia|sheriff|inmigracion|ice|autoridades))\b)`,
-    String.raw`(?<=\b(?:en|bajo) )custodia\b(?! (?:de|del|estatal)\b)`,
-    String.raw`\bseparation notice\b`,
-  ].join('|'),
-  'g',
-);
-
-/** Who could be holding someone, and words that make "custody" a family matter. */
-const AN_AUTHORITY =
-  /\b(?:police|policia|policial|sheriff|marshals?|officers?|agentes?|immigration|inmigracion|ice|federal|authorities|autoridades|jail|prison|carcel|detention|detained|detencion|detenid[oa]s?)\b/;
-const FAMILY =
-  /\b(?:kids?|child(?:ren)?|son|daughter|baby|grand(?:son|daughter|child|children|kids?)|hij[oa]s?|nin[oa]s?|niet[oa]s?|bebe|visit\w*|parenting|(?:joint|full|sole|shared) custody|custody (?:agreement|case|order|hearing|papers|battle)|custodia compartida)\b/;
+const NOT_THESE = /\bseparation notice\b/g;
 
 /** A home or eviction, including losing one. */
 const HOUSING =
@@ -110,9 +92,7 @@ export const mentionsHome = (text: string): boolean => HOUSING.test(plain(text))
 
 export function detectResourceRequest(text: string): ResourceTopic | null {
   const said = plain(text);
-  let about = said.replace(NOT_THESE, ' ');
-  // With an authority and nothing about family, "custody" means being held.
-  if (AN_AUTHORITY.test(said) && !FAMILY.test(said)) about = about.replace(/\bcustod(?:y|ia)\b/g, ' ');
+  const about = said.replace(NOT_THESE, ' ');
   const wanted = !NOT_WANTED.test(said) || CANNOT_AFFORD.test(said);
   if (wanted && (ASKING.test(said) || ABOUT_ME.test(said))) {
     const topic = LEGAL_TOPICS.find(([, subject]) => subject.test(about))?.[0];

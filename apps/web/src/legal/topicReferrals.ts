@@ -506,7 +506,7 @@ export const TOPIC_COPY: Readonly<Record<Language, Readonly<Record<ReferralTopic
     },
     custody: {
       label: 'Custody and visitation',
-      note: `${CANNOT.en} A court decides custody and visits. These pages and legal aid can help you prepare.`,
+      note: `These pages are about custody of children. If someone is being held by police or immigration, ask a lawyer or legal aid. ${CANNOT.en} A court decides custody and visits. These pages and legal aid can help you prepare.`,
     },
     juvenile: {
       label: 'Juvenile matters',
@@ -560,7 +560,7 @@ export const TOPIC_COPY: Readonly<Record<Language, Readonly<Record<ReferralTopic
     },
     custody: {
       label: 'Custodia y visitas',
-      note: `${CANNOT.es} Un tribunal decide la custodia y las visitas. Estas páginas y la ayuda legal pueden ayudarle a prepararse.`,
+      note: `Estas páginas tratan sobre la custodia de los hijos. Si la policía o inmigración tiene detenida a una persona, consulte a un abogado o a la ayuda legal. ${CANNOT.es} Un tribunal decide la custodia y las visitas. Estas páginas y la ayuda legal pueden ayudarle a prepararse.`,
     },
     juvenile: {
       label: 'Asuntos de menores',

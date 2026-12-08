@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AssistantPanel from './AssistantPanel';
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 import { subscribeUrgentHelp } from '../safety/urgentSignal';
-import { TOPIC_COPY } from '../legal/topicReferrals';
 
 let shown: (string | null)[];
 let unsubscribe: () => void;
@@ -117,14 +116,16 @@ describe('urgent words that are also about a home', () => {
     expect(await screen.findByRole('heading', { name: 'Georgia Courts: landlord and tenant' })).toBeInTheDocument();
   });
 
-  it('does not offer child custody pages to someone in police custody', async () => {
+  it('heads the custody pages with what to do when someone is being held', async () => {
     act(() => setLanguage('es'));
     render(<AssistantPanel />);
 
     await userEvent.type(screen.getByRole('textbox'), 'Estoy bajo custodia policial, necesito un abogado{Enter}');
 
     expect(await screen.findByRole('heading', { name: 'Lugares que podrían ayudar' })).toBeInTheDocument();
-    expect(screen.queryByText(TOPIC_COPY.es.custody.note)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Estas páginas tratan sobre la custodia de los hijos\./)).toHaveTextContent(
+      'Si la policía o inmigración tiene detenida a una persona, consulte a un abogado o a la ayuda legal.',
+    );
   });
 
   it('keeps recognising a home worry that is not urgent', async () => {
