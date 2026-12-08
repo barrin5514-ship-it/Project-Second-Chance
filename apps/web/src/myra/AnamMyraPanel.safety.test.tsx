@@ -191,6 +191,71 @@ describe('something urgent said aloud', () => {
   });
 });
 
+// Codex finding A-01: the notice kept saying the microphone was off.
+describe('the urgent notice stays true', () => {
+  const turnOn = () => fireEvent.click(screen.getByRole('button', { name: en.live.unmute }));
+
+  it('after the microphone is turned on again', async () => {
+    await goLive();
+    await say('u1', 'My husband hits me');
+
+    turnOn();
+
+    expect(screen.queryByText(en.live.pausedSpoken)).not.toBeInTheDocument();
+    expect(screen.getByText(en.live.resumedSpoken)).toBeInTheDocument();
+    expect(en.live.resumedSpoken).toMatch(/microphone is on/i);
+    expect(en.live.resumedSpoken).toMatch(/cannot be taken back/i);
+    expect(en.live.resumedSpoken).not.toMatch(/microphone is off/i);
+
+    fireEvent.click(screen.getByRole('button', { name: en.live.mute }));
+
+    expect(screen.getByText(en.live.pausedSpoken)).toBeInTheDocument();
+  });
+
+  it('after typing, then turning the microphone on', async () => {
+    await goLive();
+    type('Someone is abusing my daughter');
+
+    turnOn();
+
+    expect(screen.queryByText(en.live.pausedTyped)).not.toBeInTheDocument();
+    expect(screen.getByText(en.live.resumedTyped)).toBeInTheDocument();
+    expect(en.live.resumedTyped).toMatch(/was not sent to Anam/);
+    expect(en.live.resumedTyped).toMatch(/microphone is on/i);
+  });
+
+  it.each([
+    ['spoken', 'endedSpoken'],
+    ['typed', 'endedTyped'],
+  ] as const)('after the call has ended (%s)', async (how, key) => {
+    await goLive();
+    if (how === 'spoken') await say('u1', 'My husband hits me');
+    else type('Someone is abusing my daughter');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: en.live.end }));
+    });
+
+    expect(screen.queryByText(en.live.pausedSpoken)).not.toBeInTheDocument();
+    expect(screen.queryByText(en.live.pausedTyped)).not.toBeInTheDocument();
+    expect(screen.getByText(en.live[key])).toBeInTheDocument();
+    // Nothing is claimed about a microphone that may or may not have closed.
+    expect(en.live[key]).not.toMatch(/microphone/i);
+  });
+
+  it('in Spanish too', async () => {
+    act(() => setLanguage('es'));
+    await goLive(/Acepto una sesión/i, es.live.start);
+    await say('u1', 'Mi esposo me pega');
+
+    fireEvent.click(screen.getByRole('button', { name: es.live.unmute }));
+
+    expect(screen.queryByText(es.live.pausedSpoken)).not.toBeInTheDocument();
+    expect(screen.getByText(es.live.resumedSpoken)).toBeInTheDocument();
+    expect(es.live.resumedSpoken).toMatch(/micrófono está encendido/i);
+  });
+});
+
 describe('something urgent typed during a call', () => {
   it('is held back from Anam, and says so', async () => {
     await goLive();
@@ -205,6 +270,21 @@ describe('something urgent typed during a call', () => {
     expect(screen.getByText(en.live.pausedTyped)).toBeInTheDocument();
     expect(en.live.pausedTyped).toMatch(/was not sent to Anam/);
     expect(screen.queryByText('Someone is abusing my daughter')).not.toBeInTheDocument();
+  });
+
+  // Codex finding A-02: these reached the provider.
+  it.each([
+    ['I am cutting myself', 'self-harm'],
+    ['Estamos en peligro', 'danger'],
+    ['Mi esposo me esta pegando', 'partner-abuse'],
+  ])('holds back %j', async (words, concern) => {
+    await goLive();
+
+    type(words);
+
+    expect(sdk.client.sendUserMessage).not.toHaveBeenCalled();
+    expect(sdk.client.muteInputAudio).toHaveBeenCalledTimes(1);
+    expect(shown).toEqual([concern]);
   });
 
   it('leaves ordinary messages alone', async () => {

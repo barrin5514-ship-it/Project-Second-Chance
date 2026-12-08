@@ -35,6 +35,28 @@ describe('recognising an urgent safety concern', () => {
     ['I need to report child abuse', 'child-abuse'],
     ['Le pega a mi hijo', 'child-abuse'],
     ['Mi padrastro me golpea', 'child-abuse'],
+    // Codex finding A-02 (2026-12-08) and the same forms in both languages.
+    ['I am cutting myself', 'self-harm'],
+    ['I want to cut myself', 'self-harm'],
+    ['Me estoy cortando', 'self-harm'],
+    ['Me quiero matar', 'self-harm'],
+    ['Voy a lastimarme', 'self-harm'],
+    ['Estamos en peligro', 'danger'],
+    ['I’m being attacked', 'danger'],
+    ['We are being attacked', 'danger'],
+    ['He is hitting me', 'danger'],
+    ['Someone is choking me', 'danger'],
+    ['Me están pegando', 'danger'],
+    ['Él me pega', 'danger'],
+    ['Estoy en peligro de muerte', 'danger'],
+    ['Mi esposo me está pegando', 'partner-abuse'],
+    ['Mi esposo me esta pegando', 'partner-abuse'],
+    ['Mi pareja me ha golpeado', 'partner-abuse'],
+    ['Mi novio me está amenazando', 'partner-abuse'],
+    ['My husband has been hitting me', 'partner-abuse'],
+    ['My dad is hitting me', 'child-abuse'],
+    ['Mi padrastro me está golpeando', 'child-abuse'],
+    ['Está golpeando a mi hija', 'child-abuse'],
   ])('%s', (words, concern) => {
     expect(detectUrgentConcern(words)).toBe(concern);
   });
@@ -54,6 +76,10 @@ describe('recognising an urgent safety concern', () => {
     'La fecha me está matando',
     'Quiero terminar el contrato',
     'Me acusaron de violencia doméstica en 2019',
+    'We are in danger of losing our home',
+    'Estamos en peligro de perder la casa',
+    'Me estoy cortando el pelo',
+    'It is hurting my chances',
     '',
   ])('leaves %j alone', (words) => {
     expect(detectUrgentConcern(words)).toBeNull();

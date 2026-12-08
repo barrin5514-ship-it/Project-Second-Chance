@@ -66,3 +66,30 @@ On commit a580f75 the full browser suite gave 154 passed, 10 skipped and **8 fai
   that test are unchanged, and a floating tile does not move.
 
 After the fix: companion, sidebar, screen contrast and urgent help tests, 66 passed, 8 skipped, 0 failed.
+
+## Addendum, 2026-12-08: independent review of deaf173 (Codex): CHANGES REQUIRED
+
+Codex found, and did not change anything:
+
+- **A-01 (high).** After the person turned the microphone back on, the notice still said it was off.
+- **A-02 (high).** "I am cutting myself", "Estamos en peligro" and "Mi esposo me esta pegando" were not recognised, so
+  typed they would have gone to Anam.
+- **A-03 (medium).** Full suite 2607 passed, **1 failed**: an account deletion keyboard test passed its 5 s limit. It
+  passed alone.
+
+It reported the listed phone numbers and pages as matching official sources, and typecheck and publication checks as
+passing. Browser behaviour was not independently verified. Claude's review did not run, because Codex did not pass.
+
+### Correction 1 (of at most 2)
+
+- A-01: the notice now follows the call: microphone off, on again, or call ended (where it says nothing about the
+  microphone), in both languages.
+- A-02: those forms and related ones in both languages are recognised. "In danger of losing our home" and the Spanish
+  equivalent are no longer treated as present danger.
+- 27 new checks failed first, then passed; safety, live-panel and text-guide safety tests: 99 passed. Type check clean.
+- A-03: not changed. The test took about 1.6 s in each of three runs alone, against a 5 s limit. The builder was
+  running browser tests on the same computer during that review, which may have slowed it. This is not proven. A
+  complete passing run on the final commit is still required.
+
+**Left as is, on purpose:** "I am not suicidal" and "I do not want to kill myself" still open urgent help and pause
+the microphone. Guessing at negation risks missing someone who needs help.

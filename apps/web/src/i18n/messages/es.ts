@@ -229,6 +229,14 @@ export const es: Messages = {
       "Su micrófono está apagado. Lo que ya dijo se envió a Anam; apagar el micrófono no lo retira. Ayuda urgente está en la parte superior. Puede volver a encender el micrófono cuando quiera.",
     pausedTyped:
       "Ese mensaje no se envió a Anam y su micrófono está apagado. Ayuda urgente está en la parte superior. La guía de texto responde dentro de su navegador.",
+    resumedSpoken:
+      "Su micrófono está encendido otra vez, así que lo que diga ahora se envía a Anam. Lo que ya dijo también se envió y no se puede retirar. Ayuda urgente está en la parte superior.",
+    resumedTyped:
+      "Ese mensaje no se envió a Anam. Su micrófono está encendido, así que lo que diga se envía a Anam. Ayuda urgente está en la parte superior.",
+    endedSpoken:
+      "Lo que ya dijo se envió a Anam; terminar la llamada no lo retira. Ayuda urgente está en la parte superior.",
+    endedTyped:
+      "Ese mensaje no se envió a Anam. Ayuda urgente está en la parte superior. La guía de texto responde dentro de su navegador.",
     showUrgent:
       "Mostrar ayuda urgente",
     textFormLabel: 'Enviar un mensaje de texto a Myra en vivo',
