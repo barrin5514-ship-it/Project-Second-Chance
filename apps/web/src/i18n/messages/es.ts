@@ -212,7 +212,7 @@ export const es: Messages = {
     endedQuiet: 'La llamada terminó después de un minuto de silencio, para ahorrar minutos. La guía de texto de abajo sigue disponible.',
     endedHidden: 'La llamada terminó porque la página quedó en segundo plano. La guía de texto de abajo sigue disponible.',
     statusStopped: 'La sesión en vivo terminó. La guía de texto de abajo sigue disponible.',
-    statusClosing: 'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra.',
+    statusClosing: 'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra. La guía de texto de abajo sigue disponible.',
     statusUnavailable: 'El avatar en vivo no está disponible. La guía de texto de abajo sigue disponible.',
     consent:
       'Acepto una sesión con el avatar en vivo de Anam. Entiendo que Anam recibe el audio de mi micrófono y los mensajes que escribo para crear la voz y la cara animada de Myra; mi cámara permanece apagada; esto es una IA, no una persona; usaré solo información sintética y no ingresaré información personal ni legal real; y puedo terminar la sesión en cualquier momento.',

@@ -92,3 +92,31 @@ describe('asking about a legal topic', () => {
     expect(detectResourceRequest(said)).toBeNull();
   });
 });
+
+/** "Custody" by police or immigration is not custody of a child. */
+describe('custody by police or immigration', () => {
+  it.each([
+    ['Estoy en custodia policial y necesito ayuda', null],
+    ['Estoy bajo custodia policial, necesito un abogado', 'legal-help'],
+    ['Mi hermano está bajo custodia, necesito un abogado', 'legal-help'],
+    ['Necesito ayuda, mi esposo está en custodia de inmigración', 'immigration'],
+    ['I am under police custody and I need help', null],
+    ['I am in immigration custody and I need help', 'immigration'],
+    ['My brother is in ICE custody, where can I find a lawyer', 'legal-help'],
+    ['I need help with immigration detention and custody', 'immigration'],
+    ['Necesito ayuda con la detención de inmigración y la custodia', 'immigration'],
+  ])('reads "%s" as %s', (said, topic) => {
+    expect(detectResourceRequest(said)).toBe(topic);
+  });
+
+  it.each([
+    'I need help with custody of my kids',
+    'Necesito ayuda con la custodia de mis hijos',
+    'My kids are in state custody, how can I get them back',
+    'Mis hijos están en custodia del estado, necesito ayuda',
+    'I was detained last year and I want custody of my daughter',
+    'I am an immigrant and I need help with child custody',
+  ])('still offers family custody help for "%s"', (said) => {
+    expect(detectResourceRequest(said)).toBe('custody');
+  });
+});

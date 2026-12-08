@@ -426,8 +426,25 @@ describe('every end of a call points to the text guide', () => {
     expect(document.querySelector('.anam-live-status')).toHaveTextContent('The text guide below remains available.');
   });
 
+  it.each([
+    ['is refused', () => sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'))],
+    ['never answers', () => sdk.client.stopStreaming.mockReturnValueOnce(new Promise<void>(() => undefined))],
+  ])('and when closing the call %s', async (_name, fail) => {
+    await goLive();
+    fail();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: en.live.end }));
+    });
+    await pass(11);
+
+    const status = document.querySelector('.anam-live-status');
+    expect(status).toHaveTextContent('Live session may still be closing. Reload before starting again.');
+    expect(status).toHaveTextContent('The text guide below remains available.');
+  });
+
   it('in Spanish too', () => {
-    for (const message of [es.live.endedQuiet, es.live.endedHidden, es.live.statusStopped]) {
+    for (const message of [es.live.endedQuiet, es.live.endedHidden, es.live.statusStopped, es.live.statusClosing]) {
       expect(message).toMatch(/La guía de texto de abajo sigue disponible\./);
     }
   });

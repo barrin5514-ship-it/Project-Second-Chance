@@ -77,8 +77,14 @@ export const CHILD_SUPPORT_NOTES: readonly SupportNote[] = [
   note(
     'change',
     'ne-review',
-    'Both parents’ incomes are used with the state guidelines. The amount could go up, down or stay the same, and it may take up to six months. For a paper form call 877-631-9973, option 2.',
-    'Se usan los ingresos de ambos padres según las guías estatales. La cantidad puede subir, bajar o quedar igual, y puede tardar hasta seis meses. Para un formulario en papel llame al 877-631-9973, opción 2.',
+    'Both parents’ incomes are used with the state guidelines. The amount could go up, down or stay the same, and it may take up to six months.',
+    'Se usan los ingresos de ambos padres según las guías estatales. La cantidad puede subir, bajar o quedar igual, y puede tardar hasta seis meses.',
+  ),
+  note(
+    'change',
+    'ne-review',
+    'For a paper review application, send a written request to Child Support Enforcement, R&M Unit, PO Box 94728, Lincoln, NE 68509-4728. For a paper application for child support services, call 877-631-9973, option 2.',
+    'Para una solicitud de revisión en papel, envíe una petición por escrito a Child Support Enforcement, R&M Unit, PO Box 94728, Lincoln, NE 68509-4728. Para una solicitud en papel de servicios de manutención, llame al 877-631-9973, opción 2.',
   ),
   note(
     'past-due',

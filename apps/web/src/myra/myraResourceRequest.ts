@@ -16,7 +16,13 @@ const ASKING =
 const ABOUT_ME = /\b(?:i|i'm|im|my|me|we|our|yo|mi|mis|tengo|nos|estoy|recibi|creo|quiero|necesito)\b/;
 
 /** Words that look like a topic and are about something else. */
-const NOT_THESE = /\b(?:in|into) (?:police )?custody\b|\bseparation notice\b/g;
+// Only the word "custody" is taken out, so "immigration" still names its topic.
+const NOT_THESE =
+  /(?<=\b(?:in|into|under) (?:the )?(?:police |ice |immigration |federal |jail )?)custody\b|(?<=\b(?:police|ice|immigration|federal|jail) )custody\b|\bcustodia(?= (?:policial|(?:de|del) (?:la )?(?:policia|inmigracion|ice))\b)|(?<=\b(?:en|bajo) )custodia\b(?! (?:de|del)\b)|\bseparation notice\b/g;
+
+/** While someone is held, and no child is mentioned, "custody" is about being held. */
+const HELD = /\b(?:detention|detained|detencion|detenid[oa]s?)\b/;
+const A_CHILD = /\b(?:kids?|child(?:ren)?|son|daughter|baby|hij[oa]s?|nin[oa]s?|bebe|visit\w*)\b/;
 
 /** A home or eviction, including losing one. */
 const HOUSING =
@@ -88,7 +94,8 @@ export const mentionsHome = (text: string): boolean => HOUSING.test(plain(text))
 
 export function detectResourceRequest(text: string): ResourceTopic | null {
   const said = plain(text);
-  const about = said.replace(NOT_THESE, ' ');
+  let about = said.replace(NOT_THESE, ' ');
+  if (HELD.test(said) && !A_CHILD.test(said)) about = about.replace(/\bcustod(?:y|ia)\b/g, ' ');
   const wanted = !NOT_WANTED.test(said) || CANNOT_AFFORD.test(said);
   if (wanted && (ASKING.test(said) || ABOUT_ME.test(said))) {
     const topic = LEGAL_TOPICS.find(([, subject]) => subject.test(about))?.[0];

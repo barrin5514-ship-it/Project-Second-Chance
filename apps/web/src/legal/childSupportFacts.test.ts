@@ -16,7 +16,7 @@ const PAGES = {
 const FIGURES: Record<string, readonly string[]> = {
   'ga-review': ['100', '1,000', '36'],
   'ga-fatherhood': ['877-423-4746', '3'],
-  'ne-review': ['877-631-9973', '2'],
+  'ne-review': ['877-631-9973', '2', '94728', '68509-4728'],
   'ne-paying': ['19'],
 };
 
@@ -50,6 +50,23 @@ describe('child support notes', () => {
     expect(english).toContain(
       'Unpaid support does not go away when the child turns 19, or because of bankruptcy, jail or a move to another state.',
     );
+  });
+
+  // The source page gives two paper applications: a review one by written request, a services one by telephone.
+  it('does not send someone to the telephone for a Nebraska paper review application', () => {
+    const review = CHILD_SUPPORT_NOTES.filter((note) => note.source === 'ne-review');
+    const sentences = (text: string) => text.split(/(?<=\.) /);
+    const english = review.flatMap((note) => sentences(note.en));
+    const spanish = review.flatMap((note) => sentences(note.es));
+
+    expect(english).toContain(
+      'For a paper review application, send a written request to Child Support Enforcement, R&M Unit, PO Box 94728, Lincoln, NE 68509-4728.',
+    );
+    expect(spanish).toContain(
+      'Para una solicitud de revisión en papel, envíe una petición por escrito a Child Support Enforcement, R&M Unit, PO Box 94728, Lincoln, NE 68509-4728.',
+    );
+    expect(english.find((sentence) => sentence.includes('877-631-9973'))).toMatch(/child support services/);
+    expect(spanish.find((sentence) => sentence.includes('877-631-9973'))).toMatch(/servicios de manutención/);
   });
 
   it('never promises an outcome or works out an amount', () => {

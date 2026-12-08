@@ -209,7 +209,7 @@ export const en = {
     endedQuiet: 'The call ended after a minute of quiet, to save minutes. The text guide below remains available.',
     endedHidden: 'The call ended because the page was left in the background. The text guide below remains available.',
     statusStopped: 'Live session ended. The text guide below remains available.',
-    statusClosing: 'Live session may still be closing. Reload before starting again.',
+    statusClosing: 'Live session may still be closing. Reload before starting again. The text guide below remains available.',
     statusUnavailable: 'Live avatar unavailable. The text guide below remains available.',
     consent:
       'I agree to a live Anam avatar session. I understand that Anam receives my microphone audio and typed messages to create Myra’s voice and animated face; my camera stays off; this is an AI, not a person; I will use synthetic information only and will not enter real personal or legal information; and I can end the session at any time.',
