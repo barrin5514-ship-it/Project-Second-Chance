@@ -42,3 +42,11 @@ provisional inactivity stop; account-saved legal resources). Owner acceptance is
 
 - Live Georgia and Nebraska court retrieval: needs permitted access, terms and cost approval.
 - Court information for more states: evaluate only with owner approval.
+
+## Added 2026-12-07 from the legal coverage assessment (not approved for the MVP)
+
+- Reviewed plain-language guides for custody, divorce, guardianship, juvenile, protective orders, debt, disability,
+  immigration and housing.
+- Document types, action plans and case tracking for family, housing and debt matters.
+- Any direct use by minors (separate owner approval and safety review).
+- Official-source retrieval inside live conversation; provider data-retention or private mode for sensitive talks.

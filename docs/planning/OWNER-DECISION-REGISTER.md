@@ -765,3 +765,15 @@ simulated retrieval, plain explanation, confirmation into the action plan, and o
 questions, clearly labelled simulated retrieval, plain explanation, confirmation into the action plan and official
 manual lookup. Georgia and Nebraska only. Live court retrieval is not part of the MVP and nothing may suggest it
 works.
+
+## 2026-12-07: request to widen legal coverage (assessment returned, approval pending)
+
+**Owner request:** assess child support, custody and visitation, juvenile matters, domestic violence and protective
+orders, guardianship, divorce and separation, debt and wage garnishment, and disability rights, inside Myra's existing
+conversation; Georgia and Nebraska first; extra safeguards for children, domestic violence and vulnerable people;
+adult-facing; one synthetic child support scenario; English and Spanish. Report before implementing, without
+interrupting or silently deferring approved work.
+
+**Status:** assessment in `LEGAL-COVERAGE-ASSESSMENT-2026-12-07.md`. **Nothing approved or implemented.** Open
+decision: which of packages A (urgent help and safeguards), B (referrals for all topics), C (child support detail)
+and D (scripted synthetic scenario) to build. Previously approved items 1 to 6 keep their priority.
