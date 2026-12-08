@@ -4,6 +4,7 @@ import { requireSessionReference } from '../auth/sessionBinding';
 import { sendTooLarge } from '../security/bodyLimit';
 import { AUTHORITATIVE_LEGAL_SOURCES, type AuthoritativeSource } from '../legal/authoritativeCorpus';
 import { SUPPORT_DIRECTORY, type SupportDirectoryEntry } from '../legal/supportDirectory';
+import { TOPIC_DIRECTORY, type TopicDirectoryEntry } from '../legal/topicDirectory';
 import type { SavedResourceRecord, SavedResourceStore } from './savedResourceStore';
 
 export const SAVED_RESOURCES_PATH = '/api/resources/saved';
@@ -37,15 +38,17 @@ function generic(res: Response, status: number, code: string): void {
 /**
  * Catalog identity is the only input the client can supply. Stored rows are
  * re-resolved here so metadata never comes from request text and a catalog
- * removal makes stale rows inert. The retrieval corpus and the Legal Support
- * Center directory are separate catalogs; both are accepted here.
+ * removal makes stale rows inert. The retrieval corpus, the Legal Support
+ * Center directory and the topic referral directory are separate catalogs; all
+ * are accepted here.
  */
-type CatalogSource = AuthoritativeSource | SupportDirectoryEntry;
+type CatalogSource = AuthoritativeSource | SupportDirectoryEntry | TopicDirectoryEntry;
 
 function catalogSource(sourceId: string): CatalogSource | null {
   return (
     AUTHORITATIVE_LEGAL_SOURCES.find((source) => source.sourceId === sourceId) ??
     SUPPORT_DIRECTORY.find((source) => source.sourceId === sourceId) ??
+    TOPIC_DIRECTORY.find((source) => source.sourceId === sourceId) ??
     null
   );
 }

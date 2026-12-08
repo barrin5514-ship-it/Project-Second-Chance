@@ -4,6 +4,7 @@ import BrowserSpeechNote from '../voice/BrowserSpeechNote';
 import DashIcon from './DashIcon';
 import SavedResources from '../legal/SavedResources';
 import { useI18n } from '../i18n/useI18n';
+import { REFERRAL_TOPICS, TOPIC_COPY, referralPagesFor } from '../legal/topicReferrals';
 import { LEGAL_SUPPORT_COPY, type LegalSupportCopy, type SupportResource } from './legalSupportCopy';
 import './legalSupport.css';
 
@@ -49,6 +50,7 @@ function ResourceCard({
 export default function LegalSupportCenter(): JSX.Element {
   const headingId = useId();
   const urgentId = useId();
+  const topicsId = useId();
   const recordsId = useId();
   const prepId = useId();
   const speechNoteId = useId();
@@ -95,6 +97,32 @@ export default function LegalSupportCenter(): JSX.Element {
             <li key={item}>{item}</li>
           ))}
         </ul>
+      </section>
+
+      <section className="legal-topics" aria-labelledby={topicsId}>
+        <h2 id={topicsId}>{copy.topicsHeading}</h2>
+        <p>{copy.topicsIntro}</p>
+        {REFERRAL_TOPICS.map((topic) => (
+          <details key={topic} className="legal-topic">
+            <summary>{TOPIC_COPY[lang][topic].label}</summary>
+            <p>{TOPIC_COPY[lang][topic].note}</p>
+            <div className="legal-support-grid">
+              {referralPagesFor(topic).map((page) => (
+                <ResourceCard key={page.sourceId} resource={page[lang]} copy={copy} linkText={copy.openPage} />
+              ))}
+            </div>
+            <p className="legal-topic-aid">
+              {copy.topicsAid}{' '}
+              {/* The first two directories: the LSC finder and LawHelp.org. */}
+              {copy.directories.slice(0, 2).map((resource) => (
+                <a key={resource.url} href={resource.url} target="_blank" rel="noopener noreferrer">
+                  {resource.title}
+                  <span className="visually-hidden">{copy.newTab}</span>
+                </a>
+              ))}
+            </p>
+          </details>
+        ))}
       </section>
 
       <div className="legal-support-grid">

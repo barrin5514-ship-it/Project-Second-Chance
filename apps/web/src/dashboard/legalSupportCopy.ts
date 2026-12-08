@@ -26,6 +26,9 @@ export interface LegalSupportCopy {
   readonly summary: string;
   readonly urgentHeading: string;
   readonly urgent: readonly string[];
+  readonly topicsHeading: string;
+  readonly topicsIntro: string;
+  readonly topicsAid: string;
   readonly bestFor: string;
   readonly keepInMind: string;
   readonly openDirectory: string;
@@ -71,6 +74,9 @@ const en: LegalSupportCopy = {
   readIntro: 'Read this introduction aloud with the browser voice',
   summary:
     'This page lists official directories for civil legal aid, free legal answers and lawyer referrals, and explains how to prepare for a conversation. It does not decide whether you qualify, does not promise representation and does not share your information automatically.',
+  topicsHeading: 'Help by topic',
+  topicsIntro: 'Open your topic for official pages. Georgia and Nebraska pages are listed where they exist.',
+  topicsAid: 'Free or low-cost legal help:',
   urgentHeading: 'If something is urgent',
   urgent: [
     'If your papers show a court date or another date that is close, contact the court or office named on your papers now, and a legal aid organization.',
@@ -211,6 +217,9 @@ const es: LegalSupportCopy = {
   readIntro: 'Leer esta introducción con la voz del navegador',
   summary:
     'Esta página reúne directorios oficiales de ayuda legal civil, respuestas legales gratuitas y referencias a abogados, y explica cómo prepararse para una conversación. No decide si usted califica, no promete representación y no comparte su información automáticamente.',
+  topicsHeading: 'Ayuda por tema',
+  topicsIntro: 'Abra su tema para ver páginas oficiales. Se indican las de Georgia y Nebraska cuando existen.',
+  topicsAid: 'Ayuda legal gratuita o de bajo costo:',
   urgentHeading: 'Si algo es urgente',
   urgent: [
     'Si sus papeles muestran una audiencia u otra fecha cercana, comuníquese ahora con el tribunal u oficina que aparece en ellos y con una organización de ayuda legal.',

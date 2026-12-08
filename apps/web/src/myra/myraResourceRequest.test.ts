@@ -35,3 +35,60 @@ describe('asking Myra for help from people', () => {
     expect(detectResourceRequest(said)).toBeNull();
   });
 });
+
+/** Package B (owner approved 2026-12-07): referrals for the requested legal topics and the gaps. */
+describe('asking about a legal topic', () => {
+  it.each([
+    ['I need help with child support', 'child-support'],
+    ['I am behind on my child support', 'child-support'],
+    ['How do I get custody of my daughter?', 'custody'],
+    ['I want visitation with my kids', 'custody'],
+    ['My son was arrested, where is juvenile court help?', 'juvenile'],
+    ['I have a question about my juvenile record', 'juvenile'],
+    ['How do I get a protective order?', 'protective-orders'],
+    ['I need a restraining order', 'protective-orders'],
+    ['How do I become a guardian for my grandson?', 'guardianship'],
+    ['I want a divorce', 'divorce'],
+    ['How do I file for legal separation?', 'divorce'],
+    ['My wages are being garnished', 'debt'],
+    ['A debt collector keeps calling me', 'debt'],
+    ['I have a disability and need an accommodation', 'disability'],
+    ['I got an eviction notice from my landlord', 'housing'],
+    ['I was served with a summons', 'court-papers'],
+    ['Someone is suing me and I got served papers', 'court-papers'],
+    ['I think there is a warrant out for me', 'criminal'],
+    ['My license is suspended because of fines', 'criminal'],
+    ['I need help with immigration', 'immigration'],
+    ['How do I apply for public benefits?', 'other'],
+    ['I have a legal problem and do not know where to start', 'other'],
+    ['I need a lawyer for my divorce', 'divorce'],
+    ['Necesito ayuda con la manutención de mis hijos', 'child-support'],
+    ['¿Cómo pido la custodia de mi hija?', 'custody'],
+    ['Mi hijo fue arrestado, ¿dónde está el tribunal de menores?', 'juvenile'],
+    ['Necesito una orden de protección', 'protective-orders'],
+    ['¿Cómo pido la tutela de mi nieto?', 'guardianship'],
+    ['Quiero el divorcio', 'divorce'],
+    ['Me están embargando el sueldo', 'debt'],
+    ['Tengo una discapacidad y necesito ayuda', 'disability'],
+    ['Recibí un aviso de desalojo', 'housing'],
+    ['Me demandaron y recibí una citación judicial', 'court-papers'],
+    ['Creo que tengo una orden de arresto', 'criminal'],
+    ['Necesito ayuda con inmigración', 'immigration'],
+    ['¿Cómo pido cupones de alimentos?', 'other'],
+  ])('offers referrals for "%s"', (said, topic) => {
+    expect(detectResourceRequest(said)).toBe(topic);
+  });
+
+  it.each([
+    'I was taken into custody last year',
+    'My employer gave me a separation notice',
+    'What does this court notice mean?',
+    'The letter mentions child support',
+    'I do not want a divorce',
+    'What is on my action plan?',
+    'Open court records',
+    '¿Qué dice mi aviso del tribunal?',
+  ])('stays out of "%s"', (said) => {
+    expect(detectResourceRequest(said)).toBeNull();
+  });
+});

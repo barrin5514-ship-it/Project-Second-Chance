@@ -10,6 +10,7 @@ import { useI18n } from '../i18n/useI18n';
 import type { ResourceTopic } from '../myra/myraResourceRequest';
 import { notePlanRecorded } from '../saveResume/currentPlan';
 import { useSavedResources } from './savedResourcesClient';
+import { TOPIC_COPY, isReferralTopic, referralPagesFor } from './topicReferrals';
 import './savedResources.css';
 
 interface Card extends SupportResource {
@@ -120,6 +121,11 @@ function cardsFor(topic: ResourceTopic, lang: Language): Card[] {
       const entry = entries.find((item) => item.url.includes(DIRECTORY[sourceId]!));
       return entry === undefined ? [] : [{ ...entry, sourceId }];
     });
+  if (isReferralTopic(topic)) {
+    const pages = referralPagesFor(topic).map((page) => ({ ...page[lang], sourceId: page.sourceId }));
+    const aid = topic === 'other' ? ['dir-lsc', 'dir-lawhelp', 'dir-usagov'] : ['dir-lawhelp', 'dir-lsc'];
+    return [...pages, ...directory(...aid)];
+  }
   // The American Bar Association pages are left out while its site is down.
   if (topic === 'records') return directory('dir-ftc', 'dir-eeoc', 'dir-cleanslate');
   if (topic === 'court') return [...COURTS[lang], ...directory('dir-lawhelp')];
@@ -145,6 +151,7 @@ export default function MyraResources({ topic }: { topic: ResourceTopic }): JSX.
   return (
     <section className="myra-resources" aria-labelledby={headingId}>
       <h3 id={headingId}>{copy.heading}</h3>
+      {isReferralTopic(topic) ? <p className="myra-resources-topic">{TOPIC_COPY[lang][topic].note}</p> : null}
       <ul>
         {cardsFor(topic, lang).map((card) => (
           <li key={card.sourceId}>

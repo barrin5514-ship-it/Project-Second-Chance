@@ -180,3 +180,47 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Help by topic */
+.legal-topic {
+  border: 1px solid var(--dash-line, #ddd3c2);
+  border-radius: 0.8rem;
+  background: var(--dash-surface, #fffdf8);
+  padding: 0 1rem;
+  margin-block: 0.5rem;
+}
+
+.legal-topic summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.legal-topic summary::before {
+  content: '+';
+  width: 1ch;
+}
+
+.legal-topic[open] summary::before {
+  content: '2';
+}
+
+.legal-topic .legal-support-grid {
+  margin-block: 0.75rem;
+}
+
+.legal-topic-aid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+}
+
+.legal-topic-aid a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}

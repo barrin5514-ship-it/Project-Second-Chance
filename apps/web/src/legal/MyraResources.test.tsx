@@ -101,3 +101,44 @@ describe('resources in Myra’s conversation', () => {
     expect(screen.getAllByRole('link', { name: /abrir la página oficial/i })).toHaveLength(3);
   });
 });
+
+/** Package B (owner approved 2026-12-07): the legal topics in conversation. */
+describe('topic referrals in the conversation', () => {
+  it('gives the honest note, the official pages and legal aid', () => {
+    render(<MyraResources topic="child-support" />);
+
+    expect(screen.getByText(/I can’t work out an amount or what you owe/)).toBeInTheDocument();
+    const names = cards().map((card) => within(card).getByRole('heading').textContent);
+    expect(names).toEqual([
+      'Georgia Child Support Services',
+      'Nebraska Child Support',
+      'Nebraska Courts: families and children',
+      'LawHelp.org',
+      'Find LSC-funded civil legal aid',
+    ]);
+  });
+
+  it('sends anything else to legal aid directories', () => {
+    render(<MyraResources topic="other" />);
+
+    expect(screen.getByText(/I can’t explain this yet/)).toBeInTheDocument();
+    expect(cards()).toHaveLength(3);
+  });
+
+  it('saves a topic page to the account by its id', async () => {
+    const user = userEvent.setup();
+    render(<MyraResources topic="debt" />);
+
+    await user.click(await screen.findByRole('button', { name: 'Save: Wage garnishment: federal limits' }));
+
+    await waitFor(() => expect(saves).toEqual([{ sourceId: 'ref-dol-garnishment' }]));
+  });
+
+  it('speaks Spanish', () => {
+    setLanguage('es');
+    render(<MyraResources topic="court-papers" />);
+
+    expect(screen.getByText(/No puedo calcular su plazo/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tribunales de Georgia: recursos de autoayuda' })).toBeInTheDocument();
+  });
+});

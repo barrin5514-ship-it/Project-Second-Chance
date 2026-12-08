@@ -10,6 +10,7 @@ import { createAuth, type AuthDependencies } from '../auth/auth';
 import { createAccountLifecycleStore } from '../account/accountLifecycleStore';
 import { AUTHORITATIVE_LEGAL_SOURCES } from '../legal/authoritativeCorpus';
 import { SUPPORT_DIRECTORY } from '../legal/supportDirectory';
+import { TOPIC_DIRECTORY } from '../legal/topicDirectory';
 import { createSavedResourceStore, type SavedResourceStore } from './savedResourceStore';
 import { createSavedResourcesRouter } from './savedResourcesRoutes';
 
@@ -299,6 +300,36 @@ describe('saved legal resources', () => {
     const unknown = await send(agent, 'delete', '/api/resources/saved/dir-unknown', token, ref);
     expect(unknown.status).toBe(400);
     expect(unknown.body).toEqual({ error: 'invalid-request' });
+  });
+
+  it('saves and lists topic referral pages with their own state and wording', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'topics@example.test');
+    expect(TOPIC_DIRECTORY.length).toBeGreaterThan(0);
+
+    for (const entry of TOPIC_DIRECTORY) {
+      const saved = await send(agent, 'post', '/api/resources/saved', token, ref, { sourceId: entry.sourceId });
+      expect(saved.status, entry.sourceId).toBe(201);
+      expect(saved.body.resource).toMatchObject({
+        sourceId: entry.sourceId,
+        authority: entry.authority,
+        title: entry.title,
+        titleEs: entry.titleEs,
+        officialUrl: entry.officialUrl,
+        jurisdiction: entry.jurisdiction,
+        summaryEn: entry.summaryEn,
+        limitationsEs: entry.limitationsEs,
+        bestForEn: entry.bestForEn,
+        origin: 'authoritative',
+        synthetic: false,
+      });
+      expect(saved.body.resource.officialUrlEs).toBe(entry.officialUrlEs);
+      expect(saved.body.resource.scenarios).toBeUndefined();
+    }
+
+    expect((await list(agent)).body.count).toBe(TOPIC_DIRECTORY.length);
+    const removed = await send(agent, 'delete', `/api/resources/saved/${TOPIC_DIRECTORY[0]!.sourceId}`, token, ref);
+    expect(removed.status).toBe(204);
   });
 
   it('removes only the signed-in account reference and treats another account as not saved', async () => {
