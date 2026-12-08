@@ -341,6 +341,11 @@ test.describe('readable interactive states', () => {
         #adrift:focus-visible { outline: 3px solid #1b5fd1; outline-offset: 10000px; }
         .clip.sliver { padding: 1px; }
         #sliver:focus-visible { outline: none; box-shadow: 0 0 0 4px #1b5fd1; }
+        /* The browser's own ring is held to the same rules. */
+        #autogood:focus-visible { outline: auto; }
+        #autoafar:focus-visible { outline: auto; outline-offset: 10000px; }
+        #autocut:focus-visible { outline: auto; outline-offset: 4px; }
+        #autoclear:focus-visible { outline: 3px auto transparent; }
       </style>
       <input id="value" aria-label="value" value="Typed words">
       <input id="placeholder" aria-label="placeholder" placeholder="Hint words">
@@ -358,7 +363,11 @@ test.describe('readable interactive states', () => {
       <button id="aside">aside</button>
       <button id="hazy">hazy</button>
       <button id="adrift">adrift</button>
-      <span class="clip tight sliver"><button id="sliver">sliver</button></span>`);
+      <span class="clip tight sliver"><button id="sliver">sliver</button></span>
+      <button id="autogood">autogood</button>
+      <button id="autoafar">autoafar</button>
+      <span class="clip tight"><button id="autocut">autocut</button></span>
+      <button id="autoclear">autoclear</button>`);
     const found = new Set<string>();
     await audit(page, 'self', found);
     const report = [...found].join(String.fromCharCode(10));
@@ -366,13 +375,14 @@ test.describe('readable interactive states', () => {
     expect(report).toContain('"Typed words"');
     expect(report).toContain('"Hint words"');
     expect(report).toContain('"Chosen words"');
-    for (const name of ['faint', 'clear', 'clipped', 'nothing', 'cut', 'afar', 'aside', 'hazy', 'adrift', 'sliver']) {
+    for (const name of ['faint', 'clear', 'clipped', 'nothing', 'cut', 'afar', 'aside', 'hazy', 'adrift', 'sliver', 'autoafar', 'autocut', 'autoclear']) {
       expect.soft(report).toContain(`[focus] button. "${name}": no visible focus indicator`);
     }
     expect.soft(report).toContain('"between words" 1.');
     expect(report).not.toContain('"good"');
     expect(report).not.toContain('"ring": no visible focus indicator');
     expect(report).not.toContain('"inner": no visible focus indicator');
+    expect(report).not.toContain('"autogood": no visible focus indicator');
   });
 
   test('signed-out screens', async ({ page }) => {
