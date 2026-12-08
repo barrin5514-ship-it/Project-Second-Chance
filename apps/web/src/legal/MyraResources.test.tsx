@@ -108,7 +108,8 @@ describe('topic referrals in the conversation', () => {
     render(<MyraResources topic="child-support" />);
 
     expect(screen.getByText(/I can’t work out an amount or what you owe/)).toBeInTheDocument();
-    const names = cards().map((card) => within(card).getByRole('heading').textContent);
+    // The notes below the cards are a list too; only the cards carry a heading each.
+    const names = cards().flatMap((card) => within(card).queryByRole('heading')?.textContent ?? []);
     expect(names).toEqual([
       'Georgia Child Support Services',
       'Nebraska Child Support',
@@ -140,5 +141,18 @@ describe('topic referrals in the conversation', () => {
 
     expect(screen.getByText(/No puedo calcular su plazo/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tribunales de Georgia: recursos de autoayuda' })).toBeInTheDocument();
+  });
+});
+
+/** Package C (owner approved 2026-12-07): child support detail beside the referrals. */
+describe('child support detail in the conversation', () => {
+  it('adds what the official pages say, only for child support', () => {
+    const { unmount } = render(<MyraResources topic="child-support" />);
+    expect(screen.getByRole('heading', { name: 'What the official pages say' })).toBeInTheDocument();
+    expect(screen.getByText(/A review does not change support that is already past due/)).toBeInTheDocument();
+    unmount();
+
+    render(<MyraResources topic="custody" />);
+    expect(screen.queryByRole('heading', { name: 'What the official pages say' })).not.toBeInTheDocument();
   });
 });

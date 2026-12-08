@@ -1,0 +1,34 @@
+# Package C: child support notes for Georgia and Nebraska (2026-12-08)
+
+Owner approved on 2026-12-07. Builder record; independent verification pending.
+
+## What was built
+
+Under the child support topic, in conversation and on the legal support page: short notes on **changing an order**,
+**past-due support** and **trouble paying**, each marked Georgia or Nebraska and linked to the page it comes from, in
+English and Spanish. Live Myra is told not to add to them, work out amounts or say what will happen.
+
+## Sources (read 2026-12-08)
+
+| Page | Used for |
+| --- | --- |
+| childsupport.georgia.gov, Review and Modification of Support Order | review, fee and exemptions, timing, past-due not modified, 36 months |
+| childsupport.georgia.gov, Fatherhood program (page marked revised 3/2026) | help when behind, license suspension and hearing, parents in prison, phone |
+| dhhs.ne.gov, Review and Modification | right to review, applying, guidelines, timing, phone |
+| dhhs.ne.gov, Parents Who Pay Child Support | past-due support, no time limit, informing the agency, whom it represents |
+
+## Test record (failed first, then passed)
+
+- `legal/childSupportFacts.test.ts`: 3 failed (2 passed against the empty stub), then 5 passed.
+- `legal/ChildSupportNotes.test.tsx`: 3 of 3 failed, then passed.
+- Placement tests (cards and support page): 2 failed, then passed.
+- Live Myra instruction test: failed, then passed.
+
+One Package B card test was adjusted: it now counts only cards, because the notes below them are also a list.
+
+## Limits
+
+- Notes are a restatement, not advice, and no lawyer has reviewed them. No human has reviewed the Spanish.
+- Fees, rules and phone numbers change; the notes carry the date they were read. Recheck before the presentation.
+- Only Georgia and Nebraska. Cases involving two states are mentioned only as possibly slower.
+- Paternity and legitimation are named but not explained.

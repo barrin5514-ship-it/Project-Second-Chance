@@ -40,3 +40,14 @@ describe('help by topic', () => {
     expect(region).toHaveTextContent('Página en inglés.');
   });
 });
+
+describe('child support detail', () => {
+  it('sits inside the child support topic and nowhere else', () => {
+    render(<LegalSupportCenter />);
+    const groups = [...topics('Help by topic').querySelectorAll('details')];
+
+    const withNotes = groups.filter((group) => group.textContent?.includes('What the official pages say'));
+    expect(withNotes).toHaveLength(1);
+    expect(withNotes[0]!.querySelector('summary')).toHaveTextContent('Child support');
+  });
+});

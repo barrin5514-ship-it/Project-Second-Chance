@@ -9,6 +9,7 @@ import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
 import type { ResourceTopic } from '../myra/myraResourceRequest';
 import { notePlanRecorded } from '../saveResume/currentPlan';
+import ChildSupportNotes from './ChildSupportNotes';
 import { useSavedResources } from './savedResourcesClient';
 import { TOPIC_COPY, isReferralTopic, referralPagesFor } from './topicReferrals';
 import './savedResources.css';
@@ -197,6 +198,7 @@ export default function MyraResources({ topic }: { topic: ResourceTopic }): JSX.
       ) : null}
       {saved.status === 'unavailable' ? <p role="status">{copy.unavailable}</p> : null}
       {saved.failed ? <p role="alert">{copy.failed}</p> : null}
+      {topic === 'child-support' ? <ChildSupportNotes /> : null}
       <p className="myra-resources-note">{copy.note}</p>
     </section>
   );

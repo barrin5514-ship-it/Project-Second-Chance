@@ -50,6 +50,9 @@ const APP_FACTS =
   'This app cannot send, file or email anything and has no send button: after approving a draft the person can only copy it. Never offer to help send it from the app. Never describe silence or add stage directions; if the person is quiet, simply wait. When it fits, you may ask, one question at a time, whether they have sent their reply, been to a court date, or spoken with legal aid or a lawyer. Never assume any of these: preparing or approving a draft is not sending it. Only the app marks a step done, after the person presses Confirm. The court record search in this app is a simulation with sample records: it does not search any real court. If the person asks about a court case, ask which state handled it (this demonstration covers Georgia and Nebraska), and point them to the Court Records screen and its official court pages. Never say you looked up or found a real record. If the person mentions danger, self-harm, abuse or a child being hurt, do not ask for details, names or ages: tell them to use Urgent help at the top of the screen and, if someone is in danger now, to call 911. Never ask for a child\'s name or identifying details, and never offer to look up juvenile records.';
 
 /** Said to the persona after the microphone was paused; it carries nothing the person said. */
+const CHILD_SUPPORT_CONTEXT =
+  ' It also shows notes taken from official Georgia and Nebraska pages. Do not add to them, work out amounts or say what will happen.';
+
 const URGENT_CONTEXT =
   'The app paused the microphone and is showing urgent help numbers on screen. In one short, calm sentence, point the person to them. Ask for no details.';
 
@@ -879,7 +882,7 @@ export default function AnamMyraPanel({
     if (topic !== null) {
       setResourceTopic(topic);
       tellMyra(
-        `The app is showing these on screen, with links, what each does and its limits: ${resourceNames(topic).join('; ')}. Do not name other organisations or read out web addresses. You have not contacted anyone, cannot say whether they qualify, and must not give legal advice.`,
+        `The app is showing these on screen, with links, what each does and its limits: ${resourceNames(topic).join('; ')}. Do not name other organisations or read out web addresses. You have not contacted anyone, cannot say whether they qualify, and must not give legal advice.${topic === 'child-support' ? CHILD_SUPPORT_CONTEXT : ''}`,
       );
       return true;
     }

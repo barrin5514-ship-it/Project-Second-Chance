@@ -523,4 +523,14 @@ describe('asking for legal help during a live conversation', () => {
 
     expect(screen.getByRole('heading', { name: 'Places that may help' })).toBeInTheDocument();
   });
+
+  it('keeps Myra from adding to the child support notes or working out amounts', async () => {
+    await goLive();
+
+    type('I am behind on my child support');
+
+    expect(screen.getByRole('heading', { name: 'What the official pages say' })).toBeInTheDocument();
+    expect(contexts()).toMatch(/notes taken from official Georgia and Nebraska pages/i);
+    expect(contexts()).toMatch(/do not add to them, work out amounts or say what will happen/i);
+  });
 });

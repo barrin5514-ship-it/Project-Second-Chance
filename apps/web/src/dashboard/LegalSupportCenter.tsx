@@ -4,6 +4,7 @@ import BrowserSpeechNote from '../voice/BrowserSpeechNote';
 import DashIcon from './DashIcon';
 import SavedResources from '../legal/SavedResources';
 import { useI18n } from '../i18n/useI18n';
+import ChildSupportNotes from '../legal/ChildSupportNotes';
 import { REFERRAL_TOPICS, TOPIC_COPY, referralPagesFor } from '../legal/topicReferrals';
 import { LEGAL_SUPPORT_COPY, type LegalSupportCopy, type SupportResource } from './legalSupportCopy';
 import './legalSupport.css';
@@ -106,6 +107,7 @@ export default function LegalSupportCenter(): JSX.Element {
           <details key={topic} className="legal-topic">
             <summary>{TOPIC_COPY[lang][topic].label}</summary>
             <p>{TOPIC_COPY[lang][topic].note}</p>
+            {topic === 'child-support' ? <ChildSupportNotes /> : null}
             <div className="legal-support-grid">
               {referralPagesFor(topic).map((page) => (
                 <ResourceCard key={page.sourceId} resource={page[lang]} copy={copy} linkText={copy.openPage} />
