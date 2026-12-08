@@ -229,12 +229,16 @@ function read(probe: number): Reading {
   const offset = parseFloat(style.outlineOffset);
   const width = parseFloat(style.outlineWidth);
   let outline: Indicator = { look: 'none', ratio: 0 };
-  if (style.outlineStyle === 'auto') outline = { look: 'auto', ratio: 21 };
-  else if (style.outlineStyle !== 'none' && width >= 2) {
+  // At least 2px must be left showing inside any box that cuts off its content.
+  const displaced = offset > NEAR || clipped(offset < 0 ? offset : offset + 1);
+  if (style.outlineStyle === 'auto') {
+    // The browser draws this ring in two tones, so its one colour cannot be measured against the
+    // surroundings; it must still be near the control, left showing and not made see-through.
+    outline = { look: 'auto', ratio: displaced || rgba(style.outlineColor)[3] < 0.5 ? 0 : 21 };
+  } else if (style.outlineStyle !== 'none' && width >= 2) {
     outline = {
       look: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
-      // At least 2px must be left showing inside any box that cuts off its content.
-      ratio: offset > NEAR || clipped(offset < 0 ? offset : offset + 1) ? 0 : against(style.outlineColor, offset < 0),
+      ratio: displaced ? 0 : against(style.outlineColor, offset < 0),
     };
   }
   indicators.push(outline);
