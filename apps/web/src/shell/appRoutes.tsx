@@ -55,7 +55,11 @@ const MyraRoute = lazy(() =>
 const DashboardLiveRoute = lazy(() => import('../dashboard/DashboardLivePage'));
 
 const DashboardRoute = lazy(() =>
-  import('../dashboard/DashboardApp').then((dashboard) => ({
+  Promise.all([
+    import('../dashboard/DashboardApp'),
+    // The menu's chosen width is known before the first draw, so nothing jumps.
+    import('../dashboard/sidebarPreference').then((preference) => preference.loadSidebarChoice()),
+  ]).then(([dashboard]) => ({
     default: function DashboardRoutePage(): JSX.Element {
       // The address bar is current; the route that mounted the page may not be,
       // because the dashboard changes its own views in place. Read on mount only.

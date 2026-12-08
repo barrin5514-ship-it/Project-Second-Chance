@@ -917,3 +917,15 @@ right now" to urgent help and the wording list ("Yes, fix all"). The Spanish equ
 - Owner asked for the Dashboard's sidebar behaviour on every applicable page, treated as a defect correction.
 - Corrected in `ab901ae`; builder checks only. Independent verification pending.
 - Open, awaiting the owner: Minimise Myra lies under Leave quickly in a window about 900px wide (older fault).
+
+## 2026-12-08: collapsible desktop navigation (owner approved)
+
+- Wide with names by default; icons only on request, with tooltips; same on every page with the navigation; phones and
+  upright tablets keep their folding menu. Combine with the sidebar correction; do not interrupt reviews; keep the
+  December 10, 14 and 17 dates. Not collapsible on computers before this.
+- Builder's reading: remembered in the browser, separately for each account and for signed-out visitors. It does not
+  follow an account to another computer.
+- Builder's reading: the requirement that Myra, Urgent help and Leave quickly stay unobstructed covers the older fault
+  of Minimise Myra lying under Leave quickly, so it is corrected with this work. The owner can withdraw that.
+- Estimate given: about two hours on December 8, then reviews. No effect expected on December 10, 14 or 17.
+

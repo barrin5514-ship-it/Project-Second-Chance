@@ -149,3 +149,23 @@ test('never hides a skip link that has keyboard focus', async ({ page }) => {
     expect(clear, `${route}: overlaps the bar`).toBeGreaterThanOrEqual(barBottom);
   }
 });
+
+// 900 and 1000 are too narrow for the page to make room beside the open panel.
+for (const [width, height] of [
+  [900, 700],
+  [1000, 640],
+  [1280, 800],
+] as const) {
+  test(`an opened Myra panel can be put away again at ${width} by ${height}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'corner panel only');
+    await page.setViewportSize({ width, height });
+    await page.goto('/dashboard/privacy');
+    await page.getByRole('button', { name: 'Ask Myra' }).click();
+    await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
+    const minimise = page.getByRole('button', { name: 'Minimise Myra' });
+    await expect.poll(() => receivesPointerAtCentre(minimise), { message: 'Minimise Myra covered' }).toBe(true);
+    await expectBothReachable(page, `${width}x${height} with Myra open`);
+    await minimise.click();
+    await expect(companion(page)).toHaveAttribute('data-state', 'minimised');
+  });
+}

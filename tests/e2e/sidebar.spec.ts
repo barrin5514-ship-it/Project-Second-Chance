@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * The desktop navigation column on the dashboard: navy to the bottom of the
@@ -191,11 +191,237 @@ test.describe('when the Myra tile grows to show a failed call', () => {
     await page.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }).check();
     await page.getByRole('button', { name: 'Start live conversation' }).click();
     await expect(page.locator('.anam-live-error')).toBeVisible({ timeout: 20_000 });
-    // By keyboard: at this width the open panel's heading sits under the urgent help bar,
-    // an older fault recorded in docs/evidence/SIDEBAR-CONSISTENCY-2026-12-08.md.
-    await page.getByRole('button', { name: 'Minimise Myra' }).press('Enter');
+    await page.getByRole('button', { name: 'Minimise Myra' }).click();
     await expectColumnToTheBottom(page, 700);
     await expectContentClearOfMyra(page);
   });
 });
 
+/* Narrowing the column to icons (owner approval, 2026-12-08). */
+const ALL_PAGES = ['/dashboard', ...OTHER_PAGES];
+const VISITOR_KEY = 'psc.sidebar.collapsed.visitor';
+
+const column = (page: Page) => page.locator('.dash-sidebar');
+const widthOf = async (page: Page, selector: string): Promise<number> =>
+  Math.round((await page.locator(selector).first().boundingBox())!.width);
+
+async function collapse(page: Page): Promise<void> {
+  await column(page).getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect.poll(() => widthOf(page, '.dash-sidebar')).toBe(76);
+}
+
+async function hitsItself(locator: Locator): Promise<boolean> {
+  return locator.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit !== null && (hit === element || element.contains(hit));
+  });
+}
+
+async function expectUrgentControlsFree(page: Page): Promise<void> {
+  for (const name of ['Urgent help', 'Leave quickly']) {
+    expect(await hitsItself(page.getByRole('button', { name, exact: true })), name).toBe(true);
+  }
+}
+
+async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  const extra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(extra, 'sideways overflow').toBeLessThanOrEqual(0);
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [1280, 600],
+  [900, 700],
+] as const) {
+  test.describe(`narrowed to icons, ${width} by ${height}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test('every page keeps it narrow, navy to the bottom, with more room for content', async ({
+      page,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== 'chromium', 'desktop column only');
+      await page.goto('/dashboard');
+      const wideContent = await widthOf(page, '#dash-main');
+      await collapse(page);
+
+      for (const path of ALL_PAGES) {
+        // A full load each time: the choice has to be remembered, not merely still on screen.
+        await page.goto(path);
+        await expect(page.locator('#dash-main h1'), path).toBeVisible();
+        expect(await widthOf(page, '.dash-sidebar'), path).toBe(76);
+        if (path === '/dashboard') expect(await widthOf(page, '#dash-main')).toBeGreaterThan(wideContent);
+        await expectColumnToTheBottom(page, height);
+        await expectNoSidewaysScroll(page);
+        await expectUrgentControlsFree(page);
+        if (path !== '/dashboard') await expectContentClearOfMyra(page);
+      }
+
+      await column(page).getByRole('button', { name: 'Expand sidebar' }).click();
+      await expect.poll(() => widthOf(page, '.dash-sidebar')).toBe(240);
+      await page.reload();
+      await expect(column(page)).toBeVisible();
+      expect(await widthOf(page, '.dash-sidebar')).toBe(240);
+    });
+
+    test('each icon shows its name on hover and on keyboard focus, unclipped', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'chromium', 'desktop column only');
+      await page.goto('/dashboard/privacy');
+      await collapse(page);
+      const entries = column(page).locator('a[href], button');
+      const count = await entries.count();
+      expect(count).toBe(9);
+
+      for (const how of ['hover', 'focus'] as const) {
+        await page.mouse.move(width - 5, height - 5);
+        for (let index = 0; index < count; index += 1) {
+          const entry = entries.nth(index);
+          const label = entry.locator('.dash-nav-label');
+          if (how === 'hover') await entry.hover();
+          else {
+            await entry.focus();
+            // Focus from a script counts as keyboard focus once a key has been used.
+            await page.keyboard.press('Shift');
+          }
+          const box = (await label.boundingBox())!;
+          expect(box.width, `${how} ${index}: shown`).toBeGreaterThan(20);
+          expect(box.x, `${how} ${index}: beside the column`).toBeGreaterThanOrEqual(70);
+          expect(box.x + box.width, `${how} ${index}: on screen`).toBeLessThanOrEqual(width);
+          expect(await hitsItself(label), `${how} ${index}: nothing over it`).toBe(true);
+        }
+      }
+    });
+  });
+}
+
+test.describe('narrowed to icons, tooltips and motion', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('a tooltip stays under the pointer and goes away on Escape', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop column only');
+    await page.goto('/dashboard/privacy');
+    await collapse(page);
+    const entry = column(page).getByRole('link', { name: 'Court records' });
+    const label = entry.locator('.dash-nav-label');
+    await entry.hover();
+    const box = (await label.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 });
+    expect((await label.boundingBox())!.width).toBeGreaterThan(20);
+
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await label.boundingBox())!.width).toBeLessThanOrEqual(1);
+  });
+
+  test('moves gently, and not at all when reduced motion is asked for', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop column only');
+    const duration = () => page.locator('.dash').first().evaluate((el) => getComputedStyle(el).transitionDuration);
+    await page.goto('/dashboard/privacy');
+    await collapse(page);
+    expect(await duration()).toBe('0.2s');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await duration()).toBe('0s');
+  });
+
+  test('Myra on the Dashboard follows the content as the column narrows', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop column only');
+    await page.goto('/dashboard');
+    await expect(page.locator('[data-myra-companion]')).toHaveAttribute('data-layout', 'docked');
+    const apart = () =>
+      page.evaluate(() => {
+        const slot = document.querySelector('[data-myra-dock-slot]')!.getBoundingClientRect();
+        const myra = document.querySelector('[data-myra-companion]')!.getBoundingClientRect();
+        return Math.round(Math.max(Math.abs(slot.left - myra.left), Math.abs(slot.width - myra.width)));
+      });
+    await collapse(page);
+    await expect.poll(apart).toBeLessThanOrEqual(1);
+    await column(page).getByRole('button', { name: 'Expand sidebar' }).click();
+    await expect.poll(apart).toBeLessThanOrEqual(1);
+  });
+
+  test('is worked entirely from the keyboard', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop column only');
+    await page.goto('/dashboard');
+    const button = column(page).getByRole('button', { name: 'Collapse sidebar' });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(column(page).getByRole('button', { name: 'Expand sidebar' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(column(page).getByRole('link', { name: 'Dashboard' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/employment-notice$/);
+    expect(await widthOf(page, '.dash-sidebar')).toBe(76);
+  });
+});
+
+test.describe('a window too short for the icon column', () => {
+  test.use({ viewport: { width: 1280, height: 440 } });
+
+  test('still reaches every icon', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop column only');
+    await page.goto('/dashboard/privacy');
+    await collapse(page);
+    const entries = column(page).locator('a[href], button');
+    for (let index = 0; index < (await entries.count()); index += 1) {
+      await entries.nth(index).focus();
+      await entries.nth(index).scrollIntoViewIfNeeded();
+      expect(await hitsItself(entries.nth(index)), `entry ${index}`).toBe(true);
+    }
+  });
+});
+
+test.describe('each account keeps its own choice', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  const PASSWORD = 'correct horse battery staple';
+  const email = (label: string) => `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
+
+  async function createAccount(page: Page, address: string): Promise<void> {
+    await page.goto('/account');
+    await page.locator('#create-email').fill(address);
+    await page.locator('#create-password').fill(PASSWORD);
+    await page.getByRole('button', { name: /create account/i }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  }
+
+  test('a second account on the same browser starts wide', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop column only');
+    await createAccount(page, email('narrow'));
+    await collapse(page);
+    await expect
+      .poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('psc.sidebar'))))
+      .toHaveLength(1);
+
+    await page.context().clearCookies();
+    await createAccount(page, email('wide'));
+    await expect(column(page)).toBeVisible();
+    expect(await widthOf(page, '.dash-sidebar')).toBe(240);
+    const keys = await page.evaluate(() => Object.keys(localStorage).join());
+    expect(keys).not.toContain('example.test');
+  });
+});
+
+// 768 wide is a tablet held upright: below the column, so the folding menu applies.
+for (const [label, size] of [
+  ['tablet', { width: 768, height: 1024 }],
+  ['phone', { width: 390, height: 844 }],
+] as const) {
+  test.describe(`${label}: the folding menu is unchanged`, () => {
+    test.use({ viewport: size });
+
+    test('shows names and no collapse button, whatever was chosen on a computer', async ({ page }) => {
+      await page.addInitScript((key) => localStorage.setItem(key, '1'), VISITOR_KEY);
+      await page.goto('/dashboard/privacy');
+      await expect(column(page)).toBeHidden();
+      await page.locator('.dash-menu-toggle').click();
+      await expect(column(page)).toBeVisible();
+      await expect(page.locator('.dash-sidebar-collapse')).toBeHidden();
+      const name = column(page).getByRole('link', { name: 'Court records' }).locator('.dash-nav-label');
+      expect((await name.boundingBox())!.width).toBeGreaterThan(20);
+      await expectNoSidewaysScroll(page);
+      await expectUrgentControlsFree(page);
+    });
+  });
+}

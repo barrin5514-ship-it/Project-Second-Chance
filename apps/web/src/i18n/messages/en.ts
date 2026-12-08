@@ -63,6 +63,8 @@ export const en = {
     tagline: 'Legal information',
     boundaryApi: 'Fictional data only',
     accountLink: 'Account and sign out',
+    collapseSidebar: 'Collapse sidebar',
+    expandSidebar: 'Expand sidebar',
     sidebarNote:
       'No legal advice. Nothing is filed. The optional live Anam avatar sends microphone audio only after you consent.',
     nav: {

@@ -229,6 +229,10 @@
 }
 
 /* Sidebar */
+.dash .dash-sidebar-collapse {
+  display: none;
+}
+
 .dash-sidebar {
   grid-area: nav;
   display: none;
@@ -1135,6 +1139,102 @@
     display: none;
   }
 
+  /* Narrowed to icons, on request. Phones keep their folding menu instead. */
+  .dash .dash-sidebar-collapse {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 2.75rem;
+    margin: 0 0 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 0.65rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .dash .dash-sidebar-collapse:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .dash:not(.sidebar-collapsed) .dash-sidebar-collapse .dash-nav-icon {
+    transform: rotate(180deg);
+  }
+
+  .dash.sidebar-animate {
+    transition: grid-template-columns 0.2s ease;
+  }
+
+  .dash.sidebar-collapsed {
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+  }
+
+  /* The width given up by the menu goes to the page. */
+  .dash.sidebar-collapsed .dash-main {
+    max-width: 74.25rem;
+  }
+
+  /* Room for tooltips to reach past the column. */
+  .dash.sidebar-collapsed .dash-sidebar-inner {
+    z-index: 30;
+    overflow: visible;
+    padding-inline: 0.5rem;
+  }
+
+  .dash.sidebar-collapsed .dash-sidebar a,
+  .dash.sidebar-collapsed .dash-sidebar-collapse {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  /* Out of sight but still read aloud. */
+  .dash.sidebar-collapsed .dash-nav-label,
+  .dash.sidebar-collapsed .dash-sidebar-note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .dash.sidebar-collapsed:not(.tips-off) .dash-sidebar :is(a, button):is(:hover, :focus-visible) .dash-nav-label {
+    left: 100%;
+    top: 50%;
+    width: auto;
+    height: auto;
+    margin-left: 0.6rem;
+    padding: 0.4rem 0.7rem;
+    overflow: visible;
+    clip-path: none;
+    transform: translateY(-50%);
+    border: 1px solid var(--dash-gold-bright);
+    border-radius: 0.45rem;
+    background: var(--dash-navy);
+    color: #f8f4ea;
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 8px 18px -8px rgba(11, 28, 49, 0.55);
+  }
+
+  /* Lets the pointer travel from the icon onto its tooltip. */
+  .dash.sidebar-collapsed .dash-sidebar .dash-nav-label::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 0.75rem;
+  }
+
   .dash-main {
     padding: 2rem 2rem 3rem;
   }
@@ -1954,4 +2054,20 @@ body.myra-companion-docked .dash-main-primary {
 /* Language choice inside the page body sits on cream, not on the top bar. */
 #dash-main .psc-language .psc-language-option:focus-visible {
   outline-color: #1b5fd1;
+}
+
+/* A window too short for the whole icon column scrolls it with the page, so
+   that nothing is cut off while tooltips can still reach past it. */
+@media (min-width: 52rem) and (max-height: 36rem) {
+  .dash.sidebar-collapsed .dash-sidebar-inner {
+    position: relative;
+    top: 0;
+    max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash.sidebar-animate {
+    transition: none;
+  }
 }

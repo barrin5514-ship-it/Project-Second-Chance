@@ -14,6 +14,7 @@ import PathProgress from './PathProgress';
 import ManualEntry from './ManualEntry';
 import MyraPortrait from './MyraPortrait';
 import PrivacyControls from './PrivacyControls';
+import { useSidebarChoice } from './sidebarPreference';
 import UpgradeNotice from './UpgradeNotice';
 import {
   createSyntheticExtractionClient,
@@ -474,6 +475,19 @@ export default function DashboardApp({
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const focusedView = useRef<DashboardView>(initialView);
   const navId = useId();
+  const entriesId = useId();
+  const sidebar = useSidebarChoice();
+  // A tooltip can be put away without moving: Escape, until the next entry.
+  const [tipsOff, setTipsOff] = useState(false);
+  const showTips = useCallback(() => setTipsOff(false), []);
+  useEffect(() => {
+    if (!sidebar.collapsed) return undefined;
+    const putAway = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTipsOff(true);
+    };
+    document.addEventListener('keydown', putAway);
+    return () => document.removeEventListener('keydown', putAway);
+  }, [sidebar.collapsed]);
   const { t, lang } = useI18n();
   const documentCopy = DOCUMENT_COPY[lang];
 
@@ -527,7 +541,11 @@ export default function DashboardApp({
   );
 
   return (
-    <div className={`dash${menuOpen ? ' menu-open' : ''}`}>
+    <div
+      className={`dash${menuOpen ? ' menu-open' : ''}${sidebar.collapsed ? ' sidebar-collapsed' : ''}${
+        sidebar.pressed ? ' sidebar-animate' : ''
+      }${tipsOff ? ' tips-off' : ''}`}
+    >
       <a className="skip-link" href="#dash-main">
         {t.dashboard.skipToContent}
       </a>
@@ -555,8 +573,22 @@ export default function DashboardApp({
       </header>
 
       <nav id={navId} className="dash-sidebar" aria-label={t.dashboard.mainNav}>
-        <div className="dash-sidebar-inner">
-          <ul>
+        <div className="dash-sidebar-inner" onFocus={showTips} onMouseOver={showTips}>
+          <button
+            type="button"
+            className="dash-sidebar-collapse"
+            aria-expanded={!sidebar.collapsed}
+            aria-controls={entriesId}
+            onClick={sidebar.toggle}
+          >
+            <span className="dash-nav-icon" aria-hidden="true">
+              <DashIcon name="arrow" size={20} />
+            </span>
+            <span className="dash-nav-label">
+              {sidebar.collapsed ? t.dashboard.expandSidebar : t.dashboard.collapseSidebar}
+            </span>
+          </button>
+          <ul id={entriesId}>
             {SIDEBAR.map((item) => (
               <li key={item.view}>
                 <a
@@ -569,7 +601,7 @@ export default function DashboardApp({
                   <span className="dash-nav-icon" aria-hidden="true">
                     <DashIcon name={item.icon} size={20} />
                   </span>
-                  {t.dashboard.nav[item.label]}
+                  <span className="dash-nav-label">{t.dashboard.nav[item.label]}</span>
                 </a>
               </li>
             ))}
@@ -578,7 +610,7 @@ export default function DashboardApp({
                 <span className="dash-nav-icon" aria-hidden="true">
                   <DashIcon name="arrow" size={20} />
                 </span>
-                {t.dashboard.accountLink}
+                <span className="dash-nav-label">{t.dashboard.accountLink}</span>
               </a>
             </li>
           </ul>

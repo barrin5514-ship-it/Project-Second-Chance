@@ -65,6 +65,8 @@ export const es: Messages = {
     tagline: 'Información legal',
     boundaryApi: 'Solo datos ficticios',
     accountLink: 'Cuenta y cierre de sesión',
+    collapseSidebar: 'Contraer la barra lateral',
+    expandSidebar: 'Ampliar la barra lateral',
     sidebarNote:
       'Sin asesoría legal. No se presenta nada. El avatar en vivo opcional de Anam envía el audio del micrófono solo después de que usted dé su consentimiento.',
     nav: {

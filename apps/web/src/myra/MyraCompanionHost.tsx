@@ -254,6 +254,9 @@ const MyraCompanionHost = forwardRef<
         : null;
     observer?.observe(dockSlot);
     observer?.observe(host);
+    // The page widens when the navigation is narrowed, which can move her place sideways.
+    const page = dockSlot.closest('main');
+    if (page !== null) observer?.observe(page);
     observer?.observe(document.body);
     window.addEventListener('resize', place);
     return () => {

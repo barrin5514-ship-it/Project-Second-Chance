@@ -361,7 +361,7 @@
 .myra-companion[data-layout='pip'] {
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
-  max-height: calc(100vh - 2rem);
+  max-height: calc(100vh - var(--myra-headroom, 0px) - 2rem);
   border-radius: 1.15rem;
   overflow: hidden;
   box-shadow: 0 24px 50px -18px rgba(15, 36, 64, 0.6);
@@ -511,6 +511,14 @@
   box-shadow: 0 -18px 40px -22px rgba(15, 36, 64, 0.55);
 }
 
+/* Too narrow for the page to make room beside her, so she stays under the
+   urgent help bar: otherwise her Minimise button lies beneath Leave quickly. */
+@media (max-width: 63.99rem) {
+  .myra-companion[data-layout='pip'] {
+    --myra-headroom: var(--urgent-bar-height, 3.25rem);
+  }
+}
+
 /* Page room for the tile, so it never sits on top of content. */
 @media (min-width: 64rem) {
   body.has-myra-companion.myra-companion-pip:not(.myra-companion-expanded):not(.myra-companion-dismissed) main {
@@ -647,7 +655,7 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
 
 .myra-companion:not([data-layout='docked'])[data-state='minimised']:not([data-dismissed='true']):has(.anam-live-error, .anam-live-action, .anam-live-captions:not([hidden]), .anam-live-controls:not([hidden])) {
   width: 12rem;
-  max-height: calc(100vh - 1.2rem);
+  max-height: calc(100vh - var(--myra-headroom, 0px) - 1.2rem);
   overflow-y: auto;
 
   /* The bar stops floating over her video and follows the content instead. */
