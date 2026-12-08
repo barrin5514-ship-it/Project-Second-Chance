@@ -223,6 +223,9 @@ function read(probe: number): Reading {
   };
 
   const indicators: Indicator[] = [];
+  // A mark further than this from the control, or a ring thicker than that, is not taken to mark it.
+  const NEAR = 8;
+  const THICKEST = 12;
   const offset = parseFloat(style.outlineOffset);
   const width = parseFloat(style.outlineWidth);
   let outline: Indicator = { look: 'none', ratio: 0 };
@@ -230,18 +233,20 @@ function read(probe: number): Reading {
   else if (style.outlineStyle !== 'none' && width >= 2) {
     outline = {
       look: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
-      ratio: clipped(offset) ? 0 : against(style.outlineColor, offset < 0),
+      // At least 2px must be left showing inside any box that cuts off its content.
+      ratio: offset > NEAR || clipped(offset < 0 ? offset : offset + 1) ? 0 : against(style.outlineColor, offset < 0),
     };
   }
   indicators.push(outline);
-  // A shadow counts only if it paints at least 2px beyond the edge and is not cut off.
+  // A shadow counts only as a solid ring on the control itself: not moved to one side,
+  // not blurred, at least 2px thick and left showing. Anything else is refused.
   const shadows = layers(style.boxShadow).map((shadow) => {
     const colour = shadow.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/)?.[0];
     if (!colour) return 0;
-    const lengths = shadow.replace(colour, '').match(/-?[\d.]+px/g) ?? [];
-    const [x = 0, y = 0, , reach = 0] = lengths.map(parseFloat);
+    const lengths = shadow.replace(colour, '').match(/-?[\d.]+(?:e\+?-?\d+)?px/g) ?? [];
+    const [x = 0, y = 0, blur = 0, reach = 0] = lengths.map(parseFloat);
     const inside = /\binset\b/.test(shadow);
-    if (reach + Math.max(Math.abs(x), Math.abs(y)) < 2 || (!inside && clipped(0))) return 0;
+    if (x !== 0 || y !== 0 || blur !== 0 || reach < 2 || reach > THICKEST || (!inside && clipped(1))) return 0;
     return against(colour, inside);
   });
   indicators.push({ look: style.boxShadow, ratio: Math.max(0, ...shadows) });
@@ -329,6 +334,13 @@ test.describe('readable interactive states', () => {
         #ring:focus-visible { outline: none; box-shadow: 0 0 0 3px #1b5fd1; }
         /* Drawn inside the edge, so the clipping box cannot cut it off. */
         #inner:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #1b5fd1; }
+        /* Painted, but not as a mark on the control: far away, to one side, a haze, or a 1px sliver. */
+        #afar:focus-visible { outline: none; box-shadow: 10000px 0 0 2px #000; }
+        #aside:focus-visible { outline: none; box-shadow: 60px 0 0 3px #1b5fd1; }
+        #hazy:focus-visible { outline: none; box-shadow: 0 0 80px 2px #000; }
+        #adrift:focus-visible { outline: 3px solid #1b5fd1; outline-offset: 10000px; }
+        .clip.sliver { padding: 1px; }
+        #sliver:focus-visible { outline: none; box-shadow: 0 0 0 4px #1b5fd1; }
       </style>
       <input id="value" aria-label="value" value="Typed words">
       <input id="placeholder" aria-label="placeholder" placeholder="Hint words">
@@ -341,7 +353,12 @@ test.describe('readable interactive states', () => {
       <button id="nothing">nothing</button>
       <span class="clip tight"><button id="cut">cut</button></span>
       <button id="ring">ring</button>
-      <span class="clip tight"><button id="inner">inner</button></span>`);
+      <span class="clip tight"><button id="inner">inner</button></span>
+      <button id="afar">afar</button>
+      <button id="aside">aside</button>
+      <button id="hazy">hazy</button>
+      <button id="adrift">adrift</button>
+      <span class="clip tight sliver"><button id="sliver">sliver</button></span>`);
     const found = new Set<string>();
     await audit(page, 'self', found);
     const report = [...found].join(String.fromCharCode(10));
@@ -349,7 +366,7 @@ test.describe('readable interactive states', () => {
     expect(report).toContain('"Typed words"');
     expect(report).toContain('"Hint words"');
     expect(report).toContain('"Chosen words"');
-    for (const name of ['faint', 'clear', 'clipped', 'nothing', 'cut']) {
+    for (const name of ['faint', 'clear', 'clipped', 'nothing', 'cut', 'afar', 'aside', 'hazy', 'adrift', 'sliver']) {
       expect.soft(report).toContain(`[focus] button. "${name}": no visible focus indicator`);
     }
     expect.soft(report).toContain('"between words" 1.');

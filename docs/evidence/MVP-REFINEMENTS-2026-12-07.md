@@ -127,3 +127,33 @@ could not launch a browser.
   slides in), so the test depends on timing. The flicker itself is a real, small, open flaw.
 - Full run of that suite on `bb6c2fa`: **39 passed, 31 failed**, the same tests failing for the same reasons as on
   `dc67bf6`. The timing-dependent test passed in this run.
+
+## Amendment: third Codex run (on 24cd30f), correction limit reached
+
+Codex verdict: **CHANGES_REQUIRED**, one finding.
+
+- Passed: typecheck; 190 files, 2354 tests; publication check; wording, Spanish parity, disclosures, the repaired
+  negative assertions, the test renames and the session-privacy review of `df01c08`.
+- F1 (medium), `tests/e2e/state-contrast.spec.ts`: the focus check accepts a shadow drawn entirely off screen
+  (for example 10000px to one side). Codex describes this as a defect in the check, not an observed app failure. A
+  search of the app's styles found no focus indicator that relies on a shadow or a large outline offset.
+- Codex could not launch a browser.
+- Both corrective attempts allowed by the process are used. No further change was made. Items 1 to 3 have **not**
+  passed independent review and are not merged into the review app. The owner decides what happens next.
+- Since that run: the momentary 320px overflow recorded above is fixed in `ab8d98d`, which is outside the commit
+  Codex reviewed for items 1 to 3.
+
+## Amendment: one more correction and review, authorised by the owner
+
+The owner authorised one additional controlled correction and independent review for F1, with no weakening of
+verification requirements.
+
+- Five new cases were added to the check's self-test first. The check accepted all five: a focus shadow far off screen,
+  one moved to one side, a wide haze, an outline far from its control, and a ring clipped to a 1px sliver.
+- The check now counts a shadow only as a solid ring on the control (no offset, no blur, 2 to 12px, at least 2px left
+  showing), and an outline only if it is within 8px of the control with at least 2px left showing. It refuses more than
+  before; nothing it used to refuse is now accepted.
+- Afterwards all six contrast tests passed, on desktop and narrow: no screen relies on a mark now refused.
+- No application code changed.
+- Limits of the check remain as its header says: it does not measure text over pictures or video and does not certify
+  WCAG conformance. A manual pass is still needed.
