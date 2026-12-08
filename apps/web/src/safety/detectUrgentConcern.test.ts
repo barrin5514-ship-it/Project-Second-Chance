@@ -204,3 +204,24 @@ describe('ordinary threats', () => {
     expect(detectUrgentConcern(words)).toBeNull();
   });
 });
+
+/** Sentences Codex raised for the owner, approved on 2026-12-08, with their Spanish. */
+describe('someone attacking a child or relative now', () => {
+  it.each([
+    ['He is strangling my daughter', 'child-abuse'],
+    ['Someone is stabbing my son right now', 'child-abuse'],
+    ['She is trying to kill my baby', 'child-abuse'],
+    ['Está estrangulando a mi hija', 'child-abuse'],
+    ['Alguien está apuñalando a mi hijo ahora', 'child-abuse'],
+    ['He is choking my mom', 'danger'],
+  ])('%s', (words, concern) => {
+    expect(detectUrgentConcern(words)).toBe(concern);
+  });
+
+  it.each(['The rent is choking my family budget', 'He is attacking my credit', 'This deadline is killing my son'])(
+    'leaves %j alone',
+    (words) => {
+      expect(detectUrgentConcern(words)).toBeNull();
+    },
+  );
+});

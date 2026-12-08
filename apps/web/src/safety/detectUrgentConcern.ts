@@ -47,7 +47,13 @@ const SELF_HARM = rules([
   'no quiero vivir',
 ]);
 
+const ATTACKING = '(strangling|stabbing|shooting|attacking|suffocating|choking|beating|hitting)';
+const SOMEONE_IS = "(he|she|they|someone)('s| is| are|'re) ";
+
 const CHILD_ABUSE = rules([
+  `${SOMEONE_IS}${ATTACKING} (my|our) (little )?${CHILD}\\b`,
+  `${SOMEONE_IS}(trying|going) to (kill|hurt|shoot|stab|strangle) (my|our) (little )?${CHILD}\\b`,
+  `(esta|estan) (estrangulando|ahorcando|apunalando|disparando|atacando|asfixiando|golpeando) a (mi|mis|nuestro|nuestra) ${MENOR}\\b`,
   'child abuse\\b',
   `${HARM} (my|the|our|his|her|their|a) (little )?${CHILD}\\b`,
   `my ${CHILD} (is|was|has been) (being )?(abused|molested|beaten)`,
@@ -79,6 +85,7 @@ const DANGER = rules([
   "(i am|im|i'm|we are|we're) in (immediate )?danger",
   "(is|are|'s|'re) (trying|going) to (kill|hurt|shoot|stab) (me|us)\\b",
   '(has|pulled|holding) a (gun|knife)\\b',
+  `${SOMEONE_IS}${ATTACKING} my (mom|mother|dad|father|sister|brother)\\b`,
   THREATEN_TO_HARM,
   "(he|she|they|someone)( will| would|'ll|'d| wants to| is gonna|'s gonna) (kill|shoot|stab|hurt) (me|us)\\b",
   `(he|she|they|someone)( is|'s| are|'re| has| has been| have been| keeps)? (threatens|threatened|threatening) (me|us)\\b${NOT_LEGAL_THREAT}`,

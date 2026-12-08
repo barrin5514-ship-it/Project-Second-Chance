@@ -406,7 +406,7 @@ const MyraCompanionHost = forwardRef<
               {textOnly ? <p className="myra-companion-textonly">{t.companion.textOnlyNote}</p> : null}
             </div>
             {/* Hidden, never unmounted: it ends any call itself. */}
-            <div className="dash myra-site-dock-scope" hidden={textOnly && expanded}>
+            <div className="dash myra-site-dock-scope">
               <AnamMyraPanel
                 compact
                 faceOnly={!expanded}

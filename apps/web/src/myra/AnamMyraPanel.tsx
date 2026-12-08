@@ -376,6 +376,9 @@ export default function AnamMyraPanel({
         setPendingAction(null);
         setConsented(false);
         setCaptions([]);
+        // The next person at this screen must not see what the last one said.
+        setUrgent(null);
+        setResourceTopics([]);
         historyRef.current = [];
         streamedRef.current = new Map();
         processedVoiceRef.current = new Map();
@@ -777,12 +780,13 @@ export default function AnamMyraPanel({
     } catch {
       paused = false;
     }
+    // Said whether or not the pause worked: the person needs to know what was sent.
+    setUrgent({ how, concern });
     if (!paused) {
       void stopInternal('stopped');
       return;
     }
     setMuted(true);
-    setUrgent({ how, concern });
     // A typed message was held back, so the provider is told nothing about it.
     if (how === 'spoken') tellMyra(URGENT_CONTEXT);
   }
@@ -1090,23 +1094,23 @@ export default function AnamMyraPanel({
       {/* Consent sits with the disclosure it answers, so the gate and Start are in
           view before the longer provider details; nothing starts without both. */}
       <div className="anam-live-gate">
-        <p className="anam-live-disclosure" hidden={faceOnly}>
+        <p className="anam-live-disclosure" hidden={faceOnly || lowData}>
           <strong>{t.live.disclosureLead}</strong>
           {format(t.live.disclosure, { provider: ANAM_PROVIDER_NAME })}
         </p>
         {t.live.voiceLanguageNote.length > 0 ? (
           // The live persona (Dana voice) speaks English only; never imply otherwise.
-          <p className="anam-live-language-note" hidden={faceOnly}>{t.live.voiceLanguageNote}</p>
+          <p className="anam-live-language-note" hidden={faceOnly || lowData}>{t.live.voiceLanguageNote}</p>
         ) : null}
 
         {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
-          <p className="anam-live-urgent-before" hidden={faceOnly}>
+          <p className="anam-live-urgent-before" hidden={faceOnly || lowData}>
             {t.live.urgentBefore}
           </p>
         ) : null}
 
         {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
-          <div className="anam-live-consent" hidden={faceOnly}>
+          <div className="anam-live-consent" hidden={faceOnly || lowData}>
             <input
               id={`${videoId}-consent`}
               type="checkbox"
@@ -1117,7 +1121,7 @@ export default function AnamMyraPanel({
           </div>
         ) : null}
 
-        <div className="anam-live-controls" hidden={faceOnly && phase !== 'live'}>
+        <div className="anam-live-controls" hidden={lowData || (faceOnly && phase !== 'live')}>
           {phase === 'live' ? (
             <>
               <button type="button" className="button-secondary" onClick={toggleMute}>
@@ -1144,7 +1148,7 @@ export default function AnamMyraPanel({
           )}
         </div>
 
-        <p className="anam-live-status" role="status" aria-live="polite" hidden={faceOnly}>
+        <p className="anam-live-status" role="status" aria-live="polite" hidden={faceOnly || (lowData && phase === 'idle')}>
           {phase === 'idle' && t.live.statusIdle}
           {phase === 'connecting' && t.live.statusConnecting}
           {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn, seconds: remaining })}
@@ -1166,7 +1170,7 @@ export default function AnamMyraPanel({
         {error !== null ? <p role="alert" className="anam-live-error">{t.live.errors[error]}</p> : null}
       </div>
 
-      <div className="anam-live-stage">
+      <div className="anam-live-stage" hidden={lowData && !faceOnly}>
         <video
           className="anam-live-video"
           id={videoId}
@@ -1186,7 +1190,7 @@ export default function AnamMyraPanel({
         ) : null}
       </div>
 
-      <details className="anam-live-details" open={phase !== 'live'} hidden={faceOnly}>
+      <details className="anam-live-details" open={phase !== 'live'} hidden={faceOnly || lowData}>
         <summary>{t.live.detailsHeading}</summary>
         <p>{t.live.detailsSummary}</p>
         <ul>
@@ -1288,7 +1292,8 @@ export default function AnamMyraPanel({
         </p>
       ) : null}
 
-      {phase === 'live' && resourceTopics[0] !== undefined ? (
+      {/* After something urgent the links outlast the call. */}
+      {(phase === 'live' || urgent !== null) && resourceTopics[0] !== undefined ? (
         <MyraResources topic={resourceTopics[0]} also={resourceTopics[1]} />
       ) : null}
 
@@ -1314,6 +1319,7 @@ export default function AnamMyraPanel({
                   ? t.live.resumedSpoken
                   : t.live.resumedTyped}
           </p>
+          {phase === 'error' && guardHeld ? <p>{t.live.urgentUnclosed}</p> : null}
           <button type="button" onClick={() => showUrgentHelp(urgent.concern)}>
             {t.live.showUrgent}
           </button>
@@ -1355,7 +1361,7 @@ export default function AnamMyraPanel({
         </>
       ) : null}
 
-      <p className="anam-live-limits" hidden={faceOnly}>
+      <p className="anam-live-limits" hidden={faceOnly || lowData}>
         <strong>{t.live.limitsTextLead}</strong>
         {t.live.limitsText}
         <strong>{t.live.limitsLiveLead}</strong>

@@ -84,3 +84,19 @@ describe('Myra companion states', () => {
     expect(screen.getByRole('radio', { name: 'Solo texto (menos datos)' })).toBeInTheDocument();
   });
 });
+
+/** With "Text only", her minimised tile keeps its still picture. */
+describe('text only and minimised', () => {
+  it('still shows her picture on the small tile, and no picture when open', async () => {
+    render(<MyraCompanionHost />);
+    await open();
+    await userEvent.click(screen.getByRole('radio', { name: 'Text only (less data)' }));
+    const stage = () => document.querySelector('.anam-live-stage');
+
+    expect(stage()).not.toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Minimise Myra' }));
+
+    expect(stage()).toBeVisible();
+  });
+});

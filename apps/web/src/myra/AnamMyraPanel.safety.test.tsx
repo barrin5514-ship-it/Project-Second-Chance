@@ -60,6 +60,7 @@ vi.mock('./anamClient', () => anam);
 
 import AnamMyraPanel from './AnamMyraPanel';
 import MyraCompanionHost from './MyraCompanionHost';
+import { announceSessionChange } from '../session/sessionSignal';
 import { resetBrowserSpeechStateForTests } from '../voice/browserSpeech';
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 import { en } from '../i18n/messages/en';
@@ -520,5 +521,139 @@ describe('a call ended while Myra is minimised', () => {
     fireEvent.click(screen.getByRole('button', { name: en.companion.minimise }));
 
     expect(status()).not.toBeVisible();
+  });
+});
+
+/** Review findings A-11 and H-02: the microphone could not be paused, so the call ended. */
+describe('when the microphone cannot be paused', () => {
+  const cannotMute = () =>
+    sdk.client.muteInputAudio.mockImplementationOnce(() => {
+      throw new Error('no mute');
+    });
+  const homeWords = 'I am in danger and need help with housing';
+  const landlordPage = () => screen.queryByRole('heading', { name: 'Georgia Courts: landlord and tenant' });
+
+  it('still says that what was said went to Anam', async () => {
+    await goLive();
+    cannotMute();
+
+    await say('u1', 'My husband hits me');
+
+    expect(screen.getByText(en.live.endedSpoken)).toBeInTheDocument();
+    expect(screen.queryByText(en.live.pausedSpoken)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.live.showUrgent })).toBeInTheDocument();
+  });
+
+  it('still says that a typed message was not sent', async () => {
+    await goLive();
+    cannotMute();
+
+    await act(async () => type('My husband hits me'));
+
+    expect(screen.getByText(en.live.endedTyped)).toBeInTheDocument();
+    expect(sdk.client.sendUserMessage).not.toHaveBeenCalled();
+  });
+
+  it('says the same in Spanish', async () => {
+    act(() => setLanguage('es'));
+    await goLive(/Acepto una sesión/i, es.live.start);
+    cannotMute();
+
+    await say('u1', 'Mi esposo me pega');
+
+    expect(screen.getByText(es.live.endedSpoken)).toBeInTheDocument();
+  });
+
+  it('warns that the microphone may still be on if the call cannot be closed either', async () => {
+    await goLive();
+    cannotMute();
+    sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'));
+
+    await say('u1', 'My husband hits me');
+
+    expect(screen.getByText(en.live.urgentUnclosed)).toBeInTheDocument();
+    expect(en.live.urgentUnclosed).toMatch(/close or reload this page/i);
+    expect(es.live.urgentUnclosed).toMatch(/cierre o recargue esta página/i);
+  });
+
+  it.each([
+    ['typed', async () => act(async () => type(homeWords))],
+    ['spoken', async () => say('u1', homeWords)],
+  ])('keeps the housing links after %s words end the call', async (_how, tell) => {
+    await goLive();
+    cannotMute();
+
+    await tell();
+
+    expect(sdk.client.stopStreaming).toHaveBeenCalled();
+    expect(landlordPage()).toBeInTheDocument();
+  });
+
+  it('keeps them when the person ends an urgent call themselves', async () => {
+    await goLive();
+    await act(async () => type(homeWords));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: en.live.end }));
+    });
+
+    expect(landlordPage()).toBeInTheDocument();
+  });
+
+  it('forgets the notice and the links when the sign-in changes', async () => {
+    await goLive();
+    cannotMute();
+    await act(async () => type(homeWords));
+
+    await act(async () => announceSessionChange());
+
+    expect(screen.queryByText(en.live.endedTyped)).not.toBeInTheDocument();
+    expect(landlordPage()).not.toBeInTheDocument();
+  });
+});
+
+/** Review finding END-02: choosing "Text only" ended the call and hid what it said. */
+describe('a call ended by choosing text only', () => {
+  async function goLiveInCompanion(): Promise<void> {
+    render(<MyraCompanionHost />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    fireEvent.click(screen.getByRole('button', { name: en.live.start }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      sdk.client.emit(sdk.AnamEvent.SESSION_READY);
+    });
+  }
+  const chooseTextOnly = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('radio', { name: 'Text only (less data)' }));
+    });
+  const status = () => document.querySelector('.anam-live-status');
+
+  afterEach(() => window.localStorage?.clear?.());
+
+  it('shows that the text guide is still there', async () => {
+    await goLiveInCompanion();
+
+    await chooseTextOnly();
+
+    expect(sdk.client.stopStreaming).toHaveBeenCalled();
+    expect(status()).toBeVisible();
+    expect(status()).toHaveTextContent('The text guide below remains available.');
+    expect(screen.queryByRole('button', { name: en.live.startNew })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /I agree to a live Anam/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps an urgent notice and its housing links in view', async () => {
+    await goLiveInCompanion();
+    await act(async () => type('I am in danger and need help with housing'));
+
+    await chooseTextOnly();
+
+    expect(screen.getByText(en.live.endedTyped)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Georgia Courts: landlord and tenant' })).toBeVisible();
   });
 });

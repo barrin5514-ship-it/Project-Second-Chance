@@ -234,6 +234,8 @@ export const en = {
       "What you already said was sent to Anam; ending the call does not take it back. Urgent help is at the top of the screen.",
     endedTyped:
       "That message was not sent to Anam. Urgent help is at the top of the screen. The text guide answers inside your browser.",
+    urgentUnclosed:
+      "The call may not have closed. Close or reload this page to make sure your microphone is off.",
     showUrgent:
       "Show urgent help",
     textFormLabel: 'Send a text message to the live Myra',

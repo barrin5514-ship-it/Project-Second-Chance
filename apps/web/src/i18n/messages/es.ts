@@ -237,6 +237,8 @@ export const es: Messages = {
       "Lo que ya dijo se envió a Anam; terminar la llamada no lo retira. Ayuda urgente está en la parte superior.",
     endedTyped:
       "Ese mensaje no se envió a Anam. Ayuda urgente está en la parte superior. La guía de texto responde dentro de su navegador.",
+    urgentUnclosed:
+      "Es posible que la llamada no se haya cerrado. Cierre o recargue esta página para asegurarse de que el micrófono esté apagado.",
     showUrgent:
       "Mostrar ayuda urgente",
     textFormLabel: 'Enviar un mensaje de texto a Myra en vivo',
