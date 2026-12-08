@@ -83,3 +83,12 @@ The width is a layout setting; no records or documents were involved.
 - Late-reply tests: 6 failed before the correction. 3 more (two presses; first lookup failing or given up on) passed
   already and stay as guards.
 - Whole web suite: **1,820 passed, 0 failed**. Publication check passed.
+
+## Addendum, 2026-12-08, 17:39: browser results after the correction
+
+- Full run at `9c191cc`: 212 passed, **1 failed**, 53 skipped. The failure was an older draft-approval check: it began
+  counting writes while the walkthrough was still saving its place from earlier steps. The request timeline showed no
+  write from Copy itself.
+- Reproduced by delaying that save (failed in both screen sizes), then corrected in `36eeb2e` by waiting for the earlier
+  saves to finish (passed with the same delay). What the check requires of Copy is unchanged.
+- Full run at `36eeb2e`: **213 passed, 0 failed, 53 skipped**, 11.8 minutes. Builder run, not independent.

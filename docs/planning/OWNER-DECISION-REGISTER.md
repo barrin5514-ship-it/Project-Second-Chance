@@ -934,3 +934,10 @@ right now" to urgent help and the wording list ("Yes, fix all"). The Spanish equ
 - Package C independently accepted at `fefc684` (not yet owner accepted).
 - Sidebar correction passed code review at `41ea053`; independent browser check outstanding.
 - Package A not accepted at `42586a3`: A-12 (high) and H-03/END-03. No further correction without the owner's approval.
+
+## 2026-12-08, evening: collapsible navigation returned by review and corrected
+
+- Codex did not pass it at `8bd0cf0`: two timing faults that could carry the width setting between accounts, and one
+  failing test. Corrected in `9c191cc`, one older browser check steadied in `36eeb2e`. Review of the corrected work
+  pending. Not complete until it passes.
+- Builder's reading, stricter than before: a press made while the signed-in account has changed is not saved.
