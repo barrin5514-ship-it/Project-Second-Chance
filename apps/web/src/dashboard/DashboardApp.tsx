@@ -555,33 +555,35 @@ export default function DashboardApp({
       </header>
 
       <nav id={navId} className="dash-sidebar" aria-label={t.dashboard.mainNav}>
-        <ul>
-          {SIDEBAR.map((item) => (
-            <li key={item.view}>
-              <a
-                href={pathFor(item.view)}
-                aria-current={
-                  item.view === view || (item.label === 'documents' && isDocumentView(view)) ? 'page' : undefined
-                }
-                onClick={go(item.view)}
-              >
+        <div className="dash-sidebar-inner">
+          <ul>
+            {SIDEBAR.map((item) => (
+              <li key={item.view}>
+                <a
+                  href={pathFor(item.view)}
+                  aria-current={
+                    item.view === view || (item.label === 'documents' && isDocumentView(view)) ? 'page' : undefined
+                  }
+                  onClick={go(item.view)}
+                >
+                  <span className="dash-nav-icon" aria-hidden="true">
+                    <DashIcon name={item.icon} size={20} />
+                  </span>
+                  {t.dashboard.nav[item.label]}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href="/account">
                 <span className="dash-nav-icon" aria-hidden="true">
-                  <DashIcon name={item.icon} size={20} />
+                  <DashIcon name="arrow" size={20} />
                 </span>
-                {t.dashboard.nav[item.label]}
+                {t.dashboard.accountLink}
               </a>
             </li>
-          ))}
-          <li>
-            <a href="/account">
-              <span className="dash-nav-icon" aria-hidden="true">
-                <DashIcon name="arrow" size={20} />
-              </span>
-              {t.dashboard.accountLink}
-            </a>
-          </li>
-        </ul>
-        <p className="dash-sidebar-note">{t.dashboard.sidebarNote}</p>
+          </ul>
+          <p className="dash-sidebar-note">{t.dashboard.sidebarNote}</p>
+        </div>
       </nav>
 
       {/* Inside the persistent shell the shell-level Myra companion owns the
