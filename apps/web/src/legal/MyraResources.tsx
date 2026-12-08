@@ -50,8 +50,9 @@ const COPY = {
   },
 } as const;
 
-// The two court pages are in the saveable official catalog; the wording is the
-// catalog's, kept here so a card never waits on the network.
+// The two court pages are in the saveable official catalog. Their description and
+// limit lines are the two parts of the catalog summary; the "may help with" lines
+// were written for these cards. Kept here so a card never waits on the network.
 const COURTS: Record<Language, readonly Card[]> = {
   en: [
     {

@@ -403,4 +403,47 @@ test.describe('readable interactive states', () => {
 
     expect([...found]).toEqual([]);
   });
+
+  test('conversation help, court records and the plan note', async ({ page }) => {
+    await page.goto('/account');
+    await page.locator('#create-email').fill(`help-${Date.now()}-${test.info().project.name}@example.test`);
+    await page.locator('#create-password').fill(PASSWORD);
+    await page.locator('#create-password').press('Enter');
+    await page.waitForURL(/\/dashboard$/);
+
+    const found = new Set<string>();
+    await page.goto('/dashboard/assistant');
+    const guide = page.locator('#dash-main');
+    const box = guide.getByRole('textbox', { name: /type a question/i });
+    const ask = async (words: string) => {
+      await box.fill(words);
+      await box.press('Enter');
+    };
+    await ask('I sent my reply');
+    await expect(guide.getByRole('button', { name: 'Yes, mark it done' })).toBeVisible();
+    await audit(page, 'guide check-in', found);
+    await ask('I need a lawyer');
+    const resources = guide.locator('.myra-resources');
+    await resources.getByRole('button', { name: /^Save: / }).first().click();
+    await expect(resources.getByText('Saved to your account')).toBeVisible();
+    await audit(page, 'guide resources', found);
+    await ask('Help me find my court case');
+    await expect(guide.getByRole('link', { name: 'Open Court Records' })).toBeVisible();
+    await audit(page, 'guide court link', found);
+
+    await page.goto('/dashboard/court-records');
+    await page.getByLabel('Name or details').fill('Rivera');
+    await page.getByRole('button', { name: 'Search sample records' }).click();
+    await page.getByRole('radio').first().check();
+    await page.getByRole('button', { name: 'Select this candidate' }).click();
+    await page.getByRole('button', { name: 'Add to my action plan' }).click();
+    await expect(page.getByText(/Added to your action plan/)).toBeVisible();
+    await audit(page, 'court record chosen', found);
+    // An in-app link keeps the record, which is held for this visit only.
+    await page.locator('a[href="/dashboard/action-plan"]').filter({ visible: true }).first().click();
+    await expect(page.getByRole('region', { name: 'From your court search' })).toBeVisible();
+    await audit(page, 'plan with court note', found);
+
+    expect([...found]).toEqual([]);
+  });
 });
