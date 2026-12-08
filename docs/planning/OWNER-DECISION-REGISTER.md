@@ -911,3 +911,9 @@ needed.
 The owner approved correcting the three faults and adding "He is strangling my daughter" and "Someone is stabbing my son
 right now" to urgent help and the wording list ("Yes, fix all"). The Spanish equivalents were added for parity. Built in
 `807615f`; independent review still needed.
+
+## 2026-12-08: sidebar consistency correction
+
+- Owner asked for the Dashboard's sidebar behaviour on every applicable page, treated as a defect correction.
+- Corrected in `ab901ae`; builder checks only. Independent verification pending.
+- Open, awaiting the owner: Minimise Myra lies under Leave quickly in a window about 900px wide (older fault).

@@ -70,3 +70,11 @@ the official pages.
 
 Package C: PASS in the combined review; Codex reports opening all four cited pages and comparing all 15 notes in both
 languages. Claude's review has not run, because other items in that review failed.
+
+## Addendum, 2026-12-08: blocked by a timing test at `fefc684`
+
+Codex found no fault in package C and reports opening all four cited pages for all 15 notes. Verdict BLOCKED: the
+maintained suite had 2943 passes and 1 failure (`extractionContainment.test.ts`, T-PS-5: 8273 ms against a limit under
+8000 ms), a server timing test outside package C. Claude's review did not run. The builder was running browser checks
+and screenshots on the same computer during part of that run, which may have slowed it; that is not proven. The test and
+its limit are unchanged, and the review is rerun with nothing else running.
