@@ -21,7 +21,8 @@ export default defineConfig({
       // Same-origin from the browser's point of view, so the strict Origin
       // check on the token route sees the page's own loopback origin.
       '/api': {
-        target: 'http://127.0.0.1:3001',
+        // The interface-only browser tests point this somewhere nothing listens.
+        target: process.env.PSC_API_TARGET ?? 'http://127.0.0.1:3001',
         changeOrigin: false,
       },
     },

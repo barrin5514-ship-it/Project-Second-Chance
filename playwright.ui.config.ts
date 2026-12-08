@@ -38,6 +38,9 @@ export default defineConfig({
         command: `node node_modules/vite/bin/vite.js --port ${PORT} --strictPort`,
         url: `http://127.0.0.1:${PORT}/dashboard`,
         reuseExistingServer: false,
+        // No `/api` request may reach a server that happens to be running. With
+        // PSC_E2E_EXTERNAL_SERVER, set the same variable when starting Vite.
+        env: { ...(process.env as Record<string, string>), PSC_API_TARGET: 'http://127.0.0.1:9' },
         timeout: 60_000,
       },
 });
