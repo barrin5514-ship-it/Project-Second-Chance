@@ -259,9 +259,12 @@ const MyraCompanionHost = forwardRef<
     if (page !== null) observer?.observe(page);
     observer?.observe(document.body);
     window.addEventListener('resize', place);
+    // The end of the navigation's movement can slide her place without resizing anything.
+    document.addEventListener('transitionend', place);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', place);
+      document.removeEventListener('transitionend', place);
       dockSlot.style.minHeight = '';
     };
   }, [dockSlot, layout]);

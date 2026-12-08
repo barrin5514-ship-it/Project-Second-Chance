@@ -334,6 +334,11 @@ test.describe('narrowed to icons, tooltips and motion', () => {
         const myra = document.querySelector('[data-myra-companion]')!.getBoundingClientRect();
         return Math.round(Math.max(Math.abs(slot.left - myra.left), Math.abs(slot.width - myra.width)));
       });
+    // Slowed, because the end of the movement only slides the content sideways and a
+    // quick one misses that by luck of timing.
+    await page.addStyleTag({
+      content: '.dash.sidebar-animate { transition-duration: 1s !important; transition-timing-function: linear !important; }',
+    });
     await collapse(page);
     await expect.poll(apart).toBeLessThanOrEqual(1);
     await column(page).getByRole('button', { name: 'Expand sidebar' }).click();

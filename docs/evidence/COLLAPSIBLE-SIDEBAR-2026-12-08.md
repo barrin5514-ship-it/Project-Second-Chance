@@ -92,3 +92,29 @@ The width is a layout setting; no records or documents were involved.
 - Reproduced by delaying that save (failed in both screen sizes), then corrected in `36eeb2e` by waiting for the earlier
   saves to finish (passed with the same delay). What the check requires of Copy is unchanged.
 - Full run at `36eeb2e`: **213 passed, 0 failed, 53 skipped**, 11.8 minutes. Builder run, not independent.
+
+## Addendum, 2026-12-08, 17:48: second review not passed
+
+Codex returned **CHANGES_REQUIRED** at `26472e8`; Claude did not run. Typecheck, 1,820 web tests and the publication
+check passed. SIDEBAR-02 and SIDEBAR-03 were confirmed corrected, and the steadied draft check unchanged in what it
+requires of Copy.
+
+- **SIDEBAR-01, remaining (high):** a press made while it was not yet known whose page it was (first lookup failed or
+  still waiting) could be saved to whichever account answered.
+- **SIDEBAR-04 (medium):** the `/dashboard/live` address did not read the width before drawing, so it could jump.
+
+## Addendum, 2026-12-08: second correction `9aa04f2`
+
+- A press is saved only for the account whose page it was pressed on. When that is not known, the width changes on the
+  page and is not saved.
+- Both dashboard addresses wait for the account's width before drawing, including on return after signing in without a
+  page load. A first lookup overtaken by a sign-in change is asked again.
+- 5 new tests failed before the correction and passed after. Whole web suite: **1,825 passed, 0 failed**.
+
+## Addendum, 2026-12-08, 18:08: a Myra alignment fault found by the builder's browser run
+
+- Full run at `9aa04f2`: 212 passed, **1 failed**, 53 skipped. Myra on the Dashboard stayed 3px out of line after the
+  sidebar narrowed. It dates from the first build of this feature and showed by luck of timing: the end of the movement
+  slides the content without resizing anything, so she was not re-measured.
+- With the movement slowed in the check it failed every time tried (5px). After re-measuring when a movement ends, it
+  passed 5 times out of 5. The slowed movement stays in the check.
