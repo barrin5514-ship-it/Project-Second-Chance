@@ -118,3 +118,9 @@ requires of Copy.
   slides the content without resizing anything, so she was not re-measured.
 - With the movement slowed in the check it failed every time tried (5px). After re-measuring when a movement ends, it
   passed 5 times out of 5. The slowed movement stays in the check.
+
+## Addendum, 2026-12-08, 18:29: results at `856997b`
+
+- All browser tests (Chromium): **213 passed, 0 failed, 53 skipped**, 11.8 minutes.
+- Whole web suite: **1,825 passed, 0 failed**.
+- Both are builder runs. The final independent review follows; independent browser verification is still outstanding.
