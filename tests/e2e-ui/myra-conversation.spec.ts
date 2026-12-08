@@ -119,7 +119,7 @@ test.describe('Myra simulated conversation preview (mocked, browser)', () => {
     await expect(log(page)).toContainText('A notice usually explains');
     await expect(page.getByRole('status', { name: 'Myra is replying' })).toHaveCount(0);
     await expect(log(page)).toHaveAttribute('aria-busy', 'false');
-    await expect(log(page)).toContainText('SYNTHETIC DEMONSTRATION SOURCE');
+    await expect(log(page)).toContainText('SAMPLE SOURCE — NOT REAL LAW');
     await expect(question(page)).toBeFocused();
 
     await question(page).fill('Where can I find help?');
@@ -146,7 +146,7 @@ test.describe('Myra simulated conversation preview (mocked, browser)', () => {
       return { background: s.backgroundColor, color: s.color, radius: s.borderTopLeftRadius };
     });
     expect(style).toEqual({ background: 'rgb(255, 244, 214)', color: 'rgb(92, 67, 0)', radius: '999px' });
-    await expect(answer.getByRole('list', { name: 'Synthetic legal citations' })).toHaveCount(0);
+    await expect(answer.getByRole('list', { name: 'Sample legal citations' })).toHaveCount(0);
     await answer.screenshot({ path: test.info().outputPath('myra-safe-fallback.png') });
     expectNoConversationTraffic(traffic);
   });

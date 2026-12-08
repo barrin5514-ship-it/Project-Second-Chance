@@ -94,3 +94,36 @@ used, and this does not replace a manual accessibility pass.
   without a message.
 - This is not the intermittent failure recorded in `PRIVACY-INTERMITTENT-2026-12-07.md` (a different test, failing
   at different points). That one remains unexplained.
+
+## Amendment: second Codex run (on bb0249f) and last correction
+
+Codex verdict: **CHANGES_REQUIRED**. Its commands passed (typecheck; 190 files, 2354 tests; publication check). It
+could not launch a browser.
+
+- F1, contrast check could accept a failure: reproduced in a browser. Three counterexamples added to the self-test
+  slipped through (text matching a colour half way along a gradient; a focus shadow that paints nothing; a clipped
+  focus shadow). Fixed by measuring colours between gradient stops and counting a shadow only if it paints and is not
+  clipped. A further inset-ring case failed first and then passed. All six contrast tests passed afterwards with no
+  problem reported on any screen.
+- F2, an empty negative assertion: fixed. A search of every negative assertion against the pre-change wording found a
+  second one (legal page loading text). A scan for control characters found a third, in the Spanish accent test, from
+  earlier work (a word boundary saved as a backspace). Each of the three failed when the forbidden text was put on
+  screen for one run, and passed with the code restored.
+
+### A browser suite not run during items 1 to 3
+
+`npm run test:e2e:ui` (`tests/e2e-ui`) was not run for these refinements, although item 3 renamed wording it checks.
+
+| Commit | Passed | Failed |
+| --- | --- | --- |
+| `dc67bf6`, before items 1 to 3 | 39 | 31 |
+| `bb0249f` | 29 | 41 |
+
+- The renames are now carried into those tests, one for one.
+- **31 failures predate these refinements and remain open.** They are not waived. Updating or retiring those tests is
+  not part of this batch.
+- One test, "guided panel remains usable at 320px", failed 2 of 3 times on this branch and 0 of 6 times on `dc67bf6`.
+  Frame-by-frame measurement shows the same momentary overflow on both (383px for about 150ms while Myra's panel
+  slides in), so the test depends on timing. The flicker itself is a real, small, open flaw.
+- Full run of that suite on `bb6c2fa`: **39 passed, 31 failed**, the same tests failing for the same reasons as on
+  `dc67bf6`. The timing-dependent test passed in this run.

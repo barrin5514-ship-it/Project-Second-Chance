@@ -131,7 +131,7 @@ async function expectAssistantNeverCoversText(page: Page): Promise<number> {
 }
 
 async function runReview(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Run the fictional review' }).click();
+  await page.getByRole('button', { name: 'Run the sample review' }).click();
   await expect(page.getByRole('group', { name: /organization name/i })).toBeVisible();
 }
 
@@ -232,10 +232,10 @@ test.describe('document review keyboard and focus', () => {
   });
 
   test('running the review by keyboard lands focus on the results heading', async ({ page }) => {
-    await page.getByRole('button', { name: 'Run the fictional review' }).focus();
+    await page.getByRole('button', { name: 'Run the sample review' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Review what Myra found' })).toBeFocused();
-    await expect(page.getByText(/ui-only preview with fictional data/i)).toBeVisible();
+    await expect(page.getByText(/nothing here is a real record/i)).toBeVisible();
   });
 
   test('correcting, cancelling and confirming by keyboard keep focus in the field', async ({ page }) => {
@@ -302,12 +302,12 @@ test.describe('extractor-version upgrade warning (OD-3 / F-08, UI-only)', () => 
     // Outdated values are never shown, and nothing runs past the warning.
     await expect(page.getByRole('group', { name: /organization name/i })).toHaveCount(0);
     await expect(page.getByText('Example Widgets Co. (fictional)')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /run the fictional review/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /run the sample review/i })).toHaveCount(0);
 
     await notice.getByRole('button', { name: /delete the earlier review now/i }).click();
     await expect(notice).toHaveCount(0);
     await expect(page.getByRole('group', { name: /organization name/i })).toHaveCount(0);
-    await page.getByRole('button', { name: /run the fictional review/i }).click();
+    await page.getByRole('button', { name: /run the sample review/i }).click();
     const org = page.getByRole('group', { name: /organization name/i });
     await expect(org).toBeVisible();
     await expect(org).toContainText(/not yet checked by you/i);
@@ -455,7 +455,7 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
 
     // Ticks and the fictional review live only in this page.
     await page.reload();
-    await expect(page.getByRole('heading', { name: /review the fictional sample notice/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /review your sample notice/i })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: /steps marked done/ })).toHaveText(/^0 of /);
 
     await page.getByRole('link', { name: 'Open the official lookup guide' }).click();
@@ -472,17 +472,17 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
     const offenders = guardNetwork(page, baseURL!);
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard/court-records');
-    await expect(page.getByText(/not live records/i)).toBeVisible();
+    await expect(page.getByText(/not live court records/i)).toBeVisible();
     await page.getByLabel('State').selectOption('GA');
     await page.getByLabel('Name or details').fill('Rivera');
-    await page.getByRole('button', { name: /search fictional records/i }).click();
-    await expect(page.getByText(/possible matches in this fictional data/i)).toBeVisible();
+    await page.getByRole('button', { name: /search sample records/i }).click();
+    await expect(page.getByText(/possible matches in the sample data/i)).toBeVisible();
     await expect(page.getByText(/a name match is not proof that a record is yours/i).first()).toBeVisible();
-    const candidates = page.getByRole('group', { name: /possible fictional candidates/i });
+    const candidates = page.getByRole('group', { name: /possible sample matches/i });
     await expect(candidates.getByRole('radio')).toHaveCount(2);
     await candidates.getByLabel(/Jordan A\. Rivera.*Fictional County Court/i).check();
     await page.getByRole('button', { name: /select this candidate/i }).click();
-    const selected = page.getByRole('region', { name: /selected fictional candidate/i });
+    const selected = page.getByRole('region', { name: /selected sample record/i });
     await expect(selected).toBeVisible();
     await expect(selected).toContainText(/selected for this session only/i);
     await expect(selected).toContainText(/not attached to your account or saved/i);
@@ -506,7 +506,7 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
     const offenders = guardNetwork(page, baseURL!);
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard/employment-notice');
-    await page.getByRole('button', { name: /use the fictional sample notice/i }).click();
+    await page.getByRole('button', { name: /use the sample notice/i }).click();
     await expect(page.getByRole('heading', { name: /step 3 of 5/i })).toBeVisible();
     await page.getByRole('button', { name: /continue to check and correct/i }).click();
     const org = page.getByRole('group', { name: /organization name/i });
@@ -549,9 +549,9 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
     await expect(page.getByRole('region', { name: 'Your documents' })).toContainText('Not connected in this preview');
 
     const clear = page.getByRole('region', { name: 'Clear this preview' });
-    await clear.getByRole('button', { name: 'Clear the fictional review' }).focus();
+    await clear.getByRole('button', { name: 'Clear the sample review' }).focus();
     await page.keyboard.press('Enter');
-    await expect(clear.getByRole('status')).toHaveText(/fictional review was cleared from this page/i);
+    await expect(clear.getByRole('status')).toHaveText(/sample review was cleared from this page/i);
     await expectUniqueIds(page);
 
     await nav.getByRole('link', { name: /document review/i }).click();

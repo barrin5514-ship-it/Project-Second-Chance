@@ -35,7 +35,7 @@ test.describe('application voice-control foundation', () => {
     await expect(page.getByRole('heading', { name: /voice help/i })).toBeVisible();
     await page.getByRole('textbox', { name: /type a command/i }).fill('guide me');
     await page.getByRole('button', { name: /run command/i }).click();
-    await expect(page.getByRole('heading', { name: /start with the fictional notice/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /start with the sample notice/i })).toBeVisible();
   });
 
   test('offers local voice help in the sitewide Myra panel without starting the live avatar', async ({ page }) => {

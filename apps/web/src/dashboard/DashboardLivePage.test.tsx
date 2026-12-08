@@ -86,7 +86,7 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
 
     expect(await screen.findByRole('heading', { name: /your document review/i })).toBeInTheDocument();
     expect(await screen.findByText(/this document has not been reviewed yet/i)).toBeInTheDocument();
-    expect(screen.queryByText(/fictional sample notice has not been reviewed yet/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sample notice has not been reviewed yet/i)).not.toBeInTheDocument();
     expect(createReviewClient).toHaveBeenCalledWith(
       { id: 'acct_fictional', sessionRef: 'sessref-fictional-0001' },
       'synthetic-notice.pdf',

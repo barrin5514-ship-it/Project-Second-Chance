@@ -8,10 +8,10 @@ test.describe('universal guidance', () => {
     });
     await expect(chooser).toBeVisible();
     await page.getByRole('button', { name: /guide me step by step/i }).click();
-    await expect(page.getByRole('heading', { name: /start with the fictional notice/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /start with the sample notice/i })).toBeVisible();
     await page.getByRole('button', { name: /open document review/i }).click();
     await expect(page).toHaveURL(/\/dashboard\/review$/);
-    await expect(page.getByRole('heading', { name: /start with the fictional notice/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /start with the sample notice/i })).toBeVisible();
     await page.getByRole('button', { name: 'Next step', exact: true }).click();
     await expect(page.getByRole('heading', { name: /check what the review found/i })).toBeVisible();
     await page.getByRole('button', { name: /explore on my own/i }).click();
@@ -22,7 +22,7 @@ test.describe('universal guidance', () => {
 
   test('honors the onboarding guided or independent choice without asking twice', async ({ page }) => {
     await page.goto('/dashboard?guidance=guided', { waitUntil: 'networkidle' });
-    await expect(page.getByRole('heading', { name: /start with the fictional notice/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /start with the sample notice/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /would you like me to guide you through this/i })).toHaveCount(0);
 
     await page.goto('/dashboard?guidance=independent', { waitUntil: 'networkidle' });
@@ -76,7 +76,7 @@ test.describe('universal guidance', () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /guide me step by step/i }).click();
-    await expect(page.getByRole('heading', { name: /start with the fictional notice/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /start with the sample notice/i })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     );
