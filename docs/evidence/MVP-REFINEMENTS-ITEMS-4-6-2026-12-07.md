@@ -75,3 +75,23 @@ Also in this range
 - Interface-only suite on `2edc688`: 40 passed, 30 failed; nothing that passed on `dc67bf6` fails. See
   `UI-SUITE-FAILURES-2026-12-07.md`, which also records that this suite was reaching a running server, fixed in
   `724cdfc` (test configuration only; `vite.config.ts` gains an optional proxy target with the same default).
+
+
+## Amendment 2026-12-07: independent review of d270f3b — CHANGES_REQUIRED, and the correction
+
+Codex verified the exact commit `d270f3b` (run `refinements-4-6-2026-12-07-1796703192673`). Typecheck, 200 files /
+2533 tests and the publication check passed in its own run. Its sandbox could not start a browser (`spawn EPERM`), so
+no browser behaviour was independently verified.
+
+- F01, medium, correct: a progress refresh that answered late replaced the screen with the account's older list,
+  undoing a tick the person had changed while it loaded. The change itself was saved; the screen was wrong.
+- Found while checking F01, not by Codex: the same refresh would have reverted a tick the account had refused, while
+  still saying it was shown there; and the dashboard's five-step path had the same late-read overwrite.
+
+Correction (first of at most two): a refresh keeps any step changed since it was asked for, or whose change was not
+saved; the path ignores a read that spans one of the person's own changes.
+
+Failing first: three new tests (two in `ActionPlan.activity.test.tsx`, one in `PathProgress.test.tsx`) failed on the
+old code for those reasons. After the change: typecheck 0; the dashboard, save/resume and legal folders 49 files /
+594 tests passed; `action-plan-saved` and `legal` browser tests 38 passed, 2 skipped (existing skips). The whole
+maintained suite was not rerun by the builder after this change; the second independent run does so.

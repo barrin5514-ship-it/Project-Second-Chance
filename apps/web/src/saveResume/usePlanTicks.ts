@@ -128,11 +128,22 @@ export function usePlanTicks(subject: string | null) {
       subscribePlanRecorded(() => {
         if (subject === null || latest.current.storage !== 'account') return;
         const current = generation.current;
+        // A change made from here on is sent after this read, so the read cannot show it.
+        const asked = new Map(newest.current);
         queue.current = queue.current.then(async () => {
           try {
             const found = await readPlanTicks(subject);
             if (current !== generation.current || found.sessionRef !== sessionRef.current) return;
-            update({ done: new Set(found.done), activity: new Set(found.activity) });
+            // The screen also keeps a change the account did not take: its warning says it is shown here.
+            const keep = [...newest.current.keys()].filter(
+              (id) => newest.current.get(id) !== asked.get(id) || latest.current.unsaved.has(id),
+            );
+            const asShown = (read: readonly string[], shown: ReadonlySet<string>) =>
+              apply(new Set(read), new Map(keep.map((id) => [id, shown.has(id)])));
+            update({
+              done: asShown(found.done, latest.current.done),
+              activity: asShown(found.activity, latest.current.activity),
+            });
           } catch {
             // The screen keeps what it had; the next visit reads the account again.
           }

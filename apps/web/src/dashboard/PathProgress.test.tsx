@@ -82,6 +82,34 @@ describe('dashboard path progress', () => {
     expect(server.writes).toEqual([]);
   });
 
+  it('does not let a late read undo a step the person has just marked', async () => {
+    show();
+    await waitFor(() => expect(step('Build your plan')).toHaveTextContent('Not started'));
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let asked = false;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      if ((init.method ?? 'GET') !== 'GET' || String(input) === '/api/auth/csrf' || asked) return fakeFetch(input, init);
+      asked = true;
+      const old = await fakeFetch(input, init);
+      await held;
+      return old;
+    });
+    act(() => notePlanRecorded());
+    await waitFor(() => expect(asked).toBe(true));
+
+    await userEvent.click(within(path()).getByRole('button', { name: 'Mark done: Build your plan' }));
+    await waitFor(() => expect(step('Build your plan')).toHaveTextContent('Done'));
+    await act(async () => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(step('Build your plan')).toHaveTextContent('Done');
+  });
+
   it('says when a step is done because of what the person did in the app', async () => {
     server.states = { 'get-started': 'completed', 'review-documents': 'completed' };
     server.sources = { 'get-started': 'activity', 'review-documents': 'you' };

@@ -60,12 +60,15 @@ export default function PathProgress({ hrefFor, go }: PathProgressProps): JSX.El
   const sessionRef = useRef('');
   const generation = useRef(0);
   const writing = useRef(false);
+  // Counts the start and end of each change: a read that spans either is out of date.
+  const changes = useRef(0);
 
   const load = useCallback(async () => {
     const current = generation.current;
+    const before = changes.current;
     try {
       const found = await readProgress();
-      if (current !== generation.current) return;
+      if (current !== generation.current || before !== changes.current) return;
       sessionRef.current = found.sessionRef;
       setProgress(found.progress);
       setStatus('ready');
@@ -104,6 +107,7 @@ export default function PathProgress({ hrefFor, go }: PathProgressProps): JSX.El
   const change = async (id: StepId, state: StepState) => {
     if (writing.current) return;
     writing.current = true;
+    changes.current += 1;
     const current = generation.current;
     setFailed(false);
     try {
@@ -119,6 +123,7 @@ export default function PathProgress({ hrefFor, go }: PathProgressProps): JSX.El
         setFailed(true);
       }
     }
+    changes.current += 1;
     writing.current = false;
   };
 

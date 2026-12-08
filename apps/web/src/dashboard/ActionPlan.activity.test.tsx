@@ -11,6 +11,10 @@ import { notePlanRecorded } from '../saveResume/currentPlan';
 
 let writes: unknown[];
 let plan: { done: string[]; notDone: string[]; activity: string[] };
+/** While set, a read is answered late, with what the account held when it was asked. */
+let held: Promise<void> | null;
+let reads: number;
+let refuseWrites: boolean;
 
 const reply = (body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -20,13 +24,21 @@ const reply = (body: unknown) =>
 
 beforeEach(() => {
   writes = [];
+  held = null;
+  reads = 0;
+  refuseWrites = false;
   // `send-reply` is deliberately listed: the screen must not believe it.
   plan = { done: [], notDone: [], activity: ['save-resource', 'send-reply', 'attend-court'] };
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     if (url === '/api/auth/csrf') return reply({ csrfToken: 'token-1' });
-    if ((init.method ?? 'GET') === 'GET') return reply(plan);
+    if ((init.method ?? 'GET') === 'GET') {
+      reads += 1;
+      const answer = reply(plan);
+      if (held !== null) await held;
+      return answer;
+    }
     writes.push(JSON.parse(String(init.body)) as unknown);
-    return reply(plan);
+    return refuseWrites ? new Response('{}', { status: 503 }) : reply(plan);
   });
 });
 
@@ -90,5 +102,44 @@ describe('a step confirmed in conversation with Myra', () => {
 
     await waitFor(async () => expect(await box(/Send your reply/)).toBeChecked());
     expect(writes).toEqual([]);
+  });
+});
+
+describe('a refresh that answers late', () => {
+  it('does not undo a change the person made while it was loading', async () => {
+    renderPlan();
+    const saved = await box(/Save a resource/);
+    await waitFor(() => expect(saved).toBeChecked());
+    let release!: () => void;
+    held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    plan = { ...plan, done: ['send-reply'] };
+    act(() => notePlanRecorded());
+    await waitFor(() => expect(reads).toBe(2));
+
+    fireEvent.click(saved);
+    release();
+
+    await waitFor(() => expect(writes).toEqual([{ stepId: 'save-resource', done: false }]));
+    expect(saved).not.toBeChecked();
+    expect(await box(/Send your reply/)).toBeChecked();
+  });
+
+  it('keeps showing a change the account did not take, with its warning', async () => {
+    renderPlan();
+    await waitFor(async () => expect(await box(/Save a resource/)).toBeChecked());
+    refuseWrites = true;
+    fireEvent.click(await box(/Send your reply/));
+    expect(await screen.findByText(/A change could not be saved/)).toBeInTheDocument();
+
+    act(() => notePlanRecorded());
+    await waitFor(() => expect(reads).toBe(2));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(await box(/Send your reply/)).toBeChecked();
+    expect(screen.getByText(/A change could not be saved/)).toBeInTheDocument();
   });
 });
