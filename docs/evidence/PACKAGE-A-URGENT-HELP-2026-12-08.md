@@ -138,3 +138,34 @@ cards.
   Safety, live-panel and text-guide safety tests: 119 passed.
 - Over the same 4542 generated phrases, nothing recognised at deaf173 is now missed.
 - Independent review: with packages B and C, on one commit.
+
+## Addendum, 2026-12-08: housing help beside urgent help (owner decision)
+
+The owner decided to keep the removal and asked for confirmation that someone who triggers urgent help can still easily
+reach housing and eviction help, without weakening detection.
+
+**It could not be fully confirmed as built.** A later request ("I need help with an eviction") did work. But "I am in
+danger of losing my home" showed no housing links, "losing my home" and "perder la casa" were not recognised as housing
+at all, and nothing in the urgent panel links to legal help. The statement above that such words "will not bring up the
+housing cards" no longer applies.
+
+Change, `c588f3b`: when urgent words are also about a home or eviction, the housing links are shown beside urgent help,
+on screen only, in the text guide and in a live call. Typed words are still not sent to Anam and Myra is told nothing
+extra. Losing-a-home and foreclosure wording is now recognised as a housing request. The urgent detector is unchanged.
+
+- 12 new checks failed first. A thirteenth failed against the builder's first version, which let an old spoken message
+  pull the housing links back over a later request; corrected before commit.
+- 4 further checks confirm behaviour that already held (no links for urgent words not about a home; an eviction request
+  after an urgent one still answers).
+
+## Addendum, 2026-12-08: end-of-call messages
+
+The owner asked for confirmation that the end-of-call message says how to carry on through the text guide. The End
+button and time-limit message did. The quiet-minute and background-page messages did not. `0ac16a8` adds the same
+sentence to those two, in English and Spanish (3 checks failed first). No advance warning was added (deferred).
+
+When the Myra companion is minimised, these messages are shown once it is opened again.
+
+Safety, live-panel and text-guide safety tests at `0ac16a8`: 142 passed (the earlier 119 and 23 new). The phrase
+comparison is now in `docs/evidence/tools/urgent-phrase-comparison.mjs`: 4542 phrases, none lost against `deaf173`,
+`9a41650` or `6b81415`.
