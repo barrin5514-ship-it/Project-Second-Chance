@@ -82,3 +82,20 @@ tests passed. **Package B: CHANGES REQUIRED.** Claude's review did not run. Conf
 Both allowed corrections are used, so nothing more was changed. Package B is not accepted. Phrase rules have failed
 three times; the owner decides: stop guessing and label the custody pages (recommended), another rule correction, or
 accept the two gaps as recorded limits.
+
+## Addendum, 2026-12-08: owner's decision, custody pages are labelled (`7d6618c`)
+
+The owner chose to stop guessing ("Yes, do that"). All custody rules added by the two corrections are removed. Any
+custody wording shows the custody pages, and their note now begins: "These pages are about custody of children. If
+someone is being held by police or immigration, ask a lawyer or legal aid." (Spanish equivalent.) The note appears
+both in Myra's links and in the Legal Support Center.
+
+- B-02 is closed: the rules that caused it are gone.
+- B-01 is not excluded any more; it is labelled. A sentence about someone held by police or immigration still brings up
+  custody pages, and does not bring up the criminal or immigration pages instead.
+- One expectation changed with the design: "I was taken into custody last year" was expected to give nothing; it now
+  gives the labelled custody pages.
+
+Test first: 11 checks failed, then 24 files and 289 tests passed (recognition, referrals, Myra panels, Legal Support
+Center); typecheck passed apart from the known missing browser-test package in this copy. Builder checks only. This
+change goes beyond the two corrections and has not had independent review yet.

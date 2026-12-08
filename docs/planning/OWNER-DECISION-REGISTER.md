@@ -886,3 +886,9 @@ keep all security, privacy, testing and spending restrictions; no added features
 
 The owner approved one more package A correction ("Yes, fix it"): a past charge mentioned before a stated danger must
 not hide it.
+
+## 2026-12-08, afternoon: package B custody wording
+
+After three review rounds the owner approved the recommended design ("Yes, do that"): show the custody pages for any
+custody request, headed by a plain warning for someone held by police or immigration, instead of guessing from wording.
+Built in `7d6618c`; independent review still needed.
