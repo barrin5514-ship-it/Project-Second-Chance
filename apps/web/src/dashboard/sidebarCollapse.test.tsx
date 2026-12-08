@@ -19,16 +19,28 @@ let signedIn: string | null | 'unreachable' = null;
 let lookups: Headers[] = [];
 let storage: MemoryStorage;
 let written: string[] = [];
+/** Holds replies back; each answers for whoever was signed in when it was asked. */
+let holding = false;
+let held: Array<() => void> = [];
 
 function server(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (String(input) !== '/api/auth/me') return Promise.resolve(new Response('{}', { status: 401 }));
   lookups.push(new Headers(init?.headers));
-  if (signedIn === 'unreachable') return Promise.reject(new TypeError('no server'));
-  if (signedIn === null) return Promise.resolve(new Response('{}', { status: 401 }));
+  const who = signedIn;
+  if (!holding) return reply(who);
+  return new Promise((resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    held.push(() => void reply(who).then(resolve, reject));
+  });
+}
+
+function reply(who: string | null): Promise<Response> {
+  if (who === 'unreachable') return Promise.reject(new TypeError('no server'));
+  if (who === null) return Promise.resolve(new Response('{}', { status: 401 }));
   return Promise.resolve(
-    new Response(JSON.stringify({ user: { id: signedIn, email: 'person@example.test' } }), {
+    new Response(JSON.stringify({ user: { id: who, email: 'person@example.test' } }), {
       status: 200,
-      headers: { 'x-psc-session-ref': `ref-${signedIn}-0123456789abcdef` },
+      headers: { 'x-psc-session-ref': `ref-${who}-0123456789abcdef` },
     }),
   );
 }
@@ -38,6 +50,8 @@ beforeEach(() => {
   signedIn = null;
   lookups = [];
   written = [];
+  holding = false;
+  held = [];
   storage = installMemoryStorage();
   const set = storage.setItem;
   storage.setItem = (key, value) => {
@@ -197,13 +211,17 @@ describe('the choice is remembered, and kept to whoever made it', () => {
     await waitFor(() => expect(isCollapsed()).toBe(false));
   });
 
-  it('stores it under whoever is signed in at the moment of pressing', async () => {
+  it('files nothing when another account has signed in unnoticed, then saves the next choice to it', async () => {
     signedIn = 'usr_alpha';
     await open();
     signedIn = 'usr_beta';
 
     await choose();
+    expect(written).toEqual([]);
 
+    await userEvent.click(expand());
+    await settled();
+    await choose();
     expect(written).toEqual(['psc.sidebar.collapsed.account.usr_beta']);
   });
 
@@ -244,6 +262,120 @@ describe('the choice is remembered, and kept to whoever made it', () => {
 
     expect(lookups.length).toBeGreaterThan(0);
     for (const headers of lookups) expect(headers.get('X-PSC-Session-Activity')).toBe('passive');
+  });
+});
+
+/** Replies that arrive late (independent review SIDEBAR-01 and -02, 2026-12-08). */
+describe('a late answer never moves a choice between accounts', () => {
+  const ALPHA = 'psc.sidebar.collapsed.account.usr_alpha';
+  const BETA = 'psc.sidebar.collapsed.account.usr_beta';
+
+  /** Lets one held reply through. */
+  const answer = async (index: number) => {
+    await act(async () => held[index]!());
+    await settled();
+  };
+  const signInChanges = async (to: string | null) => {
+    signedIn = to;
+    await act(async () => announceSessionChange());
+    await settled();
+  };
+  /** Both start collapsed, so a copied choice shows up as a write. */
+  const bothCollapsed = () => {
+    storage.setItem(ALPHA, '1');
+    storage.setItem(BETA, '1');
+    written = [];
+  };
+
+  it.each([
+    ['another account signs in', 'usr_beta'],
+    ['the person signs out', null],
+  ])('drops a save still waiting when %s', async (_what, next) => {
+    bothCollapsed();
+    if (next === null) storage.setItem('psc.sidebar.collapsed.visitor', '1');
+    written = [];
+    signedIn = 'usr_alpha';
+    await open();
+    holding = true;
+    await userEvent.click(expand());
+
+    await signInChanges(next);
+    await answer(1);
+    await answer(0);
+
+    expect(written).toEqual([]);
+  });
+
+  it('drops a save still waiting when the page is left', async () => {
+    bothCollapsed();
+    signedIn = 'usr_alpha';
+    await open();
+    holding = true;
+    await userEvent.click(expand());
+    cleanup();
+
+    signedIn = 'usr_beta';
+    await open();
+    await answer(1);
+    await answer(0);
+
+    expect(written).toEqual([]);
+  });
+
+  it('keeps only the later of two presses, whichever reply comes back first', async () => {
+    signedIn = 'usr_alpha';
+    await open();
+    holding = true;
+    await userEvent.click(collapse());
+    await userEvent.click(expand());
+
+    await answer(1);
+    await answer(0);
+
+    expect(storage.getItem(ALPHA)).toBeNull();
+  });
+
+  it('is wide at once when the sign-in changes, before the new account is known', async () => {
+    storage.setItem(ALPHA, '1');
+    signedIn = 'usr_alpha';
+    await open();
+    expect(isCollapsed()).toBe(true);
+    holding = true;
+
+    await signInChanges('usr_beta');
+
+    expect(isCollapsed()).toBe(false);
+  });
+
+  it('ignores a first lookup that was asked before the sign-in changed', async () => {
+    storage.setItem(ALPHA, '1');
+    signedIn = 'usr_alpha';
+    holding = true;
+    const loading = loadSidebarChoice();
+
+    await signInChanges('usr_beta');
+    await answer(0);
+    await loading;
+    render(<DashboardApp />);
+
+    expect(isCollapsed()).toBe(false);
+    await settled();
+  });
+
+  it.each([
+    ['fails', async () => answer(0)],
+    ['is given up on', async () => undefined],
+  ])('shows the wide navigation when the first lookup %s', async (_how, finish) => {
+    storage.setItem(ALPHA, '1');
+    signedIn = 'unreachable';
+    holding = true;
+    const loading = loadSidebarChoice();
+
+    await finish();
+    await loading;
+    render(<DashboardApp />);
+
+    expect(isCollapsed()).toBe(false);
   });
 });
 

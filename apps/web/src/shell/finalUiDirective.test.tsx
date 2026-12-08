@@ -131,11 +131,16 @@ describe('single Myra presence on /dashboard', () => {
     for (const portrait of portraits) expect(companion().contains(portrait)).toBe(true);
     // The companion does not ask the guided-vs-independent question either.
     expect(within(companion()).queryByText(/would you like me to guide you/i)).not.toBeInTheDocument();
-    // Nothing started. The only request is reading the account's own path steps
-    // (progress tracking, approved 2026-12-07): no Myra or provider call.
-    expect(network.fetch.mock.calls.map((call) => [String(call[0]), (call[1] as RequestInit | undefined)?.method ?? 'GET'])).toEqual([
-      ['/api/progress', 'GET'],
-    ]);
+    // Nothing started: no Myra or provider call. The page reads the account's own
+    // path steps (progress tracking, approved 2026-12-07) and asks who is signed
+    // in for the sidebar width (collapsible sidebar, approved 2026-12-08), which
+    // must be marked passive so that it never extends the sign-in.
+    const requests = network.fetch.mock.calls.map((call) => {
+      const init = call[1] as RequestInit | undefined;
+      const passive = new Headers(init?.headers).get('X-PSC-Session-Activity') === 'passive';
+      return `${init?.method ?? 'GET'} ${String(call[0])}${passive ? ' passive' : ''}`;
+    });
+    expect(requests.filter((request) => request !== 'GET /api/auth/me passive')).toEqual(['GET /api/progress']);
   });
 
   // Owner walkthrough (2026-12-07): the long disclaimer in the card became a

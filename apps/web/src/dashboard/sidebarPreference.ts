@@ -14,7 +14,12 @@ const LOOKUP_MS = 1500;
 
 /** What this document last showed, so that changing pages does not flash wide. */
 let shown = false;
+/** Whose page that was: the storage key, or null when that is unknown. */
+let shownFor: string | null = null;
+/** Moves on each sign-in change; an answer asked for before it is out of date. */
+let signIn = 0;
 let watching = false;
+const followers = new Set<() => void>();
 
 /** The storage key for whoever is signed in now, or null when that is unknown. */
 async function ownerKey(): Promise<string | null> {
@@ -54,52 +59,74 @@ function watchSignIn(): void {
   if (watching) return;
   watching = true;
   subscribeSessionChange(() => {
+    signIn += 1;
     shown = false;
+    shownFor = null;
+    // Told from here, so they always run after the count has moved.
+    followers.forEach((follow) => follow());
   });
 }
 
 /** Run before the dashboard first draws. */
 export async function loadSidebarChoice(): Promise<void> {
   watchSignIn();
-  shown = read(await ownerKey());
+  const asked = signIn;
+  const key = await ownerKey();
+  if (asked !== signIn) return;
+  shownFor = key;
+  shown = read(key);
 }
 
 export function forgetSidebarChoiceForTests(): void {
   shown = false;
+  shownFor = null;
 }
 
 export function useSidebarChoice(): { collapsed: boolean; pressed: boolean; toggle: () => void } {
   const [collapsed, setCollapsed] = useState(shown);
   const [pressed, setPressed] = useState(false);
-  /** A newer lookup or press supersedes an older answer. */
+  /** Moved by each lookup, each press and leaving the page: older answers are dropped. */
   const turn = useRef(0);
 
   useEffect(() => {
-    let alive = true;
     watchSignIn();
     const refresh = async () => {
       const mine = ++turn.current;
+      const asked = signIn;
       const key = await ownerKey();
-      if (!alive || mine !== turn.current) return;
+      if (mine !== turn.current || asked !== signIn) return;
+      shownFor = key;
       shown = read(key);
       setCollapsed(shown);
     };
+    const follow = () => {
+      // Wide until the new sign-in's own choice is known.
+      setCollapsed(false);
+      void refresh();
+    };
+    followers.add(follow);
     void refresh();
-    const stop = subscribeSessionChange(() => void refresh());
     return () => {
-      alive = false;
-      stop();
+      turn.current += 1;
+      followers.delete(follow);
     };
   }, []);
 
   const toggle = useCallback(() => {
-    turn.current += 1;
+    const mine = ++turn.current;
+    const asked = signIn;
+    const pressedOn = shownFor;
     const next = !collapsed;
     shown = next;
     setCollapsed(next);
     setPressed(true);
-    // Asked again at the moment of pressing, so it is never filed under a past sign-in.
-    void ownerKey().then((key) => write(key, shown));
+    // The server is asked again at the moment of pressing. The press is dropped if
+    // anything has moved on since, and never filed under another account.
+    void ownerKey().then((key) => {
+      if (mine !== turn.current || asked !== signIn || key === null) return;
+      if (pressedOn === null || pressedOn === key) write(key, next);
+      shownFor = key;
+    });
   }, [collapsed]);
 
   return { collapsed, pressed, toggle };
