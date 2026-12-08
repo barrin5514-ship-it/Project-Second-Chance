@@ -81,3 +81,12 @@ low-data (rows 5 and 14). None of the outcomes below has been demonstrated.
 
 Amendment to row 13: Anam's persona update reference (read 2026-12-07) lists `maxSessionLengthSeconds` for a saved
 persona, 60 seconds or more, shortening only. The change itself still needs the owner's approval and a live check.
+
+## Added 2026-12-08 from the owner's consolidated decisions
+
+| # | Item | State |
+| --- | --- | --- |
+| 34 | Warning shortly before a live call ends | Deferred until after the MVP (owner) |
+| 35 | Adaptive explanations in live calls | Not approved; after the MVP |
+| 36 | Adaptive explanations in the written guide and document summaries (part of row 17) | Approved for the MVP only if packages A, B and C are independently accepted by midday December 9; otherwise moves here |
+| 37 | iPhone access to a local preview | Not needed; the owner uses Android |

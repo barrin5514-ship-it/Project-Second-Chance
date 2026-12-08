@@ -862,3 +862,22 @@ change; estimated about 1 hour with a browser test and screenshots. Queued after
 
 **Not covered by these decisions:** the call-ending warning recommended with package A in the assessment. It is not
 approved and is not being built.
+
+## 2026-12-08, morning: package A correction
+
+The owner approved one more correction to package A's urgent wording gap ("Yes, fix it"). Done in `9e9ef93` by removing
+the home and eviction exception.
+
+## 2026-12-08: consolidated owner decisions
+
+| # | Decision | State when recorded |
+| - | --- | --- |
+| 1 | Keep the removal of the home and eviction exception. Confirm housing and eviction help is still easy to reach after urgent help, without weakening detection. | Gap found and corrected (`c588f3b`); independent review running on `a54bcdb` |
+| 2 | Website preview approved before final acceptance, with isolated fictional data, clearly labelled, review baseline preserved. | Running separately; review app untouched |
+| 3 | The owner uses Android. Private USB access and simple steps; no public deployment or network security change. | Steps written (`a6beb6f`); not yet tried with the phone |
+| 4 | Adaptive explanations approved for the written guide and document summaries only, and only if packages A, B and C are independently accepted by midday December 9. Otherwise after the MVP. | Not started; condition not yet met |
+| 5 | Refinements 1 to 3 need independent browser verification before acceptance. Reading the code is not enough. | Not met; route proposed to the owner |
+| 6 | Advance live-call warning deferred until after the MVP. Confirm the end-of-call message says how to continue through the text guide. | Two of the messages did not; corrected (`0ac16a8`), review running |
+
+Also directed: do not interrupt or duplicate reviews; keep the December 10 feature lock and December 14 MVP date;
+keep all security, privacy, testing and spending restrictions; no added features or wider scope without authorization.
