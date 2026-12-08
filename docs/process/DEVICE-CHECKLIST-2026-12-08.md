@@ -1,5 +1,7 @@
 # Your device test checklist (computer and phone)
 
+**Later on 2026-12-08:** you use Android. Follow `ANDROID-TEST-STEPS-2026-12-08.md`; the iPhone path below is not needed.
+
 Written 2026-12-08. Use only the app's three sample documents. **Never open or type real papers, names or case numbers.**
 The app must be updated to the latest verified work first; the morning report says which commit it is running.
 
