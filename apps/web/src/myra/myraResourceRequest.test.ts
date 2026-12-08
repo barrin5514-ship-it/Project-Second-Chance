@@ -120,3 +120,40 @@ describe('custody by police or immigration', () => {
     expect(detectResourceRequest(said)).toBe('custody');
   });
 });
+
+/** Second review: wording where an authority holds someone, and wording about one's children. */
+describe('who has custody', () => {
+  it.each([
+    'I need help, the police have custody of me',
+    'Necesito ayuda, la policia me tiene en su custodia',
+    'Necesito ayuda, estoy bajo custodia de las autoridades de inmigracion',
+    'I am in the custody of the sheriff and I need a lawyer',
+    'Immigration is holding me in their custody, I need help',
+    'Estoy en custodia del sheriff, necesito un abogado',
+    'I was released from police custody and I need a lawyer',
+    'The jail has me in custody and I need help',
+    'My son is in police custody, I need help',
+    'My son is in the custody of the police, what do I do, I need help',
+    'Mi hijo está en custodia policial, necesito ayuda',
+    'Mi hija está bajo la custodia de la policía, necesito ayuda',
+  ])('is not family custody: "%s"', (said) => {
+    expect(detectResourceRequest(said)).not.toBe('custody');
+  });
+
+  it.each([
+    'My children are under the custody of the state, how can I get them back',
+    'Mis hijos estan bajo custodia estatal, necesito ayuda para recuperarlos',
+    'My kids are in the custody of the state and I need help',
+    'My kids are in custody of the state and I need help',
+    'How do I get joint custody? My ex is a police officer',
+    'My ex went to jail and I want custody of our son',
+    'Mi ex está en la cárcel y quiero la custodia de mis hijos',
+    'I need a custody agreement because the police were involved',
+    'I want custody of my daughter while her father is in custody',
+    'How do I get custody of my grandson',
+    'Immigration took my husband and I need custody papers for our baby',
+    'Necesito la custodia compartida, mi pareja es policía',
+  ])('is family custody: "%s"', (said) => {
+    expect(detectResourceRequest(said)).toBe('custody');
+  });
+});
