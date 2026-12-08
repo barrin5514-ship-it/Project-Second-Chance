@@ -18,6 +18,10 @@ const ABOUT_ME = /\b(?:i|i'm|im|my|me|we|our|yo|mi|mis|tengo|nos|estoy|recibi|cr
 /** Words that look like a topic and are about something else. */
 const NOT_THESE = /\b(?:in|into) (?:police )?custody\b|\bseparation notice\b/g;
 
+/** A home or eviction, including losing one. */
+const HOUSING =
+  /\bevict\w*|\bdispossessory\b|\bforeclos\w*|\blandlord\b|\b(?:lose|losing) (?:my|our|the) (?:home|house|apartment|housing)\b|\bdesalo\w*|\bdesahucio\b|\bcasero\b|\barrendador\b|\bperd(?:er|iendo|emos) (?:mi|nuestra|nuestro|la|el) (?:casa|hogar|vivienda|apartamento|departamento)\b/;
+
 // Most specific first. Nothing here decides anything about the person's case.
 const LEGAL_TOPICS: readonly (readonly [ReferralTopic, RegExp])[] = [
   [
@@ -43,7 +47,7 @@ const LEGAL_TOPICS: readonly (readonly [ReferralTopic, RegExp])[] = [
     /\bgarnish\w*|\bdebt collect\w*|\bcollections? agency\b|\bdebts?\b|\bembarg\w*|\bcobrador\w*|\bdeudas?\b/,
   ],
   ['disability', /\bdisabilit\w*|\bdisabled\b|\breasonable accommodation\b|\bdiscapacidad\b|\bincapacidad\b/],
-  ['housing', /\bevict\w*|\bdispossessory\b|\blandlord\b|\bdesalojo\b|\bdesahucio\b|\bcasero\b|\barrendador\b/],
+  ['housing', HOUSING],
   [
     'court-papers',
     /\bsummons\b|\bserved\b[^.?!]{0,20}\bpapers\b|\bbeing sued\b|\bgot sued\b|\bsu(?:ed|ing) me\b|\blawsuit against me\b|\bcitacion judicial\b|\bme (?:demandaron|estan demandando)\b|\bemplazamiento\b/,
@@ -74,8 +78,16 @@ const TOPICS: readonly (readonly [ResourceTopic, RegExp])[] = [
   ['legal-help', /\blawyers?\b|\battorneys?\b|\blegal (?:aid|help)\b|\babogad\w*|\b(?:ayuda|asistencia) legal\b/],
 ];
 
+const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, "'").toLowerCase();
+
+/**
+ * Whether urgent words are also about a home. Urgent help is never held back for
+ * this; it only decides whether housing links are shown beside it.
+ */
+export const mentionsHome = (text: string): boolean => HOUSING.test(plain(text));
+
 export function detectResourceRequest(text: string): ResourceTopic | null {
-  const said = text.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, "'").toLowerCase();
+  const said = plain(text);
   const about = said.replace(NOT_THESE, ' ');
   const wanted = !NOT_WANTED.test(said) || CANNOT_AFFORD.test(said);
   if (wanted && (ASKING.test(said) || ABOUT_ME.test(said))) {

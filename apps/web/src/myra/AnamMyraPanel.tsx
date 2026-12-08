@@ -4,7 +4,7 @@ import { subscribeSessionChange } from '../session/sessionSignal';
 import { prepareOutsideStep, recordOutsideStep, type ReadyStep } from '../saveResume/outsideStep';
 import { detectOutsideQuestion, detectOutsideStatement, isPlainYes, type OutsideStep } from './myraOutsideActivity';
 import MyraResources, { resourceNames } from '../legal/MyraResources';
-import { detectResourceRequest, type ResourceTopic } from './myraResourceRequest';
+import { detectResourceRequest, mentionsHome, type ResourceTopic } from './myraResourceRequest';
 import { setMyraSpeechActive } from '../voice/browserSpeech';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
 import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_PROVIDER_NAME, ANAM_TERMS_URL } from './anamDisclosure';
@@ -683,11 +683,15 @@ export default function AnamMyraPanel({
           const concern = detectUrgentConcern(caption.text);
           if (concern !== null) {
             offeredMessagesRef.current.add(caption.id);
+            // History repeats old messages, so only new or longer words move what is on screen.
+            const heardBefore = processedVoiceRef.current.get(caption.id) === caption.text;
             processedVoiceRef.current.set(caption.id, caption.text);
             if (!urgentHeardRef.current.has(caption.id)) {
               urgentHeardRef.current.add(caption.id);
               pauseForUrgent(concern, 'spoken');
             }
+            // Housing links, on screen only, when the urgent words are about a home.
+            if (!heardBefore && mentionsHome(caption.text)) setResourceTopic('housing');
             continue;
           }
           if (offeredMessagesRef.current.has(caption.id)) continue;
@@ -976,6 +980,7 @@ export default function AnamMyraPanel({
       setText('');
       noteActivity();
       pauseForUrgent(concern, 'typed');
+      if (mentionsHome(value)) setResourceTopic('housing');
       return;
     }
     try {

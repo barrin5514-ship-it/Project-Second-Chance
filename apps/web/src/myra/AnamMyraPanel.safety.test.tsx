@@ -303,3 +303,82 @@ describe('something urgent typed during a call', () => {
     expect(shown).toEqual([]);
   });
 });
+
+describe('urgent words that are also about a home', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const landlordPage = () => screen.queryByRole('heading', { name: 'Georgia Courts: landlord and tenant' });
+  const words = 'We are in danger of losing our home';
+
+  it('shows housing help for typed words and still sends nothing to Anam', async () => {
+    await goLive();
+    sdk.client.addContext.mockClear();
+
+    await act(async () => type(words));
+
+    expect(shown).toHaveLength(1);
+    expect(landlordPage()).toBeInTheDocument();
+    expect(sdk.client.sendUserMessage).not.toHaveBeenCalled();
+    expect(sdk.client.addContext).not.toHaveBeenCalled();
+  });
+
+  it('shows housing help for spoken words and tells Myra only about the urgent help', async () => {
+    await goLive();
+    sdk.client.addContext.mockClear();
+
+    await say('u1', words);
+
+    expect(landlordPage()).toBeInTheDocument();
+    expect(sdk.client.addContext).toHaveBeenCalledTimes(1);
+    expect(contexts()).not.toMatch(/landlord and tenant/);
+  });
+
+  it('shows no places for an urgent concern that is not about a home', async () => {
+    await goLive();
+
+    await say('u1', 'My husband hits me');
+
+    expect(landlordPage()).not.toBeInTheDocument();
+  });
+
+  it('does not pull the housing links back over a later request', async () => {
+    await goLive();
+    const heard = (...texts: string[]) =>
+      act(async () => {
+        sdk.client.emit(
+          sdk.AnamEvent.MESSAGE_HISTORY_UPDATED,
+          texts.map((content, index) => ({ id: `u${index}`, role: 'user', content })),
+        );
+      });
+
+    await heard(words);
+    await heard(words, 'I need help with child support');
+    await heard(words, 'I need help with child support', 'Okay');
+
+    expect(landlordPage()).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Places that may help' })).toBeInTheDocument();
+  });
+
+  it('shows them when the home is only in the rest of the sentence', async () => {
+    await goLive();
+
+    await say('u1', 'We are in danger');
+    await say('u1', words);
+
+    expect(landlordPage()).toBeInTheDocument();
+  });
+
+  it('still answers a request for eviction help typed after an urgent one', async () => {
+    await goLive();
+    await say('u1', 'My husband hits me');
+
+    await act(async () => type('I need help with an eviction'));
+
+    expect(landlordPage()).toBeInTheDocument();
+  });
+});

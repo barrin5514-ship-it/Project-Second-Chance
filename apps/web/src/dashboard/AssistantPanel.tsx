@@ -13,7 +13,7 @@ import MyraResources from '../legal/MyraResources';
 import { detectNavigationRequest } from '../myra/myraNavigationRequest';
 import { detectUrgentConcern } from '../safety/detectUrgentConcern';
 import { showUrgentHelp } from '../safety/urgentSignal';
-import { detectResourceRequest, type ResourceTopic } from '../myra/myraResourceRequest';
+import { detectResourceRequest, mentionsHome, type ResourceTopic } from '../myra/myraResourceRequest';
 import { prepareOutsideStep, recordOutsideStep, type ReadyStep, type Recorded } from '../saveResume/outsideStep';
 
 interface Topic {
@@ -286,7 +286,8 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       setBusy(false);
       setCheckIn(null);
       setCheckResult(null);
-      setResourceTopic(null);
+      // Housing links stay within reach when the urgent words are about a home.
+      setResourceTopic(mentionsHome(question) ? 'housing' : null);
       setCourtAsked(false);
       showUrgentHelp(concern);
       return;

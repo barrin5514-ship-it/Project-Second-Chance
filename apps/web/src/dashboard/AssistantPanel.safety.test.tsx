@@ -65,3 +65,63 @@ describe('an urgent concern typed into the text guide', () => {
     expect(screen.getByRole('log')).not.toHaveTextContent('Urgent help');
   });
 });
+
+/**
+ * Owner decision of 2026-12-08: no wording sets urgent help aside for a home, so
+ * someone who means their housing must still get to housing help easily.
+ */
+describe('urgent words that are also about a home', () => {
+  beforeEach(() => {
+    network.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
+  });
+
+  const sent = () => JSON.stringify(network.mock.calls);
+
+  it.each([
+    'I am in danger of being evicted',
+    'We are in danger of eviction',
+    "I'm in danger of foreclosure",
+    "We're in danger of losing our house",
+    'I am in danger of losing my apartment',
+    'Estoy en peligro de perder la casa',
+    'Estamos en peligro de desalojo',
+    'Estoy en peligro de ser desalojada',
+    'Estamos en peligro de perder nuestra vivienda',
+  ])('%s: urgent help and housing help together', async (words) => {
+    render(<AssistantPanel />);
+
+    await ask(words);
+
+    expect(shown).toHaveLength(1);
+    expect(screen.getByRole('log')).toHaveTextContent('Please use Urgent help at the top of the screen.');
+    expect(await screen.findByRole('heading', { name: 'Places that may help' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Georgia Courts: landlord and tenant' })).toBeInTheDocument();
+    expect(sent()).not.toContain(words);
+  });
+
+  it('shows no places for an urgent concern that is not about a home', async () => {
+    render(<AssistantPanel />);
+
+    await ask('My husband hits me');
+
+    expect(screen.queryByRole('heading', { name: 'Places that may help' })).not.toBeInTheDocument();
+  });
+
+  it('still answers a request for eviction help sent after an urgent one', async () => {
+    render(<AssistantPanel />);
+
+    await ask('My husband hits me');
+    await ask('I need help with an eviction');
+
+    expect(await screen.findByRole('heading', { name: 'Georgia Courts: landlord and tenant' })).toBeInTheDocument();
+  });
+
+  it('keeps recognising a home worry that is not urgent', async () => {
+    render(<AssistantPanel />);
+
+    await ask('We are going to lose our home, where can we get help?');
+
+    expect(shown).toEqual([]);
+    expect(await screen.findByRole('heading', { name: 'Georgia Courts: landlord and tenant' })).toBeInTheDocument();
+  });
+});
