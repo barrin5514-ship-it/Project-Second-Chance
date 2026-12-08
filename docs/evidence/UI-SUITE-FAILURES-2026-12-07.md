@@ -64,3 +64,19 @@ the same with the suite cut off: 41 passed (including the new test), 30 failed f
 - The 30 tests still fail. Updating them to the current design is separate work, not done here.
 - The check for the third class and the diagnostics were one-off; they are not part of any suite.
 - Automated checks only: no screen-reader or human usability pass.
+
+## Addendum, 2026-12-08: the 30 tests updated
+
+The tests now describe the approved design, plus the urgent help bar. Full run: **71 passed, 0 failed** (2.9 minutes).
+An earlier full run the same morning gave 68 passed and 3 failed over 1.7 hours, most likely because the computer
+slept; one of the three was a real gap in a test (a read of saved ticks it did not list).
+
+What changed in what is guaranteed:
+
+- **Text under Myra:** was "never covered at any scroll position"; now "never hidden at every scroll position", the
+  condition the owner set on 2026-12-07. The keyboard-only jump link is checked for being on top when focused.
+- **Network:** was "no `/api` request at all"; now only named same-site reads are allowed, and any write or outside
+  request fails.
+- **Keyboard order:** urgent help and quick exit come first, then the skip link. The order is asserted exactly.
+- **Opening Myra:** focus stays on her button instead of moving inside; Escape still closes and keeps focus.
+- **Plan size:** 10 steps, not 7. The breathing portrait no longer exists; reduced motion is checked on the spinner.

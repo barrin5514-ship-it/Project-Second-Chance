@@ -3,10 +3,8 @@ import { expect, test } from '@playwright/test';
 test.describe('universal guidance', () => {
   test('offers guided or independent navigation and keeps the journey available across pages', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'networkidle' });
-    const chooser = page.getByRole('heading', {
-      name: /would you like me to guide you through this/i,
-    });
-    await expect(chooser).toBeVisible();
+    // The up-front chooser was removed; guidance is offered, not asked about.
+    await expect(page.getByRole('heading', { name: /would you like me to guide you through this/i })).toHaveCount(0);
     await page.getByRole('button', { name: /guide me step by step/i }).click();
     await expect(page.getByRole('heading', { name: /start with the sample notice/i })).toBeVisible();
     await page.getByRole('button', { name: /open document review/i }).click();
@@ -16,7 +14,6 @@ test.describe('universal guidance', () => {
     await expect(page.getByRole('heading', { name: /check what the review found/i })).toBeVisible();
     await page.getByRole('button', { name: /explore on my own/i }).click();
     await expect(page.getByText(/guidance is available whenever you want it/i)).toBeVisible();
-    await page.getByRole('button', { name: /show guidance choices/i }).click();
     await expect(page.getByRole('button', { name: /guide me step by step/i })).toBeVisible();
   });
 
@@ -27,7 +24,7 @@ test.describe('universal guidance', () => {
 
     await page.goto('/dashboard?guidance=independent', { waitUntil: 'networkidle' });
     await expect(page.getByText(/guidance is available whenever you want it/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: /show guidance choices/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /guide me step by step/i })).toBeVisible();
   });
 
   test('opens the actual Legal Support Center from the human-support step', async ({ page }) => {

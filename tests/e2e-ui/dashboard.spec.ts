@@ -13,12 +13,20 @@ const NARROW = [
 ] as const;
 const DESKTOP = { width: 1280, height: 800 };
 
-/** Fails the test if the preview requests anything off-origin or under /api. */
+/**
+ * The app reads whether someone is signed in, and what they saved. A signed-out
+ * preview has no business sending anything, so every other request under /api,
+ * any write and anything off-origin fails the test.
+ */
+const READS = new Set(['/api/auth/me', '/api/progress', '/api/progress/plan/sample', '/api/drafts/employment-notice']);
+
 function guardNetwork(page: Page, baseURL: string): string[] {
   const offenders: string[] = [];
   page.on('request', (request) => {
     const url = request.url();
-    if (!url.startsWith(baseURL) || new URL(url).pathname.startsWith('/api')) offenders.push(url);
+    const path = new URL(url).pathname;
+    const read = request.method() === 'GET' && READS.has(path);
+    if (!url.startsWith(baseURL) || (path.startsWith('/api') && !read)) offenders.push(`${request.method()} ${url}`);
   });
   return offenders;
 }
@@ -40,13 +48,18 @@ async function expectUniqueIds(page: Page): Promise<void> {
   expect(duplicates).toEqual([]);
 }
 
+/** Floating Myra: one companion for every page, in place of the earlier "Ask Myra" dock. */
+const myra = (page: Page) => page.locator('[data-myra-companion]');
+const myraToggle = (page: Page) => page.locator('.myra-companion-toggle');
+
 /**
  * Tabs through every focusable control and checks that no focused control
- * (with room for its focus ring) sits under the "Ask Myra" button.
+ * (with room for its focus ring) sits under Myra. The one control placed on
+ * her card, "Go to the Myra video companion", must be on top of it.
  * Returns how many controls were checked.
  */
 async function expectFocusNeverObscured(page: Page): Promise<number> {
-  // Start the walk at the top: the skip link is the first focusable control.
+  // Start the walk at the top of the dashboard.
   await page.getByRole('link', { name: 'Skip to content' }).focus();
   await page.evaluate(() => {
     (window as unknown as { __tabSeen: Set<Element> }).__tabSeen = new Set();
@@ -61,13 +74,17 @@ async function expectFocusNeverObscured(page: Page): Promise<number> {
       if (el === null || el === document.body || seen.has(el)) return { done: true } as const;
       seen.add(el);
       const label = `${el.tagName} "${el.textContent?.trim().slice(0, 40) ?? ''}"`;
-      const fab = document.querySelector('.assistant-dock-button');
-      // A missing button would make this check vacuous, so it counts as a failure.
-      if (fab === null) return { done: false, label: `${label} (Ask Myra button not found)`, overlap: true } as const;
-      if (fab.closest('.assistant-dock')?.contains(el)) return { done: false, label, overlap: false } as const;
-      const ring = 5; // 3px outline + 2px offset
+      const tile = document.querySelector('[data-myra-companion]');
+      const b = tile?.getBoundingClientRect();
+      // A missing Myra would make this check vacuous, so it counts as a failure.
+      if (!tile || !b || b.width === 0) return { done: false, label: `${label} (Myra not found)`, overlap: true } as const;
+      if (tile.contains(el)) return { done: false, label, overlap: false } as const;
       const a = el.getBoundingClientRect();
-      const b = fab.getBoundingClientRect();
+      if (el.classList.contains('dash-companion-jump')) {
+        const hit = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2);
+        return { done: false, label, overlap: !(hit !== null && el.contains(hit)) } as const;
+      }
+      const ring = 5; // 3px outline + 2px offset
       const overlap =
         a.left - ring < b.right && a.right + ring > b.left && a.top - ring < b.bottom && a.bottom + ring > b.top;
       return { done: false, label, overlap } as const;
@@ -81,53 +98,44 @@ async function expectFocusNeverObscured(page: Page): Promise<number> {
 }
 
 /**
- * Scrolls the page from top to bottom in steps and, at every step, checks
- * that no line of reading text inside the main content is painted under the
- * Ask Myra button or its open panel. Text is measured per rendered line
- * (Range client rects), so a partly covered line counts. Returns how many
- * scroll positions were checked.
+ * The owner accepts page content scrolling under Myra, provided nothing is
+ * hidden for good: every line of main text must be clear of her at some scroll
+ * position. The keyboard-only jump link is checked where it takes focus.
  */
-async function expectAssistantNeverCoversText(page: Page): Promise<number> {
+async function expectNoTextAlwaysHidden(page: Page): Promise<void> {
   const result = await page.evaluate(async () => {
-    const covered: string[] = [];
     const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
     const main = document.getElementById('dash-main')!;
-    const step = Math.max(40, Math.floor(window.innerHeight / 3));
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    let positions = 0;
-    for (let y = 0; ; y = Math.min(y + step, max)) {
+    const readable = new Map<string, boolean>();
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    for (let y = 0; ; y = Math.min(y + 40, max)) {
       window.scrollTo(0, y);
       await frame();
-      positions += 1;
-      const opener = Array.from(document.querySelectorAll('button')).filter(
-        (b) => b.textContent?.trim() === 'Ask Myra',
-      );
-      const dock = [...opener, ...Array.from(document.querySelectorAll('[role="dialog"]'))]
-        .map((el) => el.getBoundingClientRect())
-        .filter((r) => r.width > 0 && r.height > 0);
+      const tile = document.querySelector('[data-myra-companion]')!;
+      const cover = tile.getBoundingClientRect();
       const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      let n = 0;
       for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-        if ((node.textContent ?? '').trim() === '') continue;
+        n += 1;
+        if ((node.textContent ?? '').trim() === '' || tile.contains(node)) continue;
+        const parent = node.parentElement!;
+        if (!parent.checkVisibility({ checkVisibilityCSS: true }) || parent.closest('.dash-companion-jump')) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
-        for (const r of Array.from(range.getClientRects())) {
-          if (r.width === 0 || r.bottom <= 0 || r.top >= window.innerHeight) continue;
-          for (const d of dock) {
-            if (r.left < d.right && r.right > d.left && r.top < d.bottom && r.bottom > d.top) {
-              covered.push(`y=${y}: "${(node.textContent ?? '').trim().slice(0, 40)}"`);
-            }
-          }
-        }
+        Array.from(range.getClientRects()).forEach((r, line) => {
+          if (r.width <= 1 || r.height <= 1 || r.top < 0 || r.bottom > window.innerHeight) return;
+          const under = r.left < cover.right && r.right > cover.left && r.top < cover.bottom && r.bottom > cover.top;
+          const key = `${n}.${line} "${(node.textContent ?? '').trim().slice(0, 40)}"`;
+          readable.set(key, (readable.get(key) ?? false) || !under);
+        });
       }
       if (y >= max) break;
     }
-    // The opener must be found, or the check is vacuous.
-    const found = Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Ask Myra');
-    return { covered: [...new Set(covered)], positions, found };
+    return { lines: readable.size, hidden: [...readable].filter(([, ok]) => !ok).map(([key]) => key) };
   });
-  expect(result.found).toBe(true);
-  expect(result.covered).toEqual([]);
-  return result.positions;
+  // No lines at all would make the check vacuous.
+  expect(result.lines).toBeGreaterThan(3);
+  expect(result.hidden).toEqual([]);
 }
 
 async function runReview(page: Page): Promise<void> {
@@ -138,7 +146,10 @@ async function runReview(page: Page): Promise<void> {
 test.describe('dashboard navigation', () => {
   test('the live avatar names Anam, links official policies and needs consent', async ({ page }) => {
     await page.goto('/dashboard');
-    await page.getByRole('button', { name: 'Ask Myra' }).click();
+    await expect(page.locator('#dash-main')).toBeVisible();
+    await expect(myraToggle(page)).toHaveAccessibleName('How can I help you today?');
+    await myraToggle(page).click();
+    await expect(myra(page)).toHaveAttribute('data-state', 'expanded');
     const live = page.getByRole('region', { name: 'Live Myra avatar' });
     await expect(live).toContainText(/Live Anam AI avatar/i);
     await expect(live).toContainText(/camera stays off/i);
@@ -171,31 +182,43 @@ test.describe('dashboard navigation', () => {
     const offenders = guardNetwork(page, baseURL!);
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard');
-    await expect(page.getByText('Fictional data only · UI-only preview')).toBeVisible();
+    await expect(page.getByRole('note').filter({ hasText: 'all case information is fictional' })).toBeVisible();
 
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav.getByRole('link', { name: /dashboard/i })).toHaveAttribute('aria-current', 'page');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
 
-    await nav.getByRole('link', { name: /document review/i }).click();
-    await expect(page).toHaveURL(/\/dashboard\/review$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Document review');
-    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-    await expect(nav.getByRole('link', { name: /document review/i })).toHaveAttribute('aria-current', 'page');
-
-    await nav.getByRole('link', { name: /employment notice/i }).focus();
-    await page.keyboard.press('Enter');
+    await nav.getByRole('link', { name: 'Document assistance' }).click();
     await expect(page).toHaveURL(/\/dashboard\/employment-notice$/);
-    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect(heading).toHaveText('Employment notice walkthrough');
+    await expect(heading).toBeFocused();
+
+    // Both document screens sit under that one entry.
+    const sections = page.getByRole('navigation', { name: 'Document assistance' });
+    await sections.getByRole('link', { name: 'Document review' }).click();
+    await expect(page).toHaveURL(/\/dashboard\/review$/);
+    await expect(heading).toHaveText('Document review');
+    await expect(heading).toBeFocused();
+    await expect(nav.getByRole('link', { name: 'Document assistance' })).toHaveAttribute('aria-current', 'page');
+
+    await nav.getByRole('link', { name: 'Court records' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/dashboard\/court-records$/);
+    await expect(heading).toBeFocused();
 
     await page.goBack();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Document review');
+    await expect(heading).toHaveText('Document review');
     expect(offenders).toEqual([]);
   });
 
-  test('the skip link is the first stop and moves keyboard focus into the main content', async ({ page }) => {
+  test('the skip link follows urgent help and moves keyboard focus into the main content', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Urgent help', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Leave quickly', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: 'Skip to content' });
     await expect(skip).toBeFocused();
@@ -217,9 +240,9 @@ test.describe('dashboard navigation', () => {
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await expect(nav).toBeVisible();
-      await nav.getByRole('link', { name: /myra assistant/i }).click();
+      await nav.getByRole('link', { name: 'Privacy and security' }).click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Myra, your guide');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy and your data');
       await expectNoHorizontalOverflow(page);
     });
   }
@@ -281,7 +304,8 @@ test.describe('document review keyboard and focus', () => {
 
   test('page ids are unique once portraits and fields are rendered', async ({ page }) => {
     await runReview(page);
-    await page.getByRole('button', { name: 'Ask Myra' }).click();
+    await myraToggle(page).click();
+    await expect(myra(page)).toHaveAttribute('data-state', 'expanded');
     await expectUniqueIds(page);
   });
 });
@@ -336,7 +360,7 @@ test.describe('unsupported document (F-09 manual entry, CP-P9)', () => {
   });
 });
 
-test.describe('narrow viewports and the floating assistant', () => {
+test.describe('narrow viewports and floating Myra', () => {
   for (const viewport of NARROW) {
     test(`no horizontal scrolling at ${viewport.width}px on every view`, async ({ page }) => {
       await page.setViewportSize(viewport);
@@ -346,6 +370,7 @@ test.describe('narrow viewports and the floating assistant', () => {
         '/dashboard/employment-notice',
         '/dashboard/action-plan',
         '/dashboard/court-records',
+        '/dashboard/legal-support',
         '/dashboard/privacy',
         '/dashboard/assistant',
       ]) {
@@ -356,76 +381,81 @@ test.describe('narrow viewports and the floating assistant', () => {
       await page.goto('/dashboard/review');
       await runReview(page);
       await expectNoHorizontalOverflow(page);
-      await page.getByRole('button', { name: 'Ask Myra' }).click();
-      const panel = page.getByRole('dialog', { name: 'Ask Myra' });
-      const box = (await panel.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      await myraToggle(page).click();
+      await expect(myra(page)).toHaveAttribute('data-state', 'expanded');
+      await expect(async () => {
+        const box = (await myra(page).boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 0.5);
+      }).toPass();
       await expectNoHorizontalOverflow(page);
     });
 
-    test(`the floating Ask Myra button never covers a focused control at ${viewport.width}px`, async ({ page }) => {
+    test(`floating Myra never covers a focused control at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto('/dashboard/review');
       await runReview(page);
       expect(await expectFocusNeverObscured(page)).toBeGreaterThan(10);
 
       await page.goto('/dashboard');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
       expect(await expectFocusNeverObscured(page)).toBeGreaterThan(3);
     });
   }
 
-  test('the floating Ask Myra button never covers a focused control on desktop', async ({ page }) => {
+  test('floating Myra never covers a focused control on desktop', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard/review');
     await runReview(page);
     expect(await expectFocusNeverObscured(page)).toBeGreaterThan(10);
+
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
+    expect(await expectFocusNeverObscured(page)).toBeGreaterThan(3);
   });
 
   for (const viewport of [...NARROW, DESKTOP]) {
-    test(`the Ask Myra assistant never covers reading text, closed or open, at ${viewport.width}px`, async ({
-      page,
-    }) => {
+    test(`Myra never hides reading text for good, closed or open, at ${viewport.width}px`, async ({ page }) => {
+      test.setTimeout(180_000);
       await page.setViewportSize(viewport);
       for (const path of [
         '/dashboard',
         '/dashboard/employment-notice',
         '/dashboard/action-plan',
         '/dashboard/court-records',
+        '/dashboard/legal-support',
         '/dashboard/privacy',
       ]) {
         await page.goto(path);
+        await expect(page.locator('#dash-main')).toBeVisible();
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        expect(await expectAssistantNeverCoversText(page)).toBeGreaterThanOrEqual(1);
+        await expectNoTextAlwaysHidden(page);
       }
       await page.goto('/dashboard/review');
       await runReview(page);
-      // The review is long at every width, so this walk really scrolls.
-      expect(await expectAssistantNeverCoversText(page)).toBeGreaterThan(2);
+      await expectNoTextAlwaysHidden(page);
 
-      await page.getByRole('button', { name: 'Ask Myra' }).click();
-      const panel = page.getByRole('dialog', { name: 'Ask Myra' });
-      await expect(panel).toBeVisible();
-      await panel.getByRole('button', { name: /what does the review screen show/i }).click();
-      expect(await expectAssistantNeverCoversText(page)).toBeGreaterThan(2);
+      await myraToggle(page).click();
+      await expect(myra(page)).toHaveAttribute('data-state', 'expanded');
+      await myra(page).getByRole('button', { name: /what does the review screen show/i }).click();
+      await expectNoTextAlwaysHidden(page);
       await expectNoHorizontalOverflow(page);
     });
   }
 
-  test('the floating panel opens with focus inside, and Escape returns focus to the opener', async ({ page }) => {
+  test('Myra opens and closes from the keyboard, keeps focus, and says the text guide is local', async ({ page }) => {
     await page.setViewportSize(NARROW[1]);
-    await page.goto('/dashboard');
-    const opener = page.getByRole('button', { name: 'Ask Myra' });
-    await opener.focus();
+    await page.goto('/dashboard/review');
+    const toggle = myraToggle(page);
+    await toggle.focus();
     await page.keyboard.press('Enter');
-    await expect(opener).toHaveAttribute('aria-expanded', 'true');
-    const panel = page.getByRole('dialog', { name: 'Ask Myra' });
-    await expect(panel.getByRole('button', { name: 'Close' })).toBeFocused();
-    await expect(panel).toContainText(/not connected to an ai service/i);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toBeFocused();
+    await expect(myra(page)).toContainText(/text guide are local/i);
+    await expect(myra(page)).toContainText(/not legal advice/i);
     await page.keyboard.press('Escape');
-    await expect(panel).toHaveCount(0);
-    await expect(opener).toBeFocused();
+    await expect(myra(page)).toHaveAttribute('data-state', 'minimised');
+    await expect(toggle).toBeFocused();
   });
 });
 
@@ -447,11 +477,11 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
     await expect(page.getByText(/possible steps, not legal advice/i)).toBeVisible();
     await expect(page.locator('.dash-main')).not.toContainText(/you are eligible|your deadline is|you must file by/i);
 
-    const box = page.getByRole('checkbox', { name: 'Mark done: Check the 3 details Myra found' });
+    const box = page.getByRole('checkbox', { name: 'Mark as done: Check the 3 details Myra found' });
     await box.focus();
     await page.keyboard.press('Space');
     await expect(box).toBeChecked();
-    await expect(page.getByRole('status').filter({ hasText: /steps marked done/ })).toHaveText('1 of 7 steps marked done');
+    await expect(page.getByRole('status').filter({ hasText: /steps marked done/ })).toHaveText('1 of 10 steps marked done');
 
     // Ticks and the fictional review live only in this page.
     await page.reload();
@@ -554,13 +584,14 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
     await expect(clear.getByRole('status')).toHaveText(/sample review was cleared from this page/i);
     await expectUniqueIds(page);
 
-    await nav.getByRole('link', { name: /document review/i }).click();
+    await nav.getByRole('link', { name: 'Document assistance' }).click();
+    await page.getByRole('navigation', { name: 'Document assistance' }).getByRole('link', { name: 'Document review' }).click();
     await expect(page.getByText(/has not been reviewed yet/i)).toBeVisible();
     await expect(page.getByRole('group', { name: /organization name/i })).toHaveCount(0);
   });
 
   for (const viewport of [...NARROW, DESKTOP]) {
-    test(`the floating Ask Myra button never covers a focused control on the new views at ${viewport.width}px`, async ({
+    test(`floating Myra never covers a focused control on the other views at ${viewport.width}px`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -568,11 +599,11 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
       await runReview(page);
       const nav = page.getByRole('navigation', { name: 'Main' });
       // Minimum tab stops with the sidebar collapsed: the menu toggle, the
-      // view's own controls and the Ask Myra button. Privacy has only one
-      // control of its own (the clear button), so its floor is 3.
+      // view's own controls and Myra's button. Privacy has only one control of
+      // its own (the clear button), so its floor is 3.
       const views = [
         { name: /action plan/i, minStops: 10 },
-        { name: /court records help/i, minStops: 4 },
+        { name: /court records/i, minStops: 4 },
         { name: /privacy/i, minStops: 3 },
       ];
       for (const { name, minStops } of views) {
@@ -587,25 +618,11 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
 });
 
 test.describe('reduced motion', () => {
-  test('animations run by default', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/dashboard');
-    const name = await page.locator('.dash-hero-portrait').evaluate((el) => getComputedStyle(el).animationName);
-    expect(name).toBe('myra-breathe');
-  });
-
-  test('animations are removed when the user prefers reduced motion', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/dashboard');
-    const portrait = await page.locator('.dash-hero-portrait').evaluate((el) => getComputedStyle(el).animationName);
-    expect(portrait).toBe('none');
-    const scroll = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
-    expect(scroll).toBe('auto');
-
-    // The journey's reading spinner is the other animation; check it while visible.
+  /** The reading spinner is the walkthrough's animation; probe it as the page styles it. */
+  async function spinnerAnimation(page: Page): Promise<string> {
     await page.goto('/dashboard/employment-notice');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Employment notice walkthrough');
-    const spinners = await page.evaluate(() => {
+    return page.evaluate(() => {
       const probe = document.createElement('span');
       probe.className = 'journey-spinner';
       document.querySelector('.dash-main')!.appendChild(probe);
@@ -613,6 +630,16 @@ test.describe('reduced motion', () => {
       probe.remove();
       return name;
     });
-    expect(spinners).toBe('none');
+  }
+
+  test('animations run by default', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await spinnerAnimation(page)).toBe('journey-spin');
+  });
+
+  test('animations are removed when the user prefers reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await spinnerAnimation(page)).toBe('none');
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
   });
 });

@@ -110,3 +110,17 @@ A-01 and the A-02 examples confirmed corrected. A-03 satisfied: typecheck and pu
   correction it had also stopped recognising "losing my baby", "losing blood" and the misspelling "cuting myself". After
   it, the only phrases recognised at deaf173 and not now are home and eviction ones (22 of the 4542). This covers the
   generated phrases, not every way of speaking.
+
+## Addendum, 2026-12-08: reviews of 6b81415 (final allowed correction)
+
+- **Codex: PASS.** Typecheck and publication check passed; full suite 205 files, 2657 tests passed. Its own comparison
+  over 16275 generated phrases found only 22 home and eviction phrases no longer recognised. Browser behaviour not
+  independently verified.
+- **Claude: CHANGES REQUIRED, A-05 (medium).** The home and eviction exception still sets a sentence aside when
+  punctuation or "because" comes between: "We are in danger of losing our home, and our lives", "Estamos en peligro de
+  perder la casa, y la vida", "I am in danger of losing my home because he said he will kill me". Confirmed by running
+  the detector. Typed, such a sentence goes to Anam; spoken, the microphone is not paused. Urgent help stays on screen.
+
+**Package A is therefore not accepted.** Both allowed corrections are used, so nothing more was changed. The owner
+decides: allow one more correction (set the exception aside only when the home phrase ends the sentence, tests first,
+then one review), or accept the gap as a recorded limit of phrase recognition. Builder recommends the correction.
