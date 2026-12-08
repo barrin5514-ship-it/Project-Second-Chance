@@ -55,3 +55,24 @@ test.describe('accessibility', () => {
     expect(found).toEqual([]);
   });
 });
+
+test('the navigation narrowed to icons passes the automated scan, tooltip showing', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'desktop column only');
+  await page.goto('/dashboard/privacy');
+  const scan = () =>
+    new AxeBuilder({ page })
+      .include('.dash-sidebar')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  // Every entry keeps its name for a screen reader although only the icon shows.
+  for (const name of ['Dashboard', 'Document assistance', 'Action plan', 'Court records', 'Settings']) {
+    await expect(page.locator('.dash-sidebar').getByRole('link', { name })).toBeVisible();
+  }
+  expect((await scan()).violations.map((violation) => violation.id)).toEqual([]);
+
+  await page.locator('.dash-sidebar').getByRole('link', { name: 'Court records' }).hover();
+  expect((await scan()).violations.map((violation) => violation.id)).toEqual([]);
+});
+

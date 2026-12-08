@@ -78,3 +78,12 @@ maintained suite had 2943 passes and 1 failure (`extractionContainment.test.ts`,
 8000 ms), a server timing test outside package C. Claude's review did not run. The builder was running browser checks
 and screenshots on the same computer during part of that run, which may have slowed it; that is not proven. The test and
 its limit are unchanged, and the review is rerun with nothing else running.
+
+## Addendum, 2026-12-08: independently accepted at `fefc684`
+
+Codex **PASS** and Claude **PASS** on the same commit. Codex: 2944 tests passed, including the server timing test that
+failed in the run before, with nothing else using the computer; typecheck and publication passed; all 15 notes checked
+against the cited pages. This is not owner acceptance.
+
+Non-blocking notes from Claude: the notes and the extra live-Myra instruction appear only when child support is the
+first subject detected (C-R1); two Spanish phrasings differ slightly in strength and need human review (C-R2).

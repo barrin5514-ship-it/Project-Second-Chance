@@ -298,3 +298,17 @@ Test first: 15 checks failed, then 55 files and 964 related tests passed; one fu
 text-only tile failed first, then 546 Myra and language tests passed. Typecheck passed apart from the known missing
 browser-test package in this copy; the phrase comparison against `fefc684` lost none. Builder checks only; no browser
 check and no live call.
+
+## Addendum, 2026-12-08: changes required at `42586a3`
+
+Codex: **CHANGES_REQUIRED** for package A, the housing item and the end-of-call item. All requested checks passed (2968
+tests; 316 safety tests; 4542-phrase comparison with none lost; typecheck; publication). Claude's review did not run.
+Two faults, confirmed by Codex with simulated probes and not yet corrected:
+
+- **A-12, high:** an urgent concern typed into the written guide while a call is live opens urgent help but leaves the
+  microphone on. The typed message is not sent.
+- **H-03 / END-03, medium:** ending a call on the landing page hides the whole Myra panel, with its pointer to the text
+  guide, the urgent notice and the housing links.
+
+For the owner, not findings under the wording list: "My husband is strangling me" and "Mi esposo me esta estrangulando"
+are not recognised.

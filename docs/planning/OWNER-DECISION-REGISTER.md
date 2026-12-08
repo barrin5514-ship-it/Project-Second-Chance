@@ -929,3 +929,8 @@ right now" to urgent help and the wording list ("Yes, fix all"). The Spanish equ
   of Minimise Myra lying under Leave quickly, so it is corrected with this work. The owner can withdraw that.
 - Estimate given: about two hours on December 8, then reviews. No effect expected on December 10, 14 or 17.
 
+## 2026-12-08, 15:50: review results
+
+- Package C independently accepted at `fefc684` (not yet owner accepted).
+- Sidebar correction passed code review at `41ea053`; independent browser check outstanding.
+- Package A not accepted at `42586a3`: A-12 (high) and H-03/END-03. No further correction without the owner's approval.

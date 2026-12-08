@@ -57,3 +57,12 @@ bar, and a click there lands on **Leave quickly**. It happens at `42586a3` as we
 button was reachable at 1280x800, 1280x600 and on a phone. It still works by keyboard. It awaits the owner's decision.
 
 ![older fault](sidebar-consistency-2026-12-08/older-fault-minimise-900.png)
+
+## Addendum, 2026-12-08: code review passed at `41ea053`; browser check outstanding
+
+Codex **PASS** (1793 web tests, typecheck, publication) and Claude **PASS**. Neither could open a browser, so the
+independent visual check is still to be done. Non-blocking notes: some widths and states have no browser check of their
+own; the 3rem base padding is repeated in two stylesheets.
+
+The correction of the older Minimise Myra fault came later, with the collapsible navigation (`ec89032`), and was not
+part of this review.
