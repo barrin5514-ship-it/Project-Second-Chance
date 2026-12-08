@@ -881,3 +881,8 @@ the home and eviction exception.
 
 Also directed: do not interrupt or duplicate reviews; keep the December 10 feature lock and December 14 MVP date;
 keep all security, privacy, testing and spending restrictions; no added features or wider scope without authorization.
+
+## 2026-12-08, midday: review finding A-06
+
+The owner approved one more package A correction ("Yes, fix it"): a past charge mentioned before a stated danger must
+not hide it.

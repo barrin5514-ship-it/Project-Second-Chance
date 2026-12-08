@@ -449,3 +449,17 @@ describe('every end of a call points to the text guide', () => {
     }
   });
 });
+
+describe('a danger stated after a past charge', () => {
+  it.each([
+    'I was arrested and now he is committing domestic violence against me',
+    'Me acusaron; estoy en peligro de violencia doméstica',
+  ])('is held back from Anam when typed: "%s"', async (words) => {
+    await goLive();
+
+    await act(async () => type(words));
+
+    expect(shown).toHaveLength(1);
+    expect(sdk.client.sendUserMessage).not.toHaveBeenCalled();
+  });
+});

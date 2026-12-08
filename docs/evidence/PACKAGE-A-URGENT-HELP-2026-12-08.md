@@ -195,3 +195,19 @@ Codex, second round, on a clean copy of `409fb9a`: typecheck and publication che
 
 **Codex PASS** for the owner's housing-access item and end-of-call item, in automated tests only; browser and device
 behaviour not verified. A-07 and A-08 are corrected. **A-06 stays open** and package A was not assessed for acceptance.
+
+## Addendum, 2026-12-08: A-06 corrected, with the owner's approval
+
+The owner approved one more correction ("Yes, fix it", 2026-12-08, after being told only wording like "charged with
+domestic violence" would be treated as past and that some questions about old charges might open urgent help).
+
+The rule now sets aside only the abuse offence a charge itself names ("charged with domestic violence", "condenado por
+violencia domestica"), using the same charge words as before. A charge against someone else (a partner or parent) is
+no longer set aside, which goes slightly further than described to the owner: "My husband was arrested for domestic
+violence and he is back" now opens urgent help.
+
+- 14 new checks failed first (12 recognition, 2 typed in a live call), then passed. Safety, live-panel and text-guide
+  safety tests: 167 passed.
+- The 4542-phrase comparison: none lost. Over 4950 generated charge sentences against `8905f22`: none lost, 2200 newly
+  recognised.
+- Independent review: pending.

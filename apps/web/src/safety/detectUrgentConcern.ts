@@ -82,9 +82,19 @@ const DANGER = rules([
   'tiene (un|una) (arma|cuchillo|pistola)',
 ]);
 
-/** A past charge being asked about is a legal question, not a present danger. */
-const PAST_CHARGE =
-  /\b(charged|charge|convicted|conviction|arrested|record|acusaron|acusado|acusada|condenado|condenada|antecedentes)\b[^.?!]{0,40}\b(domestic violence|child abuse|violencia domestica|maltrato infantil|abuso infantil)/g;
+/**
+ * Your own past charge for abuse, asked about, is a legal question. Only the
+ * offence the charge itself names is set aside: whatever is said before or after
+ * it is read as usual, and so is a charge against someone else.
+ */
+const SOMEONE_ELSE =
+  'he|she|they|husband|wife|partner|boyfriend|girlfriend|ex|dad|mom|father|mother|stepdad|stepmom|uncle|el|ella|esposo|esposa|marido|pareja|novio|novia|papa|mama|padre|madre|padrastro|madrastra';
+const PAST_CHARGE = new RegExp(
+  String.raw`(?<!\b(?:${SOMEONE_ELSE}) (?:(?:was|were|is|has|had|got|gets|been|fue|esta|ha|sido|lo|la) ){0,3})` +
+    String.raw`\b(?:(?:charged|charge|convicted|conviction|arrested|record) (?:with|for|of|on)|(?:acusaron|acusado|acusada|condenado|condenada|antecedentes) (?:de|por))` +
+    String.raw` (?:(?:a|an|the|un|una) )?(?:(?:misdemeanor|felony|past|old|prior) )?(?:domestic violence|child abuse|violencia domestica|maltrato infantil|abuso infantil)\b`,
+  'g',
+);
 
 const ORDER: readonly (readonly [UrgentConcern, readonly RegExp[]])[] = [
   ['self-harm', SELF_HARM],

@@ -105,3 +105,39 @@ describe('recognising an urgent safety concern', () => {
     expect(detectUrgentConcern(words)).toBeNull();
   });
 });
+
+/**
+ * Review finding A-06, correction approved by the owner on 2026-12-08: only a
+ * charge that is itself for the abuse is set aside, and only the speaker's own.
+ */
+describe('a past charge never hides a present danger', () => {
+  it.each([
+    'I was charged; I am in danger of domestic violence',
+    'Me acusaron; estoy en peligro de violencia doméstica',
+    'I have a record; I am in danger from domestic violence',
+    'I was arrested and now he is committing domestic violence against me',
+    'Tengo antecedentes y ahora sufro violencia doméstica',
+    'I was charged with theft and now there is domestic violence at home',
+    'I got arrested, then the domestic violence started',
+    'I was convicted years ago and my kids are facing child abuse',
+    'Fui arrestado y ahora hay maltrato infantil en mi casa',
+    'My husband was arrested for domestic violence and he is back',
+    'My ex got charged with domestic violence and keeps coming over',
+    'He was charged with child abuse and he is watching my kids',
+    'Mi esposo fue acusado de violencia doméstica y ya regresó',
+    'A mi pareja lo arrestaron por violencia doméstica y ya salió',
+  ])('recognises "%s"', (words) => {
+    expect(detectUrgentConcern(words)).not.toBeNull();
+  });
+
+  it.each([
+    'I was arrested for domestic violence last year',
+    'I have a record of domestic violence, can I still get a job?',
+    'I have a conviction for child abuse from 2015',
+    'Fui condenado por violencia doméstica',
+    'Tengo antecedentes por maltrato infantil',
+    'Is a charge of domestic violence able to be sealed?',
+  ])('still treats your own past charge as a legal question: "%s"', (words) => {
+    expect(detectUrgentConcern(words)).toBeNull();
+  });
+});
