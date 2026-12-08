@@ -50,3 +50,34 @@ provisional inactivity stop; account-saved legal resources). Owner acceptance is
 - Document types, action plans and case tracking for family, housing and debt matters.
 - Any direct use by minors (separate owner approval and safety review).
 - Official-source retrieval inside live conversation; provider data-retention or private mode for sensitive talks.
+
+## Added 2026-12-07 from the owner's final direction (not approved for the MVP)
+
+Items already listed are not repeated: more states (rows 8 and the court addition), more legal topics and document
+types (rows 4 and the legal coverage additions), live official court retrieval (court addition), audio-only and
+low-data (rows 5 and 14). None of the outcomes below has been demonstrated.
+
+| # | Item | Relation to earlier rows |
+| --- | --- | --- |
+| 15 | More advanced personalised action plans (includes the deferred section 4) | New |
+| 16 | Permission-based memory and continuity between conversations | New |
+| 17 | Adjustable communication pace and explanation preferences (includes section 5) | New |
+| 18 | Optional personalised onboarding (section 6) | New |
+| 19 | More languages and accessibility options | Extends row 10 |
+| 20 | User-controlled reminders and notifications | New |
+| 21 | Personalised free and low-cost resource recommendations | Extends row 2 |
+| 22 | Low-bandwidth and text-first experiences | Extends rows 5 and 14 |
+| 23 | Adapting plans as circumstances change | Extends row 15 |
+| 24 | Qualified legal review of detailed guidance | Extends row 8 |
+| 25 | Human support and referral networks | New |
+| 26 | Wider employment, housing and reentry assistance | Extends rows 3 and 4 |
+| 27 | Replaceable avatar provider; alternatives or in-house technology (long-term Anam replacement) | New |
+| 28 | Usage monitoring and cost per user | Extends row 12 |
+| 29 | Institutional partnerships, grants, sponsorship, organisation-funded access | New |
+| 30 | Privacy-preserving support tools for organisations | New |
+| 31 | Controlled user testing, after security and privacy approval | New |
+| 32 | Measuring comprehension, plan completion, successful connections, satisfaction and accessibility | Needs row 31 |
+| 33 | Evaluating any reduction in partner administrative work | Needs row 31 |
+
+Amendment to row 13: Anam's persona update reference (read 2026-12-07) lists `maxSessionLengthSeconds` for a saved
+persona, 60 seconds or more, shortening only. The change itself still needs the owner's approval and a live check.
