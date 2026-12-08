@@ -280,3 +280,21 @@ confirmed by the builder in the code:
 
 **For the owner, under the wording rule** (missed, plainly present danger, not listed): "He is strangling my daughter"
 and "Someone is stabbing my son right now". Confirmed missed. Nothing was changed; the owner decides.
+
+## Addendum, 2026-12-08: A-11, H-02, END-02 and two sentences corrected (`807615f`)
+
+Approved by the owner ("Yes, fix all").
+
+- A-11: the notice of what was or was not sent now appears even when muting fails; if the call cannot be confirmed
+  closed it also says to close or reload the page to be sure the microphone is off (new wording, English and Spanish).
+- H-02: after something urgent, the links stay on screen when the call ends.
+- END-02: with "Text only", the panel hides its video parts but keeps the closing message, the notice and the links.
+- The two sentences, and their Spanish, open urgent help and are on the wording list.
+
+Found while correcting: the urgent notice was not cleared when the sign-in changed, so the next person at the screen
+could have seen it. It and the links are now cleared.
+
+Test first: 15 checks failed, then 55 files and 964 related tests passed; one further test for the picture on the
+text-only tile failed first, then 546 Myra and language tests passed. Typecheck passed apart from the known missing
+browser-test package in this copy; the phrase comparison against `fefc684` lost none. Builder checks only; no browser
+check and no live call.

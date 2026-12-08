@@ -905,3 +905,9 @@ judge word recognition, urgent words included, against a written list of sentenc
 after the MVP; a plain statement of present danger that is missed is still shown to the owner; faults on screen still
 fail. The list is `docs/planning/WORDING-ACCEPTANCE-LIST.md`. Built in `6df7560` and `b13d799`; independent review still
 needed.
+
+## 2026-12-08, afternoon: findings A-11, H-02, END-02 and two danger sentences
+
+The owner approved correcting the three faults and adding "He is strangling my daughter" and "Someone is stabbing my son
+right now" to urgent help and the wording list ("Yes, fix all"). The Spanish equivalents were added for parity. Built in
+`807615f`; independent review still needed.

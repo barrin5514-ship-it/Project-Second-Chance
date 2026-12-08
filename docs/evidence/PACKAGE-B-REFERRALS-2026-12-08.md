@@ -137,3 +137,9 @@ does catch changes. Builder checks only.
 
 Package B: PASS in the combined review (211 files, 2944 tests; the referral pages opened, except LawHelp and the USCIS
 page, which the tool could not open). Claude's review has not run, because other items in that review failed.
+
+## Addendum, 2026-12-08: review of `fefc684`, one new finding
+
+Codex: **B-08 (medium)**, and package C passed. The Nebraska "families and children" page is a custody page that is also
+offered under child support and divorce, where the custody warning does not appear. Claude's review did not run. Not
+changed; the owner decides.
