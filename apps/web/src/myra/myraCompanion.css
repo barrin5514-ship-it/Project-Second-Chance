@@ -523,12 +523,25 @@
 }
 
 body.has-myra-companion.myra-companion-pip {
-  padding-bottom: 5.5rem;
+  --myra-page-room: 5.5rem;
+  padding-bottom: var(--myra-page-room);
 }
 
 @media (max-width: 63.99rem) {
   body.has-myra-companion.myra-companion-pip:not(.myra-companion-dismissed) {
-    padding-bottom: 17rem;
+    --myra-page-room: 17rem;
+  }
+}
+
+/* Where the navy column shows, that room belongs inside the content beside it:
+   blank page added below the layout would show under the column. */
+@media (min-width: 52rem) {
+  body.has-myra-companion.myra-companion-pip:has(.dash > .dash-sidebar) {
+    padding-bottom: 0;
+  }
+
+  body.has-myra-companion.myra-companion-pip .dash > .dash-sidebar ~ .dash-main {
+    padding-bottom: calc(3rem + var(--myra-page-room));
   }
 }
 
@@ -657,7 +670,11 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
 
 /* The taller tile needs matching page room on narrow screens. */
 @media (max-width: 63.99rem) {
-  body.has-myra-companion:not(.myra-companion-expanded):not(.myra-companion-dismissed):has(.myra-companion:not([data-layout='docked']) :is(.anam-live-error, .anam-live-captions:not([hidden]), .anam-live-controls:not([hidden]))) {
+  body.has-myra-companion.myra-companion-pip:not(.myra-companion-expanded):not(.myra-companion-dismissed):has(.myra-companion:not([data-layout='docked']) :is(.anam-live-error, .anam-live-captions:not([hidden]), .anam-live-controls:not([hidden]))) {
+    --myra-page-room: 22rem;
+  }
+
+  body.has-myra-companion.myra-companion-sheet:not(.myra-companion-expanded):not(.myra-companion-dismissed):has(.myra-companion:not([data-layout='docked']) :is(.anam-live-error, .anam-live-captions:not([hidden]), .anam-live-controls:not([hidden]))) {
     padding-bottom: 22rem;
   }
 }
