@@ -65,3 +65,13 @@ Also in this range
 - **Cause not established. Not fixed and not waived.** It resembles the earlier unexplained stall in
   `PRIVACY-INTERMITTENT-2026-12-07.md` (a request unanswered within the page's 10 second limit); that does not show
   they are the same.
+
+## Amendment: verification of the review commit
+
+- The stricter focus check from the items 1 to 3 correction (`b6de966`) is merged into this branch (`2edc688`). Its open
+  finding (browser automatic outlines are not measured for distance or clipping) belongs to items 1 to 3. A diagnostic
+  on this commit saw 6 automatic outlines across 13 screens at 375px and 1280px; none was far from its control or cut.
+- Full main browser suite on `2edc688`: **147 passed, 5 skipped, 0 failed** (the earlier stall did not recur).
+- Interface-only suite on `2edc688`: 40 passed, 30 failed; nothing that passed on `dc67bf6` fails. See
+  `UI-SUITE-FAILURES-2026-12-07.md`, which also records that this suite was reaching a running server, fixed in
+  `724cdfc` (test configuration only; `vite.config.ts` gains an optional proxy target with the same default).
