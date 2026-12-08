@@ -132,3 +132,8 @@ missing browser-test package in this copy.
 Pass mark: `docs/planning/WORDING-ACCEPTANCE-LIST.md`, checked line by line by a test (79 checks). It was written after
 the fixes, so it records behaviour rather than driving it; run against the detector at `71189da`, 11 lines fail, so it
 does catch changes. Builder checks only.
+
+## Addendum, 2026-12-08: Codex pass at `ecf06cd`
+
+Package B: PASS in the combined review (211 files, 2944 tests; the referral pages opened, except LawHelp and the USCIS
+page, which the tool could not open). Claude's review has not run, because other items in that review failed.

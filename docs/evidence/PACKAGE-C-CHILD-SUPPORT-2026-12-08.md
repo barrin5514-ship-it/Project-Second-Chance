@@ -65,3 +65,8 @@ related tests passed), and slight English and Spanish wording differences left f
 Package C is reviewed again together with A and B, with the reviewer told that running checks and opening pages is the
 tester's part and that it must say what it did not do itself. In that arrangement only Codex confirms the facts against
 the official pages.
+
+## Addendum, 2026-12-08: Codex pass at `ecf06cd`
+
+Package C: PASS in the combined review; Codex reports opening all four cited pages and comparing all 15 notes in both
+languages. Claude's review has not run, because other items in that review failed.

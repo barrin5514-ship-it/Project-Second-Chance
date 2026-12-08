@@ -264,3 +264,19 @@ The builder confirmed H-01 by running it and END-01 by reading the code. Nothing
 Approved by the owner ("Yes, do both"). "Housing" and "vivienda" count as a home, so housing links come with urgent
 help. A call that ends while Myra is minimised now opens her, so the message pointing to the text guide is on screen; she
 can be minimised again. Checked with tests that failed first; not checked in a real browser, and live Myra was not used.
+
+## Addendum, 2026-12-08: combined review of `ecf06cd`
+
+Codex on a clean copy: typecheck and publication check passed; phrase comparison lost none; safety tests 293 passed;
+211 files, 2944 tests passed; all 79 lines of the wording list enforced. No browser tests. Claude's review did not run.
+
+**Package A, housing access and end of call: CHANGES REQUIRED**, three medium faults in what appears on screen, all
+confirmed by the builder in the code:
+
+- **A-11:** if muting the microphone fails, the call ends and the notice saying what was or was not sent never appears.
+  Urgent help still opens and typed words are still withheld.
+- **H-02:** in that same case the housing links are shown only while a call is live, so they vanish.
+- **END-02:** switching to "Text only" during a call ends it with the closing message inside the hidden video panel.
+
+**For the owner, under the wording rule** (missed, plainly present danger, not listed): "He is strangling my daughter"
+and "Someone is stabbing my son right now". Confirmed missed. Nothing was changed; the owner decides.
