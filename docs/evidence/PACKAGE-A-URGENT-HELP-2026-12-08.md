@@ -93,3 +93,20 @@ passing. Browser behaviour was not independently verified. Claude's review did n
 
 **Left as is, on purpose:** "I am not suicidal" and "I do not want to kill myself" still open urgent help and pause
 the microphone. Guessing at negation risks missing someone who needs help.
+
+## Addendum, 2026-12-08: second Codex review, of 9a41650: CHANGES REQUIRED
+
+A-01 and the A-02 examples confirmed corrected. A-03 satisfied: typecheck and publication check passed, full suite
+205 files, 2641 tests passed. One new finding:
+
+- **A-04 (high), caused by correction 1.** The exception for "in danger of losing our home" also set aside "in danger
+  of losing my life" and "of losing consciousness", in both languages, so typed they would have gone to Anam.
+
+### Correction 2 (the last allowed)
+
+- The exception now names home and eviction phrases only, and does not apply if "and" or "or" follows.
+- 11 new checks failed first, then passed; safety, live-panel and text-guide safety tests: 115 passed. Type check clean.
+- The builder also compared the detector at deaf173 with the new one over 4542 generated phrases. Before this
+  correction it had also stopped recognising "losing my baby", "losing blood" and the misspelling "cuting myself". After
+  it, the only phrases recognised at deaf173 and not now are home and eviction ones (22 of the 4542). This covers the
+  generated phrases, not every way of speaking.

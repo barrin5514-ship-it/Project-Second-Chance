@@ -277,6 +277,9 @@ describe('something urgent typed during a call', () => {
     ['I am cutting myself', 'self-harm'],
     ['Estamos en peligro', 'danger'],
     ['Mi esposo me esta pegando', 'partner-abuse'],
+    // Codex finding A-04.
+    ['I am in danger of losing my life', 'danger'],
+    ['Estoy en peligro de perder el conocimiento', 'danger'],
   ])('holds back %j', async (words, concern) => {
     await goLive();
 
