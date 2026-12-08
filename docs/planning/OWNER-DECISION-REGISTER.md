@@ -777,3 +777,24 @@ interrupting or silently deferring approved work.
 **Status:** assessment in `LEGAL-COVERAGE-ASSESSMENT-2026-12-07.md`. **Nothing approved or implemented.** Open
 decision: which of packages A (urgent help and safeguards), B (referrals for all topics), C (child support detail)
 and D (scripted synthetic scenario) to build. Previously approved items 1 to 6 keep their priority.
+
+## 2026-12-07: legal coverage approved; one more review cycle for items 1 to 3
+
+**Decided by the owner:**
+
+1. Legal coverage packages **A, B and C approved, in that order**. **D only if time remains** without threatening
+   feature lock. A is essential: it closes the missing emergency, abuse and child-protection referrals.
+2. Existing privacy and synthetic-data restrictions stay. **Quick exit must not suggest that browser history or saved
+   information is erased.** Sensitive information about minors or domestic violence must not be sent to outside
+   providers without appropriate safeguards.
+3. **Finish the current verification before starting the expansion.**
+4. **One additional controlled correction and independent review** for the accessibility test-tool finding on items 1
+   to 3, with no weakening of verification requirements.
+5. **Investigate and classify the 31 existing browser test failures.** They are not to be dismissed as outdated.
+6. Protect the December 10 feature lock. **If B or C cannot safely fit, return for a scope decision**; do not rush or
+   silently defer.
+
+**Revised estimate (Claude, 2026-12-07 evening; estimates, not commitments):** current verification, the items 1 to 3
+cycle and the 31-failure classification through midday December 8; A by the end of December 8; B during December 9; C on
+December 10, which is feature lock, so **C carries the schedule risk**; D unlikely. Checkpoint: if B has not passed
+review by midday December 9, the scope of C comes back to the owner.
