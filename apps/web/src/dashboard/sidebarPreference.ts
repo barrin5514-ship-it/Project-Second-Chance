@@ -67,12 +67,21 @@ function watchSignIn(): void {
   });
 }
 
-/** Run before the dashboard first draws. */
+/** Whether the width on hand belongs to whoever is signed in. */
+export function sidebarChoiceReady(): boolean {
+  return shownFor !== null;
+}
+
+/** Run before a page with the sidebar first draws. */
 export async function loadSidebarChoice(): Promise<void> {
   watchSignIn();
-  const asked = signIn;
-  const key = await ownerKey();
-  if (asked !== signIn) return;
+  let asked: number;
+  let key: string | null;
+  // Asked again if the sign-in changes while waiting.
+  do {
+    asked = signIn;
+    key = await ownerKey();
+  } while (asked !== signIn);
   shownFor = key;
   shown = read(key);
 }
@@ -120,11 +129,12 @@ export function useSidebarChoice(): { collapsed: boolean; pressed: boolean; togg
     shown = next;
     setCollapsed(next);
     setPressed(true);
-    // The server is asked again at the moment of pressing. The press is dropped if
-    // anything has moved on since, and never filed under another account.
+    // The server is asked again at the moment of pressing. The press is saved only
+    // if nothing has moved on and it still names the account whose page it was
+    // pressed on. When that was not known, the choice stays on this page only.
     void ownerKey().then((key) => {
       if (mine !== turn.current || asked !== signIn || key === null) return;
-      if (pressedOn === null || pressedOn === key) write(key, next);
+      if (pressedOn === key) write(key, next);
       shownFor = key;
     });
   }, [collapsed]);

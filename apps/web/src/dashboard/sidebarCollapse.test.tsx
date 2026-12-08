@@ -14,6 +14,11 @@ import { installMemoryStorage, type MemoryStorage } from '../i18n/memoryStorage.
 import { announceSessionChange } from '../session/sessionSignal';
 import { renderAppPage } from '../shell/appRoutes';
 
+vi.mock('./DashboardLivePage', async () => {
+  const { default: Page } = await import('./DashboardApp');
+  return { default: () => <Page /> };
+});
+
 /** Who the server says is signed in: an account id, nobody, or no answer. */
 let signedIn: string | null | 'unreachable' = null;
 let lookups: Headers[] = [];
@@ -22,12 +27,16 @@ let written: string[] = [];
 /** Holds replies back; each answers for whoever was signed in when it was asked. */
 let holding = false;
 let held: Array<() => void> = [];
+/** How long the server takes to say who is signed in. */
+let slowness = 0;
 
 function server(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (String(input) !== '/api/auth/me') return Promise.resolve(new Response('{}', { status: 401 }));
   lookups.push(new Headers(init?.headers));
   const who = signedIn;
-  if (!holding) return reply(who);
+  if (!holding) {
+    return slowness === 0 ? reply(who) : new Promise((done) => setTimeout(done, slowness)).then(() => reply(who));
+  }
   return new Promise((resolve, reject) => {
     init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
     held.push(() => void reply(who).then(resolve, reject));
@@ -52,6 +61,7 @@ beforeEach(() => {
   written = [];
   holding = false;
   held = [];
+  slowness = 0;
   storage = installMemoryStorage();
   const set = storage.setItem;
   storage.setItem = (key, value) => {
@@ -322,6 +332,24 @@ describe('a late answer never moves a choice between accounts', () => {
     expect(written).toEqual([]);
   });
 
+  it.each([
+    ['had failed', 'unreachable' as const],
+    ['was still waiting', 'pending' as const],
+  ])('saves nothing for a press made when the first lookup %s', async (_how, first) => {
+    if (first === 'pending') holding = true;
+    signedIn = first === 'pending' ? 'usr_alpha' : first;
+    render(<DashboardApp />);
+    await settled();
+
+    signedIn = 'usr_beta';
+    await userEvent.click(collapse());
+    if (first === 'pending') await answer(1);
+    await settled();
+
+    expect(isCollapsed()).toBe(true);
+    expect(written).toEqual([]);
+  });
+
   it('keeps only the later of two presses, whichever reply comes back first', async () => {
     signedIn = 'usr_alpha';
     await open();
@@ -355,11 +383,27 @@ describe('a late answer never moves a choice between accounts', () => {
 
     await signInChanges('usr_beta');
     await answer(0);
+    if (held.length > 1) await answer(1);
     await loading;
     render(<DashboardApp />);
 
     expect(isCollapsed()).toBe(false);
     await settled();
+  });
+
+  it('asks again when the sign-in changes while the first lookup is waiting', async () => {
+    storage.setItem(BETA, '1');
+    signedIn = 'usr_alpha';
+    holding = true;
+    const loading = loadSidebarChoice();
+
+    await signInChanges('usr_beta');
+    await answer(0);
+    if (held.length > 1) await answer(1);
+    await loading;
+    render(<DashboardApp />);
+
+    expect(isCollapsed()).toBe(true);
   });
 
   it.each([
@@ -403,23 +447,50 @@ describe('looking up who is signed in', () => {
   });
 });
 
-describe('the dashboard address', () => {
-  it('draws the navigation at the chosen width the first time', async () => {
-    signedIn = 'usr_alpha';
-    storage.setItem('psc.sidebar.collapsed.account.usr_alpha', '1');
-    let firstSeen: string | null = null;
+/** Second review (SIDEBAR-04): every way to a page with the sidebar, however slow the answer. */
+describe('a page with the sidebar is first drawn at the chosen width', () => {
+  const ADDRESSES = {
+    dashboard: '/dashboard',
+    'dashboard-live': '/dashboard/live',
+  } as const;
+
+  /** Opens an address the way the app does, and returns the layout as first drawn. */
+  async function firstDrawn(key: keyof typeof ADDRESSES): Promise<string> {
+    window.history.pushState(null, '', ADDRESSES[key]);
+    let seen: string | null = null;
     const watch = new MutationObserver(() => {
       const found = document.querySelector('.dash');
-      if (found !== null && firstSeen === null) firstSeen = found.className;
+      if (found !== null && seen === null) seen = found.className;
     });
     watch.observe(document.body, { childList: true, subtree: true });
 
-    render(<>{renderAppPage({ key: 'dashboard', path: '/dashboard' })}</>);
-    await waitFor(() => expect(firstSeen).not.toBeNull(), { timeout: 15_000 });
+    render(<>{renderAppPage({ key, path: ADDRESSES[key] })}</>);
+    await waitFor(() => expect(seen).not.toBeNull(), { timeout: 15_000 });
     watch.disconnect();
+    return seen!;
+  }
 
-    expect(firstSeen).toContain('sidebar-collapsed');
+  it.each(['dashboard', 'dashboard-live'] as const)('at the %s address', async (key) => {
+    signedIn = 'usr_alpha';
+    slowness = 60;
+    storage.setItem('psc.sidebar.collapsed.account.usr_alpha', '1');
+
+    expect(await firstDrawn(key)).toContain('sidebar-collapsed');
+    await settled();
+  }, 30_000);
+
+  it('when it is opened again after signing in', async () => {
+    storage.setItem('psc.sidebar.collapsed.account.usr_alpha', '1');
+    expect(await firstDrawn('dashboard')).not.toContain('sidebar-collapsed');
+    await settled();
+    cleanup();
+
+    signedIn = 'usr_alpha';
+    slowness = 60;
+    await act(async () => announceSessionChange());
+    await settled();
+
+    expect(await firstDrawn('dashboard')).toContain('sidebar-collapsed');
     await settled();
   }, 30_000);
 });
-

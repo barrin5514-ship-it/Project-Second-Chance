@@ -1,9 +1,10 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import FoundationLanding from '../foundation/FoundationLanding';
 import AccountPage from '../account/AccountPage';
 import CasesPage from '../cases/CasesPage';
 import LegalPage from '../legal/LegalPage';
 import { navigateApp } from './appNavigation';
+import { loadSidebarChoice, sidebarChoiceReady } from '../dashboard/sidebarPreference';
 import { useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
 
@@ -55,11 +56,7 @@ const MyraRoute = lazy(() =>
 const DashboardLiveRoute = lazy(() => import('../dashboard/DashboardLivePage'));
 
 const DashboardRoute = lazy(() =>
-  Promise.all([
-    import('../dashboard/DashboardApp'),
-    // The menu's chosen width is known before the first draw, so nothing jumps.
-    import('../dashboard/sidebarPreference').then((preference) => preference.loadSidebarChoice()),
-  ]).then(([dashboard]) => ({
+  import('../dashboard/DashboardApp').then((dashboard) => ({
     default: function DashboardRoutePage(): JSX.Element {
       // The address bar is current; the route that mounted the page may not be,
       // because the dashboard changes its own views in place. Read on mount only.
@@ -127,6 +124,25 @@ function PageLoading(): JSX.Element {
   );
 }
 
+/**
+ * The sidebar's chosen width is known before a page with it is drawn, so nothing
+ * jumps. Checked each time, because signing in can happen without a page load.
+ */
+function SidebarWidthFirst({ children }: { children: ReactNode }): JSX.Element {
+  const [ready, setReady] = useState(sidebarChoiceReady);
+  useEffect(() => {
+    if (ready) return undefined;
+    let alive = true;
+    void loadSidebarChoice().then(() => {
+      if (alive) setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ready]);
+  return ready ? <>{children}</> : <PageLoading />;
+}
+
 function routeElement(route: ShellRoute): ReactNode {
   switch (route.key) {
     case 'account':
@@ -142,10 +158,18 @@ function routeElement(route: ShellRoute): ReactNode {
     case 'dashboard-live':
       // CP-P10 live local dashboard: real loopback API for the signed-in owner's
       // synthetic case/document. Never sends records to a provider.
-      return <DashboardLiveRoute />;
+      return (
+        <SidebarWidthFirst>
+          <DashboardLiveRoute />
+        </SidebarWidthFirst>
+      );
     case 'dashboard':
       // UI-only dashboard preview: fictional data through a synthetic client double.
-      return <DashboardRoute />;
+      return (
+        <SidebarWidthFirst>
+          <DashboardRoute />
+        </SidebarWidthFirst>
+      );
     default:
       return <FoundationLanding />;
   }
