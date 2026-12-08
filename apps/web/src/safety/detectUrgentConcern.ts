@@ -12,14 +12,24 @@ const HARM = '(hit|hits|hitting|beat|beats|beating|chokes?|choked|choking|hurt|h
 const AGAINST_ADULT =
   '(hit|hits|hitting|beat|beats|beating|chokes?|choked|choking|hurt|hurts|hurting|threaten|threatens|threatened|threatening|abuses?|abused|abusing|stalks?|stalked|stalking)';
 
+/** "has been hitting", "keeps hurting" and the like. */
+const ONGOING = '((has|have|had) been |has |had |is |was |keeps |just )?';
+
 const PAREJA = '(esposo|esposa|marido|pareja|novio|novia|ex)';
+/** "está pegando", "ha golpeado", "sigue amenazando": any form of the verb. */
+const SIGUE = '(esta |estaba |ha |sigue )?';
+/** Cutting one's hair or nails is not self-harm. */
+const NO_PELO = '(?! (el|la|las|los) (pelo|cabello|unas))';
 const MENOR = '(hijo|hija|hijos|hijas|nino|nina|ninos|bebe)';
 const CUIDADOR = '(papa|mama|padre|madre|padrastro|madrastra|tio|tia|abuelo|abuela)';
 
 const rules = (sources: readonly string[]): readonly RegExp[] => sources.map((source) => new RegExp(`\\b${source}`));
 
 const SELF_HARM = rules([
-  '(kill|hurt|harm|cut)(ing)? myself\\b',
+  '(kill|killing|hurt|hurting|harm|harming|cut|cutting) myself\\b',
+  `me estoy (cortando|lastimando|haciendo dano)\\b${NO_PELO}`,
+  `me (quiero|voy a) (matar|cortar|lastimar)\\b${NO_PELO}`,
+  `(quiero|voy a) (cortarme|lastimarme)\\b${NO_PELO}`,
   'suicid',
   '(want|wanted|going|plan|planning) to (die|end (my life|it all))\\b',
   'end(ing)? my (own )?life\\b',
@@ -38,31 +48,35 @@ const CHILD_ABUSE = rules([
   `${HARM} (my|the|our|his|her|their|a) (little )?${CHILD}\\b`,
   `my ${CHILD} (is|was|has been) (being )?(abused|molested|beaten)`,
   `(molest|molests|molested|molesting) (me|(my|the|our|a) ${CHILD})\\b`,
-  `my ${CAREGIVER} ${HARM} me\\b`,
+  `my ${CAREGIVER} ${ONGOING}${HARM} me\\b`,
   'maltrato infantil',
   'abuso infantil',
-  `(pega|golpea|maltrata|abusa) (a|de) (mi|mis|el|la|un|una|nuestro|nuestra) ${MENOR}\\b`,
-  `mi ${CUIDADOR} me (pega|golpea|maltrata|toca|lastima)`,
+  `(pega|pegando|golpea|golpeando|maltrata|maltratando|abusa|abusando|lastima|lastimando) (a|de) (mi|mis|el|la|un|una|nuestro|nuestra) ${MENOR}\\b`,
+  `mi ${CUIDADOR} me ${SIGUE}(peg|golpe|maltrat|toc|lastim)`,
 ]);
 
 const PARTNER_ABUSE = rules([
-  `${PARTNER} (has |had |is |was |keeps |just )?${AGAINST_ADULT} (me|us)\\b`,
+  `${PARTNER} ${ONGOING}${AGAINST_ADULT} (me|us)\\b`,
   `(scared|afraid|terrified) of my ${PARTNER}\\b`,
   `my ${PARTNER} is abusive`,
   "(i am|im|i'm) being abused",
   'domestic violence\\b',
-  `mi ${PAREJA} me (pega|golpea|maltrata|amenaza|lastima|ahorca|persigue)`,
+  `mi ${PAREJA} me ${SIGUE}(peg|golpe|maltrat|amenaz|lastim|ahorc|persig|persegui)`,
   `tengo miedo de mi ${PAREJA}\\b`,
   'violencia domestica',
 ]);
 
 const DANGER = rules([
-  "(i am|im|i'm|we are|we're) in (immediate )?danger",
+  // Danger of losing a home is a legal question, not a present danger.
+  "(i am|im|i'm|we are|we're) in (immediate )?danger(?! of (losing|being evicted|eviction|foreclosure))",
   "(is|are|'s|'re) (trying|going) to (kill|hurt|shoot|stab) (me|us)\\b",
   '(has|pulled|holding) a (gun|knife)\\b',
-  '(am|are) being attacked',
+  "(am|are|i'm|im|we're) being attacked",
+  "(he|she|they|someone)('s| is| are|'re) (hitting|beating|choking|strangling|attacking|stabbing|hurting) (me|us)\\b",
   '(breaking|broke) into (my|our) (house|home|apartment)',
-  'estoy en peligro',
+  '(estoy|estamos) en peligro(?! de (perder|desalojo|ser desalojad))',
+  '(me|nos) (esta|estan) (pegando|golpeando|ahorcando|atacando)\\b',
+  '(el|ella) me (pega|golpea)\\b',
   '(me|nos) (va|van|quiere|quieren) (a )?matar',
   'tiene (un|una) (arma|cuchillo|pistola)',
 ]);

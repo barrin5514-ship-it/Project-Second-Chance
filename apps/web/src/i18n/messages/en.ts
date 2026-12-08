@@ -226,6 +226,14 @@ export const en = {
       "Your microphone is off. What you already said was sent to Anam; turning the microphone off does not take it back. Urgent help is at the top of the screen. You can turn the microphone back on when you choose.",
     pausedTyped:
       "That message was not sent to Anam, and your microphone is off. Urgent help is at the top of the screen. The text guide answers inside your browser.",
+    resumedSpoken:
+      "Your microphone is on again, so what you say now is sent to Anam. What you already said was sent too and cannot be taken back. Urgent help is at the top of the screen.",
+    resumedTyped:
+      "That message was not sent to Anam. Your microphone is on, so what you say is sent to Anam. Urgent help is at the top of the screen.",
+    endedSpoken:
+      "What you already said was sent to Anam; ending the call does not take it back. Urgent help is at the top of the screen.",
+    endedTyped:
+      "That message was not sent to Anam. Urgent help is at the top of the screen. The text guide answers inside your browser.",
     showUrgent:
       "Show urgent help",
     textFormLabel: 'Send a text message to the live Myra',

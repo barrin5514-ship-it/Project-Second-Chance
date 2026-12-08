@@ -1279,7 +1279,20 @@ export default function AnamMyraPanel({
 
       {urgent !== null ? (
         <div className="anam-live-urgent" role="status">
-          <p>{urgent.how === 'spoken' ? t.live.pausedSpoken : t.live.pausedTyped}</p>
+          {/* Says what is true now: the person may have turned the microphone on again, or ended the call. */}
+          <p>
+            {phase !== 'live'
+              ? urgent.how === 'spoken'
+                ? t.live.endedSpoken
+                : t.live.endedTyped
+              : muted
+                ? urgent.how === 'spoken'
+                  ? t.live.pausedSpoken
+                  : t.live.pausedTyped
+                : urgent.how === 'spoken'
+                  ? t.live.resumedSpoken
+                  : t.live.resumedTyped}
+          </p>
           <button type="button" onClick={() => showUrgentHelp(urgent.concern)}>
             {t.live.showUrgent}
           </button>
