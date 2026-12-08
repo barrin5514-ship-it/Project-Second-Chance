@@ -169,3 +169,22 @@ When the Myra companion is minimised, these messages are shown once it is opened
 Safety, live-panel and text-guide safety tests at `0ac16a8`: 142 passed (the earlier 119 and 23 new). The phrase
 comparison is now in `docs/evidence/tools/urgent-phrase-comparison.mjs`: 4542 phrases, none lost against `deaf173`,
 `9a41650` or `6b81415`.
+
+## Addendum, 2026-12-08: independent review of `a54bcdb`
+
+**Codex: CHANGES REQUIRED.** Run on a clean copy of `a54bcdb`: typecheck passed; 210 files, 2754 tests passed;
+safety tests 142 passed; publication check passed; phrase comparison reproduced against all three commits with none
+lost, plus 160 combinations of its own. Browser behaviour not verified. Claude's review did not run.
+
+It confirmed the exception removal and that the housing links keep typed words away from Anam. Findings for package A:
+
+- **A-06 (high), open.** The older rule that treats a past charge as a legal question also swallows a danger stated
+  right after it: "I was charged; I am in danger of domestic violence", "Me acusaron; estoy en peligro de violencia
+  doméstica", and "I was arrested and now he is committing domestic violence against me" are not recognised, so typed in
+  a call they are sent to Anam. It is not caused by this change. Confirmed by the builder. **Not changed:** package A's
+  allowed corrections are used, so the owner decides.
+- **A-07 (low), corrected.** When closing a call was refused or timed out, the message did not mention the text guide.
+- **A-08 (low), corrected.** The device steps said quick exit signs you out; the app only tries to. The app's own
+  wording was already accurate.
+
+The comparison script now ends with a failing exit code if any phrase is lost.

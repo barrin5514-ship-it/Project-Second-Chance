@@ -37,7 +37,7 @@ you use nowhere else.
 | 3 | Open **Urgent help**. Read it; **do not place a call** | Emergency, abuse, crisis and child-protection lines | |
 | 4 | Open Myra and type: `We are in danger of losing our home` | Urgent help, then housing and eviction links | |
 | 5 | Then type: `I need help with child support` | Official links, Georgia and Nebraska notes, legal aid | |
-| 6 | Press **Leave quickly**, then sign in again | A weather page; you were signed out. History is not erased | |
+| 6 | Press **Leave quickly**, then sign in again | A weather page. The app also tries to sign you out; check that you must sign in again. History is not erased | |
 | 7 | Switch to **Español**, look around, switch back | Pages and Myra's text in Spanish | |
 | 8 | Open **Menu**, then close it | The menu opens and closes | |
 | 9 | **Document assistance**: open a sample and finish it | A summary of what you confirmed | |

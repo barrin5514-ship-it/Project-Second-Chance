@@ -52,3 +52,4 @@ for (const v of verbos) for (const m of menores) corpus.push(`${v} a ${m}`);
 const lost = corpus.filter((words) => before(words) !== null && after(words) === null);
 console.log(`checked ${corpus.length}; recognised before and not now: ${lost.length}`);
 console.log([...new Set(lost)].join('\n'));
+process.exitCode = lost.length === 0 ? 0 : 1;

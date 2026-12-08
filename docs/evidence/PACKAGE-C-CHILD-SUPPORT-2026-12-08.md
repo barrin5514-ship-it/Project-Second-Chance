@@ -32,3 +32,12 @@ One Package B card test was adjusted: it now counts only cards, because the note
 - Fees, rules and phone numbers change; the notes carry the date they were read. Recheck before the presentation.
 - Only Georgia and Nebraska. Cases involving two states are mentioned only as possibly slower.
 - Paternity and legitimation are named but not explained.
+
+## Addendum, 2026-12-08: independent review of `a54bcdb` and correction
+
+**Codex: CHANGES REQUIRED, C-01 (medium).** The Nebraska note put the telephone number for a paper application next
+to the review explanation. The cited page (read again 2026-12-08) gives two different paper applications: for review
+and modification, a written request to Child Support Enforcement, R&M Unit, PO Box 94728, Lincoln, NE 68509-4728; for
+child support services, 877-631-9973, option 2. No other numeric mismatch was found.
+
+Corrected in both languages, test first. The page gives no way to return a completed paper form, so none is stated.

@@ -42,3 +42,14 @@ also included the two package C notes test files).
 - Most pages are in English; Spanish cards say so.
 - Pages change. Recheck every link before the presentation.
 - What live Myra says in a call is not verified; she is told to show these cards and give no legal advice.
+
+## Addendum, 2026-12-08: independent review of `a54bcdb` and correction
+
+**Codex: CHANGES REQUIRED, B-01 (medium).** Police or immigration custody could bring up child custody pages, in
+Spanish where English did not. Saving safeguards unchanged. It could not open lawhelp.org, and checked
+uscis.gov/avoid-scams only through indexed official text.
+
+Corrected: "custody" held by police or immigration is no longer read as custody of a child, in either language; family
+custody requests, including state custody of one's children, still are. 9 recognition checks and 1 text-guide check
+failed first (one of them against the builder's first version, which also dropped the word "immigration"), then passed.
+Recognition is by phrasing and will miss some wording.

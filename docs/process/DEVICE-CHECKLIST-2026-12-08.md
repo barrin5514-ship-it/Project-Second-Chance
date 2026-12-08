@@ -48,7 +48,7 @@ Mark each one on **computer (C)** and **phone (P)**.
 | 1 | Open the first page, then create a test account with a made-up `@example.test` email | The dashboard | | |
 | 2 | Scroll any page to the bottom | "Urgent help" and "Leave quickly" stay at the top | | |
 | 3 | Open **Urgent help**. Read the numbers; **do not place a call** | Emergency, abuse, crisis and child-protection lines | | |
-| 4 | Press **Leave quickly**, then sign in again | A weather page; you were signed out. Browser history is not erased | | |
+| 4 | Press **Leave quickly**, then sign in again | A weather page. The app also tries to sign you out; signing in should be needed again. Browser history is not erased | | |
 | 5 | Switch to **Español**, look around, switch back | Pages and Myra's text in Spanish | | |
 | 6 | Computer: scroll the dashboard. Phone: open **Menu** | Computer: navy sidebar to the bottom. Phone: menu opens and closes | | |
 | 7 | **Document assistance**: open a sample, check the details, finish | A summary of what you confirmed | | |
