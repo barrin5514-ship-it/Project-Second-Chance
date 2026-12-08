@@ -48,3 +48,8 @@ Codex, second round, on a clean copy of `409fb9a`: typecheck and publication che
 
 **Package C: Codex PASS.** The notes were checked against their four cited official pages; C-01 is corrected. Claude's
 review is still to come.
+
+## Addendum, 2026-12-08: Codex pass at `546f830`
+
+Package C: PASS. Codex reports all 15 notes checked against their cited Georgia and Nebraska pages, with no unsupported
+fact and no amount or deadline worked out. Claude's review is still outstanding; Spanish has had no human review.

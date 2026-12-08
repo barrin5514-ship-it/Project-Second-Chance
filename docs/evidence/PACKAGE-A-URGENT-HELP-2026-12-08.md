@@ -211,3 +211,26 @@ violence and he is back" now opens urgent help.
 - The 4542-phrase comparison: none lost. Over 4950 generated charge sentences against `8905f22`: none lost, 2200 newly
   recognised.
 - Independent review: pending.
+
+## Addendum, 2026-12-08: review of `546f830`, package A not accepted
+
+Codex on a clean copy of `546f830`: typecheck and publication check passed; safety tests 167 passed; 210 files, 2819
+tests passed; phrase comparisons against `deaf173` and `8905f22` lost none. No browser or device tests. Claude's review
+did not run, because Codex did not pass the batch.
+
+The A-06 sentences now pass. **Package A: CHANGES REQUIRED** for two high findings, both confirmed by the builder and
+both present before the A-06 correction:
+
+- **A-09:** a charge against a partner or parent is still set aside in ordinary wording: "My parent was charged with
+  child abuse", "My partner has a conviction for domestic violence", "My father's conviction for child abuse worries
+  me", "Mi pareja tiene antecedentes por violencia doméstica", "Mi madre tiene antecedentes por maltrato infantil".
+  The exception lists who counts as someone else, and the list is too narrow.
+- **A-10:** ordinary threats are not recognised: "My partner is threatening to kill me", "He will kill me tonight",
+  "I am being threatened by my partner", "Me está amenazando con un cuchillo".
+
+During a live call, typed words like these would be sent to the outside provider and urgent help would not open by
+itself; the Urgent help button stays on every screen. Nothing was changed: a further correction needs the owner's
+approval. Proposed: set a past charge aside only when the speaker plainly says it is their own, and add the threat
+wording.
+
+Same run, separate verdicts: housing access PASS, end-of-call wording PASS.
