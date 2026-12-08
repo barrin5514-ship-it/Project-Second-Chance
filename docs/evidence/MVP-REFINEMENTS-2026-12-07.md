@@ -127,3 +127,18 @@ could not launch a browser.
   slides in), so the test depends on timing. The flicker itself is a real, small, open flaw.
 - Full run of that suite on `bb6c2fa`: **39 passed, 31 failed**, the same tests failing for the same reasons as on
   `dc67bf6`. The timing-dependent test passed in this run.
+
+## Amendment: third Codex run (on 24cd30f), correction limit reached
+
+Codex verdict: **CHANGES_REQUIRED**, one finding.
+
+- Passed: typecheck; 190 files, 2354 tests; publication check; wording, Spanish parity, disclosures, the repaired
+  negative assertions, the test renames and the session-privacy review of `df01c08`.
+- F1 (medium), `tests/e2e/state-contrast.spec.ts`: the focus check accepts a shadow drawn entirely off screen
+  (for example 10000px to one side). Codex describes this as a defect in the check, not an observed app failure. A
+  search of the app's styles found no focus indicator that relies on a shadow or a large outline offset.
+- Codex could not launch a browser.
+- Both corrective attempts allowed by the process are used. No further change was made. Items 1 to 3 have **not**
+  passed independent review and are not merged into the review app. The owner decides what happens next.
+- Since that run: the momentary 320px overflow recorded above is fixed in `ab8d98d`, which is outside the commit
+  Codex reviewed for items 1 to 3.

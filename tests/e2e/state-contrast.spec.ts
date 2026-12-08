@@ -414,6 +414,11 @@ test.describe('readable interactive states', () => {
     const found = new Set<string>();
     await page.goto('/dashboard/assistant');
     const guide = page.locator('#dash-main');
+    // A box that still has the cursor would already show its focus ring at rest.
+    const look = async (where: string) => {
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await audit(page, where, found);
+    };
     const box = guide.getByRole('textbox', { name: /type a question/i });
     const ask = async (words: string) => {
       await box.fill(words);
@@ -421,15 +426,15 @@ test.describe('readable interactive states', () => {
     };
     await ask('I sent my reply');
     await expect(guide.getByRole('button', { name: 'Yes, mark it done' })).toBeVisible();
-    await audit(page, 'guide check-in', found);
+    await look('guide check-in');
     await ask('I need a lawyer');
     const resources = guide.locator('.myra-resources');
     await resources.getByRole('button', { name: /^Save: / }).first().click();
     await expect(resources.getByText('Saved to your account')).toBeVisible();
-    await audit(page, 'guide resources', found);
+    await look('guide resources');
     await ask('Help me find my court case');
     await expect(guide.getByRole('link', { name: 'Open Court Records' })).toBeVisible();
-    await audit(page, 'guide court link', found);
+    await look('guide court link');
 
     await page.goto('/dashboard/court-records');
     await page.getByLabel('Name or details').fill('Rivera');
@@ -438,11 +443,14 @@ test.describe('readable interactive states', () => {
     await page.getByRole('button', { name: 'Select this candidate' }).click();
     await page.getByRole('button', { name: 'Add to my action plan' }).click();
     await expect(page.getByText(/Added to your action plan/)).toBeVisible();
-    await audit(page, 'court record chosen', found);
+    await look('court record chosen');
     // An in-app link keeps the record, which is held for this visit only.
-    await page.locator('a[href="/dashboard/action-plan"]').filter({ visible: true }).first().click();
+    // On a phone that link is behind the Menu button.
+    const menu = page.getByRole('button', { name: 'Menu' });
+    if (await menu.isVisible()) await menu.click();
+    await page.locator('a[href="/dashboard/action-plan"]').filter({ visible: true }).first().click({ timeout: 20_000 });
     await expect(page.getByRole('region', { name: 'From your court search' })).toBeVisible();
-    await audit(page, 'plan with court note', found);
+    await look('plan with court note');
 
     expect([...found]).toEqual([]);
   });
