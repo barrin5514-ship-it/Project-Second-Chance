@@ -1381,3 +1381,60 @@ describe('a read that failed on time, which the server will redo if asked (the "
     expect(load.kind === 'loaded' && load.extraction.status).toBe('error');
   });
 });
+
+/** Review finding A-READ-01: a redo must not hide that the person, or the document, has changed. */
+describe('a redo that finds the session or the document gone', () => {
+  const FAILED = () =>
+    ok({
+      extraction: publicExtraction({
+        status: 'error',
+        completeness: null,
+        warnings: [],
+        pages: [],
+        fields: [],
+        failure: { kind: 'timeout', reason: 'deadline' },
+        retryable: true,
+      }),
+    });
+  const wait = async () => undefined;
+
+  it.each([
+    ['signed out', json(401, { error: 'unauthenticated' }), 'unavailable'],
+    ['forbidden', json(403, { error: 'forbidden' }), 'unavailable'],
+    ['deleted meanwhile', json(404, { error: 'not-found' }), 'deleted'],
+  ])('shows nothing of the earlier read when the redo says %s', async (_name, refusal, expected) => {
+    const t = setup([FAILED(), refusal]);
+    const screen = asReviewClient(t.client, { wait });
+
+    const load = await screen.requestExtraction(CASE, DOC);
+
+    expect(load.kind).toBe(expected);
+    expect(JSON.stringify(load)).not.toContain(EXT);
+  });
+
+  it('shows nothing of the earlier read when another person signed in during the redo', async () => {
+    const holder: { t?: ReturnType<typeof setup> } = {};
+    const other: SessionIdentity = { id: 'acct-fictional-2', sessionRef: 'sessref-fictional-0002' };
+    holder.t = setup([
+      FAILED(),
+      () => {
+        holder.t!.setSession(other);
+        return ok({ extraction: publicExtraction() });
+      },
+    ]);
+    const screen = asReviewClient(holder.t.client, { wait });
+
+    const load = await screen.requestExtraction(CASE, DOC);
+
+    expect(load.kind).not.toBe('loaded');
+    expect(JSON.stringify(load)).not.toContain(EXT);
+  });
+
+  it('still keeps the earlier failure when the redo is only refused for now', async () => {
+    for (const refusal of [json(503, { error: 'extraction-unavailable' }), json(429, { error: 'rate-limited' }, { 'Retry-After': '60' })]) {
+      const t = setup([FAILED(), refusal]);
+      const load = await asReviewClient(t.client, { wait }).requestExtraction(CASE, DOC);
+      expect(load.kind === 'loaded' && load.extraction.status).toBe('error');
+    }
+  });
+});

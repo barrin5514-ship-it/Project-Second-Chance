@@ -170,10 +170,10 @@ export default function AppShell({
     window.addEventListener('pagehide', hideFrozenPage);
     window.addEventListener('pageshow', onPageShow);
     // The old panel may only find out after the restore that closing failed.
-    const unsubscribeGuard = subscribeCallGuard(() => {
+    const unsubscribeGuard = subscribeCallGuard((open) => {
       if (!restoredRef.current) return;
-      setMicrophoneMayBeOpen(true);
-      setCompanionActive(true);
+      setMicrophoneMayBeOpen(open);
+      if (open) setCompanionActive(true);
     });
     const unsubscribe = subscribeSessionChangeFromElsewhere(() => {
       if (RELOADS_FOR_OTHER_TABS.has(routeKey.current)) setPageEpoch((epoch) => epoch + 1);

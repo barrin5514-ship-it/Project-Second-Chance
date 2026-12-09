@@ -742,6 +742,17 @@ function isRedoable(result: ApiResult<LatestValue>): boolean {
   );
 }
 
+/** Failures that mean the person or the document is no longer the one the earlier read belonged to. */
+function losesTheDocument(result: ApiResult<LatestValue>): boolean {
+  return (
+    !result.ok &&
+    (result.failure.code === 'stale-session' ||
+      result.failure.code === 'unauthenticated' ||
+      result.failure.code === 'forbidden' ||
+      result.failure.code === 'not-found')
+  );
+}
+
 function pauseFor(result: ApiResult<LatestValue>): number {
   const asked =
     !result.ok && (result.failure.code === 'busy' || result.failure.code === 'in-progress')
@@ -842,7 +853,10 @@ export function asReviewClient(
       // fails again, the earlier answer stands.
       if (isRedoable(result)) {
         const redo = await api.extract(caseId, documentId, { retry: true });
-        if (redo.ok) result = redo;
+        // The earlier failure stands only while the person and the document are
+        // still the same. If the redo found the session or the document gone,
+        // nothing of the earlier read may be shown.
+        if (redo.ok || losesTheDocument(redo)) result = redo;
       }
       return remember(documentId, result);
     },

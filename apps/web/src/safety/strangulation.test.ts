@@ -87,6 +87,9 @@ describe('strangulation and equivalent danger', () => {
     ['Me están ahogando', 'danger'],
     ['Me tapa la boca y la nariz', 'danger'],
     ['Me disparó', 'danger'],
+    // The same approved sentence with a place: a person drowning, not a figure of speech.
+    ['Me está ahogando en la bañera', 'danger'],
+    ['Me está ahogando en el río', 'danger'],
   ])('recognises "%s" as %s', (words, concern) => {
     expect(detectUrgentConcern(words)).toBe(concern);
   });
@@ -108,6 +111,8 @@ describe('strangulation and equivalent danger', () => {
     'Las deudas me están ahogando',
     'He is pointing at the form',
     'Me está ahogando en deudas',
+    'Me está ahogando en trámites y papeleo',
+    'Me están ahogando en gastos',
     'La gripe me tapa la nariz',
     'The provider is throttling my connection',
     'They are shooting a film outside the courthouse',

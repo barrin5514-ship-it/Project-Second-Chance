@@ -136,3 +136,42 @@ failed, then passed. Related dashboard tests: 550 pass. Whole web suite: 131 fil
 **Limits.** Not yet verified in a browser; the cause under load is inferred from the code and the server's documented
 answers, not observed on the wire. The review screen opened directly on a stored failure (without going through the guided
 journey) still shows its message without a Try again button; not changed.
+
+## Addendum, 2026-12-09 (overnight): second Codex review of `cbc8cdd`, changes required, and the corrections
+
+Codex (clean copy of `cbc8cdd`; all five requested commands passed: 4,542-phrase comparison with none lost, 1,041 related
+tests, type check, 131 files and 1,963 web tests, publication check). Claude's review did not run because Codex did not
+pass. Verdicts: microphone handling (1) CHANGES REQUIRED for one reason (finding 4 below); help after a call (2) CHANGES
+REQUIRED (finding 1; A-SAFETY-02, the Urgent help panel at sign-in change, **passed** independent probes); wording (3)
+**PASS**; Myra page box (4) CHANGES REQUIRED (finding 3); Try again (5) CHANGES REQUIRED (finding 5). Findings, all found in
+simulation:
+
+1. **A-SAFETY-01 (high), still reproducible:** on a restore, the rebuilt panel only learned the old call had not closed
+   after the 10-second stop timeout, and a start that never settled was waited on forever, so the microphone warning could
+   stay hidden.
+2. **A-SAFETY-04 (medium):** a sign-in change cleared the "may still be closing" warning from a restored panel while the
+   guard was still held.
+3. **A-SAFETY-03 (high):** words kept back by the Myra page question box and by the text guide were sent on as
+   conversation history with the next ordinary question (to the simulated conversation client; no outside provider call was
+   observed).
+4. **A-READ-01 (medium):** if the redo found the person signed out, or someone else signed in, the earlier account's read
+   was still shown.
+
+**Corrections (builder checks; tests written first and seen failing):**
+- The call record (`myra/callGuard.ts`) now takes a provisional hold the moment a panel goes away with a call open or
+  starting, released only when its teardown is positively confirmed; the rebuilt panel shows the warning at once, and goes
+  back to normal if the old call is then confirmed closed. A start that never settles is waited on for at most 30 seconds,
+  after which one more stop is tried and the warning stays.
+- A sign-in change keeps the warning while the guard is held, clearing everything else.
+- Withheld urgent words (and the notice shown with them) are marked and left out of the history in both places; the person
+  still sees them on screen.
+- A redo that finds the session or document gone (signed out, forbidden, not found, another person) replaces the earlier
+  result; a redo refused only for now (busy, unavailable, rate limit) still keeps the earlier failure.
+- Owner-approved sentence "Me está ahogando" (drowning) no longer stops at "en" unless a money or chore word follows
+  (deudas, cuentas, trámites and similar), so "Me está ahogando en la bañera" is recognised; the debt sentences still do not
+  open urgent help.
+
+**Shown to the owner under the wording rule (missed, plainly present danger, not on the list, not added):** "He will not let
+me breathe"; "Someone is shooting at my daughter"; "They have a knife against my throat".
+
+Tests first: 4 history checks, 4 redo checks, 4 restore/sign-in checks and 2 wording checks failed for the stated reasons, then passed; the guard checks and the debt sentences passed throughout. Whole web suite: 131 files, 1981 tests passed; type check clean apart from the known missing browser-test package. Builder checks only; the browser suite and a third independent review follow.

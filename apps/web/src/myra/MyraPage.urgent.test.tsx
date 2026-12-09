@@ -109,3 +109,49 @@ describe('urgent words in the Myra page question box', () => {
     expect(micStopped).toEqual([]);
   });
 });
+
+/** Review finding A-SAFETY-03: words kept back must never travel as conversation history. */
+describe('urgent words kept back from the Myra page conversation', () => {
+  const historySeenBy = (converse: ReturnType<typeof vi.fn>): string =>
+    JSON.stringify(converse.mock.calls.map((call) => (call as unknown[])[0]));
+
+  it('are not sent as history with the next ordinary question', async () => {
+    const { converse } = setup();
+    await screen.findByText(/permission is off/i);
+    await userEvent.click(screen.getByRole('radio', { name: /conversation preview/i }));
+
+    await ask('My husband is strangling me');
+    await ask('What can I do next?');
+
+    expect(converse).toHaveBeenCalledTimes(1);
+    const sent = historySeenBy(converse);
+    expect(sent).toContain('What can I do next?');
+    expect(sent).not.toMatch(/strangling/i);
+    expect(sent).not.toContain(en.myraPage.urgent);
+  });
+
+  it('are not sent as history in Spanish either', async () => {
+    act(() => setLanguage('es'));
+    const { converse } = setup();
+    const box = await screen.findByRole('textbox');
+    await userEvent.click(screen.getByRole('radio', { name: /conversación|vista previa/i }));
+
+    await userEvent.type(box, 'Mi esposo me esta estrangulando');
+    await userEvent.click(screen.getByRole('button', { name: es.myraPage.send }));
+    await userEvent.type(box, 'Que puedo hacer ahora');
+    await userEvent.click(screen.getByRole('button', { name: es.myraPage.send }));
+
+    expect(converse).toHaveBeenCalledTimes(1);
+    expect(historySeenBy(converse)).not.toMatch(/estrangul/i);
+  });
+
+  it('still show the person what they wrote, with the notice', async () => {
+    setup();
+    await screen.findByText(/permission is off/i);
+
+    await ask('My husband is strangling me');
+
+    expect(screen.getByText('My husband is strangling me')).toBeInTheDocument();
+    expect(screen.getByText(en.myraPage.urgent)).toBeInTheDocument();
+  });
+});

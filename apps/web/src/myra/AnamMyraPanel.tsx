@@ -21,7 +21,7 @@ import { detectNavigationRequest } from './myraNavigationRequest';
 import { detectDraftRequest } from './myraDraftRequest';
 import { detectUrgentConcern, type UrgentConcern } from '../safety/detectUrgentConcern';
 import { showUrgentHelp, subscribeWrittenConcern } from '../safety/urgentSignal';
-import { markCallUnconfirmed } from './callGuard';
+import { callMayBeOpen, markCallUnconfirmed } from './callGuard';
 import { MAX_CAPTION_TEXT, mergeCaptions, typedCaption, type Caption } from './liveCaptions';
 import { format, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
@@ -34,6 +34,8 @@ type LiveError = keyof Messages['live']['errors'];
 const MAX_SESSION_SECONDS = 150;
 const STARTUP_TIMEOUT_MS = 25_000;
 const STOP_TIMEOUT_MS = 10_000;
+/** How long a panel that is going away waits for a pending start before it stops waiting. */
+const UNMOUNT_STARTUP_BOUND_MS = 30_000;
 // Provisional values (2026-12-07), chosen to protect the monthly minutes.
 const QUIET_WARN_MS = 45_000;
 const QUIET_END_MS = 60_000;
@@ -399,6 +401,11 @@ export default function AnamMyraPanel({
         setText('');
         if (clientRef.current !== null || attemptRef.current !== null || startupPromiseRef.current !== null) {
           void stopInternal('stopped');
+        } else if (guardHeldRef.current || callMayBeOpen()) {
+          // Nothing of the earlier person stays, but the microphone may still be
+          // open: that is true whoever is signed in, so say so.
+          setError('closing');
+          setPhase('error');
         } else {
           setPhase('idle');
           setError(null);
@@ -423,12 +430,27 @@ export default function AnamMyraPanel({
 
   // The shell rebuilt this panel after a page restore while an earlier call could
   // not be confirmed closed: say so, and allow no new call until a reload.
+  const heldForOldCallRef = useRef(false);
   useEffect(() => {
-    if (!microphoneMayBeOpen || phaseRef.current !== 'idle') return;
-    teardownUnconfirmedRef.current = true;
-    setGuardHeld(true);
-    setError('closing');
-    setPhase('error');
+    if (microphoneMayBeOpen) {
+      if (phaseRef.current !== 'idle') return;
+      heldForOldCallRef.current = true;
+      teardownUnconfirmedRef.current = true;
+      setGuardHeld(true);
+      setError('closing');
+      setPhase('error');
+      return;
+    }
+    // The old call has since been confirmed closed: go back to normal, but only
+    // if this panel is still just holding the warning for it.
+    if (!heldForOldCallRef.current) return;
+    heldForOldCallRef.current = false;
+    teardownUnconfirmedRef.current = false;
+    if (phaseRef.current === 'error') {
+      setGuardHeld(false);
+      setError(null);
+      setPhase('idle');
+    }
   }, [microphoneMayBeOpen]);
 
   const active = guardHeld || phase === 'connecting' || phase === 'live' || phase === 'stopping';
@@ -468,16 +490,34 @@ export default function AnamMyraPanel({
       // An earlier teardown already failed or timed out and nothing is left to
       // retry: the session may still be open, so browser speech stays blocked.
       const teardownUnconfirmed = guardHeldRef.current && client === null && startup === null;
+      // From this moment until teardown is positively confirmed, the microphone
+      // may still be on, and whoever builds the next panel must be able to say so.
+      const releaseHold = client !== null || startup !== null ? markCallUnconfirmed() : null;
       // Do not report the attempt stopped or release browser speech until any
       // pending SDK startup has settled and teardown has actually completed. If
       // teardown fails or never settles, keep the server-side attempt guard (it
       // expires server-side) and keep browser speech blocked.
       void (async () => {
         if (startup !== null) {
-          try {
-            await startup;
-          } catch {
-            // A failed startup still needs a teardown attempt below.
+          // A start that never settles must not leave this waiting forever: after
+          // the bound, try to stop once more and leave the warning in place.
+          const settled = await new Promise<boolean>((resolve) => {
+            const bound = window.setTimeout(() => resolve(false), UNMOUNT_STARTUP_BOUND_MS);
+            startup.then(
+              () => {
+                window.clearTimeout(bound);
+                resolve(true);
+              },
+              () => {
+                // A failed startup still needs a teardown attempt below.
+                window.clearTimeout(bound);
+                resolve(true);
+              },
+            );
+          });
+          if (!settled) {
+            if (client !== null) void stopStreamingBounded(client);
+            return;
           }
         }
         if (client !== null) {
@@ -488,6 +528,7 @@ export default function AnamMyraPanel({
           }
         }
         if (teardownUnconfirmed) return;
+        releaseHold?.();
         setMyraSpeechActive(speechSourceId, false);
         if (attempt !== null) {
           await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });

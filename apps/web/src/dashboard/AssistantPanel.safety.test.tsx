@@ -157,3 +157,47 @@ describe('urgent words that are also about a home', () => {
     expect(await screen.findByRole('heading', { name: 'Georgia Courts: landlord and tenant' })).toBeInTheDocument();
   });
 });
+
+/** Review finding A-SAFETY-03: words kept back must never travel as conversation history. */
+describe('urgent words kept back from the text guide', () => {
+  it('are not sent as history with the next ordinary question', async () => {
+    const seen: unknown[] = [];
+    const conversation = {
+      simulated: true as const,
+      converse: vi.fn(async (request: unknown) => {
+        seen.push(request);
+        return null;
+      }),
+    };
+    render(<AssistantPanel conversation={conversation} />);
+
+    await ask('My husband is strangling me');
+    await ask('What can I do next?');
+
+    expect(conversation.converse).toHaveBeenCalledTimes(1);
+    const sent = JSON.stringify(seen);
+    expect(sent).toContain('What can I do next?');
+    expect(sent).not.toMatch(/strangling/i);
+    expect(sent).not.toContain('Please use Urgent help');
+  });
+
+  it('are not sent as history in Spanish either', async () => {
+    act(() => setLanguage('es'));
+    const seen: unknown[] = [];
+    const conversation = {
+      simulated: true as const,
+      converse: vi.fn(async (request: unknown) => {
+        seen.push(request);
+        return null;
+      }),
+    };
+    render(<AssistantPanel conversation={conversation} />);
+    const box = screen.getByRole('textbox');
+
+    await userEvent.type(box, 'Mi esposo me esta estrangulando{Enter}');
+    await userEvent.type(box, 'Que puedo hacer ahora{Enter}');
+
+    expect(conversation.converse).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(seen)).not.toMatch(/estrangul|Ayuda urgente/i);
+  });
+});

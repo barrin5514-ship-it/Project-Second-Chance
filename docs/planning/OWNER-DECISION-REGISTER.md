@@ -997,3 +997,11 @@ builder's recommendation; the owner can still add it). Built after `fc24f69`; in
 The owner approved fixing the Try again problem (sample documents showing "could not be read"). Fix: wait and ask again when
 the server is busy; ask the server once to redo a timed-out read. Details and limits in
 `docs/evidence/PACKAGE-A-SAFETY-CORRECTIONS-2026-12-08.md`. Needs browser and independent verification.
+
+## 2026-12-09, small hours: second review, corrections in progress
+
+Codex's second review of `cbc8cdd` found four more problems with the safety corrections (restore timing, sign-in change,
+withheld words reaching conversation history, a redo hiding a sign-in change), all inside the work the owner approved; they
+are being corrected under the owner's overnight direction. Three more danger sentences are shown to the owner and not added:
+"He will not let me breathe", "Someone is shooting at my daughter", "They have a knife against my throat". The approved
+"Me está ahogando" now also recognises "... en la bañera". Details in the evidence file.

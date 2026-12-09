@@ -215,6 +215,96 @@ describe('a page restored from the back/forward cache while a call would not clo
     expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
   });
 
+  const closing = 'Live session may still be closing. Reload before starting again.';
+  const flush = () =>
+    act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+  it('shows the warning at once while the old call is still closing, not only after it times out', async () => {
+    await goLive();
+    await goToLanding();
+    sdk.client.stopStreaming.mockImplementation(() => new Promise<void>(() => undefined));
+
+    restore();
+    await flush();
+
+    expect(companion()).toBeVisible();
+    expect(status()).toHaveTextContent(closing);
+    expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
+  });
+
+  it('keeps the warning when the old call never finished starting, however long that takes', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      render(<AppShell renderPage={page} />);
+      fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
+      fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+      sdk.client.streamToVideoElement.mockImplementation(() => new Promise<void>(() => undefined));
+      fireEvent.click(screen.getByRole('button', { name: en.live.start }));
+      await flush();
+      await goToLanding();
+
+      restore();
+      await flush();
+      expect(status()).toHaveTextContent(closing);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(40_000);
+      });
+
+      expect(companion()).toBeVisible();
+      expect(status()).toHaveTextContent(closing);
+      expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+      sdk.client.streamToVideoElement.mockImplementation(async () => undefined);
+    }
+  });
+
+  it('keeps the warning, and clears the rest, when the sign-in changes', async () => {
+    await goLive();
+    await typeInCall(words);
+    await goToLanding();
+    sdk.client.stopStreaming.mockImplementation(() => Promise.reject(new Error('teardown-failed')));
+    restore();
+    await flush();
+    expect(status()).toHaveTextContent(closing);
+
+    await act(async () => announceSessionChange());
+
+    expect(companion()).toBeVisible();
+    expect(status()).toHaveTextContent(closing);
+    expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
+    expect(housing()).not.toBeInTheDocument();
+    expect(screen.queryByText(en.live.endedTyped)).not.toBeInTheDocument();
+  });
+
+  it('goes back to normal once the old call is confirmed closed after the restore', async () => {
+    await goLive();
+    await goToLanding();
+    let finish: () => void = () => undefined;
+    sdk.client.stopStreaming.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+
+    restore();
+    await flush();
+    expect(status()).toHaveTextContent(closing);
+
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(companion()).not.toBeVisible();
+  });
+
   it('shows nothing of the kind when the call had closed', async () => {
     await goLive();
     await goToLanding();

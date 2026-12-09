@@ -329,7 +329,12 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
     if (concern !== null) {
       setQuery('');
       setNotice(null);
-      setMessages((current) => [...current, { role: 'you', text: trimmed }, { role: 'myra', text: copy.urgent }]);
+      // Shown to the person, but never sent on as history with a later question.
+      setMessages((current) => [
+        ...current,
+        { role: 'you', text: trimmed, unanswered: true },
+        { role: 'myra', text: copy.urgent },
+      ]);
       reportWrittenConcern(concern);
       showUrgentHelp(concern);
       return;

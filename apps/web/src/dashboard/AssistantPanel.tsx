@@ -161,6 +161,8 @@ const NOTICES: Record<Language, Record<'noReply' | 'noReplyLater' | 'unavailable
 interface ChatEntry {
   readonly role: 'you' | 'myra';
   readonly text: string;
+  /** Kept on screen for the person, never sent on as history with a later question. */
+  readonly withheld?: boolean;
 }
 
 const OUTSIDE_STEPS: readonly OutsideStep[] = ['send-reply', 'attend-court', 'qualified-help'];
@@ -280,7 +282,11 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
     const concern = detectUrgentConcern(question);
     if (concern !== null) {
       replyGeneration.current += 1;
-      setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: copy.urgent }]);
+      setChat((current) => [
+        ...current,
+        { role: 'you', text: question, withheld: true },
+        { role: 'myra', text: copy.urgent, withheld: true },
+      ]);
       setQuery('');
       setError(null);
       setBusy(false);
@@ -320,6 +326,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
     }
     const generation = replyGeneration.current;
     const history: MyraConversationTurn[] = chat
+      .filter((entry) => entry.withheld !== true)
       .slice(-MAX_HISTORY)
       .map((entry) => ({ role: entry.role === 'you' ? 'user' : 'assistant', content: entry.text }));
 

@@ -134,7 +134,7 @@ const DANGER = rules([
   `${PERSON}${DOING} (covering|blocking|plugging) my (mouth|nose|face)\\b`,
   '(me|nos) (esta |estan |estaba )?(tapa|tapando|tapan|tapo|cubre|cubriendo) (la |el )?(boca|cara)\\b',
   // Debts and bills "drowning" someone is a figure of speech; a person doing it is not.
-  '(?<!(deuda|deudas|cuentas|facturas|gastos|impuestos|multas|renta|alquiler|estres) )(me|nos) (esta|estan|estaba|sigue) ahogando\\b(?! en\\b)',
+  '(?<!(deuda|deudas|cuentas|facturas|gastos|impuestos|multas|renta|alquiler|estres) )(me|nos) (esta|estan|estaba|sigue) ahogando\\b(?! en (deuda|deudas|cuentas|facturas|gastos|impuestos|multas|renta|alquiler|trabajo|tareas|papeleo|papeles|problemas|tramites|estres)\\b)',
   '(me|nos) (disparo|dispararon|dispara|disparan)\\b',
   '(me|nos) (esta|estan) (pateando|apuntando con (un|una|el|la) (arma|pistola|cuchillo))',
   '(el|ella) me (patea|pateo|ahoga|esta ahogando)\\b',
