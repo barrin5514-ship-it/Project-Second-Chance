@@ -48,6 +48,12 @@ Recognition works on phrasing and cannot catch everything. The Urgent help butto
 - Alguien está apuñalando a mi hijo ahora
 - My husband is strangling me
 - Mi esposo me está estrangulando
+- He is throttling me
+- Someone is shooting at me
+- He is holding a pillow over my face
+- Me está ahogando
+- Me están ahogando
+- Me tapa la boca y la nariz
 
 ## Does not open urgent help
 

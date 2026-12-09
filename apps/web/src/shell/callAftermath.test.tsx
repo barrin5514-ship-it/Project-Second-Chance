@@ -53,6 +53,7 @@ import AppShell, { type ShellRoute } from './AppShell';
 import { navigateApp } from './appNavigation';
 import { resetBrowserSpeechStateForTests } from '../voice/browserSpeech';
 import { announceSessionChange } from '../session/sessionSignal';
+import { resetCallGuardForTests } from '../myra/callGuard';
 import { en } from '../i18n/messages/en';
 
 beforeEach(() => {
@@ -175,6 +176,51 @@ describe('after a call ends on the landing page', () => {
     window.history.replaceState(null, '', '/');
 
     render(<AppShell renderPage={page} />);
+
+    expect(companion()).not.toBeVisible();
+  });
+});
+
+/** Review finding A-SAFETY-01: a restored page forgot a call that would not close. */
+describe('a page restored from the back/forward cache while a call would not close', () => {
+  const restore = () => {
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    const restored = new Event('pageshow');
+    Object.defineProperty(restored, 'persisted', { value: true });
+    act(() => {
+      window.dispatchEvent(restored);
+    });
+  };
+  afterEach(() => {
+    sdk.client.stopStreaming.mockImplementation(() => Promise.resolve());
+    resetCallGuardForTests();
+  });
+  beforeEach(() => resetCallGuardForTests());
+
+  it('still shows, on the landing page, that the microphone may be on', async () => {
+    await goLive();
+    await goToLanding();
+    sdk.client.stopStreaming.mockImplementation(() => Promise.reject(new Error('teardown-failed')));
+
+    restore();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(companion()).toBeVisible();
+    expect(status()).toHaveTextContent('Live session may still be closing. Reload before starting again.');
+    expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
+  });
+
+  it('shows nothing of the kind when the call had closed', async () => {
+    await goLive();
+    await goToLanding();
+    await endCall();
+
+    restore();
 
     expect(companion()).not.toBeVisible();
   });

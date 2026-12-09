@@ -55,3 +55,55 @@ Test first: 3 of 4 checks in `myra/MyraPage.urgent.test.tsx` failed (the words w
 tests passed (page, conversation mode, language). The fourth check, an ordinary question, passed at once because it
 describes behaviour that must not change. Not yet run with the whole suite or the type check, because a review of
 `9e8121d` was running; builder checks only. This change is outside what that review covers.
+
+## Addendum, 2026-12-09: Codex review of `9e8121d`, changes required
+
+Codex on a clean copy (all five requested commands passed: 4,542-phrase comparison with none lost; 397 related tests; type
+check; 129 files and 1,924 web tests; publication check). Claude's review did not run, because Codex did not pass.
+Separate verdicts:
+
+- **A-12 (microphone): PASS** on source and simulated checks, including already muted, muting that fails, a call still
+  starting, a call that would not close, two panels, no call, and a sign-in change.
+- **Emergency recognition: PASS** against the wording list; 10,300 further generated phrases lost none; 28 ordinary legal
+  sentences did not open urgent help.
+- **Help after a call (H-03/END-03): CHANGES REQUIRED**, two findings, both described by Codex as gaps that already
+  existed and were exposed by its probes, found in simulation only:
+  - **A-SAFETY-01 (high):** if the browser restores a page from its back/forward cache while a call is live and closing it
+    fails, the Myra panel is rebuilt and forgets that the microphone may still be on; on the landing page she is then
+    hidden with no warning.
+  - **A-SAFETY-02 (medium):** the Urgent help panel at the top of the screen keeps the previous person's concern and stays
+    open when the sign-in changes, though the guide and call notice clear.
+
+Nothing was changed after the review; further corrections need the owner's approval.
+
+**For the owner, under the wording rule** (plain present danger, missed, not on the list): "He is throttling me"; "Me
+esta ahogando" and "Me estan ahogando"; "Someone is shooting at me"; "I cannot breathe"; "He is holding a pillow over my
+face"; "Me tapa la boca y la nariz". Known and unchanged: "My boss is choking me with deadlines" opens urgent help.
+
+Not run by Codex: browser tests, a real bfcache or microphone, the emergency links.
+
+## Addendum, 2026-12-09: corrections after Codex's review
+
+Approved by the owner ("Yes, fix all": both findings, and the danger sentences except "I cannot breathe", which the
+builder recommended leaving out because it is as likely a medical or anxiety statement as danger, and would open urgent
+help for "I can't breathe in this heat"). The owner can still add it.
+
+- **A-SAFETY-01:** a small record (`myra/callGuard.ts`) now remembers, for the life of the page, that closing a call
+  failed, never answered, or timed out. If the browser restores the page while that is so, or learns of it just after,
+  the rebuilt Myra panel comes up in the "Live session may still be closing. Reload before starting again" state with
+  no new call allowed, and the shell keeps her on screen, on the landing page too. A restore after a call that closed
+  cleanly is unchanged (nothing shown).
+- **A-SAFETY-02:** the Urgent help panel closes and forgets what it was opened for when the sign-in changes, here or in
+  another tab. Its button stays.
+- **Sentences added** to recognition and to the wording list (now 87): "He is throttling me", "Someone is shooting at
+  me", "He is holding a pillow over my face", "Me está ahogando", "Me están ahogando", "Me tapa la boca y la nariz",
+  and forms of them (shot at, covering the mouth and nose, "Me disparó"). "Me está ahogando en deudas" and
+  "Las deudas me están ahogando" (money words) do not open urgent help; other figurative uses can, as the owner was told.
+
+Test first: 13 checks failed (the restore with a call that would not close failed because the panel was hidden; two for
+the Urgent help panel; ten for wording), then all passed; the two cases that must not change passed at once. One earlier
+negative check, "Las deudas me están ahogando", failed after the new wording and was kept by a narrower rule, not
+removed. Whole web suite: 131 files, 1954 tests passed; type check clean apart from the known missing browser-test package; publication check passed. Builder checks only; no browser test of a real page restore.
+
+Limits: Codex found both gaps in simulation and called them existing gaps; this is checked the same way. Whether a real
+browser restores a page with a live call, and what its microphone does, is not tested and needs the browser check.

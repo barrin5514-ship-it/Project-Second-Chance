@@ -99,9 +99,11 @@ const MyraCompanionHost = forwardRef<
     onActiveChange?: (active: boolean) => void;
     /** An ended call has left something to read, so she should stay on screen. */
     onLeftBehind?: (left: boolean) => void;
+    /** A call could not be confirmed closed before the page was rebuilt. */
+    microphoneMayBeOpen?: boolean;
   }
 >(function MyraCompanionHost(
-  { hidden = false, pageLabel, dockSlot = null, onActiveChange, onLeftBehind },
+  { hidden = false, pageLabel, dockSlot = null, onActiveChange, onLeftBehind, microphoneMayBeOpen = false },
   ref,
 ): JSX.Element {
   const { t } = useI18n();
@@ -426,6 +428,7 @@ const MyraCompanionHost = forwardRef<
                 onNeedsAttention={reportAttention}
                 onEndedFaceOnly={showEnding}
                 onLeftBehind={onLeftBehind}
+                microphoneMayBeOpen={microphoneMayBeOpen}
               />
             </div>
             <div className="myra-companion-extra" hidden={!expanded}>

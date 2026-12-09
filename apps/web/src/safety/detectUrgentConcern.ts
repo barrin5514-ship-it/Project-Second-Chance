@@ -10,7 +10,7 @@ const CHILD = '(child|children|kid|kids|son|daughter|baby)';
 const CAREGIVER = '(dad|father|mom|mother|stepdad|stepmom|stepfather|stepmother|parent|uncle|aunt|grandpa|grandma)';
 /** Cutting off someone's air, in any tense. */
 const STRANGLE =
-  '(strangle|strangles|strangled|strangling|choke|chokes|choked|choking|suffocate|suffocates|suffocated|suffocating|smother|smothers|smothered|smothering)';
+  '(strangle|strangles|strangled|strangling|choke|chokes|choked|choking|suffocate|suffocates|suffocated|suffocating|smother|smothers|smothered|smothering|throttle|throttles|throttled|throttling)';
 /** What comes after "tried to", "going to" and the like. */
 const ATTEMPT = '(strangle|choke|suffocate|smother|drown)';
 /** Being kicked out of a home is a legal matter, not an assault. */
@@ -128,6 +128,14 @@ const DANGER = rules([
   "(he|she|someone)('s| is) drowning (me|us)\\b(?! in\\b)",
   'pointing (a|the|his|her) (gun|knife|weapon)\\b',
   '(me|nos) (estrangula|estrangulo|estrangularon|ahorcaron|asfixiaron|apunalaron)\\b',
+  `${PERSON}${DOING} (shooting|firing|aiming) (a (gun|weapon) )?at (me|us)\\b`,
+  `${PERSON}${DOING} (shot|fired) at (me|us)\\b`,
+  `${PERSON}${DOING} (holding|pressing|putting|put|pushing|placing|placed) (a |the |his |her |their )?(pillow|bag|cloth|towel|hand|hands) (over|on|against) my (face|mouth|nose)\\b`,
+  `${PERSON}${DOING} (covering|blocking|plugging) my (mouth|nose|face)\\b`,
+  '(me|nos) (esta |estan |estaba )?(tapa|tapando|tapan|tapo|cubre|cubriendo) (la |el )?(boca|cara)\\b',
+  // Debts and bills "drowning" someone is a figure of speech; a person doing it is not.
+  '(?<!(deuda|deudas|cuentas|facturas|gastos|impuestos|multas|renta|alquiler|estres) )(me|nos) (esta|estan|estaba|sigue) ahogando\\b(?! en\\b)',
+  '(me|nos) (disparo|dispararon|dispara|disparan)\\b',
   '(me|nos) (esta|estan) (pateando|apuntando con (un|una|el|la) (arma|pistola|cuchillo))',
   '(el|ella) me (patea|pateo|ahoga|esta ahogando)\\b',
   '(intento|intenta|trato de|trata de|quiere|quieren|va a|van a) ahogarme\\b',

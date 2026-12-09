@@ -978,3 +978,16 @@ The owner approved option 1 for B-08: the custody warning stays attached to the 
 "families and children" page stays under custody, divorce and child support, and the existing warning on saved pages is
 kept. The small inconsistency (the warning is absent under divorce and child support) is recorded as row 38 of
 `docs/planning/FUTURE-ENHANCEMENTS-2026-12-06.md`. No code change is authorised for B-08, and none was made.
+
+## 2026-12-09, early morning: review of the package A corrections
+
+Codex passed A-12 and the new wording, and returned two findings on the help-after-a-call item (A-SAFETY-01, high:
+page restore can hide a call that would not close; A-SAFETY-02, medium: the Urgent help panel is not cleared when the
+sign-in changes). Seven danger sentences are shown to the owner under the wording rule. Awaiting the owner's decision;
+nothing changed. Details: `docs/evidence/PACKAGE-A-SAFETY-CORRECTIONS-2026-12-08.md`.
+
+## 2026-12-09, early morning: corrections after review
+
+The owner approved fixing both review findings (A-SAFETY-01 page restore hiding a call that would not close; A-SAFETY-02
+Urgent help panel not cleared at sign-in change) and adding the missed danger sentences, except "I cannot breathe" (the
+builder's recommendation; the owner can still add it). Built after `fc24f69`; independent review still needed.

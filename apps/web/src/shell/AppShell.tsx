@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { subscribeSessionChangeFromElsewhere } from '../session/sessionSignal';
+import { callMayBeOpen, subscribeCallGuard } from '../myra/callGuard';
 import MyraCompanionHost, { type MyraCompanionHandle } from '../myra/MyraCompanionHost';
 import { APP_NAVIGATION_EVENT, setAppNavigator } from './appNavigation';
 import { companionHiddenWhenIdle, renderAppPage, routeKeyForPath, type RouteKey, type ShellRoute } from './appRoutes';
@@ -93,6 +94,9 @@ export default function AppShell({
   const [route, setRoute] = useState<RouteState>(initialRoute);
   const [companionActive, setCompanionActive] = useState(false);
   const [companionLeftBehind, setCompanionLeftBehind] = useState(false);
+  // Set when a restored page lost a call it could not confirm closed.
+  const [microphoneMayBeOpen, setMicrophoneMayBeOpen] = useState(false);
+  const restoredRef = useRef(false);
   const [announcement, setAnnouncement] = useState('');
   const [pageLabel, setPageLabel] = useState<string | undefined>(undefined);
   const [dockSlot, setDockSlot] = useState<HTMLElement | null>(null);
@@ -152,8 +156,12 @@ export default function AppShell({
       flushSync(() => {
         if (!CHECKS_ITSELF.has(routeKey.current)) setPageEpoch((epoch) => epoch + 1);
         setCompanionEpoch((epoch) => epoch + 1);
-        setCompanionActive(false);
-        setCompanionLeftBehind(false);
+        // A call that would not close is not forgotten with the old panel.
+        restoredRef.current = true;
+        const open = callMayBeOpen();
+        setMicrophoneMayBeOpen(open);
+        setCompanionActive(open);
+        setCompanionLeftBehind(open);
         // The old dock target goes with the old page; never pass a detached node on.
         if (!CHECKS_ITSELF.has(routeKey.current)) setDockSlot(null);
       });
@@ -161,11 +169,18 @@ export default function AppShell({
     };
     window.addEventListener('pagehide', hideFrozenPage);
     window.addEventListener('pageshow', onPageShow);
+    // The old panel may only find out after the restore that closing failed.
+    const unsubscribeGuard = subscribeCallGuard(() => {
+      if (!restoredRef.current) return;
+      setMicrophoneMayBeOpen(true);
+      setCompanionActive(true);
+    });
     const unsubscribe = subscribeSessionChangeFromElsewhere(() => {
       if (RELOADS_FOR_OTHER_TABS.has(routeKey.current)) setPageEpoch((epoch) => epoch + 1);
     });
     return () => {
       unsubscribe();
+      unsubscribeGuard();
       window.removeEventListener('pagehide', hideFrozenPage);
       window.removeEventListener('pageshow', onPageShow);
       document.body.removeAttribute('data-session-suspended');
@@ -265,6 +280,7 @@ export default function AppShell({
         dockSlot={dockSlot}
         onActiveChange={setCompanionActive}
         onLeftBehind={setCompanionLeftBehind}
+        microphoneMayBeOpen={microphoneMayBeOpen}
       />
     </CompanionContext.Provider>
   );

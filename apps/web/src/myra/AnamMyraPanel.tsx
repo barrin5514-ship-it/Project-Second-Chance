@@ -21,6 +21,7 @@ import { detectNavigationRequest } from './myraNavigationRequest';
 import { detectDraftRequest } from './myraDraftRequest';
 import { detectUrgentConcern, type UrgentConcern } from '../safety/detectUrgentConcern';
 import { showUrgentHelp, subscribeWrittenConcern } from '../safety/urgentSignal';
+import { markCallUnconfirmed } from './callGuard';
 import { MAX_CAPTION_TEXT, mergeCaptions, typedCaption, type Caption } from './liveCaptions';
 import { format, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
@@ -112,6 +113,7 @@ export default function AnamMyraPanel({
   onNeedsAttention,
   onEndedFaceOnly,
   onLeftBehind,
+  microphoneMayBeOpen = false,
 }: {
   compact?: boolean;
   /** Show only Myra's video face, plus microphone controls while live. Nothing is unmounted. */
@@ -126,6 +128,8 @@ export default function AnamMyraPanel({
   onEndedFaceOnly?: () => void;
   /** An ended call has left something here to read: how to carry on, or urgent help and its links. */
   onLeftBehind?: (left: boolean) => void;
+  /** An earlier panel in this page could not confirm its call closed (the shell rebuilt this one). */
+  microphoneMayBeOpen?: boolean;
 }): JSX.Element {
   const { lang, t } = useI18n();
   const [phase, setPhase] = useState<Phase>('idle');
@@ -274,6 +278,7 @@ export default function AnamMyraPanel({
       startupWatchdogRef.current = null;
     }
     const cleaned = await stopStreamingBounded(client);
+    if (!cleaned) markCallUnconfirmed();
     if (cleaned) {
       if (attempt !== null && attemptRef.current?.id === attempt.id) {
         attemptRef.current = null;
@@ -319,6 +324,7 @@ export default function AnamMyraPanel({
         setGuardHeld(true);
       }
       startupWatchdogRef.current = window.setTimeout(() => {
+        markCallUnconfirmed();
         if (!mountedRef.current) return;
         setGuardHeld(true);
         setError('closing');
@@ -341,7 +347,10 @@ export default function AnamMyraPanel({
     if (client !== null) {
       cleanupFailed = !(await stopStreamingBounded(client));
     }
-    if (cleanupFailed) teardownUnconfirmedRef.current = true;
+    if (cleanupFailed) {
+      teardownUnconfirmedRef.current = true;
+      markCallUnconfirmed();
+    }
     clientRef.current = null;
     if (!cleanupFailed) {
       if (attempt !== null) await releaseAttempt();
@@ -412,6 +421,16 @@ export default function AnamMyraPanel({
     );
   }, [guardHeld, phase, speechSourceId]);
 
+  // The shell rebuilt this panel after a page restore while an earlier call could
+  // not be confirmed closed: say so, and allow no new call until a reload.
+  useEffect(() => {
+    if (!microphoneMayBeOpen || phaseRef.current !== 'idle') return;
+    teardownUnconfirmedRef.current = true;
+    setGuardHeld(true);
+    setError('closing');
+    setPhase('error');
+  }, [microphoneMayBeOpen]);
+
   const active = guardHeld || phase === 'connecting' || phase === 'live' || phase === 'stopping';
   useEffect(() => {
     onActiveChange?.(active);
@@ -463,7 +482,10 @@ export default function AnamMyraPanel({
         }
         if (client !== null) {
           const cleaned = await stopStreamingBounded(client);
-          if (!cleaned) return;
+          if (!cleaned) {
+            markCallUnconfirmed();
+            return;
+          }
         }
         if (teardownUnconfirmed) return;
         setMyraSpeechActive(speechSourceId, false);

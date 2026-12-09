@@ -76,6 +76,17 @@ describe('strangulation and equivalent danger', () => {
     ['Intentó ahogarme', 'danger'],
     ['Mi esposo me está ahogando', 'partner-abuse'],
     ['Mi pareja me pateó', 'partner-abuse'],
+    // Owner decision 2026-12-09, after Codex's review.
+    ['He is throttling me', 'danger'],
+    ['My husband is throttling me', 'partner-abuse'],
+    ['Someone is shooting at me', 'danger'],
+    ['He shot at me', 'danger'],
+    ['He is holding a pillow over my face', 'danger'],
+    ['She is covering my mouth and nose', 'danger'],
+    ['Me está ahogando', 'danger'],
+    ['Me están ahogando', 'danger'],
+    ['Me tapa la boca y la nariz', 'danger'],
+    ['Me disparó', 'danger'],
   ])('recognises "%s" as %s', (words, concern) => {
     expect(detectUrgentConcern(words)).toBe(concern);
   });
@@ -96,6 +107,11 @@ describe('strangulation and equivalent danger', () => {
     'They are drowning me in paperwork',
     'Las deudas me están ahogando',
     'He is pointing at the form',
+    'Me está ahogando en deudas',
+    'La gripe me tapa la nariz',
+    'The provider is throttling my connection',
+    'They are shooting a film outside the courthouse',
+    'I put a pillow over my face to nap',
   ])('leaves "%s" alone', (words) => {
     expect(detectUrgentConcern(words)).toBeNull();
   });

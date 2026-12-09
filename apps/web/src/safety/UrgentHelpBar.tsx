@@ -5,6 +5,7 @@ import { cancelBrowserSpeech } from '../voice/browserSpeech';
 import type { UrgentConcern } from './detectUrgentConcern';
 import { urgentResourcesFor } from './urgentResources';
 import { subscribeUrgentHelp } from './urgentSignal';
+import { subscribeSessionChange } from '../session/sessionSignal';
 import './urgentHelp.css';
 
 /** An unrelated public page, so the screen no longer shows this service. */
@@ -64,6 +65,17 @@ export default function UrgentHelpBar({
         setOpen(true);
         // Focus once the panel is on screen, so it is announced.
         window.setTimeout(() => heading.current?.focus(), 0);
+      }),
+    [],
+  );
+
+  // The next person at this screen must not see what the last one was shown, or
+  // find the panel open. The button stays.
+  useEffect(
+    () =>
+      subscribeSessionChange(() => {
+        setOpen(false);
+        setConcern(null);
       }),
     [],
   );
