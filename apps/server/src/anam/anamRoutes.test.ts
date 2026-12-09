@@ -49,6 +49,8 @@ function harness(options: {
    */
   capSeconds?: number;
   restartCooldownMs?: number;
+  /** Production wiring: a token is minted only for a signed-in account. */
+  requireSignIn?: boolean;
   auth?: boolean;
   accountLifecycle?: Parameters<typeof createApp>[0]['accountLifecycle'];
 } = {}): ReturnType<typeof createApp> & {
@@ -97,6 +99,7 @@ function harness(options: {
     anam: {
       available: options.available ?? true,
       maxSessionSeconds: options.capSeconds ?? 150,
+      ...(options.requireSignIn === true ? { requireSignIn: true } : {}),
       mint: options.mint ?? (async () => ({ ok: true, token: FAKE_TOKEN })),
     },
   });
@@ -811,5 +814,39 @@ describe('GET /api/anam/usage', () => {
     expect(stopped.status).toBe(503);
     expect(stopped.body).toEqual({ error: 'unavailable' });
     expect(stopped.headers['cache-control']).toBe('no-store');
+  });
+});
+
+describe('POST /api/anam/session-token when a signed-in account is required', () => {
+  it('refuses a browser with no signed-in account before any provider contact', async () => {
+    let mints = 0;
+    const app = harness({
+      requireSignIn: true,
+      mint: async () => {
+        mints += 1;
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const auth = await bootstrap(app);
+    const res = await post(app, auth, {});
+    expect(res.status).toBe(401);
+    expect(mints).toBe(0);
+    expect(JSON.stringify(res.body)).not.toContain(FAKE_TOKEN);
+    expect(app.usage?.read(Date.UTC(2026, 11, 4, 0, 0, 1)).daily.usedSeconds ?? 0).toBe(0);
+  });
+
+  it('still mints for a signed-in account that started a browser session', async () => {
+    const app = harness({ requireSignIn: true, capSeconds: 270 });
+    const agent = await signIn(app);
+    const boot = await agent.get('/api/avatar/bootstrap').set('Host', '127.0.0.1:3001');
+    const csrf = String((boot.body as { csrfToken?: string }).csrfToken ?? '');
+    const res = await agent
+      .post('/api/anam/session-token')
+      .set('Host', '127.0.0.1:3001')
+      .set('Origin', LOCAL_ORIGINS[0])
+      .set('x-psc-csrf', csrf)
+      .send({});
+    expect(res.status).toBe(200);
+    expect(res.body.token).toBe(FAKE_TOKEN);
   });
 });

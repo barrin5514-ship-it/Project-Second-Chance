@@ -572,6 +572,8 @@ const app = createApp({
     available: anamService.available,
     // The same value the usage ledger reserves per start (single source: config).
     maxSessionSeconds: anamConfig.persona.maxSessionLengthSeconds,
+    // A live conversation is for a signed-in account only.
+    requireSignIn: true,
     mint: (endUserId) => anamService.mint(endUserId),
   },
   ...(anamUsage === null ? {} : { anamUsage }),

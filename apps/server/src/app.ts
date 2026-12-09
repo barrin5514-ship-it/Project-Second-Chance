@@ -72,6 +72,12 @@ export interface AppDependencies {
      * ledger reserves per start; returned to the browser with every token.
      */
     readonly maxSessionSeconds?: number;
+    /**
+     * When true (production wiring) a live token is minted only for a signed-in
+     * account. Without authentication configured the loopback-only prototype
+     * rules apply unchanged.
+     */
+    readonly requireSignIn?: boolean;
     mint(endUserId: string): Promise<AnamMintResult>;
   };
   /** Durable live-Anam usage ledger. Missing or failing means live Anam is unavailable. */
@@ -359,16 +365,26 @@ export function createApp(deps: AppDependencies): Express {
       return;
     }
 
-    const authorized = authorizePost(req, res);
-    if (authorized === null) return;
-    const { sessionId } = authorized;
+    const proceed = (): void => {
+      const authorized = authorizePost(req, res);
+      if (authorized === null) return;
+      const { sessionId } = authorized;
 
-    if (deps.anam === undefined || !deps.anam.available) {
-      res.status(503).json(GENERIC.unavailable);
+      if (deps.anam === undefined || !deps.anam.available) {
+        res.status(503).json(GENERIC.unavailable);
+        return;
+      }
+
+      void handleAnamMint(req, res, deps, sessionId, anamAttempts);
+    };
+
+    // A signed-in account is checked first, before anything is reserved or any
+    // provider is contacted. requireAuth answers 401 itself when nobody is signed in.
+    if (deps.anam?.requireSignIn === true && deps.auth !== undefined) {
+      deps.auth.requireAuth(req, res, proceed);
       return;
     }
-
-    void handleAnamMint(req, res, deps, sessionId, anamAttempts);
+    proceed();
   });
 
   /**
