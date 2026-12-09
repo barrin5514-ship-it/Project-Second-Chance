@@ -12,7 +12,7 @@ import { mountHealthRoute, mountReadinessRoute } from './health/health.routes';
 import { mintSessionToken, type FetchLike } from './avatar/nuanceGateway';
 import type { AnamMintResult } from './anam/anamGateway';
 import { ANAM_TOKEN_TTL_MS } from './anam/anamGateway';
-import { ANAM_MAX_SESSION_SECONDS } from './anam/anamConfig';
+import { ANAM_MAX_SESSION_SECONDS } from './anam/anamLimits';
 import type { AnamUsageStore } from './anam/anamUsageStore';
 import {
   CSRF_HEADER,

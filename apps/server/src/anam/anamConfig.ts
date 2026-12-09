@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'dotenv';
 import { PROJECT_ROOT } from '../config';
+import { ANAM_MAX_SESSION_SECONDS, ANAM_MIN_SESSION_SECONDS } from './anamLimits';
 
 /** Fixed, non-secret Anam persona configuration for the classroom demo. */
 export interface AnamPersonaSettings {
@@ -61,14 +62,7 @@ const DEFAULTS = Object.freeze({
 
 const KEY_NAME = 'ANAM_API_KEY';
 
-/**
- * Anam's Starter plan ends any conversation at 5 minutes (300 s) and gives no
- * warning. The app ends its own sessions at 4:30 so it, not the provider, makes
- * the ending. The server is the single source of truth for this value: it is
- * reserved in the usage ledger and returned to the browser with every token.
- */
-export const ANAM_MAX_SESSION_SECONDS = 270;
-export const ANAM_MIN_SESSION_SECONDS = 30;
+export { ANAM_MAX_SESSION_SECONDS, ANAM_MIN_SESSION_SECONDS };
 
 function nonEmpty(value: string | undefined, max = 500): string | null {
   if (typeof value !== 'string') return null;
