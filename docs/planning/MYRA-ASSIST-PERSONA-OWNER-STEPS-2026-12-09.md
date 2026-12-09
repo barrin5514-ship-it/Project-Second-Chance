@@ -243,3 +243,153 @@ Not added in this stage, on purpose: `/account` (sign-in, sign-out, delete accou
 ## 5. Rollback
 
 Remove `highlight_control`, `press_control` and `get_page_state` from the persona's tools (and restore the previous `navigate_to_section` description) and delete the prompt paragraph. The application keeps working: the switch stays off and any tool call that does arrive is answered with the confirm-first card or a rejection.
+
+## 6. Stage 3 — interactive website tour (2026-12-09, append-only)
+
+This section was added on 2026-12-09 for stage 3. Sections 0 to 5 above are unchanged except that one control id, `myra.written-guide`, was added to the `highlight_control` list and the table in section 4 so the tour can point at Myra's written guide. If you already pasted the stage 1 `highlight_control` JSON into Anam Lab, **replace it with the current text in section 1b**.
+
+### 6.1 What it does
+
+- Myra can walk a person through the site: **Start tour** (eight stops) or **Guided demo** (seven stops, about four minutes, for the presentation). Each stop opens a section, outlines one control, and shows the stop's text in the page. The app checks the route, the heading and the outlined control **before** it says the stop is shown and **before** it tells Myra anything.
+- Tour wording comes only from text already on the site. Nothing is invented.
+- Controls on screen (and spoken): Start tour, Guided demo, Back, Pause or Resume, Next (or Finish), Stop, and **Escape**. Progress is announced politely ("Tour stop 3 of 8: ..."). The outline stands still when reduced motion is on. The tour never moves keyboard focus by itself.
+- It only starts after the person turns on **Let Myra guide me around the site** (or, in the written guide, **Let the guide show me around**) and presses a start button, or asks for it. Turning guidance off, Stop, Escape, ending the call, signing out, urgent help (typed or spoken) and leaving the page all end the tour at once and clear its state. Nothing is saved anywhere.
+- A stop that cannot be verified ends the whole tour and says so ("The tour has stopped at stop N of M; no later stop was shown."). Myra is told, and must not describe it as shown.
+- **Myra's written guide** (no video, no microphone, no provider, no network) can do the same through the same checked route. Typing or pressing **Show me around**, **Take me to Legal Help** or **Guided demo** works with the switch on; with it off, the page asks first and the tour will not start. This is also the presentation fallback if the live call cannot be used.
+
+### 6.2 The stops
+
+**Start tour** (`site_tour`): the person presses Next for every stop (no automatic advance).
+
+| # | Stop id | Section | Control outlined | Title (English) | Seconds |
+|---|---|---|---|---|---|
+| 1 | `dashboard` | `dashboard` | `home.task-cards` | Welcome | 30 |
+| 2 | `document_review` | `document_review` | `docs.tab.review` | Document review | 30 |
+| 3 | `employment_notice` | `employment_notice` | `docs.tab.employment` | Employment notice walkthrough | 30 |
+| 4 | `action_plan` | `action_plan` | `plan.step-list` | Your action plan | 30 |
+| 5 | `legal_support` | `legal_support` | `nav.legal-support` | Legal Support Center | 30 |
+| 6 | `court_records` | `court_records` | `nav.court-records` | Finding court records | 30 |
+| 7 | `privacy` | `privacy` | `nav.privacy` | Privacy and your data | 30 |
+| 8 | `myra` | `myra` | `myra.written-guide` | Myra, your guide | 30 |
+
+**Guided demo** (`guided_demo`): moves on by itself at each stop's seconds (Next, Back, Pause and Stop still work). 240 seconds in all (4 minutes). "Document assistance" is the review and employment stops (90 seconds).
+
+| # | Stop id | Section | Control outlined | Title (English) | Seconds |
+|---|---|---|---|---|---|
+| 1 | `demo.intro` | (stays on the current page) | none | Myra | 20 |
+| 2 | `demo.dashboard` | `dashboard` | `home.task-cards` | Welcome | 30 |
+| 3 | `demo.review` | `document_review` | `docs.tab.review` | Document review | 30 |
+| 4 | `demo.employment` | `employment_notice` | `docs.tab.employment` | Employment notice walkthrough | 60 |
+| 5 | `demo.plan` | `action_plan` | `plan.step-list` | Your action plan | 45 |
+| 6 | `demo.legal` | `legal_support` | `nav.legal-support` | Legal Support Center | 30 |
+| 7 | `demo.wrap` | (stays on the current page) | none | What to know | 25 |
+
+### 6.3 Four client tools to add in Anam Lab (exact JSON)
+
+Add these four **in addition to** the tools in section 1. Paste each block exactly. Each description carries its Spanish sentence after "En español:".
+
+**6.3a start_tour**
+
+```json
+{
+  "type": "client",
+  "name": "start_tour",
+  "description": "Start a guided tour of this website for the person, only after they have asked to be shown around and have turned on \"Let Myra guide me around the site\". Use \"site_tour\" for a walk through every section, or \"guided_demo\" for the short presentation demo (about four minutes, fictional data only). The app opens each stop and checks it before it says so. Narrate only the stop named in the reply, in your own short words, using its narration text; never describe a stop that has not been confirmed. The reply has a status. Say a stop is showing only when the status is done and the reply names that stop; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed. The tour ends by itself if anything cannot be confirmed. En español: Inicie el recorrido guiado solo si la persona pidió que se lo muestren y activó \"Dejar que Myra me guíe por el sitio\". Cuente solo la parada que indique la respuesta.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "tour": {
+        "type": "string",
+        "enum": [
+          "site_tour",
+          "guided_demo"
+        ],
+        "description": "site_tour is the walk through every section. guided_demo is the short presentation demo."
+      }
+    },
+    "required": [
+      "tour"
+    ]
+  }
+}
+```
+
+**6.3b tour_next**
+
+```json
+{
+  "type": "client",
+  "name": "tour_next",
+  "description": "Move the running tour to its next stop, after the person says next, asks to continue or is ready for more. The app opens the next stop and checks it before it says so. Narrate only the stop named in the reply. The reply has a status. Say a stop is showing only when the status is done and the reply names that stop; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed. The tour ends by itself if anything cannot be confirmed. En español: Pase a la siguiente parada del recorrido cuando la persona lo pida.",
+  "parameters": {
+    "type": "object",
+    "properties": {}
+  }
+}
+```
+
+**6.3c tour_stop**
+
+```json
+{
+  "type": "client",
+  "name": "tour_stop",
+  "description": "End the running tour right away. Use it whenever the person asks to stop, pause the tour or leave it, in any words. Nothing on any page is changed. The reply has a status. Say a stop is showing only when the status is done and the reply names that stop; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed. The tour ends by itself if anything cannot be confirmed. En español: Termine el recorrido de inmediato cuando la persona pida detenerlo.",
+  "parameters": {
+    "type": "object",
+    "properties": {}
+  }
+}
+```
+
+**6.3d tour_status**
+
+```json
+{
+  "type": "client",
+  "name": "tour_status",
+  "description": "Ask whether a tour is running and which stop is open. It returns no page text and no personal details. The reply has a status. Say a stop is showing only when the status is done and the reply names that stop; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed. The tour ends by itself if anything cannot be confirmed. En español: Pregunte si hay un recorrido en curso y qué parada está abierta.",
+  "parameters": {
+    "type": "object",
+    "properties": {}
+  }
+}
+```
+
+`start_tour` takes a `tour` of `site_tour` or `guided_demo` (the only two tours that exist). `tour_next`, `tour_stop` and `tour_status` take no parameters. Every result is JSON with a `status` of `done`, `failed`, `rejected`, `needs_confirmation` or `declined`, a plain `detail`, and what the app verified. Nothing in a result is a save, a send or a change to any page.
+
+### 6.4 Additions to Myra's system prompt (append after section 2's text)
+
+> Website tour. If the person asks to be shown around, or asks for the demo, and they have turned on the switch, use start_tour with the tour they asked for ("site_tour" for the walk through the sections, "guided_demo" for the short demo). Use tour_next only when they say next or ask to continue, tour_stop when they ask to stop or pause in any words, and tour_status if you are unsure where the tour is. Never start a tour the person did not ask for and never ask the app to turn the switch on for them.
+>
+> Messages from the app that begin "Tour stop" are true: that stop is open and the app verified it. Say, in your own short words and in the person's language, what that stop is for, using only the text in the message. Do not describe other parts of the screen, later stops, or anything you were not told. If the message says the tour stopped or finished, say so and describe no more stops. If a tour result says "failed", say the tour stopped and that nothing after that point was shown. A tour never saves, changes, sends or deletes anything, and you must not say it does. Never give legal advice or say what will happen in a case.
+
+### 6.5 Test checklist for the owner's next authorised live session
+
+Fictional data only. A call is capped at 150 seconds (and ends after 60 seconds with no talking or typing), so do **not** expect a whole demo in one call: use the written guide for the full 4-minute demo and use the live call for the first few stops. Stop and report if any step fails; do not retry in a loop.
+
+1. Start a call. The switch is **off**. Say "show me around": no tour starts; Myra says guidance must be on. Turn it **on** yourself.
+2. Say "show me around". The Start tour area shows "Tour stop 1 of 8: Welcome", the cards are outlined, and Myra narrates only that stop. She must not describe later pages.
+3. Press **Next** (button), then say "next". Each stop opens the right page, outlines its control and Myra narrates that stop only. Press **Back** once: it goes back one stop.
+4. Press **Pause**: the progress line says paused. Press **Resume**.
+5. Say "stop the tour" in your own words. The tour ends, the outline clears and Myra says it stopped and describes no more stops.
+6. Start it again, then press **Escape**: the tour ends. Start it again and turn the switch **off**: the tour ends at once.
+7. Say "start the guided demo". Stop 1 of 7 shows. It should move on by itself at about 20 seconds. Expect the call cap (150 seconds) or quiet timer to end the call part-way through; that is the known limit, not a failure. The tour must end with the call and show no tour state in the next call.
+8. In a new call, start a tour then **type** a safety phrase of your own choosing: urgent help opens, the microphone pauses, the tour ends and the switch shows **off**.
+9. With reduced motion on in your operating system, start a tour: the outline does not pulse.
+10. In the written guide (no call at all): turn on **Let the guide show me around**, press **Show me around** and **Next** twice, then press **Guided demo** and watch the first three stops. Turn off Wi-Fi first if you like: it must work with no network. Typed "take me to legal help" opens Legal Support with no card when the switch is on, and shows a card first when it is off.
+11. In the written guide, press **Read aloud**: it reads in the browser's own voice and is labelled "Local browser read-aloud, not Myra".
+12. After the session, check the Anam dashboard shows no session still active, and note the minutes used.
+
+Record what the screen did and what Myra said at each step. Any claim from Myra about a stop that the screen did not show is a prompt problem to fix in 6.4, not an application pass.
+
+### 6.6 Known limits
+
+- A live call is capped at 150 seconds and ends after 60 seconds of silence, so the four-minute demo cannot finish inside one call. The written guide has no such cap and is the presentation route.
+- The tour reads and outlines; it cannot press, save or edit. Document assistance in the demo is the existing review and employment pages and their tabs; it does not open a stage-2 flow.
+- Pressing Escape while focus is elsewhere inside Myra's panel may also minimise the panel.
+- Nothing about a tour is kept: reloading the page ends it.
+
+### 6.7 Rollback
+
+Remove `start_tour`, `tour_next`, `tour_stop` and `tour_status` from the persona's tools and delete the 6.4 paragraphs. The app keeps working: the written guide's tour needs no persona change, and a tool call that still arrives is answered by the app.

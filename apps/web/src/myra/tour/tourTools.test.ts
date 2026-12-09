@@ -2,6 +2,9 @@
  * Anam client tools for the tour: the definitions Myra's persona needs and the
  * handlers that answer them. Every reply is a guarded, verified JSON result.
  */
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/messages/es';
 import { createAssistAuthorization } from '../assist/authorization';
@@ -9,7 +12,7 @@ import { doneResult, evidence, notDone } from '../assist/result';
 import { allLiveTools } from '../assist/tools';
 import type { ActionResult } from '../assist/types';
 import type { TourController } from './controller';
-import { TOUR_IDS } from './script';
+import { TOURS, TOUR_IDS, titleFor } from './script';
 import { allToolsWithTour, registerTourTools, tourTools } from './tourTools';
 
 type Tool = {
@@ -186,5 +189,37 @@ describe('the tour tool handlers', () => {
     expect(await call('tour_status')).toMatchObject({ status: 'failed' });
     tour.start.mockRejectedValueOnce(new Error('boom'));
     expect(await call('start_tour', { tour: 'site_tour' })).toMatchObject({ status: 'failed' });
+  });
+});
+
+describe('the owner steps document', () => {
+  const doc = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../docs/planning/MYRA-ASSIST-PERSONA-OWNER-STEPS-2026-12-09.md'),
+    'utf8',
+  ).replace(/\r\n/g, '\n');
+  const stage3 = doc.slice(doc.indexOf('## 6. Stage 3'));
+
+  it('has a dated stage 3 section', () => {
+    expect(doc).toContain('## 6. Stage 3');
+    expect(stage3).toContain('2026-12-09');
+  });
+
+  it('copies the exact JSON of every tour tool, in the stage 3 section', () => {
+    for (const tool of tourTools()) expect(stage3).toContain(JSON.stringify(tool, null, 2));
+  });
+
+  it('lists every stop of both tours by id and English title', () => {
+    for (const id of TOUR_IDS) {
+      for (const stop of TOURS[id].stops) {
+        expect(stage3).toContain('`' + stop.id + '`');
+        expect(stage3).toContain(titleFor(stop, 'en'));
+      }
+    }
+  });
+
+  it('explains the call caps and the rollback', () => {
+    expect(stage3).toMatch(/150 seconds/);
+    expect(stage3).toMatch(/60 seconds/);
+    expect(stage3).toMatch(/### 6\.\d Rollback/);
   });
 });
