@@ -1,4 +1,8 @@
 import type { Messages } from './en';
+import { DEFAULT_SESSION_SECONDS, formatClock } from '../../myra/sessionLimit';
+
+/** The length of one live conversation (4:30), written once, from the app's own limit. */
+const SESSION_CLOCK = formatClock(DEFAULT_SESSION_SECONDS);
 
 /**
  * Spanish interface catalog (neutral Latin American Spanish, formal "usted").
@@ -193,7 +197,7 @@ export const es: Messages = {
   live: {
     disclosureLead: 'Avatar de IA en vivo de Anam',
     disclosure:
-      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Esta página termina cada sesión a los 2:30, con un temporizador de su navegador.',
+      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Esta página termina cada sesión a los ' + SESSION_CLOCK + ', con un temporizador de su navegador.',
     voiceLanguageNote:
       'Myra le saluda en español y se le pide que responda en español. Usa la misma voz que en inglés, así que puede notarse el acento. La guía de texto sigue el idioma que eligió.',
     greeting:
@@ -205,7 +209,11 @@ export const es: Messages = {
     openDraftDescription: 'Abrir Asistencia con documentos para empezar un borrador',
     statusIdle: 'Sin conexión. Iniciar es su decisión.',
     statusConnecting: 'Conectando el avatar en vivo y pidiendo permiso para el micrófono...',
-    statusLive: 'En vivo. {mic} Quedan {seconds} s.',
+    statusLive: 'En vivo. {mic}',
+    timeLeft: 'Tiempo restante: {time}',
+    timeWarning:
+      'Quedan unos {seconds} segundos. Esta conversación terminará sola a los {limit}. Cuando termine, pulse “Continuar con Myra” para seguir.',
+    endedLimit: 'La conversación llegó a su límite de tiempo ({limit}) y terminó. La guía de texto de abajo sigue disponible.',
     micMuted: 'Micrófono silenciado.',
     micOn: 'Micrófono encendido.',
     statusStopping: 'Terminando la sesión en vivo y cerrando la conexión...',
@@ -220,6 +228,17 @@ export const es: Messages = {
       'Acepto una sesión con el avatar en vivo de Anam. Entiendo que Anam recibe el audio de mi micrófono y los mensajes que escribo para crear la voz y la cara animada de Myra; mi cámara permanece apagada; esto es una IA, no una persona; usaré solo información sintética y no ingresaré información personal ni legal real; y puedo terminar la sesión en cualquier momento.',
     start: 'Iniciar la conversación en vivo',
     startNew: 'Iniciar una nueva sesión en vivo',
+    continueButton: 'Continuar con Myra',
+    continueHeading: 'Continuar con Myra',
+    continueIntro:
+      'Una conversación nueva es una sesión en vivo nueva. Solo empieza cuando usted marca la casilla de consentimiento y pulsa Iniciar, y Myra no recuerda la anterior. Puede darle una nota breve para que sepa dónde estaba.',
+    continueNoteLabel: 'La nota, tal como se enviaría (en inglés, que es como se le dice a Myra):',
+    continueIncludeSaid: 'Incluir también lo último que dije (aparece en la nota)',
+    continueSendNote: 'Enviar esta nota a Myra',
+    continueAnamReceives:
+      'Si la marca, Anam recibe la nota, igual que cualquier cosa que escriba a Myra. La nota solo se guarda en esta pestaña del navegador y se descarta a los 10 minutos, al cerrar sesión o salir de la página, o si surge algo urgente.',
+    continueNext: 'Después: marque la casilla de consentimiento y pulse “Iniciar una nueva sesión en vivo”.',
+    continueCancel: 'No continuar',
     connecting: 'Conectando...',
     ending: 'Terminando...',
     end: 'Terminar la conversación en vivo',

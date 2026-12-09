@@ -411,8 +411,9 @@ describe('every end of a call points to the text guide', () => {
       });
     }],
     ['the time limit', async () => {
-      // Typing keeps the call from ending for quiet first.
-      for (let step = 0; step < 4; step += 1) {
+      // Typing keeps the call from ending for quiet first. Changed 2026-12-09: the limit is now
+      // 270 s (4:30), not 150 s, so up to eight 40-second steps are allowed (it ends in the seventh).
+      for (let step = 0; step < 8; step += 1) {
         await pass(40);
         if (screen.queryByLabelText(en.live.textLabel) === null) return;
         await act(async () => type('still here'));

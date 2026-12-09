@@ -5,8 +5,8 @@ import { es } from '../i18n/messages/es';
 
 describe('live call disclosure', () => {
   it('states the session limit without naming a free plan', () => {
-    expect(en.live.disclosure).toContain('This page ends each session after 2:30, using a timer in your browser.');
-    expect(es.live.disclosure).toContain('Esta página termina cada sesión a los 2:30, con un temporizador de su navegador.');
+    expect(en.live.disclosure).toContain('This page ends each session after 4:30, using a timer in your browser.');
+    expect(es.live.disclosure).toContain('Esta página termina cada sesión a los 4:30, con un temporizador de su navegador.');
     expect(`${en.live.disclosure} ${es.live.disclosure}`).not.toMatch(/free|gratuit/i);
   });
 

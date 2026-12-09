@@ -25,13 +25,15 @@ import { callMayBeOpen, markCallUnconfirmed } from './callGuard';
 import { MAX_CAPTION_TEXT, mergeCaptions, typedCaption, type Caption } from './liveCaptions';
 import { format, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
+import { DEFAULT_SESSION_SECONDS, formatClock, normalizeSessionSeconds, warningLeadSeconds } from './sessionLimit';
+import { useContinuity } from './useContinuity';
+import ContinueWithMyra from './ContinueWithMyra';
 import './anamTheme.css';
 
 type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
 /** Alerts are kept as catalog keys so they follow the selected language. */
 type LiveError = keyof Messages['live']['errors'];
 
-const MAX_SESSION_SECONDS = 150;
 const STARTUP_TIMEOUT_MS = 25_000;
 const STOP_TIMEOUT_MS = 10_000;
 /** How long a panel that is going away waits for a pending start before it stops waiting. */
@@ -103,7 +105,7 @@ const PAGE_NAMES_ES: Record<string, string> = {
  * Live Myra avatar panel. It does not start, connect or use the microphone
  * until the user explicitly presses Start. The API key stays on the server;
  * this component only receives a short-lived token. Free-tier limits are
- * respected by a 150-second cap, single session and no automatic session-start
+ * respected by a server-held 4:30 cap (270 s), single session and no automatic session-start
  * retries. The SDK may restore a dropped WebRTC transport inside the same
  * session; that does not mint another token or start another billable session.
  */
@@ -137,7 +139,11 @@ export default function AnamMyraPanel({
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<LiveError | null>(null);
   const [muted, setMuted] = useState(false);
-  const [remaining, setRemaining] = useState(MAX_SESSION_SECONDS);
+  const [remaining, setRemaining] = useState(DEFAULT_SESSION_SECONDS);
+  /** This conversation's length, as the server granted it. */
+  const [limitSeconds, setLimitSeconds] = useState(DEFAULT_SESSION_SECONDS);
+  /** Set once, about 30 s before the end; it is a single notice, not a countdown. */
+  const [timeWarning, setTimeWarning] = useState(false);
   const [text, setText] = useState('');
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [consented, setConsented] = useState(false);
@@ -186,11 +192,35 @@ export default function AnamMyraPanel({
   const stoppingRef = useRef(false);
   const lastActivityRef = useRef(0);
   const [quiet, setQuiet] = useState(false);
-  const [endedBy, setEndedBy] = useState<'quiet' | 'hidden' | null>(null);
+  const [endedBy, setEndedBy] = useState<'quiet' | 'hidden' | 'limit' | null>(null);
   const noteActivity = useCallback(() => {
     lastActivityRef.current = Date.now();
     setQuiet(false);
   }, []);
+  /** The optional note for a new conversation: in memory only, see useContinuity. */
+  const continuity = useContinuity({
+    phase,
+    sessionReady,
+    urgentActive: urgent !== null,
+    captions,
+    endedBy,
+    send: (note) => {
+      try {
+        clientRef.current?.sendUserMessage(note);
+        // Its echo in the history is not a request from the person.
+        typedHandledRef.current.push(note.slice(0, MAX_CAPTION_TEXT).toLowerCase());
+        noteActivity();
+        return clientRef.current !== null;
+      } catch {
+        return false;
+      }
+    },
+    // The note already asks Myra to welcome the person back.
+    onSent: () => {
+      greetedRef.current = true;
+    },
+  });
+  const discardContinuity = continuity.discard;
   // Set once a live teardown fails or times out. The client is dropped at that
   // point, so no later stop can confirm teardown; only a reload clears it.
   const teardownUnconfirmedRef = useRef(false);
@@ -392,6 +422,7 @@ export default function AnamMyraPanel({
         setPendingAction(null);
         setConsented(false);
         setCaptions([]);
+        discardContinuity();
         // The next person at this screen must not see what the last one said.
         setUrgent(null);
         setResourceTopics([]);
@@ -411,7 +442,7 @@ export default function AnamMyraPanel({
           setError(null);
         }
       }),
-    [clearTimers, forgetOutside, stopInternal],
+    [clearTimers, discardContinuity, forgetOutside, stopInternal],
   );
 
   // Myra may speak from the moment a live session starts connecting until its
@@ -567,9 +598,13 @@ export default function AnamMyraPanel({
     setSessionReady(false);
     setAskForWords(false);
     streamedRef.current = new Map();
-    setRemaining(MAX_SESSION_SECONDS);
+    setRemaining(DEFAULT_SESSION_SECONDS);
+    setLimitSeconds(DEFAULT_SESSION_SECONDS);
+    setTimeWarning(false);
     setQuiet(false);
     setEndedBy(null);
+    // A ticked note now waits for the new session to be ready; nothing is sent yet.
+    continuity.takeForStart();
 
     startupTimerRef.current = window.setTimeout(() => {
       if (generation !== generationRef.current) return;
@@ -585,6 +620,11 @@ export default function AnamMyraPanel({
         return;
       }
       attemptRef.current = { id: grant.attemptId, csrf: grant.csrf };
+      // The server decides how long this conversation may last.
+      const capSeconds = normalizeSessionSeconds(grant.maxSessionSeconds);
+      setLimitSeconds(capSeconds);
+      setRemaining(capSeconds);
+      const warnAtSeconds = warningLeadSeconds(capSeconds);
       const client = createClient(grant.token, {
         // Session-start HTTP retry is disabled. Transport reconnection by the
         // SDK stays inside the same already-started session; it does not mint a
@@ -704,7 +744,7 @@ export default function AnamMyraPanel({
         startupPromiseRef.current = null;
         setPhase('live');
         void reportAnamAttempt({ attemptId: grant.attemptId, action: 'started', csrf: grant.csrf });
-        const deadline = Date.now() + MAX_SESSION_SECONDS * 1000;
+        const deadline = Date.now() + capSeconds * 1000;
         lastActivityRef.current = Date.now();
         sessionTimerRef.current = window.setInterval(() => {
           const silence = Date.now() - lastActivityRef.current;
@@ -716,7 +756,11 @@ export default function AnamMyraPanel({
           if (mountedRef.current) setQuiet(silence >= QUIET_WARN_MS);
           const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
           if (mountedRef.current) setRemaining(seconds);
-          if (seconds <= 0) void stopInternal('stopped');
+          if (mountedRef.current && seconds <= warnAtSeconds) setTimeWarning(true);
+          if (seconds <= 0) {
+            if (mountedRef.current) setEndedBy('limit');
+            void stopInternal('stopped');
+          }
         }, 1000);
       });
       if (AnamEvent.SESSION_READY !== undefined) {
@@ -838,7 +882,7 @@ export default function AnamMyraPanel({
         await stopInternal('error', limited ? 'usageLimit' : undefined);
       }
     }
-  }, [clearTimers, consented, guardHeld, noteActivity, phase, settleAfterStartup, stopInternal, videoId]);
+  }, [clearTimers, consented, continuity, guardHeld, noteActivity, phase, settleAfterStartup, stopInternal, videoId]);
 
   /**
    * Shows urgent help and stops sending the microphone. If it cannot be paused,
@@ -1264,12 +1308,35 @@ export default function AnamMyraPanel({
         <p className="anam-live-status" role="status" aria-live="polite" hidden={faceOnly || (lowData && phase === 'idle')}>
           {phase === 'idle' && t.live.statusIdle}
           {phase === 'connecting' && t.live.statusConnecting}
-          {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn, seconds: remaining })}
+          {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn })}
           {phase === 'stopping' && t.live.statusStopping}
           {phase === 'stopped' &&
-            (endedBy === 'quiet' ? t.live.endedQuiet : endedBy === 'hidden' ? t.live.endedHidden : t.live.statusStopped)}
+            (endedBy === 'quiet'
+              ? t.live.endedQuiet
+              : endedBy === 'hidden'
+                ? t.live.endedHidden
+                : endedBy === 'limit'
+                  ? format(t.live.endedLimit, { limit: formatClock(limitSeconds) })
+                  : t.live.statusStopped)}
           {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
         </p>
+
+        {phase === 'live' ? (
+          // A timer is not announced as it changes; the one notice below is.
+          <p className="anam-live-clock" role="timer" hidden={faceOnly}>
+            {format(t.live.timeLeft, { time: formatClock(remaining) })}
+          </p>
+        ) : null}
+
+        {phase === 'live' && timeWarning ? (
+          <p className="anam-live-time-warning" role="status" aria-live="polite">
+            {format(t.live.timeWarning, { seconds: warningLeadSeconds(limitSeconds), limit: formatClock(limitSeconds) })}
+          </p>
+        ) : null}
+
+        {phase === 'stopped' && urgent === null && !guardHeld && !faceOnly && !lowData ? (
+          <ContinueWithMyra continuity={continuity} />
+        ) : null}
 
         {phase === 'live' && quiet ? (
           <div className="anam-live-quiet" role="alert">
