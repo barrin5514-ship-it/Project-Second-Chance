@@ -1259,3 +1259,125 @@ describe('review-screen adapter (ExtractionReviewClient, mode "api")', () => {
     expect(reasons).toEqual(['conflict', 'limit', 'deleted', 'unavailable']);
   });
 });
+
+describe('reading a document while the server is busy (the "could not be read" problem)', () => {
+  const READ = () => ok({ extraction: publicExtraction() });
+
+  it('waits as the server asks and reads again, instead of giving up on a busy answer', async () => {
+    const t = setup([json(503, { error: 'extraction-busy' }, { 'Retry-After': '5' }), READ()]);
+    const waits: number[] = [];
+    const screen = asReviewClient(t.client, { wait: async (ms) => void waits.push(ms) });
+
+    const load = await screen.requestExtraction(CASE, DOC);
+
+    expect(load.kind).toBe('loaded');
+    expect(t.fetchMock).toHaveBeenCalledTimes(2);
+    expect(waits).toEqual([5000]);
+  });
+
+  it('waits and reads again when the same document is still being read', async () => {
+    const t = setup([json(409, { error: 'extraction-in-progress' }, { 'Retry-After': '5' }), READ()]);
+    const waits: number[] = [];
+    const screen = asReviewClient(t.client, { wait: async (ms) => void waits.push(ms) });
+
+    expect((await screen.requestExtraction(CASE, DOC)).kind).toBe('loaded');
+    expect(waits).toEqual([5000]);
+  });
+
+  it('gives up after a few tries, with the same unavailable answer as before', async () => {
+    const busy = () => json(503, { error: 'extraction-busy' }, { 'Retry-After': '5' });
+    const t = setup([busy(), busy(), busy(), busy()]);
+    const waits: number[] = [];
+    const screen = asReviewClient(t.client, { wait: async (ms) => void waits.push(ms) });
+
+    expect((await screen.requestExtraction(CASE, DOC)).kind).toBe('unavailable');
+    expect(t.fetchMock).toHaveBeenCalledTimes(3);
+    expect(waits).toHaveLength(2);
+  });
+
+  it('does not keep asking after answers that waiting cannot fix', async () => {
+    for (const response of [
+      json(503, { error: 'extraction-unavailable' }),
+      json(429, { error: 'rate-limited' }, { 'Retry-After': '60' }),
+      json(404, { error: 'not-found' }),
+      json(401, { error: 'unauthenticated' }),
+    ]) {
+      const t = setup([response, READ()]);
+      const waits: number[] = [];
+      const screen = asReviewClient(t.client, { wait: async (ms) => void waits.push(ms) });
+
+      await screen.requestExtraction(CASE, DOC);
+
+      expect(t.fetchMock).toHaveBeenCalledTimes(1);
+      expect(waits).toEqual([]);
+    }
+  });
+
+  it('never waits long on a server that asks for a very long pause', async () => {
+    const t = setup([json(503, { error: 'extraction-busy' }, { 'Retry-After': '3000' }), READ()]);
+    const waits: number[] = [];
+    const screen = asReviewClient(t.client, { wait: async (ms) => void waits.push(ms) });
+
+    await screen.requestExtraction(CASE, DOC);
+
+    expect(Math.max(...waits)).toBeLessThanOrEqual(10_000);
+  });
+});
+
+describe('a read that failed on time, which the server will redo if asked (the "try again later" problem)', () => {
+  const FAILED = (retryable: boolean) =>
+    ok({
+      extraction: publicExtraction({
+        status: 'error',
+        completeness: null,
+        warnings: [],
+        pages: [],
+        fields: [],
+        failure: { kind: 'timeout', reason: 'deadline' },
+        retryable,
+      }),
+    });
+  const READY = () => ok({ extraction: publicExtraction() });
+  const wait = async () => undefined;
+
+  it('asks the server to redo a timed-out read once, and shows the new result', async () => {
+    const t = setup([FAILED(true), READY()]);
+    const screen = asReviewClient(t.client, { wait });
+
+    const load = await screen.requestExtraction(CASE, DOC);
+
+    expect(load.kind === 'loaded' && load.extraction.status).toBe('ready');
+    expect(t.fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(t.call(1).init.body))).toEqual({ retry: true });
+    expect(JSON.parse(String(t.call(0).init.body))).toEqual({});
+  });
+
+  it('does not redo a read the server says cannot be redone', async () => {
+    const t = setup([FAILED(false), READY()]);
+    const screen = asReviewClient(t.client, { wait });
+
+    const load = await screen.requestExtraction(CASE, DOC);
+
+    expect(load.kind === 'loaded' && load.extraction.status).toBe('error');
+    expect(t.fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('redoes it only once, then shows the failure', async () => {
+    const t = setup([FAILED(true), FAILED(true), READY()]);
+    const screen = asReviewClient(t.client, { wait });
+
+    const load = await screen.requestExtraction(CASE, DOC);
+
+    expect(load.kind === 'loaded' && load.extraction.status).toBe('error');
+    expect(t.fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the failure on screen if the redo is refused', async () => {
+    const t = setup([FAILED(true), json(429, { error: 'rate-limited' }, { 'Retry-After': '60' })]);
+    const screen = asReviewClient(t.client, { wait });
+
+    const load = await screen.requestExtraction(CASE, DOC);
+
+    expect(load.kind === 'loaded' && load.extraction.status).toBe('error');
+  });
+});

@@ -107,3 +107,32 @@ removed. Whole web suite: 131 files, 1954 tests passed; type check clean apart f
 
 Limits: Codex found both gaps in simulation and called them existing gaps; this is checked the same way. Whether a real
 browser restores a page with a live call, and what its microphone does, is not tested and needs the browser check.
+
+## Addendum, 2026-12-09: "could not be read" and Try again (owner: "Yes, fix the Try again problem")
+
+Not a safety item, recorded here because it surfaced in the browser run on `d8b418d`.
+
+**What was seen.** That run (201 passed, 12 failed, 53 skipped, 25.9 minutes, with other heavy work on the machine) failed 12
+tests that open a sample document. Ten stopped at "This document could not be read right now" with a Try again button; the
+rest at "This document could not be read this time ... try again later". Rerunning the four spec files alone later gave 29
+passed, 1 failed (the second message again). The earlier run on `9e8121d` had 0 failed. Neither run is counted as a pass of
+the other.
+
+**Two causes found in the code (both existed before this work):**
+1. When the server answered "busy" or "this document is already being read", the screen treated it as a failure and showed
+   "could not be read" straight away, though the server asks the browser to wait about five seconds and ask again.
+2. When a read timed out, the server stores that failure and marks it redoable, then shows the stored failure on every later
+   request until the browser asks for a redo. The browser never asked. Try again therefore re-showed the stored failure
+   instead of trying again.
+
+**Change.** The review adapter (`asReviewClient`) now waits as the server asks (at most 10 seconds each, three tries in all)
+on "busy" or "in progress", and asks the server once to redo a stored timed-out read that it marks redoable. Anything else
+(unavailable, rate limit, not found, signed out, a read marked not redoable) behaves as before; a refused or failed redo
+leaves the earlier failure on screen. No test was changed or removed.
+
+**Test first.** 3 checks on waiting failed, then passed (two guard checks passed at once, as intended); 4 checks on the redo
+failed, then passed. Related dashboard tests: 550 pass. Whole web suite: 131 files, 1963 tests passed; type check clean apart from the known missing browser-test package.
+
+**Limits.** Not yet verified in a browser; the cause under load is inferred from the code and the server's documented
+answers, not observed on the wire. The review screen opened directly on a stored failure (without going through the guided
+journey) still shows its message without a Try again button; not changed.

@@ -87,6 +87,8 @@ export interface UnsupportedExtraction extends ExtractionBase {
 export interface ErrorExtraction extends ExtractionBase {
   status: 'error';
   failureKind: string;
+  /** The server will redo this read if asked (a timeout); absent when it will not. */
+  retryable?: boolean;
 }
 
 export type Extraction = ReadyExtraction | UnsupportedExtraction | ErrorExtraction;

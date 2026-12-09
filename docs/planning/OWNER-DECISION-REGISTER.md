@@ -991,3 +991,9 @@ nothing changed. Details: `docs/evidence/PACKAGE-A-SAFETY-CORRECTIONS-2026-12-08
 The owner approved fixing both review findings (A-SAFETY-01 page restore hiding a call that would not close; A-SAFETY-02
 Urgent help panel not cleared at sign-in change) and adding the missed danger sentences, except "I cannot breathe" (the
 builder's recommendation; the owner can still add it). Built after `fc24f69`; independent review still needed.
+
+## 2026-12-09, early morning: Try again
+
+The owner approved fixing the Try again problem (sample documents showing "could not be read"). Fix: wait and ask again when
+the server is busy; ask the server once to redo a timed-out read. Details and limits in
+`docs/evidence/PACKAGE-A-SAFETY-CORRECTIONS-2026-12-08.md`. Needs browser and independent verification.

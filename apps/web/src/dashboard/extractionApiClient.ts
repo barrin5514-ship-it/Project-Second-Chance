@@ -272,7 +272,12 @@ function mapExtraction(value: unknown, documentName: string): Extraction {
       return view;
     }
     case 'error':
-      return { ...base, status: 'error', failureKind: failure === null ? 'unknown' : str(failure['kind']) };
+      return {
+        ...base,
+        status: 'error',
+        failureKind: failure === null ? 'unknown' : str(failure['kind']),
+        ...(ext['retryable'] === true ? { retryable: true } : {}),
+      };
     default:
       throw new InvalidResponse();
   }
@@ -719,12 +724,42 @@ export function createExtractionApiClient(deps: ExtractionApiDeps): ExtractionAp
   };
 }
 
+/** How many times a read is tried when the server says it is busy. */
+const READ_ATTEMPTS = 3;
+const DEFAULT_PAUSE_SECONDS = 5;
+const LONGEST_PAUSE_SECONDS = 10;
+
+function isStillBusy(result: ApiResult<LatestValue>): boolean {
+  return !result.ok && (result.failure.code === 'busy' || result.failure.code === 'in-progress');
+}
+
+function isRedoable(result: ApiResult<LatestValue>): boolean {
+  return (
+    result.ok &&
+    result.value.kind === 'loaded' &&
+    result.value.extraction.status === 'error' &&
+    result.value.extraction.retryable === true
+  );
+}
+
+function pauseFor(result: ApiResult<LatestValue>): number {
+  const asked =
+    !result.ok && (result.failure.code === 'busy' || result.failure.code === 'in-progress')
+      ? result.failure.retryAfterSeconds
+      : null;
+  return Math.min(asked ?? DEFAULT_PAUSE_SECONDS, LONGEST_PAUSE_SECONDS) * 1000;
+}
+
 /**
  * Presents the API client through the review screen's existing interface.
  * The screen has fewer states than the API, so several failures collapse to
  * `unavailable`; callers needing sign-in handling should use the API client.
  */
-export function asReviewClient(api: ExtractionApiClient): ExtractionReviewClient {
+export function asReviewClient(
+  api: ExtractionApiClient,
+  options: { wait?: (milliseconds: number) => Promise<void> } = {},
+): ExtractionReviewClient {
+  const wait = options.wait ?? ((milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)));
   // The screen's updateField has no document id; it may only touch
   // extractions this adapter has loaded.
   const documentOf = new Map<string, string>();
@@ -793,7 +828,24 @@ export function asReviewClient(api: ExtractionApiClient): ExtractionReviewClient
     mode: 'api',
     manual,
     loadLatest: async (caseId, documentId) => remember(documentId, await api.latest(caseId, documentId)),
-    requestExtraction: async (caseId, documentId) => remember(documentId, await api.extract(caseId, documentId)),
+    // A busy server, or the same document still being read, usually clears within
+    // seconds (a slow machine, two tabs, several people at once). Wait as the server
+    // asks, a few times, before telling the person the document could not be read.
+    requestExtraction: async (caseId, documentId) => {
+      let result = await api.extract(caseId, documentId);
+      for (let attempt = 1; attempt < READ_ATTEMPTS && isStillBusy(result); attempt += 1) {
+        await wait(pauseFor(result));
+        result = await api.extract(caseId, documentId);
+      }
+      // A read that timed out is stored, and shown again on every later request,
+      // until someone asks the server to redo it. Ask once; if that is refused or
+      // fails again, the earlier answer stands.
+      if (isRedoable(result)) {
+        const redo = await api.extract(caseId, documentId, { retry: true });
+        if (redo.ok) result = redo;
+      }
+      return remember(documentId, result);
+    },
     async updateField(caseId, extractionId, fieldId, change, expectedDataVersion) {
       const documentId = documentOf.get(extractionId);
       if (documentId === undefined) return { ok: false, reason: 'deleted' };
