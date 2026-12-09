@@ -287,6 +287,18 @@ export const en = {
       'On for this call only. Myra can open pages and point things out. She still asks before anything is saved, changed or deleted. Turn it off at any time.',
     assistOnBadge: 'Guidance on',
     assistPointing: 'Myra is pointing at: {label}',
+    /** Stage 2: field proposals, saves and guided walkthroughs. */
+    assistFieldNote:
+      'These are the words Myra is offering. Check they are what you told her. Confirming puts them in the box only. Nothing is saved.',
+    assistSaveNote: 'Confirming saves the words shown above as your correction.',
+    assistNextNote: 'Confirming moves the guided walkthrough on to its next step.',
+    workflowRegion: 'Guided walkthrough',
+    workflowProgress: '{name}. Step {step} of {total}: {label}',
+    workflowBlocked: 'The app could not confirm this step. Press Next step to go on, or Stop.',
+    workflowNext: 'Next step',
+    workflowStop: 'Stop walkthrough',
+    workflowFinished: 'The walkthrough is finished.',
+    workflowStopped: 'The walkthrough was stopped.',
     actionCancel: 'Cancel',
     actionConfirm: 'Confirm change',
     /** Shown after a spoken reply to a pending change; must name actionConfirm. */

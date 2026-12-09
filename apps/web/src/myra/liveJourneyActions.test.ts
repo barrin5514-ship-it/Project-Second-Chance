@@ -67,3 +67,9 @@ describe('live guided actions', () => {
     ).toBe(false);
   });
 });
+
+describe('stage 2 card actions', () => {
+  it('has a neutral description, because the card brings its own', () => {
+    expect(describeLiveAction({ type: 'assist-card', card: { kind: 'workflow-advance' } })).toBe('Confirm an app action');
+  });
+});

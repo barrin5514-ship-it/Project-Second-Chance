@@ -218,6 +218,7 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
         {copyText.label}
         <textarea
           ref={textareaRef}
+          data-myra-control="employment.draft-text"
           rows={12}
           maxLength={8000}
           value={draft.text}
@@ -227,7 +228,14 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
           }}
         />
       </label>
-      <p className="journey-save-state" role="status">
+      <p
+        className="journey-save-state"
+        role="status"
+        data-myra-control="employment.draft-status"
+        data-myra-state={
+          draft.storage === 'account' ? (draft.saving ? 'saving' : unsaved ? 'not-saved' : 'saved') : draft.storage
+        }
+      >
         {draft.storage === 'checking' ? copyText.checking : null}
         {draft.storage === 'account' ? (draft.saving ? copyText.saving : unsaved ? copyText.notSaved : copyText.saved) : null}
         {draft.storage === 'signed-out' ? (
@@ -433,7 +441,12 @@ export default function EmploymentJourney({
                     <h3>{title}</h3>
                     <p>{lang === 'es' ? item.summaryEs : item.summaryEn}</p>
                     <div className="journey-actions">
-                      <button type="button" disabled={opening} onClick={() => void openDocument(item.id)}>
+                      <button
+                        type="button"
+                        disabled={opening}
+                        data-myra-control={`docs.type.${item.kind}`}
+                        onClick={() => void openDocument(item.id)}
+                      >
                         {documentCopy.open(title)}
                       </button>
                       {stopped !== null ? (
@@ -469,7 +482,7 @@ export default function EmploymentJourney({
             <p className="journey-boundary">
               <strong>{copy.sampleOnly}</strong> {copy.sampleOnlyDetail}
             </p>
-            <button type="button" onClick={() => void read()}>
+            <button type="button" data-myra-control="docs.type.employment-notice" onClick={() => void read()}>
               {copy.useSample}
             </button>
             {stopped !== null ? (
@@ -535,10 +548,10 @@ export default function EmploymentJourney({
             </>
           ) : null}
           <div className="journey-actions">
-            <button type="button" onClick={() => setStep(4)}>
+            <button type="button" data-myra-control="journey.next" onClick={() => setStep(4)}>
               {copy.toReview}
             </button>
-            <button type="button" className="button-quiet" onClick={back(1)}>
+            <button type="button" className="button-quiet" data-myra-control="journey.back" onClick={back(1)}>
               {copy.back}
             </button>
           </div>
@@ -557,10 +570,10 @@ export default function EmploymentJourney({
             />
           ) : null}
           <div className="journey-actions">
-            <button type="button" onClick={() => setStep(5)}>
+            <button type="button" data-myra-control="journey.next" onClick={() => setStep(5)}>
               {copy.toSummary}
             </button>
-            <button type="button" className="button-quiet" onClick={back(3)}>
+            <button type="button" className="button-quiet" data-myra-control="journey.back" onClick={back(3)}>
               {copy.back}
             </button>
           </div>
@@ -629,7 +642,7 @@ export default function EmploymentJourney({
           ) : null}
           <p className="journey-boundary">{copy.boundary}</p>
           <div className="journey-actions">
-            <button type="button" className="button-quiet" onClick={back(4)}>
+            <button type="button" className="button-quiet" data-myra-control="journey.back" onClick={back(4)}>
               {copy.back}
             </button>
           </div>
@@ -644,6 +657,8 @@ export default function EmploymentJourney({
       className="journey"
       aria-label={kind === 'employment-notice' ? copy.regionLabel : documentCopy.regionLabel}
       lang={lang}
+      data-myra-control="journey.step"
+      data-myra-state={`step-${step}`}
     >
       <ol aria-label={copy.progressLabel} className="journey-progress">
         {STEPS.map((s) => (

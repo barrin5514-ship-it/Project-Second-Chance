@@ -1,5 +1,6 @@
 import type { DashboardView } from '../dashboard/DashboardApp';
 import { navigateApp } from '../shell/appNavigation';
+import type { AssistCard } from './assist/types';
 
 /** The only application sections Myra may navigate to. */
 export const LIVE_SECTIONS: Record<string, { view: DashboardView; path: string; label: string }> = {
@@ -25,7 +26,9 @@ export type LiveAction =
     }
   /** Registered control ids only (see assist/registry.ts); carried out by the assist executor, not by page listeners. */
   | { readonly type: 'highlight-control'; readonly control: string }
-  | { readonly type: 'press-control'; readonly control: string };
+  | { readonly type: 'press-control'; readonly control: string }
+  /** Stage 2 (document type, field value, field save, walkthrough step): carried out by the assist executor or engine, never by page listeners. */
+  | { readonly type: 'assist-card'; readonly card: AssistCard };
 
 export const REVIEW_CORRECTION_FIELDS = ['organization-name', 'case-number', 'court-name'] as const;
 
@@ -155,5 +158,7 @@ export function describeLiveAction(action: LiveAction): string {
   if (action.type === 'prefill-review-correction') return 'Open a document-review field with this proposed correction';
   if (action.type === 'highlight-control') return 'Point at a control on this page';
   if (action.type === 'press-control') return 'Press a control on this page';
+  // The card's own description (assist/describe.ts) is what Myra and the person are shown.
+  if (action.type === 'assist-card') return 'Confirm an app action';
   return 'Add these words to the draft response';
 }

@@ -54,3 +54,56 @@ describe('the tier policy', () => {
     expect(decide({ kind: 'page-state' }, false)).toEqual({ outcome: 'reject', reason: 'assistance_not_authorised' });
   });
 });
+
+describe('stage 2: document types and form edits', () => {
+  it('runs a known document type while authorised and asks first otherwise (tier 0)', () => {
+    for (const type of ['court_hearing_notice', 'employment_notice', 'reentry_document']) {
+      expect(decide({ kind: 'select-document-type', type }, true)).toEqual({ outcome: 'run' });
+      expect(decide({ kind: 'select-document-type', type }, false)).toEqual({ outcome: 'confirm' });
+    }
+  });
+
+  it.each(['housing_notice', 'appointment-notice', '__proto__', '', 4, null, undefined])('rejects the document type %j', (type) => {
+    expect(decide({ kind: 'select-document-type', type }, true)).toEqual({ outcome: 'reject', reason: 'unknown_document_type' });
+  });
+
+  it('always asks before filling a field, even when authorised (tier 1)', () => {
+    for (const field of ['review.court-name', 'review.case-number', 'review.organization-name', 'employment.draft-response']) {
+      expect(decide({ kind: 'propose-field', field, text: 'Words the person said' }, true)).toEqual({ outcome: 'confirm' });
+    }
+  });
+
+  it('does not take a field proposal without authorised assistance', () => {
+    expect(decide({ kind: 'propose-field', field: 'review.court-name', text: 'Fictional Court' }, false)).toEqual({
+      outcome: 'reject',
+      reason: 'assistance_not_authorised',
+    });
+  });
+
+  it.each(['review.stated-date', 'review.quoted-passage', 'password', '__proto__', '', 5, null])('rejects the field %j', (field) => {
+    expect(decide({ kind: 'propose-field', field, text: 'x' }, true)).toEqual({ outcome: 'reject', reason: 'unknown_field' });
+  });
+
+  it.each([
+    ['', 'text_empty'],
+    ['   ', 'text_empty'],
+    [7, 'text_not_text'],
+    ['a'.repeat(201), 'text_too_long'],
+    ['my password is abc', 'text_unsafe'],
+  ])('rejects the text %j before any card is shown', (text, reason) => {
+    expect(decide({ kind: 'propose-field', field: 'review.court-name', text }, true)).toEqual({ outcome: 'reject', reason });
+  });
+
+  it('always asks before saving a field, and never without authorised assistance', () => {
+    expect(decide({ kind: 'save-field', field: 'review.court-name' }, true)).toEqual({ outcome: 'confirm' });
+    expect(decide({ kind: 'save-field', field: 'review.court-name' }, false)).toEqual({
+      outcome: 'reject',
+      reason: 'assistance_not_authorised',
+    });
+    expect(decide({ kind: 'save-field', field: 'review.nope' }, true)).toEqual({ outcome: 'reject', reason: 'unknown_field' });
+  });
+
+  it('has no save for the draft box, because the page saves that itself', () => {
+    expect(decide({ kind: 'save-field', field: 'employment.draft-response' }, true)).toEqual({ outcome: 'reject', reason: 'field_not_savable' });
+  });
+});

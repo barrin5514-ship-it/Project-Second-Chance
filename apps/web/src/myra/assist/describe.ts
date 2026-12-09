@@ -1,5 +1,7 @@
+import { lookupDocumentType } from './documents';
+import { lookupField } from './forms';
 import { lookupControl } from './registry';
-import type { AssistLanguage } from './types';
+import type { AssistCard, AssistLanguage } from './types';
 
 /**
  * One line saying what a control request will do. The English form is also
@@ -13,4 +15,38 @@ export function describeAssistAction(action: { type: string; control: string }, 
   return lang === 'es'
     ? `${verb.es} «${spec.label.es}» en esta página`
     : `${verb.en} "${spec.label.en}" on this page`;
+}
+
+/**
+ * One line saying what a stage 2 card will do. The English form is also what
+ * Myra is told, so it never repeats the person's own words; the words are
+ * shown only on the card. Labels come only from the registries.
+ */
+export function describeAssistCard(card: AssistCard, lang: AssistLanguage): string {
+  const es = lang === 'es';
+  switch (card.kind) {
+    case 'select-document-type': {
+      const type = lookupDocumentType(card.type);
+      if (type === undefined) return es ? 'Abrir un ejemplo que no está en la lista' : 'Open an unlisted sample';
+      return es
+        ? `Abrir el ejemplo «${type.label.es}» en Asistencia con documentos`
+        : `Open the sample "${type.label.en}" on Document assistance`;
+    }
+    case 'propose-field': {
+      const field = lookupField(card.field);
+      if (field === undefined) return es ? 'Rellenar un campo que no está en la lista (sin guardar)' : 'Fill in an unlisted field (not saved)';
+      return es
+        ? `Poner las palabras de abajo en «${field.label.es}» (sin guardar)`
+        : `Put the words below in "${field.label.en}" (not saved)`;
+    }
+    case 'save-field': {
+      const field = lookupField(card.field);
+      if (field === undefined) return es ? 'Guardar un campo que no está en la lista' : 'Save an unlisted field';
+      return es
+        ? `Guardar la corrección de abajo en «${field.label.es}»`
+        : `Save the correction below for "${field.label.en}"`;
+    }
+    case 'workflow-advance':
+      return es ? 'Pasar al siguiente paso del recorrido' : 'Go on to the next step of the walkthrough';
+  }
 }

@@ -66,3 +66,19 @@ describe('the done guard', () => {
     });
   });
 });
+
+describe('stage 2 verification labels', () => {
+  it.each(['field-value', 'saved-state', 'workflow-state', 'document-type'] as const)(
+    'accepts %s as something the app itself checked',
+    (kind) => {
+      const result = doneResult('propose_field_value', 'Checked.', evidence(kind));
+      expect(guardResult(result)).toEqual(result);
+      expect(JSON.parse(serializeResult(result)).status).toBe('done');
+    },
+  );
+
+  it('still downgrades a done result that carries an invented label', () => {
+    const forged = { status: 'done', action: 'save_field_value', detail: 'Saved.', verifiedBy: 'field-saved-maybe' } as unknown as ActionResult;
+    expect(guardResult(forged).status).toBe('failed');
+  });
+});

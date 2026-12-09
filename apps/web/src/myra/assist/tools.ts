@@ -7,7 +7,10 @@
  * again against the registry and the tier policy.
  */
 import { liveJourneyTools } from '../liveJourneyActions';
+import { DOCUMENT_TYPE_IDS } from './documents';
+import { FIELD_IDS, lookupField } from './forms';
 import { controlsForAction } from './registry';
+import { WORKFLOW_NAMES } from './workflows';
 
 const RESULT_RULE =
   'The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.';
@@ -56,7 +59,100 @@ export function assistTools(): readonly Record<string, unknown>[] {
   ];
 }
 
-/** Every client tool the saved persona needs: the existing three, then the assistance tools. */
+/** Stage 2: document types, form edits and multistep walkthroughs. Fresh copies. */
+export function stage2Tools(): readonly Record<string, unknown>[] {
+  return [
+    {
+      type: 'client',
+      name: 'select_document_type',
+      description: `Open one of the made-up sample documents on the Document assistance page, by type: a court hearing notice, an employment notice or a reentry appointment notice. Use it only after the person asked to look at that kind of document, or while they have turned on "Let Myra guide me around the site". It works only at the start of Document assistance. It opens a fictional sample; it can never upload a document or read what is in one. ${RESULT_RULE}`,
+      parameters: {
+        type: 'object',
+        properties: {
+          type: {
+            type: 'string',
+            enum: [...DOCUMENT_TYPE_IDS],
+            description: 'The kind of sample document to open.',
+          },
+        },
+        required: ['type'],
+      },
+    },
+    {
+      type: 'client',
+      name: 'propose_field_value',
+      description: `Propose words for one listed field: a detail on the document review screen (organization name, case or reference number, court name) or an addition to the response draft. Use only words the person told you; never invent a detail, a date, a deadline or a legal conclusion, and never include passwords, identification or card numbers. The app shows the exact words on a card and the person must press Confirm before anything is written. Even then the words are only put in the box and are NOT saved; saving is a separate step. ${RESULT_RULE}`,
+      parameters: {
+        type: 'object',
+        properties: {
+          field: {
+            type: 'string',
+            enum: [...FIELD_IDS],
+            description: 'The field to fill in.',
+          },
+          text: {
+            type: 'string',
+            description: 'Plain text the person told you for this field.',
+            maxLength: 4000,
+          },
+        },
+        required: ['field', 'text'],
+      },
+    },
+    {
+      type: 'client',
+      name: 'save_field_value',
+      description: `Ask to save the correction that is already in the box for one document review detail. The app reads the box, shows the person the exact words on a card, and saves only if they press Confirm. Say it was saved only when the status is done; the app reads the saved value back from the page. The response draft has no save here: the page saves it itself. ${RESULT_RULE}`,
+      parameters: {
+        type: 'object',
+        properties: {
+          field: {
+            type: 'string',
+            enum: FIELD_IDS.filter((id) => lookupField(id)!.kind === 'correction'),
+            description: 'The document review detail whose box holds the correction.',
+          },
+        },
+        required: ['field'],
+      },
+    },
+    {
+      type: 'client',
+      name: 'workflow_start',
+      description: `Start one named step-by-step walkthrough, only after the person asked for it and while they have turned on "Let Myra guide me around the site". The app runs and checks the first step. ${RESULT_RULE}`,
+      parameters: {
+        type: 'object',
+        properties: {
+          workflow: {
+            type: 'string',
+            enum: [...WORKFLOW_NAMES],
+            description: 'The walkthrough to start.',
+          },
+        },
+        required: ['workflow'],
+      },
+    },
+    {
+      type: 'client',
+      name: 'workflow_next',
+      description: `Move the running walkthrough to its next step. It works only when the previous step was verified, and it never moves past a pause: at a pause the app asks the person to confirm, or they press Next step themselves. Do not call it again until you have the result. ${RESULT_RULE}`,
+      parameters: { type: 'object', properties: {} },
+    },
+    {
+      type: 'client',
+      name: 'workflow_status',
+      description: `Ask which walkthrough is running, which step it is on and whether the app verified that step. It returns no page text. ${RESULT_RULE}`,
+      parameters: { type: 'object', properties: {} },
+    },
+    {
+      type: 'client',
+      name: 'workflow_stop',
+      description: `Stop the running walkthrough when the person says to stop, or if anything is unclear. Nothing further runs. ${RESULT_RULE}`,
+      parameters: { type: 'object', properties: {} },
+    },
+  ];
+}
+
+/** Every client tool the saved persona needs: the existing three, the assistance tools, then stage 2. */
 export function allLiveTools(): readonly Record<string, unknown>[] {
-  return [...liveJourneyTools(), ...assistTools()];
+  return [...liveJourneyTools(), ...assistTools(), ...stage2Tools()];
 }
