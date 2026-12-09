@@ -242,7 +242,7 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
             </label>
           ) : null}
           <div className="field-actions">
-            <button type="submit" disabled={busy}>
+            <button type="submit" disabled={busy} data-myra-control="review.save-correction">
               {copy.saveCorrection}
             </button>
             <button type="button" className="button-quiet" onClick={cancel}>
@@ -373,6 +373,7 @@ function ReadyView({
       <div className="review-read-controls">
         <button
           type="button"
+          data-myra-control="review.read-aloud"
           onClick={readReview}
           disabled={!speech.supported || speech.myraSpeaking}
           aria-describedby={speechNoteId}

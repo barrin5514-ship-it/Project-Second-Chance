@@ -14,8 +14,13 @@ import {
   isAllowedSection,
   isDraftEditorOpen,
   REVIEW_CORRECTION_FIELDS,
+  type LiveAction,
   type LiveActionRequest,
 } from './liveJourneyActions';
+import { AssistToggle, PointingNotice } from './assist/AssistToggle';
+import { describeAssistAction } from './assist/describe';
+import { registerAssistTools, tryAssistedNavigation, type AssistToolContext } from './assist/registerAssistTools';
+import { useMyraAssist } from './assist/useMyraAssist';
 import { detectVerbalIntent, type VerbalIntent } from './myraVerbalIntent';
 import { detectNavigationRequest } from './myraNavigationRequest';
 import { detectDraftRequest } from './myraDraftRequest';
@@ -196,6 +201,8 @@ export default function AnamMyraPanel({
   const teardownUnconfirmedRef = useRef(false);
   const generationRef = useRef(0);
   const mountedRef = useRef(true);
+  /** Phase 2 assistance: the person's switch (off by default), the pointing outline and the verifying executor. */
+  const { assist, granted: assistGranted, pointing } = useMyraAssist(() => phaseRef.current === 'live');
   const videoId = `anam-myra-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const clearTimers = useCallback(() => {
@@ -226,7 +233,9 @@ export default function AnamMyraPanel({
       }
     }
     toolUnregisterRef.current = [];
-  }, []);
+    // Assistance belongs to one live session: whatever ends it revokes it.
+    assist.auth.revoke('stop');
+  }, [assist]);
 
   /**
    * Release the one-attempt slot only after teardown has actually completed.
@@ -617,13 +626,27 @@ export default function AnamMyraPanel({
           setPendingAction(request);
           return true;
         };
+        // Phase 2: while the person has authorised assistance these run without a
+        // card each time (tier 0) and report only what the app verified; otherwise
+        // they put the same confirm-first card on screen.
+        const assistContext: AssistToolContext = {
+          isCurrent: () =>
+            toolGeneration === toolActionGenerationRef.current && generation === generationRef.current && mountedRef.current,
+          auth: assist.auth,
+          executor: assist.executor,
+          confirmationWaiting: () => pendingActionRef.current !== null || outsideRef.current !== null,
+          queueConfirmation: queueAction,
+        };
         toolUnregisterRef.current.push(
+          ...registerAssistTools(client, assistContext),
           client.registerToolCallHandler('navigate_to_section', {
             onStart: async (payload) => {
               const section = payload.arguments?.section;
               if (!isAllowedSection(section)) {
                 return JSON.stringify({ status: 'rejected', reason: 'unsupported_section' });
               }
+              const assisted = await tryAssistedNavigation(assistContext, section);
+              if (assisted !== null) return assisted;
               const offered = pendingActionRef.current?.action;
               if (offered?.type === 'navigate' && offered.section === section) {
                 return JSON.stringify({ status: 'awaiting_user_confirmation' });
@@ -852,6 +875,7 @@ export default function AnamMyraPanel({
 
   /** `tell` is false for words Myra was never sent: she is told nothing about them. */
   function stopMicrophone(concern: UrgentConcern, how: 'spoken' | 'typed', tell = how === 'spoken'): void {
+    assist.auth.revoke('urgent');
     forgetOutside();
     pendingActionRef.current = null;
     setPendingAction(null);
@@ -879,6 +903,7 @@ export default function AnamMyraPanel({
    * never starts sending.
    */
   function onWrittenConcern(concern: UrgentConcern): void {
+    assist.auth.revoke('urgent');
     const now = phaseRef.current;
     if (now === 'live') {
       // Words already spoken were sent; the notice keeps saying so.
@@ -1169,8 +1194,29 @@ export default function AnamMyraPanel({
     if (request === null) return;
     pendingActionRef.current = null;
     setPendingAction(null);
+    if (request.action.type === 'highlight-control' || request.action.type === 'press-control') {
+      void carryOutConfirmedControl(request, request.action);
+      return;
+    }
+    const finishNavigation = request.action.type === 'navigate' ? assist.executor.expectNavigation(request.action.section) : null;
     const handled = dispatchLiveAction(request);
     const client = clientRef.current;
+    if (handled && finishNavigation !== null) {
+      // A section change is only reported done once the app has read back the new page.
+      const generation = generationRef.current;
+      tellMyra(
+        `The user confirmed this app action: ${request.description}. The app is checking that it happened. Do not say it is open until the app says so.`,
+      );
+      void finishNavigation().then((result) => {
+        if (generation !== generationRef.current || !mountedRef.current) return;
+        tellMyra(
+          result.status === 'done'
+            ? `The user confirmed this app action: ${request.description}. It was applied in the application. ${result.detail}`
+            : `The user confirmed this app action: ${request.description}. ${result.detail}`,
+        );
+      });
+      return;
+    }
     try {
       if (client !== null && typeof client.addContext === 'function') {
         client.addContext(
@@ -1185,6 +1231,23 @@ export default function AnamMyraPanel({
     if (!handled) {
       setError('actionUnavailable');
     }
+  };
+
+  /** Pointing at or pressing a control the person confirmed: Myra hears only what the app verified. */
+  const carryOutConfirmedControl = async (
+    request: LiveActionRequest,
+    action: Extract<LiveAction, { type: 'highlight-control' | 'press-control' }>,
+  ): Promise<void> => {
+    const generation = generationRef.current;
+    const result = await assist.executor.run(
+      action.type === 'highlight-control'
+        ? { kind: 'highlight', control: action.control }
+        : { kind: 'press', control: action.control },
+      { granted: assist.auth.isGranted(), confirmed: true },
+    );
+    if (generation !== generationRef.current || !mountedRef.current) return;
+    tellMyra(`The user confirmed this app action: ${request.description}. ${result.detail}`);
+    if (result.status !== 'done') setError('actionUnavailable');
   };
 
   const cancelPendingAction = () => {
@@ -1270,6 +1333,21 @@ export default function AnamMyraPanel({
             (endedBy === 'quiet' ? t.live.endedQuiet : endedBy === 'hidden' ? t.live.endedHidden : t.live.statusStopped)}
           {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
         </p>
+
+        {phase === 'live' ? (
+          <>
+            <AssistToggle
+              brief={faceOnly}
+              granted={assistGranted}
+              onChange={(next) => {
+                // Only the person's own click reaches here; nothing Myra sends can.
+                if (next) assist.auth.grant();
+                else assist.auth.revoke('user');
+              }}
+            />
+            <PointingNotice pointing={pointing} />
+          </>
+        ) : null}
 
         {phase === 'live' && quiet ? (
           <div className="anam-live-quiet" role="alert">
@@ -1362,6 +1440,9 @@ export default function AnamMyraPanel({
             </>
           ) : lang === 'es' && pendingAction.action.type === 'navigate' ? (
             <p>{`Abrir: ${PAGE_NAMES_ES[pendingAction.action.section]}`}</p>
+          ) : lang === 'es' &&
+            (pendingAction.action.type === 'highlight-control' || pendingAction.action.type === 'press-control') ? (
+            <p>{describeAssistAction(pendingAction.action, 'es')}.</p>
           ) : (
             <p lang="en">{pendingAction.description}.</p>
           )}

@@ -391,7 +391,11 @@ describe('persistent application shell', () => {
     expect(companion()).toBe(host);
     expect(livePanel()).toHaveAttribute('data-anam-phase', 'live');
     expect(network.mint()).toBe(1);
-    expect(sdk.client.addContext).toHaveBeenCalledWith(expect.stringContaining('It was applied in the application'));
+    // Deliberate change (Phase 2 stage 1): Myra is told it was applied only after the app reads the new page back.
+    await waitFor(() =>
+      expect(sdk.client.addContext).toHaveBeenCalledWith(expect.stringContaining('It was applied in the application')),
+    );
+    expect(sdk.client.addContext).toHaveBeenCalledWith(expect.stringContaining('The app confirmed the page changed'));
   });
 });
 

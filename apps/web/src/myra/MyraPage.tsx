@@ -540,7 +540,7 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
               {companionActive ? copy.companionActive : copy.companionIdle}
             </p>
             <div className="field-actions">
-              <button type="button" onClick={openCompanion}>
+              <button type="button" data-myra-control="myra.open-companion" onClick={openCompanion}>
                 {companionActive ? copy.showCompanion : copy.openCompanion}
               </button>
             </div>

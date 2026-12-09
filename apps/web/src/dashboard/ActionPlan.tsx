@@ -193,7 +193,7 @@ export default function ActionPlan({
               </button>
             </section>
           ) : null}
-          <ol ref={list} tabIndex={-1} className="plan-steps" aria-label={copy.listLabel}>
+          <ol ref={list} tabIndex={-1} className="plan-steps" aria-label={copy.listLabel} data-myra-control="plan.step-list">
             {steps.map((step) => (
               <li
                 key={step.id}
