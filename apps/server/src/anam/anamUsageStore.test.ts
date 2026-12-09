@@ -207,4 +207,18 @@ describe('Anam usage ledger', () => {
     expect(first.store.reserve('att_1', AT)).toEqual({ ok: true });
     expect(second.reserve('att_2', AT)).toEqual({ ok: false, reason: 'usage-limit' });
   });
+
+  // The default allowances (900 s a day, 2700 s a month) were NOT raised when the
+  // session cap went from 150 to 270 s: each start now reserves more of them.
+  it('reserves the full 270-second cap per start, so a 600 s day fits 2 starts and a 900 s day 3', () => {
+    const sixHundred = openStore({ sessionCapSeconds: 270, dailyLimitSeconds: 600 });
+    expect(sixHundred.store.reserve('a1', AT)).toEqual({ ok: true });
+    expect(sixHundred.store.reserve('a2', AT)).toEqual({ ok: true });
+    expect(sixHundred.store.reserve('a3', AT)).toEqual({ ok: false, reason: 'usage-limit' });
+
+    const nineHundred = openStore({ sessionCapSeconds: 270 });
+    for (const id of ['b1', 'b2', 'b3']) expect(nineHundred.store.reserve(id, AT)).toEqual({ ok: true });
+    expect(nineHundred.store.reserve('b4', AT)).toEqual({ ok: false, reason: 'usage-limit' });
+    expect(nineHundred.store.read(AT).daily.usedSeconds).toBe(810);
+  });
 });

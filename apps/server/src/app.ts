@@ -12,6 +12,7 @@ import { mountHealthRoute, mountReadinessRoute } from './health/health.routes';
 import { mintSessionToken, type FetchLike } from './avatar/nuanceGateway';
 import type { AnamMintResult } from './anam/anamGateway';
 import { ANAM_TOKEN_TTL_MS } from './anam/anamGateway';
+import { ANAM_MAX_SESSION_SECONDS } from './anam/anamConfig';
 import type { AnamUsageStore } from './anam/anamUsageStore';
 import {
   CSRF_HEADER,
@@ -66,6 +67,11 @@ export interface AppDependencies {
    */
   anam?: {
     readonly available: boolean;
+    /**
+     * Server-held maximum seconds for one conversation. The same value the usage
+     * ledger reserves per start; returned to the browser with every token.
+     */
+    readonly maxSessionSeconds?: number;
     mint(endUserId: string): Promise<AnamMintResult>;
   };
   /** Durable live-Anam usage ledger. Missing or failing means live Anam is unavailable. */
@@ -640,7 +646,11 @@ async function handleAnamMint(
   // The provider token is valid for ANAM_TOKEN_TTL_MS from mint completion.
   // Ownership must cover that entire window, including any mint delay.
   deps.registry.extendStartDeadline(attemptId, sessionId, ANAM_TOKEN_TTL_MS);
-  res.status(200).json({ token: result.token, attemptId });
+  res.status(200).json({
+    token: result.token,
+    attemptId,
+    maxSessionSeconds: anam.maxSessionSeconds ?? ANAM_MAX_SESSION_SECONDS,
+  });
 }
 
 function readString(body: unknown, key: string): string | null {

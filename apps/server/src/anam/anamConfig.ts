@@ -61,6 +61,15 @@ const DEFAULTS = Object.freeze({
 
 const KEY_NAME = 'ANAM_API_KEY';
 
+/**
+ * Anam's Starter plan ends any conversation at 5 minutes (300 s) and gives no
+ * warning. The app ends its own sessions at 4:30 so it, not the provider, makes
+ * the ending. The server is the single source of truth for this value: it is
+ * reserved in the usage ledger and returned to the browser with every token.
+ */
+export const ANAM_MAX_SESSION_SECONDS = 270;
+export const ANAM_MIN_SESSION_SECONDS = 30;
+
 function nonEmpty(value: string | undefined, max = 500): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
@@ -136,10 +145,13 @@ export function loadAnamConfig(options: {
   const requiresSavedPersona = envValue(env, 'ANAM_ENV_PATH', 2048) !== null;
   const configurationError = requiresSavedPersona && personaId === null ? 'missing-saved-persona' : null;
 
-  const maxSessionRaw = Number.parseInt(setting('ANAM_MAX_SESSION_SECONDS', 20) ?? '150', 10);
+  const maxSessionRaw = Number.parseInt(
+    setting('ANAM_MAX_SESSION_SECONDS', 20) ?? String(ANAM_MAX_SESSION_SECONDS),
+    10,
+  );
   const maxSessionLengthSeconds = Number.isSafeInteger(maxSessionRaw)
-    ? Math.min(150, Math.max(30, maxSessionRaw))
-    : 150;
+    ? Math.min(ANAM_MAX_SESSION_SECONDS, Math.max(ANAM_MIN_SESSION_SECONDS, maxSessionRaw))
+    : ANAM_MAX_SESSION_SECONDS;
 
   return Object.freeze({
     hasApiKey: key !== null,
