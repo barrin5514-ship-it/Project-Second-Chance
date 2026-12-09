@@ -66,3 +66,11 @@ describe('the done guard', () => {
     });
   });
 });
+
+describe('the tour-state verification label (stage 3)', () => {
+  it('lets a tour result say done only when the app read its own tour state back', () => {
+    const done = doneResult('tour_status', 'The tour is on stop 2 of 8.', evidence('tour-state'));
+    expect(guardResult(done)).toEqual(done);
+    expect(guardResult({ ...done, verifiedBy: 'none' }).status).toBe('failed');
+  });
+});

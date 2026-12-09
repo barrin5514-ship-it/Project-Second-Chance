@@ -1,0 +1,35 @@
+/* Website tour controls (Phase 2, stage 3). Plain layout only; the pointing outline is in assist/assist.css. */
+.tour-panel {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.tour-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tour-controls button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tour-progress {
+  margin: 0;
+  font-weight: 600;
+}
+
+.tour-progress:empty {
+  display: none;
+}
+
+.tour-narration,
+.tour-note {
+  margin: 0;
+}
+
+.tour-note {
+  font-size: 0.9em;
+}

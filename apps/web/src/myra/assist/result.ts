@@ -6,6 +6,7 @@ const VERIFICATIONS: ReadonlySet<string> = new Set<Exclude<VerifiedBy, 'none'>>(
   'element-highlighted',
   'control-state',
   'page-read',
+  'tour-state',
 ]);
 
 declare const checked: unique symbol;

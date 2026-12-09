@@ -21,6 +21,10 @@ import { AssistToggle, PointingNotice } from './assist/AssistToggle';
 import { describeAssistAction } from './assist/describe';
 import { registerAssistTools, tryAssistedNavigation, type AssistToolContext } from './assist/registerAssistTools';
 import { useMyraAssist } from './assist/useMyraAssist';
+import { tourContext } from './tour/context';
+import { registerTourTools } from './tour/tourTools';
+import TourPanel from './tour/TourPanel';
+import { useTour } from './tour/useTour';
 import { detectVerbalIntent, type VerbalIntent } from './myraVerbalIntent';
 import { detectNavigationRequest } from './myraNavigationRequest';
 import { detectDraftRequest } from './myraDraftRequest';
@@ -203,6 +207,13 @@ export default function AnamMyraPanel({
   const mountedRef = useRef(true);
   /** Phase 2 assistance: the person's switch (off by default), the pointing outline and the verifying executor. */
   const { assist, granted: assistGranted, pointing } = useMyraAssist(() => phaseRef.current === 'live');
+  /** Phase 2 stage 3: the website tour. Myra is told only what the app verified; it ends with the assistance session. */
+  const { tour, state: tourState } = useTour(assist, {
+    onEvent: (event) => {
+      const text = tourContext(event);
+      if (text !== null) tellMyra(text);
+    },
+  });
   const videoId = `anam-myra-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const clearTimers = useCallback(() => {
@@ -637,8 +648,16 @@ export default function AnamMyraPanel({
           confirmationWaiting: () => pendingActionRef.current !== null || outsideRef.current !== null,
           queueConfirmation: queueAction,
         };
+        // A new session starts with no memory of how an earlier tour ended.
+        tour.reset();
         toolUnregisterRef.current.push(
           ...registerAssistTools(client, assistContext),
+          ...registerTourTools(client, {
+            isCurrent: assistContext.isCurrent,
+            auth: assist.auth,
+            tour,
+            confirmationWaiting: assistContext.confirmationWaiting,
+          }),
           client.registerToolCallHandler('navigate_to_section', {
             onStart: async (payload) => {
               const section = payload.arguments?.section;
@@ -1356,6 +1375,9 @@ export default function AnamMyraPanel({
               }}
             />
             <PointingNotice pointing={pointing} />
+            {assistGranted || tourState.ended !== null ? (
+              <TourPanel tour={tour} state={tourState} brief={faceOnly || !assistGranted} />
+            ) : null}
           </>
         ) : null}
 

@@ -7,7 +7,10 @@
  */
 
 /** The only tools the assistance framework answers. */
-export type AssistToolName = 'navigate_to_section' | 'highlight_control' | 'press_control' | 'get_page_state';
+export type AssistToolName = 'navigate_to_section' | 'highlight_control' | 'press_control' | 'get_page_state' | TourToolName;
+
+/** Stage 3: the website tour's tools (see ../tour). */
+export type TourToolName = 'start_tour' | 'tour_next' | 'tour_stop' | 'tour_status';
 
 export type ActionStatus = 'done' | 'failed' | 'rejected' | 'needs_confirmation' | 'declined';
 
@@ -21,6 +24,8 @@ export type VerifiedBy =
   | 'element-highlighted'
   | 'control-state'
   | 'page-read'
+  /** Stage 3: the app read its own tour state back (which stop is open, or that none is). */
+  | 'tour-state'
   | 'none';
 
 /** What Myra and the activity log are told. `done` only ever follows a verification. */

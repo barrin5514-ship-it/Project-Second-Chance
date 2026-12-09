@@ -94,7 +94,8 @@ Replace its description and make sure its `section` enum includes `court_records
           "legal.topic.immigration",
           "legal.topic.other",
           "privacy.clear-preview",
-          "myra.open-companion"
+          "myra.open-companion",
+          "myra.written-guide"
         ],
         "description": "The id of the control to point at."
       }
@@ -235,6 +236,7 @@ Tier 0 means it runs without a card **only while guidance is on**; Tier 1 always
 | `privacy.clear-preview` | privacy | Clear the demonstration data button | highlight, press | 1 |
 | `privacy.clear-status` | privacy | Result of clearing the demonstration data | read-back only | 0 |
 | `myra.open-companion` | myra | The button that opens Myra | highlight | 0 |
+| `myra.written-guide` | myra | Myra’s written guide (added in stage 3) | highlight | 0 |
 
 Not added in this stage, on purpose: `/account` (sign-in, sign-out, delete account), `/cases` (private case list), `/legal`, the Settings page, and the language selector. Each would need an owner decision; none is reachable by any tool.
 
