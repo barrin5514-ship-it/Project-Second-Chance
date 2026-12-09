@@ -22,7 +22,10 @@ export type LiveAction =
       readonly type: 'prefill-review-correction';
       readonly field: 'organization-name' | 'case-number' | 'court-name';
       readonly text: string;
-    };
+    }
+  /** Registered control ids only (see assist/registry.ts); carried out by the assist executor, not by page listeners. */
+  | { readonly type: 'highlight-control'; readonly control: string }
+  | { readonly type: 'press-control'; readonly control: string };
 
 export const REVIEW_CORRECTION_FIELDS = ['organization-name', 'case-number', 'court-name'] as const;
 
@@ -92,7 +95,7 @@ export function liveJourneyTools(): readonly Record<string, unknown>[] {
       type: 'client',
       name: 'navigate_to_section',
       description:
-        'Navigate the user to one supported application section after the user has explicitly asked to go there. Never use it without a user request. The app will ask the user to confirm before changing pages.',
+        'Navigate the user to one supported application section after the user has explicitly asked to go there, or while the person has turned on "Let Myra guide me around the site". Never use it otherwise. Say the page is open only when the result status is done. If the result says awaiting_user_confirmation or needs_confirmation, the app is asking the person to confirm and nothing has changed yet.',
       parameters: {
         type: 'object',
         properties: {
@@ -150,5 +153,7 @@ export function liveJourneyTools(): readonly Record<string, unknown>[] {
 export function describeLiveAction(action: LiveAction): string {
   if (action.type === 'navigate') return `Open ${LIVE_SECTIONS[action.section]?.label ?? 'an unsupported section'}`;
   if (action.type === 'prefill-review-correction') return 'Open a document-review field with this proposed correction';
+  if (action.type === 'highlight-control') return 'Point at a control on this page';
+  if (action.type === 'press-control') return 'Press a control on this page';
   return 'Add these words to the draft response';
 }

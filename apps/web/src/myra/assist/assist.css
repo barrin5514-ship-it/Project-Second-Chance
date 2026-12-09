@@ -1,0 +1,79 @@
+/* Myra's website assistance: the switch, and the outline she puts on a control.
+   The outline is a data attribute on the real control, so it adds no element,
+   focus stop or tab order. It is a double ring so it reads on light and dark. */
+.anam-assist {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--psc-line, #ddd3c2);
+  border-radius: 0.5rem;
+  background: var(--psc-surface, #fffdf8);
+}
+
+.anam-assist[data-assist='on'] {
+  border-color: var(--psc-teal, #1f6a5a);
+  background: #e7f3ef;
+}
+
+.anam-assist-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.anam-assist-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--psc-ink, #14243b);
+}
+
+.anam-assist-switch input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.anam-assist-badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--psc-teal-dark, #154c41);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.anam-assist-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--psc-muted, #4b5a6e);
+}
+
+.anam-assist-pointing {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--psc-navy, #0f2440);
+}
+
+[data-myra-pointing] {
+  outline: 4px solid var(--psc-gold, #b8893f);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 8px rgba(15, 36, 64, 0.35);
+  border-radius: 0.3rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-myra-pointing='pulse'] {
+    animation: myra-pointing-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes myra-pointing-pulse {
+  50% {
+    outline-offset: 8px;
+  }
+}

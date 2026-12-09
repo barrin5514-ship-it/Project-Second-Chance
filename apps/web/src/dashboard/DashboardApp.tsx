@@ -320,7 +320,7 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
   return (
     <>
       <PathProgress hrefFor={pathFor} go={go} />
-      <div className="dash-grid dash-grid--tasks">
+      <div className="dash-grid dash-grid--tasks" data-myra-control="home.task-cards">
         {cards.map((card) => (
           <section key={card.key} className={`dash-card dash-card--${card.tone}`} aria-labelledby={`dash-card-${card.key}`}>
             <h2 id={`dash-card-${card.key}`}>
@@ -593,6 +593,7 @@ export default function DashboardApp({
               <li key={item.view}>
                 <a
                   href={pathFor(item.view)}
+                  data-myra-control={`nav.${item.label}`}
                   aria-current={
                     item.view === view || (item.label === 'documents' && isDocumentView(view)) ? 'page' : undefined
                   }
@@ -641,6 +642,7 @@ export default function DashboardApp({
                   <a
                     key={section}
                     href={pathFor(section)}
+                    data-myra-control={`docs.tab.${section}`}
                     aria-current={section === view ? 'page' : undefined}
                     onClick={go(section)}
                   >

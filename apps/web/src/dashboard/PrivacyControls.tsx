@@ -140,6 +140,7 @@ export default function PrivacyControls({ onClearPreview, live = false }: Privac
             <p>{p.clearBody}</p>
             <button
               type="button"
+              data-myra-control="privacy.clear-preview"
               onClick={() => {
                 onClearPreview();
                 setCleared(true);
@@ -151,7 +152,12 @@ export default function PrivacyControls({ onClearPreview, live = false }: Privac
         ) : (
           <p>{p.clearUnavailable}</p>
         )}
-        <p role="status" className="privacy-cleared">
+        <p
+          role="status"
+          className="privacy-cleared"
+          data-myra-control="privacy.clear-status"
+          data-myra-state={cleared ? 'cleared' : 'idle'}
+        >
           {cleared ? p.cleared : ''}
         </p>
       </section>

@@ -105,7 +105,7 @@ export default function LegalSupportCenter(): JSX.Element {
         <p>{copy.topicsIntro}</p>
         {REFERRAL_TOPICS.map((topic) => (
           <details key={topic} className="legal-topic">
-            <summary>{TOPIC_COPY[lang][topic].label}</summary>
+            <summary data-myra-control={`legal.topic.${topic}`}>{TOPIC_COPY[lang][topic].label}</summary>
             <p>{TOPIC_COPY[lang][topic].note}</p>
             {topic === 'child-support' ? <ChildSupportNotes /> : null}
             <div className="legal-support-grid">

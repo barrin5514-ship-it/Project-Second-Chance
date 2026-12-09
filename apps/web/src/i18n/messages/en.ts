@@ -279,6 +279,14 @@ export const en = {
     actionHeading: 'Myra is asking to make a change',
     actionNote:
       'Nothing changes until you confirm. You can speak your answer, but the app still asks you to review and press Confirm change. You can also cancel.',
+    /** Assistance session: the person lets Myra open pages and point at things without asking each time. */
+    assistLabel: 'Let Myra guide me around the site',
+    assistOffNote:
+      'Off. Myra asks you first each time. Turn it on and she can open pages and point things out for you without asking each time. She still asks before anything is saved, changed or deleted. It turns off when the call ends or if urgent help opens.',
+    assistOnNote:
+      'On for this call only. Myra can open pages and point things out. She still asks before anything is saved, changed or deleted. Turn it off at any time.',
+    assistOnBadge: 'Guidance on',
+    assistPointing: 'Myra is pointing at: {label}',
     actionCancel: 'Cancel',
     actionConfirm: 'Confirm change',
     /** Shown after a spoken reply to a pending change; must name actionConfirm. */

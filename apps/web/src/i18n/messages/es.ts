@@ -281,6 +281,13 @@ export const es: Messages = {
     actionHeading: 'Myra pide hacer un cambio',
     actionNote:
       'Nada cambia hasta que usted confirme. Puede responder hablando, pero la aplicación aún le pide que revise y pulse Confirmar el cambio. También puede cancelar.',
+    assistLabel: 'Dejar que Myra me guíe por el sitio',
+    assistOffNote:
+      'Desactivado. Myra le pregunta primero cada vez. Si lo activa, ella puede abrir páginas y señalarle cosas sin preguntar cada vez. Aun así pregunta antes de guardar, cambiar o borrar algo. Se desactiva cuando termina la llamada o si se abre la ayuda urgente.',
+    assistOnNote:
+      'Activado solo para esta llamada. Myra puede abrir páginas y señalarle cosas. Aun así pregunta antes de guardar, cambiar o borrar algo. Puede desactivarlo en cualquier momento.',
+    assistOnBadge: 'Guía activada',
+    assistPointing: 'Myra señala: {label}',
     actionCancel: 'Cancelar',
     actionConfirm: 'Confirmar el cambio',
     voiceConfirm: 'Escuché una posible confirmación. Revise la acción y pulse Confirmar el cambio.',

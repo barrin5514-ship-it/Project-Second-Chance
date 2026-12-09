@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { LIVE_SECTIONS } from '../liveJourneyActions';
+import { REFERRAL_TOPICS } from '../../legal/topicReferrals';
+import {
+  CONTROL_IDS,
+  CONTROL_REGISTRY,
+  TIER_POLICY,
+  controlsForAction,
+  currentSection,
+  isControlId,
+  lookupControl,
+} from './registry';
+
+describe('the control registry', () => {
+  it('lists every control by a stable id, with no duplicates', () => {
+    expect(new Set(CONTROL_IDS).size).toBe(CONTROL_IDS.length);
+    expect(CONTROL_IDS.length).toBeGreaterThan(0);
+    expect(Object.keys(CONTROL_REGISTRY).sort()).toEqual([...CONTROL_IDS].sort());
+  });
+
+  it('gives every control a plain English and Spanish label, a page rule and an explicit tier', () => {
+    for (const id of CONTROL_IDS) {
+      const control = lookupControl(id)!;
+      expect(control.id).toBe(id);
+      expect(control.label.en.trim().length).toBeGreaterThan(0);
+      expect(control.label.es.trim().length).toBeGreaterThan(0);
+      expect([0, 1]).toContain(control.tier);
+      expect(id).toMatch(/^[a-z]+(\.[a-z-]+)+$/);
+      if (control.pages !== 'any') {
+        for (const page of control.pages) expect(Object.keys(LIVE_SECTIONS)).toContain(page);
+      }
+    }
+  });
+
+  it('knows only ids that were written down, never inherited property names', () => {
+    for (const bad of ['', 'nope', '__proto__', 'constructor', 'toString', 'hasOwnProperty', 'nav.home ', 'NAV.HOME', 42, null, undefined, {}, ['nav.home']]) {
+      expect(isControlId(bad)).toBe(false);
+      expect(lookupControl(bad)).toBeUndefined();
+    }
+    expect(isControlId('nav.home')).toBe(true);
+  });
+
+  it('approves these controls, and only these, for pressing', () => {
+    const pressable = controlsForAction('press').map((control) => control.id);
+    expect(pressable.sort()).toEqual(
+      [
+        'docs.tab.employment',
+        'docs.tab.review',
+        'privacy.clear-preview',
+        ...REFERRAL_TOPICS.map((topic) => `legal.topic.${topic}`),
+      ].sort(),
+    );
+  });
+
+  it('allows pointing at navigation, page regions and save buttons, which Myra never presses', () => {
+    const pointable = controlsForAction('highlight').map((control) => control.id);
+    expect(pointable).toEqual(expect.arrayContaining(['nav.home', 'nav.action-plan', 'plan.step-list', 'review.save-correction']));
+    expect(controlsForAction('press').map((control) => control.id)).not.toContain('review.save-correction');
+    expect(controlsForAction('press').map((control) => control.id)).not.toContain('nav.home');
+  });
+
+  it('puts the only pressable control that deletes data in tier 1', () => {
+    expect(lookupControl('privacy.clear-preview')).toMatchObject({ tier: 1 });
+    const tierOnePressable = controlsForAction('press').filter((control) => control.tier === 1);
+    expect(tierOnePressable.map((control) => control.id)).toEqual(['privacy.clear-preview']);
+  });
+
+  it('requires every pressable control to name how its effect is read back', () => {
+    for (const control of controlsForAction('press')) expect(control.verify).toBeDefined();
+  });
+
+  it('refuses to approve language, sign-in, account, consent, upload or sending controls', () => {
+    for (const id of CONTROL_IDS) {
+      expect(id).not.toMatch(/language|sign|account|consent|upload|send|copy|delete|password/);
+    }
+  });
+
+  it('documents the tier policy in code', () => {
+    expect(TIER_POLICY[0].confirmation).toMatch(/not authori[sz]ed/i);
+    expect(TIER_POLICY[1].confirmation).toMatch(/always/i);
+  });
+});
+
+describe('which page the person is on', () => {
+  it.each([
+    ['/dashboard', 'dashboard'],
+    ['/dashboard/', 'dashboard'],
+    ['/dashboard/review', 'document_review'],
+    ['/dashboard/employment-notice', 'employment_notice'],
+    ['/dashboard/action-plan', 'action_plan'],
+    ['/dashboard/legal-support', 'legal_support'],
+    ['/dashboard/court-records', 'court_records'],
+    ['/dashboard/privacy', 'privacy'],
+    ['/dashboard/assistant', 'myra'],
+    ['/myra', 'myra'],
+  ])('%s is %s', (path, section) => {
+    expect(currentSection(path)).toBe(section);
+  });
+
+  it.each(['/', '/account', '/cases', '/legal', '/dashboard/settings', '/dashboard/live', '/dashboard/review/x'])(
+    '%s is not a page Myra can name',
+    (path) => {
+      expect(currentSection(path)).toBeNull();
+    },
+  );
+});
