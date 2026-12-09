@@ -97,8 +97,13 @@ const MyraCompanionHost = forwardRef<
     pageLabel?: string;
     dockSlot?: HTMLElement | null;
     onActiveChange?: (active: boolean) => void;
+    /** An ended call has left something to read, so she should stay on screen. */
+    onLeftBehind?: (left: boolean) => void;
   }
->(function MyraCompanionHost({ hidden = false, pageLabel, dockSlot = null, onActiveChange }, ref): JSX.Element {
+>(function MyraCompanionHost(
+  { hidden = false, pageLabel, dockSlot = null, onActiveChange, onLeftBehind },
+  ref,
+): JSX.Element {
   const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [dismissedChoice, setDismissed] = useState(false);
@@ -420,6 +425,7 @@ const MyraCompanionHost = forwardRef<
                 onActiveChange={reportActive}
                 onNeedsAttention={reportAttention}
                 onEndedFaceOnly={showEnding}
+                onLeftBehind={onLeftBehind}
               />
             </div>
             <div className="myra-companion-extra" hidden={!expanded}>

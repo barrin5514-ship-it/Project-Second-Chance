@@ -92,6 +92,7 @@ export default function AppShell({
 }): JSX.Element {
   const [route, setRoute] = useState<RouteState>(initialRoute);
   const [companionActive, setCompanionActive] = useState(false);
+  const [companionLeftBehind, setCompanionLeftBehind] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [pageLabel, setPageLabel] = useState<string | undefined>(undefined);
   const [dockSlot, setDockSlot] = useState<HTMLElement | null>(null);
@@ -152,6 +153,7 @@ export default function AppShell({
         if (!CHECKS_ITSELF.has(routeKey.current)) setPageEpoch((epoch) => epoch + 1);
         setCompanionEpoch((epoch) => epoch + 1);
         setCompanionActive(false);
+        setCompanionLeftBehind(false);
         // The old dock target goes with the old page; never pass a detached node on.
         if (!CHECKS_ITSELF.has(routeKey.current)) setDockSlot(null);
       });
@@ -239,8 +241,9 @@ export default function AppShell({
     [companionActive, route.announce, openCompanion],
   );
   const { t } = useI18n();
-  // Never hide a companion whose session may still hold the microphone.
-  const hideCompanion = companionHiddenWhenIdle(route.key) && !companionActive;
+  // Never hide a companion whose session may still hold the microphone, or one
+  // holding what an ended call left to read.
+  const hideCompanion = companionHiddenWhenIdle(route.key) && !companionActive && !companionLeftBehind;
 
   return (
     <CompanionContext.Provider value={context}>
@@ -261,6 +264,7 @@ export default function AppShell({
         pageLabel={pageLabel}
         dockSlot={dockSlot}
         onActiveChange={setCompanionActive}
+        onLeftBehind={setCompanionLeftBehind}
       />
     </CompanionContext.Provider>
   );

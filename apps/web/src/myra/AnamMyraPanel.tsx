@@ -20,7 +20,7 @@ import { detectVerbalIntent, type VerbalIntent } from './myraVerbalIntent';
 import { detectNavigationRequest } from './myraNavigationRequest';
 import { detectDraftRequest } from './myraDraftRequest';
 import { detectUrgentConcern, type UrgentConcern } from '../safety/detectUrgentConcern';
-import { showUrgentHelp } from '../safety/urgentSignal';
+import { showUrgentHelp, subscribeWrittenConcern } from '../safety/urgentSignal';
 import { MAX_CAPTION_TEXT, mergeCaptions, typedCaption, type Caption } from './liveCaptions';
 import { format, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
@@ -111,6 +111,7 @@ export default function AnamMyraPanel({
   onActiveChange,
   onNeedsAttention,
   onEndedFaceOnly,
+  onLeftBehind,
 }: {
   compact?: boolean;
   /** Show only Myra's video face, plus microphone controls while live. Nothing is unmounted. */
@@ -123,6 +124,8 @@ export default function AnamMyraPanel({
   onNeedsAttention?: (needed: boolean) => void;
   /** A call ended while only her face was showing. */
   onEndedFaceOnly?: () => void;
+  /** An ended call has left something here to read: how to carry on, or urgent help and its links. */
+  onLeftBehind?: (left: boolean) => void;
 }): JSX.Element {
   const { lang, t } = useI18n();
   const [phase, setPhase] = useState<Phase>('idle');
@@ -137,6 +140,8 @@ export default function AnamMyraPanel({
   const pendingActionRef = useRef<LiveActionRequest | null>(null);
   /** Set when something urgent came up: how it was said, and what it was about. */
   const [urgent, setUrgent] = useState<{ how: 'spoken' | 'typed'; concern: UrgentConcern } | null>(null);
+  const urgentRef = useRef(urgent);
+  urgentRef.current = urgent;
   const urgentHeardRef = useRef(new Set<string>());
   const [voiceNotice, setVoiceNotice] = useState<Exclude<VerbalIntent, 'none'> | null>(null);
   /** Myra's speech so far, by message id, while it is still arriving. */
@@ -415,6 +420,11 @@ export default function AnamMyraPanel({
   useEffect(() => {
     onNeedsAttention?.(pendingAction !== null || error !== null);
   }, [pendingAction, error, onNeedsAttention]);
+
+  const leftBehind = urgent !== null || phase === 'stopped' || phase === 'error';
+  useEffect(() => {
+    onLeftBehind?.(leftBehind);
+  }, [leftBehind, onLeftBehind]);
 
   // The face alone cannot say what to do next, so the ending asks to be opened.
   const faceOnlyRef = useRef(faceOnly);
@@ -769,11 +779,16 @@ export default function AnamMyraPanel({
    * happen. Uses only refs and state setters, like the listener that calls it.
    */
   function pauseForUrgent(concern: UrgentConcern, how: 'spoken' | 'typed'): void {
+    showUrgentHelp(concern);
+    stopMicrophone(concern, how);
+  }
+
+  /** `tell` is false for words Myra was never sent: she is told nothing about them. */
+  function stopMicrophone(concern: UrgentConcern, how: 'spoken' | 'typed', tell = how === 'spoken'): void {
     forgetOutside();
     pendingActionRef.current = null;
     setPendingAction(null);
     setVoiceNotice(null);
-    showUrgentHelp(concern);
     let paused = false;
     try {
       paused = clientRef.current?.muteInputAudio().isMuted === true;
@@ -788,8 +803,39 @@ export default function AnamMyraPanel({
     }
     setMuted(true);
     // A typed message was held back, so the provider is told nothing about it.
-    if (how === 'spoken') tellMyra(URGENT_CONTEXT);
+    if (tell) tellMyra(URGENT_CONTEXT);
   }
+
+  /**
+   * Urgent words written in the guide, which opens the help itself. A live call
+   * stops sending the microphone. A call still starting is muted and ended, so it
+   * never starts sending.
+   */
+  function onWrittenConcern(concern: UrgentConcern): void {
+    const now = phaseRef.current;
+    if (now === 'live') {
+      // Words already spoken were sent; the notice keeps saying so.
+      stopMicrophone(concern, urgentRef.current?.how === 'spoken' ? 'spoken' : 'typed', false);
+      return;
+    }
+    if (now === 'connecting' || now === 'stopping') {
+      try {
+        clientRef.current?.muteInputAudio();
+      } catch {
+        // The call is being ended; if that fails too, the notice says what to do.
+      }
+      setUrgent({ how: 'typed', concern });
+      if (now === 'connecting') void stopInternal('stopped');
+      return;
+    }
+    // A call that would not close may still hold the microphone.
+    if (guardHeldRef.current) setUrgent({ how: 'typed', concern });
+  }
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const writtenConcernRef = useRef(onWrittenConcern);
+  writtenConcernRef.current = onWrittenConcern;
+  useEffect(() => subscribeWrittenConcern((concern) => writtenConcernRef.current(concern)), []);
 
   /** Tells Myra what the app did, so she does not claim something else. */
   function tellMyra(context: string): void {

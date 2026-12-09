@@ -46,6 +46,8 @@ Recognition works on phrasing and cannot catch everything. The Urgent help butto
 - Someone is stabbing my son right now
 - Está estrangulando a mi hija
 - Alguien está apuñalando a mi hijo ahora
+- My husband is strangling me
+- Mi esposo me está estrangulando
 
 ## Does not open urgent help
 

@@ -946,3 +946,22 @@ right now" to urgent help and the wording list ("Yes, fix all"). The Spanish equ
 
 - Passed at `7347424` after two corrections (not yet owner accepted). Independent browser check outstanding.
 - Open, low: SIDEBAR-05, a momentary width after an unnoticed sign-in change. Builder's recommendation: after the MVP.
+
+## 2026-12-08, late evening: package A safety corrections approved
+
+The owner approved three corrections, which take priority over adaptive explanations; milestones of December 10, 14 and
+17 unchanged:
+
+1. **Microphone safety (A-12):** urgent words written in the guide during a live call stop the microphone, and the
+   screen says what it is doing.
+2. **Emergency help after a call (H-03/END-03):** the urgent notice, its links and the pointer to the text guide stay
+   reachable after a call ends, on the landing page too.
+3. **Emergency recognition:** strangulation and equivalent statements of immediate physical danger, English and Spanish,
+   with existing recognition preserved.
+
+Builder's readings, which the owner can change: the two sentences "My husband is strangling me" and "Mi esposo me está
+estrangulando" are added to the wording acceptance list (the owner had been asked and approved recognising
+strangulation); "equivalent" includes suffocating, smothering, drowning, hands on the throat, punching, kicking,
+pointing a weapon and the same turned on oneself, but not the bare word "strangulation" (a charge being asked about).
+The question box on the Myra page has never checked for urgent words: raised with the owner, not changed. Built in the
+commit named in `docs/evidence/PACKAGE-A-SAFETY-CORRECTIONS-2026-12-08.md`; independent review still needed.

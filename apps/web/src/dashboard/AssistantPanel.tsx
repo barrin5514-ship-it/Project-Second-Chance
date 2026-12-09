@@ -12,7 +12,7 @@ import { detectOutsideStatement, type OutsideStep } from '../myra/myraOutsideAct
 import MyraResources from '../legal/MyraResources';
 import { detectNavigationRequest } from '../myra/myraNavigationRequest';
 import { detectUrgentConcern } from '../safety/detectUrgentConcern';
-import { showUrgentHelp } from '../safety/urgentSignal';
+import { reportWrittenConcern, showUrgentHelp } from '../safety/urgentSignal';
 import { detectResourceTopics, mentionsHome, type ResourceTopic } from '../myra/myraResourceRequest';
 import { prepareOutsideStep, recordOutsideStep, type ReadyStep, type Recorded } from '../saveResume/outsideStep';
 
@@ -289,6 +289,8 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       // Housing links stay within reach when the urgent words are about a home.
       setResourceTopics(mentionsHome(question) ? ['housing'] : []);
       setCourtAsked(false);
+      // A live call stops sending the microphone; these words never go to it.
+      reportWrittenConcern(concern);
       showUrgentHelp(concern);
       return;
     }

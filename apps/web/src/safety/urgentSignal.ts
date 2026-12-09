@@ -11,3 +11,15 @@ export function subscribeUrgentHelp(listener: (concern: UrgentConcern | null) =>
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+const written = new Set<(concern: UrgentConcern) => void>();
+
+/** Urgent words written in the guide, so a live call can stop sending the microphone. */
+export function reportWrittenConcern(concern: UrgentConcern): void {
+  for (const listener of written) listener(concern);
+}
+
+export function subscribeWrittenConcern(listener: (concern: UrgentConcern) => void): () => void {
+  written.add(listener);
+  return () => written.delete(listener);
+}
