@@ -201,3 +201,38 @@ Unlisted referral limitation: "Necesito ayuda con las visitas de mi hijo" gives 
 gives custody; the Legal Support Center is the fallback.
 
 Builder checks on the correction: whole web suite 131 files, 1984 tests passed; type check clean apart from the known missing browser-test package. Browser suite and a fourth independent review follow.
+
+## Addendum, 2026-12-09 (overnight): fourth review of `e27de8a`, Codex PASS and Claude PASS
+
+**Codex: PASS** and **Claude: PASS** on `e27de8a` (code commit; the commit that records this addendum changes documents only).
+Codex on a clean copy: 4,542 phrases with none lost; 1,060 related tests; type check; 131 files and 1,984 web tests;
+publication check; 98 server tests; and its own probes (37 safety probes including 24 late-start combinations at 29, 31 and 600
+seconds with and without a restore and a sign-in change and with a stop that fails; 12 extraction scenarios; all 91 wording
+sentences; 12 extra custody-routing sentences; 28 ordinary or figurative negatives; 10 custody-warning and saved-resource
+probes; 7 restore probes). Claude's review was by reading the source: its sandbox allowed no test or probe runs, so its test
+results are Codex's and the coordinator's, and it said so. Both reviewers' separate verdicts: microphone safety PASS, help
+after calls PASS, recognition PASS, Myra page question box PASS, extraction wait and redo PASS, package B PASS (B-08 not
+counted, owner decision), package C PASS, housing access PASS, end-of-call pointers PASS. A-SAFETY-01 to -05 and A-READ-01 are
+confirmed corrected.
+
+Browser suite (automated Chromium, chromium and chromium-narrow, synthetic data) on `e27de8a`: 213 passed, 0 failed, 53
+skipped, 11.8 minutes, run by the coordinating session, not by either reviewer.
+
+**Not verified (both reviewers):** the real Anam SDK (the late-start fix assumes a stop after a start settles really ends the
+stream; checked against mocks only), a physical microphone, real devices, screen readers, other browsers, human Spanish or
+legal review.
+
+**Claude's small observation (not a fault):** if a start is abandoned and later settles cleanly after the 30-second bound, a
+shared hold can stay until a page reload, so a "may still be closing" state can persist longer than needed. It errs towards
+caution.
+
+**New limitations for the owner (not counted, not fixed; the owner alone changes the wording list):**
+- Missed present-danger wording: "He will not let me breathe"; "Someone is shooting at my daughter"; "They have a knife against
+  my throat"; "He is drowning me in the bathtub"; "No me deja respirar"; also "My wife won't let me breathe"; "He is holding my
+  head underwater"; "Me esta metiendo la cabeza bajo el agua". "I cannot breathe" stays outside the list as recommended.
+- Missed referral wording (Claude): a negation before "need" or "want" gives no topic referral at all, for example "I don't
+  want to lose custody of my kids", "I do not want to be evicted, where can I get help?", "No quiero perder la custodia de mis
+  hijos", "No quiero perder mi casa". The cause is the not-wanted rule in `apps/web/src/myra/myraResourceRequest.ts`. The Legal
+  Support Center is the fallback. Also "Necesito ayuda con las visitas de mi hijo" gives no topic.
+- Figurative wording still opens urgent help ("My boss is choking me with deadlines").
+- Held-by-police sentences get custody pages with the owner's warning, not criminal or immigration pages (owner decision).

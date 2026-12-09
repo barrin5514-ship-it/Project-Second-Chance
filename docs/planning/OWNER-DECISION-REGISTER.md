@@ -1011,3 +1011,10 @@ are being corrected under the owner's overnight direction. Three more danger sen
 Codex's third review passed everything except one high finding in the live-call teardown (A-SAFETY-05, a start that settles
 after 30 seconds was not stopped), now corrected. It passed packages B and C. Two more present-danger sentences are with the
 owner and not added: "He is drowning me in the bathtub" and "No me deja respirar" (with the three from the second review).
+
+## 2026-12-09, morning: fourth review, packages A and B and C
+
+At `e27de8a` Codex PASS and Claude PASS (Claude by source reading; its sandbox could not run tests). Browser suite 213 passed,
+0 failed, 53 skipped. Open for the owner: whether to add any of the eight unlisted present-danger sentences to the wording
+list; whether to propose the negation wording ("I don't want to lose custody...", "No quiero perder mi casa") for the list;
+"Necesito ayuda con las visitas de mi hijo". Nothing marked OWNER ACCEPTED: the owner browser check is still to do.

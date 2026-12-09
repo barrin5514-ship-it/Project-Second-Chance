@@ -91,3 +91,14 @@ persona, 60 seconds or more, shortening only. The change itself still needs the 
 | 36 | Adaptive explanations in the written guide and document summaries (part of row 17) | Approved for the MVP only if packages A, B and C are independently accepted by midday December 9; otherwise moves here |
 | 37 | iPhone access to a local preview | Not needed; the owner uses Android |
 | 38 | B-08: the custody warning shows with the Nebraska "families and children" page under custody and on the saved page, but not under divorce or child support | Owner decision 2026-12-09: accepted as is; a minor inconsistency, no code change authorised. Options if revisited: put the warning on the page itself, or list the page under custody only |
+
+## Added 2026-12-09 from the overnight cleanup
+
+| # | Item | State |
+| --- | --- | --- |
+| 39 | Present-danger sentences not on the wording list (eight, see the safety evidence addendum) | With the owner for a yes or no; none added |
+| 40 | Referral wording with a negation ("I don't want to lose custody", "No quiero perder mi casa") gives no topic referral; "Necesito ayuda con las visitas de mi hijo" gives none | Proposed for the list; Legal Support Center is the fallback |
+| 41 | Standalone text links are about 21 px tall, under the WCAG 2.2 24 px target-size guidance | Low; after the MVP unless the owner wants it sooner |
+| 42 | Spanish view: the fictional case cards stay in English by design | Low; owner to confirm |
+| 43 | A review screen opened directly on a stored failed read has no Try again button (a fresh read does) | Low |
+| 44 | Real Anam SDK check that a stop sent after a late start really ends the stream | Needs the owner's authorised live test |
