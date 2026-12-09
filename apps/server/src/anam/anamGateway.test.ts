@@ -30,7 +30,7 @@ describe('Anam configuration', () => {
     expect(config.hasApiKey).toBe(false);
     expect(config.persona.name).toBe('Myra');
     expect(config.persona.systemPrompt).toBe(MYRA_ANAM_SYSTEM_PROMPT);
-    expect(config.persona.maxSessionLengthSeconds).toBe(150);
+    expect(config.persona.maxSessionLengthSeconds).toBe(270);
 
     const body = buildAnamSessionRequestBody(config.persona);
     expect(body.maxSessions).toBe(1);
@@ -40,10 +40,19 @@ describe('Anam configuration', () => {
     expect(body.personaConfig['name']).toBe('Myra');
   });
 
-  it('clamps the session cap to 150 seconds even when configured higher', () => {
-    const config = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '180' }, rootDir: NO_ENV_ROOT });
-    expect(config.persona.maxSessionLengthSeconds).toBe(150);
-    expect(buildAnamSessionRequestBody(config.persona).personaConfig['maxSessionLengthSeconds']).toBe(150);
+  it('clamps the session cap to 270 seconds even when configured higher', () => {
+    const config = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '400' }, rootDir: NO_ENV_ROOT });
+    expect(config.persona.maxSessionLengthSeconds).toBe(270);
+    expect(buildAnamSessionRequestBody(config.persona).personaConfig['maxSessionLengthSeconds']).toBe(270);
+  });
+
+  it('lets the environment lower the session cap, never below 30 seconds', () => {
+    const lowered = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '180' }, rootDir: NO_ENV_ROOT });
+    expect(lowered.persona.maxSessionLengthSeconds).toBe(180);
+    const floor = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '5' }, rootDir: NO_ENV_ROOT });
+    expect(floor.persona.maxSessionLengthSeconds).toBe(30);
+    const junk = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: 'abc' }, rootDir: NO_ENV_ROOT });
+    expect(junk.persona.maxSessionLengthSeconds).toBe(270);
   });
 
   it('does not read the key when E2E no-provider mode disables credential loading', () => {
@@ -82,7 +91,8 @@ describe('Anam configuration', () => {
       expect(config.persona.avatarId).toBe(OWNER_AVATAR);
       expect(config.persona.voiceId).toBe('voice-dana-test');
       expect(config.persona.llmId).toBe('llm-test');
-      expect(config.persona.maxSessionLengthSeconds).toBe(150);
+      // The env file's 180 is below the 270-second ceiling, so it is honoured.
+      expect(config.persona.maxSessionLengthSeconds).toBe(180);
       expect(JSON.stringify(config)).not.toContain('anam_test_file_key');
     } finally {
       rmSync(dir, { recursive: true, force: true });

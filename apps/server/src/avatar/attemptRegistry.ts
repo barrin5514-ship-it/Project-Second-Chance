@@ -24,7 +24,7 @@ interface Record {
 
 export type BeginOutcome =
   | { readonly ok: true; readonly attempt: Attempt }
-  | { readonly ok: false; readonly reason: 'attempt-in-progress' | 'awaiting-start' };
+  | { readonly ok: false; readonly reason: 'attempt-in-progress' | 'awaiting-start' | 'cooldown' };
 
 /**
  * Single-use attempt guard.
@@ -48,10 +48,18 @@ export class AttemptRegistry {
   private readonly tokenTtlMs: number;
   private readonly attempts = new Map<string, Record>();
   private readonly activeBySession = new Map<string, string>();
+  private readonly restartCooldownMs: number;
+  private readonly lastStoppedAt = new Map<string, number>();
 
-  constructor(options: { clock: Clock; tokenTtlMs: number }) {
+  /**
+   * restartCooldownMs: after a browser session's attempt is confirmed stopped,
+   * that session may not begin another for this long, so a double click on
+   * Start (or Continue) cannot create two billable sessions. Default 0 (off).
+   */
+  constructor(options: { clock: Clock; tokenTtlMs: number; restartCooldownMs?: number }) {
     this.clock = options.clock;
     this.tokenTtlMs = options.tokenTtlMs;
+    this.restartCooldownMs = options.restartCooldownMs ?? 0;
   }
 
   /**
@@ -70,6 +78,11 @@ export class AttemptRegistry {
       }
       // Released or abandoned: this session's next attempt owns the slot.
       this.activeBySession.delete(sessionId);
+    }
+
+    const stoppedAt = this.lastStoppedAt.get(sessionId);
+    if (stoppedAt !== undefined && this.clock.now() - stoppedAt < this.restartCooldownMs) {
+      return { ok: false, reason: 'cooldown' };
     }
 
     const id = `att_${randomBytes(16).toString('base64url')}`;
@@ -103,9 +116,12 @@ export class AttemptRegistry {
   }
 
   /** Resource cleanup only. A consumed identity stays consumed. */
-  close(attemptId: string, sessionId: string, _reason?: CloseReason): void {
+  close(attemptId: string, sessionId: string, reason?: CloseReason): void {
     const record = this.lookup(attemptId, sessionId);
     if (record === null) return;
+    // Only a confirmed stop (the browser says the conversation ended) starts the
+    // restart cooldown; a failed mint may be retried straight away.
+    if (reason === 'stopped' && !record.closed) this.lastStoppedAt.set(sessionId, this.clock.now());
     record.closed = true;
     record.conversationStarted = false;
   }

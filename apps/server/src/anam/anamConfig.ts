@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'dotenv';
 import { PROJECT_ROOT } from '../config';
+import { ANAM_MAX_SESSION_SECONDS, ANAM_MIN_SESSION_SECONDS } from './anamLimits';
 
 /** Fixed, non-secret Anam persona configuration for the classroom demo. */
 export interface AnamPersonaSettings {
@@ -60,6 +61,8 @@ const DEFAULTS = Object.freeze({
 });
 
 const KEY_NAME = 'ANAM_API_KEY';
+
+export { ANAM_MAX_SESSION_SECONDS, ANAM_MIN_SESSION_SECONDS };
 
 function nonEmpty(value: string | undefined, max = 500): string | null {
   if (typeof value !== 'string') return null;
@@ -136,10 +139,13 @@ export function loadAnamConfig(options: {
   const requiresSavedPersona = envValue(env, 'ANAM_ENV_PATH', 2048) !== null;
   const configurationError = requiresSavedPersona && personaId === null ? 'missing-saved-persona' : null;
 
-  const maxSessionRaw = Number.parseInt(setting('ANAM_MAX_SESSION_SECONDS', 20) ?? '150', 10);
+  const maxSessionRaw = Number.parseInt(
+    setting('ANAM_MAX_SESSION_SECONDS', 20) ?? String(ANAM_MAX_SESSION_SECONDS),
+    10,
+  );
   const maxSessionLengthSeconds = Number.isSafeInteger(maxSessionRaw)
-    ? Math.min(150, Math.max(30, maxSessionRaw))
-    : 150;
+    ? Math.min(ANAM_MAX_SESSION_SECONDS, Math.max(ANAM_MIN_SESSION_SECONDS, maxSessionRaw))
+    : ANAM_MAX_SESSION_SECONDS;
 
   return Object.freeze({
     hasApiKey: key !== null,

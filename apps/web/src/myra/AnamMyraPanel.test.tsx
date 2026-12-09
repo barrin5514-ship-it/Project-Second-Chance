@@ -667,7 +667,9 @@ describe('AnamMyraPanel live lifecycle', () => {
     }
   });
 
-  it('ends the live session at the 150-second cap', async () => {
+  // Changed 2026-12-09 (live-Myra session reliability): the cap is now 270 s (4:30), not 150 s.
+  // The 4:00 warning, the server-held cap and the Continue flow are covered in AnamMyraPanel.sessionLimit.test.tsx.
+  it('ends the live session at the 270-second cap', async () => {
     vi.useFakeTimers();
     try {
       render(<AnamMyraPanel />);
@@ -679,7 +681,7 @@ describe('AnamMyraPanel live lifecycle', () => {
       await act(async () => {
         sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
       });
-      for (let turn = 0; turn < 5; turn += 1) {
+      for (let turn = 0; turn < 9; turn += 1) {
         await act(async () => {
           sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ id: `m${turn}`, role: 'user', content: 'still here' }]);
           await vi.advanceTimersByTimeAsync(29_000);
@@ -687,7 +689,7 @@ describe('AnamMyraPanel live lifecycle', () => {
       }
       expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(5_000);
+        await vi.advanceTimersByTimeAsync(10_000);
       });
       expect(sdk.client.stopStreaming).toHaveBeenCalled();
       expect(anam.reportAnamAttempt).toHaveBeenCalledWith({

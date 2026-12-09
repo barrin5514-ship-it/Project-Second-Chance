@@ -336,3 +336,37 @@
   outline: 3px solid #1b5fd1;
   outline-offset: 2px;
 }
+
+/* Session length: a quiet clock, one polite notice before the end, and the person-started Continue. */
+.anam-live-clock {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #4b5a6e;
+  font-variant-numeric: tabular-nums;
+}
+
+.anam-live-time-warning {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-left: 4px solid #b8893f;
+  border-radius: 0.3rem;
+  background: #fdf1d8;
+  color: #5a4315;
+  font-size: 0.85rem;
+}
+
+.anam-live-continue {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.anam-live-continue h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.anam-live-continue p {
+  margin: 0;
+  font-size: 0.85rem;
+}

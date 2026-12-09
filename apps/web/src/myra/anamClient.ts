@@ -1,3 +1,5 @@
+import { normalizeSessionSeconds } from './sessionLimit';
+
 const BOOTSTRAP_PATH = '/api/avatar/bootstrap';
 const TOKEN_PATH = '/api/anam/session-token';
 const LIFECYCLE_PATH = '/api/avatar/attempt-lifecycle';
@@ -6,6 +8,8 @@ export interface AnamTokenGrant {
   readonly token: string;
   readonly attemptId: string;
   readonly csrf: string;
+  /** Maximum length of this conversation, as decided by the server (fallback 270). */
+  readonly maxSessionSeconds: number;
 }
 
 /** Generic provider/connection error: never contains a key or provider body. */
@@ -64,7 +68,7 @@ export async function requestAnamToken(fetchImpl: typeof fetch = fetch): Promise
   const token = typeof mintedBody?.['token'] === 'string' ? mintedBody['token'] : '';
   const attemptId = typeof mintedBody?.['attemptId'] === 'string' ? mintedBody['attemptId'] : '';
   if (!minted.ok || token.length < 20 || attemptId.length === 0) throw new AnamUnavailableError();
-  return { token, attemptId, csrf };
+  return { token, attemptId, csrf, maxSessionSeconds: normalizeSessionSeconds(mintedBody?.['maxSessionSeconds']) };
 }
 
 /**

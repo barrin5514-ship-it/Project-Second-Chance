@@ -8,7 +8,7 @@ import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 const usage = {
   daily: { usedSeconds: 75, limitSeconds: 900 },
   monthly: { usedSeconds: 225, limitSeconds: 2700 },
-  sessionCapSeconds: 150,
+  sessionCapSeconds: 270,
   scope: 'this-application-only',
 };
 let usageStatus = 200;
@@ -76,7 +76,7 @@ describe('dashboard sidebar from the approved mockup', () => {
     render(<DashboardApp initialView="settings" />);
 
     expect(
-      await screen.findByText('Each conversation you start counts as 2:30, even if you end it sooner.'),
+      await screen.findByText('Each conversation you start counts as 4:30, even if you end it sooner.'),
     ).toBeInTheDocument();
   });
 

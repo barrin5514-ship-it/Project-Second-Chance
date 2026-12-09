@@ -42,6 +42,13 @@ function harness(options: {
   dailyLimitSeconds?: number;
   monthlyLimitSeconds?: number;
   usage?: AnamUsageStore | null;
+  /**
+   * Server-held per-session cap (ledger reservation and token grant). The
+   * ledger-mechanics tests below use an arbitrary 150-second cap, which the
+   * mechanics do not depend on; tests about the real cap pass 270 explicitly.
+   */
+  capSeconds?: number;
+  restartCooldownMs?: number;
   auth?: boolean;
   accountLifecycle?: Parameters<typeof createApp>[0]['accountLifecycle'];
 } = {}): ReturnType<typeof createApp> & {
@@ -63,7 +70,7 @@ function harness(options: {
           databasePath: ':memory:',
           dailyLimitSeconds: options.dailyLimitSeconds ?? 900,
           monthlyLimitSeconds: options.monthlyLimitSeconds ?? 2700,
-          sessionCapSeconds: 150,
+          sessionCapSeconds: options.capSeconds ?? 150,
         });
   if (usage !== null) usageStores.push(usage);
   let auth: AuthDependencies | null = null;
@@ -78,13 +85,18 @@ function harness(options: {
     fetchImpl: async () => new Response('{}'),
     // Matches the production token-start ownership window (Anam tokens are
     // valid for up to 300 seconds).
-    registry: new AttemptRegistry({ clock, tokenTtlMs: 300_000 }),
+    registry: new AttemptRegistry({
+      clock,
+      tokenTtlMs: 300_000,
+      restartCooldownMs: options.restartCooldownMs ?? 3_000,
+    }),
     clock,
     ...(usage === null ? {} : { anamUsage: usage }),
     ...(auth === null ? {} : { auth }),
     ...(options.accountLifecycle === undefined ? {} : { accountLifecycle: options.accountLifecycle }),
     anam: {
       available: options.available ?? true,
+      maxSessionSeconds: options.capSeconds ?? 150,
       mint: options.mint ?? (async () => ({ ok: true, token: FAKE_TOKEN })),
     },
   });
@@ -156,17 +168,25 @@ function lifecycle(
 
 describe('POST /api/anam/session-token', () => {
   it('mints one token for a fresh explicit start and refuses reuse of the attempt', async () => {
-    const app = harness();
+    const app = harness({ capSeconds: 270 });
     const auth = await bootstrap(app);
     const first = await post(app, auth, {});
     expect(first.status).toBe(200);
     expect(first.body.token).toBe(FAKE_TOKEN);
     expect(first.body.attemptId).toMatch(/^att_/);
-    expect(Object.keys(first.body).sort()).toEqual(['attemptId', 'token']);
+    expect(Object.keys(first.body).sort()).toEqual(['attemptId', 'maxSessionSeconds', 'token']);
+    expect(first.body.maxSessionSeconds).toBe(270);
     expect(first.headers['cache-control']).toBe('no-store');
 
     const second = await post(app, auth, { attemptId: first.body.attemptId });
     expect(second.status).toBe(409);
+  });
+
+  it('returns the server-held session cap with the token, including a lowered one', async () => {
+    const lowered = harness({ capSeconds: 120 });
+    const res = await post(lowered, await bootstrap(lowered), {});
+    expect(res.status).toBe(200);
+    expect(res.body.maxSessionSeconds).toBe(120);
   });
 
   it('returns 503 when the live provider is not configured', async () => {
@@ -264,6 +284,126 @@ describe('POST /api/anam/session-token', () => {
     app.testClock.advance(2);
     const next = await post(app, auth, {});
     expect(next.status).toBe(200);
+  });
+});
+
+describe('starting again after a conversation (Continue with Myra)', () => {
+  it('refuses a second start while the first conversation is still open', async () => {
+    let calls = 0;
+    const app = harness({
+      capSeconds: 270,
+      mint: async () => {
+        calls += 1;
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const auth = await bootstrap(app);
+    const first = await post(app, auth, {});
+    expect(first.status).toBe(200);
+    expect((await lifecycle(app, auth, first.body.attemptId, 'started')).status).toBe(204);
+
+    app.testClock.advance(60_000);
+    const second = await post(app, auth, {});
+    expect(second.status).toBe(409);
+    expect(calls).toBe(1);
+  });
+
+  it('allows a new attempt only after the previous one is confirmed stopped', async () => {
+    let calls = 0;
+    const app = harness({
+      capSeconds: 270,
+      mint: async () => {
+        calls += 1;
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const auth = await bootstrap(app);
+    const reader = await signIn(app);
+    const first = await post(app, auth, {});
+    await lifecycle(app, auth, first.body.attemptId, 'started');
+    app.testClock.advance(270_000);
+    expect((await lifecycle(app, auth, first.body.attemptId, 'stop')).status).toBe(204);
+
+    app.testClock.advance(3_001);
+    const second = await post(app, auth, {});
+    expect(second.status).toBe(200);
+    expect(second.body.attemptId).not.toBe(first.body.attemptId);
+    expect(calls).toBe(2);
+    // Each start reserves the full 270-second cap; nothing is refunded.
+    expect((await getUsage(app, reader)).body.daily.usedSeconds).toBe(540);
+  });
+
+  it('never frees the slot when the stop was not confirmed', async () => {
+    const app = harness({ capSeconds: 270 });
+    const auth = await bootstrap(app);
+    const first = await post(app, auth, {});
+    await lifecycle(app, auth, first.body.attemptId, 'started');
+    // No stop report ever arrives: a running conversation keeps its slot.
+    app.testClock.advance(10 * 60_000);
+    expect((await post(app, auth, {})).status).toBe(409);
+  });
+
+  it('holds a short cooldown after a confirmed stop so a double click cannot start twice', async () => {
+    let calls = 0;
+    const app = harness({
+      capSeconds: 270,
+      mint: async () => {
+        calls += 1;
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const auth = await bootstrap(app);
+    const first = await post(app, auth, {});
+    await lifecycle(app, auth, first.body.attemptId, 'started');
+    await lifecycle(app, auth, first.body.attemptId, 'stop');
+
+    app.testClock.advance(1_000);
+    expect((await post(app, auth, {})).status).toBe(409);
+    expect(calls).toBe(1);
+    app.testClock.advance(2_001);
+    expect((await post(app, auth, {})).status).toBe(200);
+    expect(calls).toBe(2);
+  });
+
+  it('mints one token when two starts arrive together', async () => {
+    let calls = 0;
+    const app = harness({
+      capSeconds: 270,
+      mint: async () => {
+        calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const auth = await bootstrap(app);
+    const [a, b] = await Promise.all([post(app, auth, {}), post(app, auth, {})]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    expect(calls).toBe(1);
+  });
+
+  it('refuses a restart once the ledger has no room for another full cap', async () => {
+    let calls = 0;
+    const app = harness({
+      capSeconds: 270,
+      dailyLimitSeconds: 540,
+      monthlyLimitSeconds: 5400,
+      mint: async () => {
+        calls += 1;
+        return { ok: true, token: FAKE_TOKEN };
+      },
+    });
+    const auth = await bootstrap(app);
+    for (let turn = 0; turn < 2; turn += 1) {
+      const started = await post(app, auth, {});
+      expect(started.status).toBe(200);
+      await lifecycle(app, auth, started.body.attemptId, 'started');
+      await lifecycle(app, auth, started.body.attemptId, 'stop');
+      app.testClock.advance(3_001);
+    }
+    const third = await post(app, auth, {});
+    expect(third.status).toBe(429);
+    expect(third.body).toEqual({ error: 'usage-limit' });
+    expect(calls).toBe(2);
   });
 });
 

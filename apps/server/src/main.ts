@@ -565,9 +565,15 @@ const app = createApp({
   // Token-start ownership must outlive the issued session token's validity.
   // Anam tokens are valid for up to 300 seconds, so keep the one-attempt slot
   // at least that long instead of the previous 60-second deadline.
-  registry: new AttemptRegistry({ clock: { now: () => Date.now() }, tokenTtlMs: 300_000 }),
+  // A 3-second cooldown after a confirmed stop prevents a double-click restart.
+  registry: new AttemptRegistry({ clock: { now: () => Date.now() }, tokenTtlMs: 300_000, restartCooldownMs: 3_000 }),
   clock: { now: () => Date.now() },
-  anam: { available: anamService.available, mint: (endUserId) => anamService.mint(endUserId) },
+  anam: {
+    available: anamService.available,
+    // The same value the usage ledger reserves per start (single source: config).
+    maxSessionSeconds: anamConfig.persona.maxSessionLengthSeconds,
+    mint: (endUserId) => anamService.mint(endUserId),
+  },
   ...(anamUsage === null ? {} : { anamUsage }),
   auth,
   privateDocuments: { router: privateRouter },
