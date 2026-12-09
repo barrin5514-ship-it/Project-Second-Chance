@@ -663,6 +663,8 @@ export const en = {
       'Myra could not get a reply in this simulated preview. This text request was not sent to an AI provider. Your question was put back in the box so you can try again.',
     guidanceFailed:
       'I could not receive or validate a response from the local guidance service. This text request was not sent to an external AI provider. Check the original document and try again.',
+    urgent:
+      'Please use Urgent help at the top of the screen. If someone is in danger now, call 911. This message was not sent.',
   },
   dashboardHome: {
     walkthroughCta: 'Start the employment notice walkthrough',

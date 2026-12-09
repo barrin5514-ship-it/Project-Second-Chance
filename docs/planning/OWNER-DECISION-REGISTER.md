@@ -965,3 +965,9 @@ strangulation); "equivalent" includes suffocating, smothering, drowning, hands o
 pointing a weapon and the same turned on oneself, but not the bare word "strangulation" (a charge being asked about).
 The question box on the Myra page has never checked for urgent words: raised with the owner, not changed. Built in the
 commit named in `docs/evidence/PACKAGE-A-SAFETY-CORRECTIONS-2026-12-08.md`; independent review still needed.
+
+## 2026-12-09, just after midnight: question box on the Myra page
+
+The owner approved ("Yes, fix it") checking urgent words in the Myra page's own question box, which had no check. Same
+behaviour as the written guide; see the addendum in `docs/evidence/PACKAGE-A-SAFETY-CORRECTIONS-2026-12-08.md`. A review
+of `9e8121d` was running and was not interrupted, so this needs its own review afterwards.

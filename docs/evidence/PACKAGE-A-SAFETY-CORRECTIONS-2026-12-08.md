@@ -42,3 +42,16 @@ acceptance list now has 81 sentences, all enforced.
 - "He kills me"-style wording that classes a threat as self-harm in Spanish ("quiere matarme") is as before.
 - Landing-page behaviour is checked in unit tests with a simulated call. No live call and no real browser run of the
   live panel were made.
+
+## Addendum, 2026-12-09: the Myra page question box
+
+Approved by the owner ("Yes, fix it") after being raised as a gap. The question box on the Myra page had no check for
+urgent words, so during a call it neither opened help nor stopped the microphone, and the words were sent to the local
+guidance or simulated conversation service. It now checks first, in both modes and while another reply is on its way:
+urgent words open urgent help, stop a live call's microphone as the written guide does, are shown in the page's
+transcript with a notice that the message was not sent (English and Spanish), and are sent nowhere.
+
+Test first: 3 of 4 checks in `myra/MyraPage.urgent.test.tsx` failed (the words were sent); then 13 files and 155 related
+tests passed (page, conversation mode, language). The fourth check, an ordinary question, passed at once because it
+describes behaviour that must not change. Not yet run with the whole suite or the type check, because a review of
+`9e8121d` was running; builder checks only. This change is outside what that review covers.

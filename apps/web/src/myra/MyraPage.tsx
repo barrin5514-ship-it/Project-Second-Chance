@@ -2,6 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type Keybo
 import { accountClient, type AccountClient } from '../account/accountClient';
 import { casesClient, type CasesClient, type PrivateCase } from '../cases/casesClient';
 import { subscribeSessionChange } from '../session/sessionSignal';
+import { detectUrgentConcern } from '../safety/detectUrgentConcern';
+import { reportWrittenConcern, showUrgentHelp } from '../safety/urgentSignal';
 import { announceMyraConsentChange, subscribeMyraConsentChange } from './myraConsentSignal';
 import { createMyraClient, type MyraClient, type MyraReply } from './myraClient';
 import AnamMyraPanel from './AnamMyraPanel';
@@ -321,6 +323,17 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
 
   const submit = async () => {
     const trimmed = (mode === 'conversation' ? toSingleLineQuestion(query) : query).trim();
+    // Checked before anything else, even while another reply is on its way. These
+    // words go nowhere: help opens, and a live call stops sending the microphone.
+    const concern = trimmed.length >= 2 ? detectUrgentConcern(trimmed) : null;
+    if (concern !== null) {
+      setQuery('');
+      setNotice(null);
+      setMessages((current) => [...current, { role: 'you', text: trimmed }, { role: 'myra', text: copy.urgent }]);
+      reportWrittenConcern(concern);
+      showUrgentHelp(concern);
+      return;
+    }
     if (trimmed.length < 2 || busy || consentPendingRef.current) return;
     const generation = sessionGeneration.current;
     const consentAtSend = consentGeneration.current;

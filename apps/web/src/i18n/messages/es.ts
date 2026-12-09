@@ -669,6 +669,8 @@ export const es: Messages = {
       'Myra no pudo obtener una respuesta en esta vista previa simulada. Esta solicitud de texto no se envió a ningún proveedor de IA. Su pregunta volvió al cuadro para que pueda intentarlo de nuevo.',
     guidanceFailed:
       'No pude recibir ni validar una respuesta del servicio local de orientación. Esta solicitud de texto no se envió a ningún proveedor externo de IA. Revise el documento original e inténtelo de nuevo.',
+    urgent:
+      'Use Ayuda urgente en la parte superior de la pantalla. Si alguien corre peligro ahora, llame al 911. Este mensaje no se envió.',
   },
   dashboardHome: {
     walkthroughCta: 'Comenzar el recorrido por el aviso de empleo',
