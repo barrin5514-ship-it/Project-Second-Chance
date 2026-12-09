@@ -16,6 +16,8 @@ export interface TourPanelProps {
   /** False while the person has not allowed a tour yet: the start buttons explain instead of starting. */
   canStart?: boolean;
   onBlockedStart?: () => void;
+  /** Replaces the "Start tour" button text (the written guide calls it "Show me around"). */
+  startLabel?: string;
 }
 
 const ENDED_KEYS = {
@@ -36,7 +38,7 @@ const ENDED_KEYS = {
  * it is not lost with the button that disappeared. Motion is the pointing
  * outline's, which already stands still for reduced motion.
  */
-export default function TourPanel({ tour, state, brief = false, readAloud = false, canStart = true, onBlockedStart }: TourPanelProps): JSX.Element {
+export default function TourPanel({ tour, state, brief = false, readAloud = false, canStart = true, onBlockedStart, startLabel }: TourPanelProps): JSX.Element {
   const { lang, t } = useI18n();
   const copy = t.tour;
   const speech = useBrowserSpeech();
@@ -142,7 +144,7 @@ export default function TourPanel({ tour, state, brief = false, readAloud = fals
               aria-disabled={!canStart}
               onClick={() => begin('site_tour')}
             >
-              {running ? copy.restart : copy.start}
+              {running ? copy.restart : (startLabel ?? copy.start)}
             </button>
             <button
               type="button"

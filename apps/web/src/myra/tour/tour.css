@@ -33,3 +33,54 @@
 .tour-note {
   font-size: 0.9em;
 }
+
+/* The written guide's driver (no provider, no microphone). Reuses the .anam-assist switch styles. */
+.local-guide {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--psc-line, #ddd3c2);
+  border-radius: 0.5rem;
+  background: var(--psc-surface, #fffdf8);
+}
+
+.local-guide-heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.local-guide-note,
+.local-guide-status {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.local-guide-status:empty {
+  display: none;
+}
+
+.local-guide-ask {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.local-guide-ask input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.local-guide-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border: 2px solid var(--psc-teal, #1f6a5a);
+  border-radius: 0.5rem;
+}
+
+.local-guide-confirm p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 600;
+}
