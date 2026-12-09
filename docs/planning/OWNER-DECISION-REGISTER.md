@@ -1005,3 +1005,9 @@ withheld words reaching conversation history, a redo hiding a sign-in change), a
 are being corrected under the owner's overnight direction. Three more danger sentences are shown to the owner and not added:
 "He will not let me breathe", "Someone is shooting at my daughter", "They have a knife against my throat". The approved
 "Me está ahogando" now also recognises "... en la bañera". Details in the evidence file.
+
+## 2026-12-09, small hours: third review
+
+Codex's third review passed everything except one high finding in the live-call teardown (A-SAFETY-05, a start that settles
+after 30 seconds was not stopped), now corrected. It passed packages B and C. Two more present-danger sentences are with the
+owner and not added: "He is drowning me in the bathtub" and "No me deja respirar" (with the three from the second review).

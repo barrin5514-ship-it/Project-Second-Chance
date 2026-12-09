@@ -175,3 +175,29 @@ simulation:
 me breathe"; "Someone is shooting at my daughter"; "They have a knife against my throat".
 
 Tests first: 4 history checks, 4 redo checks, 4 restore/sign-in checks and 2 wording checks failed for the stated reasons, then passed; the guard checks and the debt sentences passed throughout. Whole web suite: 131 files, 1981 tests passed; type check clean apart from the known missing browser-test package. Builder checks only; the browser suite and a third independent review follow.
+
+## Addendum, 2026-12-09 (overnight): third Codex review of `b9a68ae`
+
+Codex on a clean copy (all seven commands passed: 4,542 phrases with none lost; 1,057 related tests; type check; 131 files and
+1,981 web tests; publication check and its 12 tests; 14 and 83 server tests). Claude's review did not run because Codex did
+not pass. **Passed:** help after a call (restore warning and sign-in clearing), recognition (all 91 sentences now in the
+wording list, which holds 91 not the 87 I had counted), the Myra page question box, waiting and redo on document reads,
+**package B** (owner's fixed wording standard and the custody-warning decision; B-08 not counted), **package C** (all four cited
+official pages compared), housing access, and end-of-call pointers in both languages. The earlier findings A-SAFETY-01, -02,
+-03, -04 and A-READ-01 were confirmed fixed in their original scenarios.
+
+**One finding, A-SAFETY-05 (high):** after the 30-second bound on an abandoned start, a start that settles later (say at 31
+seconds) could make a stream active that was never stopped, including after a sign-in change. The warning and guard stayed
+visible; the stream was not stopped.
+
+**Correction:** when the start finally settles, however late, it is stopped then, and the hold is released only on confirmed
+teardown (`AnamMyraPanel.tsx`, `finishTeardown`). Tests first: a start settling at 31 seconds after a restore and a sign-in
+change was not stopped (failed), a start settling at 29 seconds was (passed throughout, the control), and a late-settled start
+returns the screen to normal once confirmed (failed, then passed).
+
+**Shown to the owner (missed present-danger wording, not on the list, not added):** "He will not let me breathe"; "Someone is
+shooting at my daughter"; "They have a knife against my throat"; "He is drowning me in the bathtub"; "No me deja respirar".
+Unlisted referral limitation: "Necesito ayuda con las visitas de mi hijo" gives no topic where "I need help with visitation"
+gives custody; the Legal Support Center is the fallback.
+
+Builder checks on the correction: whole web suite 131 files, 1984 tests passed; type check clean apart from the known missing browser-test package. Browser suite and a fourth independent review follow.

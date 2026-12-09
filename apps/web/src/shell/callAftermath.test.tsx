@@ -263,6 +263,82 @@ describe('a page restored from the back/forward cache while a call would not clo
     }
   });
 
+  describe.each([
+    ['after the bound', 31_000, true],
+    ['before the bound', 29_000, true],
+  ])('a start that settles %s', (_name, settleAt) => {
+    it('is stopped when it does, even after the page was restored and the sign-in changed', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      let settleStart: () => void = () => undefined;
+      try {
+        render(<AppShell renderPage={page} />);
+        fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
+        fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+        sdk.client.streamToVideoElement.mockImplementation(
+          () =>
+            new Promise<void>((resolve) => {
+              settleStart = resolve;
+            }),
+        );
+        fireEvent.click(screen.getByRole('button', { name: en.live.start }));
+        await flush();
+        await goToLanding();
+        restore();
+        await flush();
+        await act(async () => announceSessionChange());
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(settleAt);
+        });
+        const stopsBefore = sdk.client.stopStreaming.mock.calls.length;
+
+        await act(async () => {
+          settleStart();
+          await vi.advanceTimersByTimeAsync(50);
+        });
+
+        expect(sdk.client.stopStreaming.mock.calls.length).toBeGreaterThan(stopsBefore);
+      } finally {
+        vi.useRealTimers();
+        sdk.client.streamToVideoElement.mockImplementation(async () => undefined);
+      }
+    });
+  });
+
+  it('goes back to normal once a start that settled late has been stopped and confirmed', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let settleStart: () => void = () => undefined;
+    try {
+      render(<AppShell renderPage={page} />);
+      fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
+      fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+      sdk.client.streamToVideoElement.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            settleStart = resolve;
+          }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: en.live.start }));
+      await flush();
+      await goToLanding();
+      restore();
+      await flush();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(40_000);
+      });
+      expect(status()).toHaveTextContent(closing);
+
+      await act(async () => {
+        settleStart();
+        await vi.advanceTimersByTimeAsync(50);
+      });
+
+      expect(companion()).not.toBeVisible();
+    } finally {
+      vi.useRealTimers();
+      sdk.client.streamToVideoElement.mockImplementation(async () => undefined);
+    }
+  });
+
   it('keeps the warning, and clears the rest, when the sign-in changes', async () => {
     await goLive();
     await typeInCall(words);

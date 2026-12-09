@@ -497,29 +497,9 @@ export default function AnamMyraPanel({
       // pending SDK startup has settled and teardown has actually completed. If
       // teardown fails or never settles, keep the server-side attempt guard (it
       // expires server-side) and keep browser speech blocked.
-      void (async () => {
-        if (startup !== null) {
-          // A start that never settles must not leave this waiting forever: after
-          // the bound, try to stop once more and leave the warning in place.
-          const settled = await new Promise<boolean>((resolve) => {
-            const bound = window.setTimeout(() => resolve(false), UNMOUNT_STARTUP_BOUND_MS);
-            startup.then(
-              () => {
-                window.clearTimeout(bound);
-                resolve(true);
-              },
-              () => {
-                // A failed startup still needs a teardown attempt below.
-                window.clearTimeout(bound);
-                resolve(true);
-              },
-            );
-          });
-          if (!settled) {
-            if (client !== null) void stopStreamingBounded(client);
-            return;
-          }
-        }
+      // The rest of teardown, once any pending start has settled: stop the client,
+      // and only on confirmation release the hold, browser speech and the attempt.
+      const finishTeardown = async (): Promise<void> => {
         if (client !== null) {
           const cleaned = await stopStreamingBounded(client);
           if (!cleaned) {
@@ -533,6 +513,30 @@ export default function AnamMyraPanel({
         if (attempt !== null) {
           await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
         }
+      };
+      void (async () => {
+        if (startup !== null) {
+          // A start that never settles must not leave this waiting forever: after
+          // the bound, stop once more and leave the warning in place. The SDK can
+          // let a stop resolve before the start has made its stream, so whenever
+          // the start does settle, however late, it is stopped again then.
+          const settled = await new Promise<boolean>((resolve) => {
+            const bound = window.setTimeout(() => resolve(false), UNMOUNT_STARTUP_BOUND_MS);
+            const done = (): void => {
+              window.clearTimeout(bound);
+              resolve(true);
+            };
+            // A failed startup still needs a teardown attempt below.
+            startup.then(done, done);
+          });
+          if (!settled) {
+            if (client !== null) void stopStreamingBounded(client);
+            const later = (): void => void finishTeardown();
+            startup.then(later, later);
+            return;
+          }
+        }
+        await finishTeardown();
       })();
     };
   }, [clearTimers, clearToolHandlers, speechSourceId, stopStreamingBounded]);
