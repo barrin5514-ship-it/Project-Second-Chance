@@ -185,7 +185,7 @@ test.describe('Myra video tile and opened conversation', () => {
       await page.setViewportSize(viewport);
       await page.goto('/legal');
       await expect(companion(page)).toHaveAttribute('data-state', 'minimised');
-      await expect(companion(page).getByText('Not connected', { exact: true })).toBeVisible();
+      await expect(companion(page).getByText('Ready when you are', { exact: true })).toBeVisible();
       const close = companion(page).getByRole('button', { name: 'Close Myra' });
       expect(await close.evaluate((element) => getComputedStyle(element).padding)).toBe('0px');
       expect(await receivesPointerAtCentre(close)).toBe(true);

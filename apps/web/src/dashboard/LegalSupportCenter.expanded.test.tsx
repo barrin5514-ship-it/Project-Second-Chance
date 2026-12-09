@@ -48,7 +48,7 @@ describe('Legal Support expansion', () => {
     setLanguage('es');
     render(<LegalSupportCenter />);
 
-    expect(screen.getByRole('heading', { name: 'Busque ayuda humana calificada' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Encuentre ayuda legal' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Si algo es urgente' })).toBeInTheDocument();
     const records = screen.getByRole('region', { name: 'Informes y registros de antecedentes' });
     expect(hrefs(records)[0]).toBe('https://consumidor.ftc.gov/articulos/verificaciones-de-antecedentes-y-sus-derechos');

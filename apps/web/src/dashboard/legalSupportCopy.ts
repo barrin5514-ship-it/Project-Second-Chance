@@ -67,7 +67,7 @@ const en: LegalSupportCopy = {
   boundary:
     'General legal information, not legal advice. This directory does not check eligibility, guarantee representation or share your information with any provider automatically. Confirm current hours, coverage and limits directly with each organization.',
   eyebrow: 'Legal Support Center',
-  heading: 'Find qualified human support',
+  heading: 'Find Legal Help',
   intro:
     'A directory is a starting point, not a decision about your case. Ask whether an organization handles your kind of matter, whether it serves your area, and what information it needs before you share details.',
   stopReading: 'Stop reading',
@@ -210,7 +210,7 @@ const es: LegalSupportCopy = {
   boundary:
     'Información legal general, no asesoría legal. Este directorio no comprueba si usted califica, no garantiza representación ni comparte su información automáticamente con ningún proveedor. Confirme horarios, cobertura y límites actuales directamente con cada organización.',
   eyebrow: 'Centro de apoyo legal',
-  heading: 'Busque ayuda humana calificada',
+  heading: 'Encuentre ayuda legal',
   intro:
     'Un directorio es un punto de partida, no una decisión sobre su caso. Pregunte si la organización atiende su tipo de asunto, si atiende su zona y qué información necesita antes de compartir detalles.',
   stopReading: 'Dejar de leer',

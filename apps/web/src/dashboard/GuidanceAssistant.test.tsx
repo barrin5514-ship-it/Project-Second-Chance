@@ -82,7 +82,7 @@ describe('dashboard guidance entry', () => {
     for (let i = 0; i < 3; i += 1) {
       await userEvent.click(screen.getByRole('button', { name: /next step/i }));
     }
-    expect(screen.getByRole('heading', { name: /find qualified human support/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /find legal help/i })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /open legal support/i }));
     expect(navigate).toHaveBeenCalledWith('legal-support');
   });

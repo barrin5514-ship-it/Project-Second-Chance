@@ -219,7 +219,7 @@ describe('live Myra panel text in Spanish', () => {
   it('translates the provider details, the policy links sentence, the placeholder and the limits', () => {
     useLanguage('es');
     const { container } = render(<AnamMyraPanel />);
-    expect(screen.getByText('Myra en vivo no está conectada')).toBeInTheDocument();
+    expect(screen.getByText('Myra en vivo está lista cuando usted quiera')).toBeInTheDocument();
     const details = screen.getByText('Lo que Anam recibe y conserva').closest('details')!;
     expect(details).toHaveAttribute('open');
     expect(details).toHaveTextContent(
@@ -251,7 +251,7 @@ describe('live Myra panel text in Spanish', () => {
       'Guía de texto local: la guía escrita de abajo usa respuestas preescritas o simuladas localmente, y no usa su micrófono ni se comunica con Anam. Avatar en vivo: solo se inicia si marca la casilla y pulsa Iniciar. Terminar la sesión en vivo detiene el envío de audio nuevo y cierra la conexión, pero no puede borrar la información que Anam ya recibió. No comparta información personal real.',
     );
     expect(container.querySelector('.anam-live')).not.toHaveTextContent(
-      /What Anam|Read Anam|Privacy Policy|Local text guide|Live Myra is not connected/,
+      /What Anam|Read Anam|Privacy Policy|Local text guide|Live Myra is ready when you are/,
     );
   });
 
@@ -329,7 +329,7 @@ describe('live Myra panel text in Spanish', () => {
   it('keeps the approved English text by default', async () => {
     const user = userEvent.setup();
     render(<AnamMyraPanel />);
-    expect(screen.getByText('Live Myra is not connected')).toBeInTheDocument();
+    expect(screen.getByText('Live Myra is ready when you are')).toBeInTheDocument();
     expect(screen.getByText('What Anam receives and keeps')).toBeInTheDocument();
     // The panel's English summary stays identical to the verified disclosure constant.
     expect(screen.getByText(ANAM_PLAIN_LANGUAGE_SUMMARY)).toBeInTheDocument();

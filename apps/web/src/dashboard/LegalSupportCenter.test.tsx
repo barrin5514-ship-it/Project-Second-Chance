@@ -8,7 +8,7 @@ import LegalSupportCenter from './LegalSupportCenter';
 describe('LegalSupportCenter', () => {
   it('lists official legal-support directories with limitations and no guarantees', () => {
     render(<LegalSupportCenter />);
-    expect(screen.getByRole('heading', { name: /find qualified human support/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /find legal help/i })).toBeInTheDocument();
     for (const name of [
       /find lsc-funded civil legal aid/i,
       /lawhelp.org/i,
@@ -52,7 +52,7 @@ describe('LegalSupportCenter browser read-aloud', () => {
 
   it('labels the control as local browser speech, speaks the summary and stops on unmount', async () => {
     const { unmount } = render(<LegalSupportCenter />);
-    expect(screen.getByRole('heading', { name: /find qualified human support/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /find legal help/i })).toBeInTheDocument();
     expect(screen.getByText(/local browser read-aloud, not myra/i)).toBeInTheDocument();
     const button = screen.getByRole('button', { name: /read this introduction aloud with the browser voice/i });
     expect(button).toBeEnabled();

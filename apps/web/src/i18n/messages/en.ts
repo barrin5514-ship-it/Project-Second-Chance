@@ -173,7 +173,7 @@ export const en = {
     modeText: 'Text only (less data)',
     textOnlyNote: 'Myra answers in writing. No video call is open and none starts.',
     textOnly: 'Text only',
-    notConnected: 'Not connected',
+    notConnected: 'Ready when you are',
     portraitLabel: 'Myra, an AI guide',
     intro: 'I’m here to help you understand your documents, explore your options, and plan your next steps.',
     disclosure: 'AI guide · Legal information, not legal advice.',
@@ -200,7 +200,7 @@ export const en = {
     draftAskWords: 'Nothing was added yet. To add your own words, say or type: “Add to my draft:” and then your words.',
     addToDraftDescription: 'Add these words to your draft',
     openDraftDescription: 'Open Document assistance to start a draft',
-    statusIdle: 'Not connected. Starting is your choice.',
+    statusIdle: 'Ready when you are. Nothing is listening until you press Start.',
     statusConnecting: 'Connecting the live avatar and requesting microphone permission...',
     statusLive: 'Live. {mic} {seconds}s remaining.',
     micMuted: 'Microphone muted.',
@@ -247,7 +247,7 @@ export const en = {
     videoLabel: 'Myra, a live AI avatar',
     placeholderConnecting: 'Connecting live Myra...',
     placeholderEnding: 'Ending live conversation...',
-    placeholderIdle: 'Live Myra is not connected',
+    placeholderIdle: 'Live Myra is ready when you are',
     detailsHeading: 'What Anam receives and keeps',
     /** Must match ANAM_PLAIN_LANGUAGE_SUMMARY in myra/anamDisclosure.ts. */
     detailsSummary:
@@ -739,7 +739,7 @@ export const en = {
         action: 'Open the action plan',
       },
       {
-        title: 'Find qualified human support',
+        title: 'Find Legal Help',
         body: 'The Legal Support Center lists official civil legal-aid, public-defender and lawyer-referral directories. The separate court records page explains official court lookup. A directory or name match is not proof of eligibility or representation.',
         action: 'Open legal support',
       },

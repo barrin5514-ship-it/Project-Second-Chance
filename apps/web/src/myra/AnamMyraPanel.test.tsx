@@ -356,7 +356,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
 describe('AnamMyraPanel live lifecycle', () => {
   it('does not connect or request a token before the user presses Start', () => {
     render(<AnamMyraPanel />);
-    expect(screen.getByText(/Live Myra is not connected/i)).toBeInTheDocument();
+    expect(screen.getByText(/Live Myra is ready when you are/i)).toBeInTheDocument();
     expect(anam.requestAnamToken).not.toHaveBeenCalled();
     expect(sdk.createClient).not.toHaveBeenCalled();
   });
@@ -439,7 +439,7 @@ describe('AnamMyraPanel live lifecycle', () => {
       }),
     );
     expect(sdk.createClient).not.toHaveBeenCalled();
-    expect(screen.getByText(/Live Myra is not connected/i)).toBeInTheDocument();
+    expect(screen.getByText(/Live Myra is ready when you are/i)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeChecked();
   });
 

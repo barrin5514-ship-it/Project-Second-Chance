@@ -176,7 +176,7 @@ export const es: Messages = {
     modeText: 'Solo texto (menos datos)',
     textOnlyNote: 'Myra responde por escrito. No hay videollamada abierta y no se inicia ninguna.',
     textOnly: 'Solo texto',
-    notConnected: 'Sin conexión',
+    notConnected: 'Lista cuando usted quiera',
     portraitLabel: 'Myra, una guía con IA',
     intro:
       'Estoy aquí para ayudarle a entender sus documentos, explorar sus opciones y planear sus próximos pasos.',
@@ -203,7 +203,7 @@ export const es: Messages = {
     draftAskWords: 'Todavía no se agregó nada. Para agregar sus palabras, diga o escriba: «Agrega a mi borrador:» y después sus palabras.',
     addToDraftDescription: 'Agregar estas palabras a su borrador',
     openDraftDescription: 'Abrir Asistencia con documentos para empezar un borrador',
-    statusIdle: 'Sin conexión. Iniciar es su decisión.',
+    statusIdle: 'Lista cuando usted quiera. Nada escucha hasta que pulse Iniciar.',
     statusConnecting: 'Conectando el avatar en vivo y pidiendo permiso para el micrófono...',
     statusLive: 'En vivo. {mic} Quedan {seconds} s.',
     micMuted: 'Micrófono silenciado.',
@@ -250,7 +250,7 @@ export const es: Messages = {
     videoLabel: 'Myra, un avatar de IA en vivo',
     placeholderConnecting: 'Conectando a Myra en vivo...',
     placeholderEnding: 'Terminando la conversación en vivo...',
-    placeholderIdle: 'Myra en vivo no está conectada',
+    placeholderIdle: 'Myra en vivo está lista cuando usted quiera',
     detailsHeading: 'Lo que Anam recibe y conserva',
     detailsSummary:
       'Cuando inicia una conversación en vivo, Anam recibe el audio de su micrófono y los mensajes que escriba para crear la voz y la cara animada de Myra. Su cámara permanece apagada. Esta aplicación le pide a Anam que desactive la grabación de la sesión y las transcripciones, pero eso no es la Retención de Datos Cero (Zero Data Retention) de Anam. Anam indica que aún puede conservar el resto del informe de la sesión, los datos analíticos y los datos operativos. Se aplican la Política de Privacidad y los Términos de Servicio de Anam.',
@@ -744,7 +744,7 @@ export const es: Messages = {
         action: 'Abrir el plan de acción',
       },
       {
-        title: 'Encuentre apoyo humano calificado',
+        title: 'Encuentre ayuda legal',
         body: 'El Centro de Apoyo Legal enumera directorios oficiales de asistencia legal civil, defensoría pública y referencia de abogados. La página aparte de registros judiciales explica la consulta oficial en los tribunales. Un directorio o una coincidencia de nombre no prueba la elegibilidad ni la representación.',
         action: 'Abrir el apoyo legal',
       },
