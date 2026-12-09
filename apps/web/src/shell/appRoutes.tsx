@@ -3,6 +3,7 @@ import FoundationLanding from '../foundation/FoundationLanding';
 import AccountPage from '../account/AccountPage';
 import CasesPage from '../cases/CasesPage';
 import LegalPage from '../legal/LegalPage';
+import MyraIntroGate from '../onboarding/MyraIntroGate';
 import { navigateApp } from './appNavigation';
 import { loadSidebarChoice, sidebarChoiceReady } from '../dashboard/sidebarPreference';
 import { useI18n } from '../i18n/useI18n';
@@ -159,16 +160,21 @@ function routeElement(route: ShellRoute): ReactNode {
       // CP-P10 live local dashboard: real loopback API for the signed-in owner's
       // synthetic case/document. Never sends records to a provider.
       return (
-        <SidebarWidthFirst>
-          <DashboardLiveRoute />
-        </SidebarWidthFirst>
+        <MyraIntroGate fallback={<PageLoading />}>
+          <SidebarWidthFirst>
+            <DashboardLiveRoute />
+          </SidebarWidthFirst>
+        </MyraIntroGate>
       );
     case 'dashboard':
       // UI-only dashboard preview: fictional data through a synthetic client double.
+      // A signed-in account that has not yet met Myra sees her introduction first.
       return (
-        <SidebarWidthFirst>
-          <DashboardRoute />
-        </SidebarWidthFirst>
+        <MyraIntroGate fallback={<PageLoading />}>
+          <SidebarWidthFirst>
+            <DashboardRoute />
+          </SidebarWidthFirst>
+        </MyraIntroGate>
       );
     default:
       return <FoundationLanding />;

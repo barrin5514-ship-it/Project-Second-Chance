@@ -14,6 +14,14 @@ export interface CompanionState {
   /** Expands the shell's Myra video companion and moves focus into it. */
   readonly openCompanion: () => void;
   /**
+   * Like openCompanion, for use just before the page that docks her is drawn:
+   * the open is applied once that page has offered its dock slot, because
+   * arriving at a docked placement always settles on her face. If no slot is
+   * offered by the next page change, the request is dropped. Never starts a
+   * session or a microphone.
+   */
+  readonly openCompanionOnArrival?: () => void;
+  /**
    * A page may offer an in-layout column for the companion (the dashboard
    * welcome area). The companion is positioned over that column on wide
    * screens; it is never re-parented or remounted, so a live session survives.

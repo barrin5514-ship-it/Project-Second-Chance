@@ -1,0 +1,131 @@
+.myra-intro {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  color: var(--psc-ink, #14243b);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+}
+
+.myra-intro-card {
+  padding: 1.25rem 1.25rem 1.5rem;
+  border: 1px solid var(--psc-line, #ddd3c2);
+  border-top: 3px solid var(--psc-gold, #b8893f);
+  border-radius: var(--psc-radius, 1rem);
+  background: var(--psc-surface, #fffdf8);
+  box-shadow: 0 1px 2px rgba(15, 36, 64, 0.05), 0 14px 30px -26px rgba(15, 36, 64, 0.45);
+}
+
+.myra-intro-portrait {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 0.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.myra-intro h1 {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: var(--psc-navy, #0f2440);
+}
+
+.myra-intro h1:focus {
+  outline: none;
+}
+
+.myra-intro-lead {
+  font-size: 1.1rem;
+}
+
+.myra-intro-badge {
+  display: inline-block;
+  margin: 0.25rem 0 0;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid #dfc08a;
+  border-radius: 999px;
+  background: var(--psc-gold-soft, #fdf1d8);
+  color: #6b4b12;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.myra-intro-disclosure {
+  margin: 1.1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #2f5d8a;
+  border-radius: 0.3rem;
+  background: #eef4fb;
+  color: #17324f;
+  font-size: 0.92rem;
+}
+
+.myra-intro-disclosure h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.myra-intro-disclosure a {
+  color: #1d5c8a;
+}
+
+.myra-intro-record {
+  margin: 0 0 0.9rem;
+  font-weight: 600;
+}
+
+.myra-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.myra-intro-actions button {
+  flex: 1 1 14rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: 0.6rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.myra-intro-meet {
+  border: 1px solid #0f2440;
+  background: #0f2440;
+  color: #fff;
+}
+
+.myra-intro-skip {
+  border: 1px solid #0f2440;
+  background: #fff;
+  color: #0f2440;
+}
+
+.myra-intro-actions button:focus-visible {
+  outline: 3px solid #b8893f;
+  outline-offset: 2px;
+}
+
+.myra-intro-hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.85rem;
+  color: #4b5a6e;
+}
+
+@media (max-width: 22rem) {
+  .myra-intro {
+    padding: 0.75rem 0.5rem 2rem;
+  }
+
+  .myra-intro-card {
+    padding: 1rem 0.85rem 1.25rem;
+  }
+
+  .myra-intro-actions button {
+    flex-basis: 100%;
+  }
+}

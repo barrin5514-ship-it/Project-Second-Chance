@@ -12,6 +12,7 @@ import { forgetSidebarChoiceForTests, loadSidebarChoice } from './sidebarPrefere
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 import { installMemoryStorage, type MemoryStorage } from '../i18n/memoryStorage.testutil';
 import { announceSessionChange } from '../session/sessionSignal';
+import { recordMyraIntro } from '../onboarding/myraIntroPreference';
 import { renderAppPage } from '../shell/appRoutes';
 
 vi.mock('./DashboardLivePage', async () => {
@@ -474,6 +475,8 @@ describe('a page with the sidebar is first drawn at the chosen width', () => {
     signedIn = 'usr_alpha';
     slowness = 60;
     storage.setItem('psc.sidebar.collapsed.account.usr_alpha', '1');
+    // This account has already met Myra; the introduction is covered in onboarding/.
+    recordMyraIntro('usr_alpha', 'skip');
 
     expect(await firstDrawn(key)).toContain('sidebar-collapsed');
     await settled();
@@ -487,6 +490,7 @@ describe('a page with the sidebar is first drawn at the chosen width', () => {
 
     signedIn = 'usr_alpha';
     slowness = 60;
+    recordMyraIntro('usr_alpha', 'skip');
     await act(async () => announceSessionChange());
     await settled();
 

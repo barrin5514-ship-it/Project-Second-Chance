@@ -906,6 +906,27 @@ export const en = {
       },
     },
   },
+  /**
+   * First-visit Myra introduction (Phase 3). Reuses the live-avatar disclosure
+   * copy in `live.*`; nothing here is consent. Choosing either option only
+   * records that the introduction was seen.
+   */
+  myraIntro: {
+    pageLabel: 'Meet Myra',
+    heading: 'Meet Myra',
+    portraitLabel: 'Myra, an AI guide',
+    lead: 'Hello, I’m Myra, your Project Second Chance guide. I’m an AI, not a person. I can help you understand your documents, explore your options and plan your next steps, in plain language.',
+    optional: 'Talking with my live avatar is entirely optional. You can use the written guide instead, and you can change your mind at any time.',
+    disclosureHeading: 'Before you decide: what the live avatar involves',
+    consentNote: 'If you ever choose a live conversation, you will be asked to tick a consent box and press Start each time. Nothing is ticked for you, and your microphone stays off until then.',
+    recordNote: 'Either choice below only records, in this browser, that you have seen this introduction. It does not turn on your microphone or start a conversation.',
+    meet: 'Meet Myra',
+    meetHint: 'Opens Myra’s panel. Nothing starts until you tick consent and press Start.',
+    skip: 'Skip for now and use the written guide',
+    skipHint: 'Goes straight to your dashboard. Myra stays available whenever you want her.',
+    replay: 'Show the Myra introduction again',
+    escapeHint: 'Pressing Escape does the same as skipping for now.',
+  },
 };
 
 /** The shape every catalog must match, with string leaves. */

@@ -57,6 +57,7 @@ import AccountPage from '../account/AccountPage';
 import type { AccountClient } from '../account/accountClient';
 import MyraPage from '../myra/MyraPage';
 import { announceSessionChange } from '../session/sessionSignal';
+import { recordMyraIntro } from '../onboarding/myraIntroPreference';
 
 /** Network double: counts the bootstrap and token-mint requests the real anamClient makes. */
 function installNetwork(): { bootstrap: () => number; mint: () => number; fetch: ReturnType<typeof vi.fn> } {
@@ -66,6 +67,14 @@ function installNetwork(): { bootstrap: () => number; mint: () => number; fetch:
   const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     urls.push(url);
+    // These tests treat /account as a signed-in person's page (Phase 3: the sign-in page offers
+    // no live session to a signed-out visitor, which signInPresence.test.tsx covers).
+    if (url.endsWith('/api/auth/me')) {
+      return new Response(JSON.stringify({ user: { id: 'usr_fictional', email: 'synthetic@example.test' } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json', 'X-PSC-Session-Ref': 'sessref-usr_fictional-abcdefgh' },
+      });
+    }
     if (url.endsWith('/api/avatar/bootstrap')) return json({ csrfToken: 'csrf_test' });
     if (url.endsWith('/api/anam/session-token')) return json({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_shell_1' });
     return json({ ok: true });
@@ -166,6 +175,9 @@ beforeEach(() => {
       clear: () => store.clear(),
     },
   });
+  // The signed-in person in these tests has already met Myra; the first-visit
+  // introduction has its own tests in onboarding/.
+  recordMyraIntro('usr_fictional', 'skip');
   sdk.client.reset();
   sdk.createClient.mockClear();
   sdk.client.stopStreaming.mockClear();
@@ -512,7 +524,13 @@ describe('Myra video companion presentation', () => {
     render(<AppShell renderPage={testPages} />);
     expect(companion()).toHaveAttribute('data-state', 'minimised');
     expect(screen.getByRole('button', { name: 'Ask Myra' })).toHaveAttribute('aria-expanded', 'false');
-    expect(network.fetch).not.toHaveBeenCalled();
+    // Phase 3: the shell asks the server, passively, whether anyone is signed in so the sign-in
+    // page can offer no live session. That read is the only request; nothing provider-facing.
+    expect(network.fetch.mock.calls.map((call) => String(call[0]))).toEqual(
+      network.fetch.mock.calls.map(() => '/api/auth/me'),
+    );
+    expect(network.bootstrap()).toBe(0);
+    expect(network.mint()).toBe(0);
     expect(sdk.createClient).not.toHaveBeenCalled();
   });
 

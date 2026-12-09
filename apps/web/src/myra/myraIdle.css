@@ -1,0 +1,67 @@
+/*
+ * Phase 3: a quiet "idle" presence for Myra's still portrait while no live
+ * session is on. It is CSS only: no script ticks it, it makes no request and
+ * it never touches the provider, so it costs no provider minutes. It is
+ * transform and opacity only, so nothing around the portrait moves.
+ *
+ *  - Reduced motion: the animation is declared only inside the no-preference
+ *    query, so a person who asks for less motion gets the still image.
+ *  - Live or about to be: the animated portrait only exists in the idle,
+ *    stopped and error phases. While connecting, stopping or live, the selector
+ *    does not match (and the live panel removes the still portrait once video
+ *    is on), so the animation stops as soon as the live video is on.
+ *  - Hidden page: myraPresence.ts sets data-psc-page-hidden on the document
+ *    element while the page is hidden; the rule below pauses the animation.
+ */
+@keyframes psc-myra-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.012);
+  }
+}
+
+@keyframes psc-myra-glow {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anam-live[data-anam-phase='idle'] .anam-live-placeholder-portrait,
+  .anam-live[data-anam-phase='stopped'] .anam-live-placeholder-portrait,
+  .anam-live[data-anam-phase='error'] .anam-live-placeholder-portrait,
+  .myra-intro-portrait {
+    transform-origin: 50% 42%;
+    animation: psc-myra-breathe 8s ease-in-out infinite;
+  }
+
+  .anam-live[data-anam-phase='idle'] .anam-live-placeholder::after,
+  .anam-live[data-anam-phase='stopped'] .anam-live-placeholder::after,
+  .anam-live[data-anam-phase='error'] .anam-live-placeholder::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 38%, rgba(246, 231, 196, 0.5), rgba(246, 231, 196, 0) 62%);
+    opacity: 0.12;
+    pointer-events: none;
+    animation: psc-myra-glow 8s ease-in-out infinite;
+  }
+
+  html[data-psc-page-hidden] .anam-live-placeholder-portrait,
+  html[data-psc-page-hidden] .anam-live-placeholder::after,
+  html[data-psc-page-hidden] .myra-intro-portrait {
+    animation-play-state: paused;
+  }
+}
+
+/* The caption sits above the soft glow. */
+.anam-live-placeholder > span {
+  z-index: 1;
+}
