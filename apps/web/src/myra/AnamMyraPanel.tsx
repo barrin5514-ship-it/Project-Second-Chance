@@ -1047,6 +1047,16 @@ export default function AnamMyraPanel({
     if (section === null) return false;
     const action = { type: 'navigate' as const, section };
     const description = describeLiveAction(action);
+    if (assist.auth.isGranted() && pendingActionRef.current === null && outsideRef.current === null) {
+      // The person asked in their own words and turned guidance on: no card, but Myra
+      // hears only what the app verified.
+      const generation = generationRef.current;
+      void assist.executor.run({ kind: 'navigate', section }, { granted: true, confirmed: false }).then((result) => {
+        if (generation !== generationRef.current || !mountedRef.current) return;
+        tellMyra(`The user asked for this and guidance is on. ${result.detail}`);
+      });
+      return true;
+    }
     return propose(
       { action, description },
       `The app is showing the user a confirmation for this: ${description}. Nothing has changed yet. Do not say the page is open until the user confirms.`,

@@ -340,6 +340,30 @@ describe('while assistance is on', () => {
     expect(page.querySelector('details')!.open).toBe(true);
   });
 
+  it('opens a page the person asked for in their own words without a card, and tells Myra what was verified', async () => {
+    const box = screen.getByLabelText(en.live.textLabel);
+    await act(async () => {
+      fireEvent.change(box, { target: { value: 'Please take me to my action plan.' } });
+      fireEvent.submit(box.closest('form')!);
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(confirmButton()).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe('/dashboard/action-plan');
+    expect(contexts()).toMatch(/guidance is on\. Opened Action plan\. The app confirmed the page changed\./);
+  });
+
+  it('still shows the card for the same request when another confirmation is already waiting', async () => {
+    showPage('/dashboard/privacy', '<h1>Privacy</h1><button data-myra-control="privacy.clear-preview">Clear</button><p data-myra-control="privacy.clear-status" data-myra-state="idle"></p>');
+    await tool('press_control', { control: 'privacy.clear-preview' });
+    const box = screen.getByLabelText(en.live.textLabel);
+    await act(async () => {
+      fireEvent.change(box, { target: { value: 'Please take me to my action plan.' } });
+      fireEvent.submit(box.closest('form')!);
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(window.location.pathname).toBe('/dashboard/privacy');
+  });
+
   describe('a tier 1 control', () => {
     const clearPage = (works: boolean): void => {
       showPage(
