@@ -903,4 +903,25 @@ export const es: Messages = {
       },
     },
   },
+  /**
+   * Presentación de Myra en la primera visita (fase 3). Reutiliza el texto de
+   * divulgación del avatar en vivo de `live.*`; nada de esto es consentimiento.
+   * Elegir cualquier opción solo registra que se vio la presentación.
+   */
+  myraIntro: {
+    pageLabel: 'Conozca a Myra',
+    heading: 'Conozca a Myra',
+    portraitLabel: 'Myra, una guía con IA',
+    lead: 'Hola, soy Myra, su guía en Project Second Chance. Soy una IA, no una persona. Puedo ayudarle a entender sus documentos, explorar sus opciones y planear sus próximos pasos, en lenguaje sencillo.',
+    optional: 'Hablar con mi avatar en vivo es totalmente opcional. Puede usar la guía escrita en su lugar y puede cambiar de opinión en cualquier momento.',
+    disclosureHeading: 'Antes de decidir: qué implica el avatar en vivo',
+    consentNote: 'Si alguna vez elige una conversación en vivo, se le pedirá que marque una casilla de consentimiento y que pulse Iniciar cada vez. Nada se marca por usted, y su micrófono sigue apagado hasta entonces.',
+    recordNote: 'Cualquiera de las dos opciones solo registra, en este navegador, que vio esta presentación. No enciende su micrófono ni inicia una conversación.',
+    meet: 'Conocer a Myra',
+    meetHint: 'Abre el panel de Myra. Nada se inicia hasta que usted marque el consentimiento y pulse Iniciar.',
+    skip: 'Omitir por ahora y usar la guía escrita',
+    skipHint: 'Va directamente a su panel. Myra sigue disponible cuando usted quiera.',
+    replay: 'Mostrar de nuevo la presentación de Myra',
+    escapeHint: 'Pulsar Escape equivale a omitir por ahora.',
+  },
 };

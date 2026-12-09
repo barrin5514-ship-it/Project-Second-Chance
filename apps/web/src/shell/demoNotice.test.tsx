@@ -75,13 +75,15 @@ describe('plain names in place of demonstration labels', () => {
   it('names the action plan examples without preview jargon', async () => {
     open('/dashboard/action-plan');
     expect(await screen.findByRole('group', { name: 'Your Action Plan' })).toBeInTheDocument();
-    expect(screen.getByText('Review your sample notice')).toBeInTheDocument();
+    // Wait for the step itself: the introduction check adds one async step before the page draws.
+    expect(await screen.findByText('Review your sample notice')).toBeInTheDocument();
     expect(screen.getByRole('main')).not.toHaveTextContent(/fictional preview state|fictional sample notice/i);
   });
 
   it('keeps the upload limit in Document Assistance in one short line', async () => {
     open('/dashboard/employment-notice');
-    const main = await screen.findByRole('main');
+    // Wait for the drawn page, not the loading placeholder that is also a <main>.
+    const main = (await screen.findByText(/Real documents cannot be added here/)).closest('main')!;
     expect(within(main).getByText(/Real documents cannot be added here/)).toBeInTheDocument();
     expect(main).not.toHaveTextContent(/Fictional sample only|uses an invented notice/);
   });

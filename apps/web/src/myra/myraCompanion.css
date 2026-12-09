@@ -726,3 +726,12 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
 .anam-live-quiet p {
   margin: 0 0 0.4rem;
 }
+
+.myra-companion-replay {
+  margin: 0.35rem 0 0.6rem;
+  font-size: 0.85rem;
+}
+
+.myra-companion-replay a {
+  color: #1d5c8a;
+}

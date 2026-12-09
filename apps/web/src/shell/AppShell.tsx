@@ -6,6 +6,7 @@ import MyraCompanionHost, { type MyraCompanionHandle } from '../myra/MyraCompani
 import { APP_NAVIGATION_EVENT, setAppNavigator } from './appNavigation';
 import { companionHiddenWhenIdle, renderAppPage, routeKeyForPath, type RouteKey, type ShellRoute } from './appRoutes';
 import { CompanionContext } from './companionContext';
+import { useVerifiedSignedOut } from '../onboarding/useVerifiedSignedOut';
 import { useI18n } from '../i18n/useI18n';
 import UrgentHelpBar from '../safety/UrgentHelpBar';
 
@@ -108,6 +109,11 @@ export default function AppShell({
   const slotRef = useRef<HTMLDivElement | null>(null);
   const companionRef = useRef<MyraCompanionHandle | null>(null);
   const openCompanion = useCallback(() => companionRef.current?.open(), []);
+  // A request to open her once the next page has docked her (see companionContext).
+  const openOnArrivalRef = useRef(false);
+  const openCompanionOnArrival = useCallback(() => {
+    openOnArrivalRef.current = true;
+  }, []);
 
   const navigate = useCallback((path: string, options?: { replace?: boolean }): boolean => {
     let url: URL;
@@ -136,6 +142,17 @@ export default function AppShell({
   }, []);
 
   useEffect(() => setAppNavigator(navigate), [navigate]);
+
+  // Docking settles her on her face, so an open requested for the arrival is
+  // applied after her dock slot is known. It never outlives a page change.
+  useEffect(() => {
+    if (dockSlot === null || !openOnArrivalRef.current) return;
+    openOnArrivalRef.current = false;
+    companionRef.current?.open();
+  }, [dockSlot]);
+  useEffect(() => {
+    openOnArrivalRef.current = false;
+  }, [route.seq]);
 
   /**
    * Privacy boundary for restored documents. A bfcache restore brings back the
@@ -251,14 +268,19 @@ export default function AppShell({
       companionActive,
       arrivedByNavigation: route.announce,
       openCompanion,
+      openCompanionOnArrival,
       registerDockSlot: setDockSlot,
     }),
-    [companionActive, route.announce, openCompanion],
+    [companionActive, route.announce, openCompanion, openCompanionOnArrival],
   );
   const { t } = useI18n();
   // Never hide a companion whose session may still hold the microphone, or one
   // holding what an ended call left to read.
-  const hideCompanion = companionHiddenWhenIdle(route.key) && !companionActive && !companionLeftBehind;
+  // The sign-in page offers no live session until someone has signed in: it is
+  // hidden only while the server confirms nobody is, and never while a call is held.
+  const signedOutOnAccount = useVerifiedSignedOut(route.key === 'account', route.seq);
+  const hideCompanion =
+    (companionHiddenWhenIdle(route.key) || signedOutOnAccount) && !companionActive && !companionLeftBehind;
 
   return (
     <CompanionContext.Provider value={context}>

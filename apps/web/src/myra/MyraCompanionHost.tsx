@@ -14,9 +14,11 @@ import PageGuidance from './PageGuidance';
 import VoiceControl from '../voice/VoiceControl';
 import LanguageSelector from '../i18n/LanguageSelector';
 import { useI18n } from '../i18n/useI18n';
+import { watchPageVisibility } from './myraPresence';
 import '../dashboard/dashboard.css';
 import './myraSitewideDock.css';
 import './myraCompanion.css';
+import './myraIdle.css';
 
 type CompanionLayout = 'pip' | 'sheet' | 'docked';
 
@@ -126,6 +128,8 @@ const MyraCompanionHost = forwardRef<
     }
   };
   const modeName = useId();
+  // Her idle portrait is CSS only; this just lets the stylesheet pause it while the page is hidden.
+  useEffect(() => watchPageVisibility(), []);
   const sheet = useMediaQuery(SHEET_QUERY);
   const canDock = dockSlot !== null && !hidden;
   const layout: CompanionLayout = canDock ? 'docked' : sheet ? 'sheet' : 'pip';
@@ -433,6 +437,9 @@ const MyraCompanionHost = forwardRef<
             </div>
             <div className="myra-companion-extra" hidden={!expanded}>
               <p className="myra-site-dock-note">{t.companion.note}</p>
+              <p className="myra-companion-replay">
+                <a href="/dashboard?welcome=1">{t.myraIntro.replay}</a>
+              </p>
               <PageGuidance />
               <VoiceControl pageLabel={pageLabel} />
               <div className="dash myra-site-dock-scope">

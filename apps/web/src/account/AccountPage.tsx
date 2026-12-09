@@ -11,6 +11,7 @@ import {
   type DeletionLifecycle,
 } from './accountDeletionClient';
 import AccountDeletionSection, { AccountDeletionResult } from './AccountDeletionSection';
+import { forgetMyraIntro } from '../onboarding/myraIntroPreference';
 import { useCompanion } from '../shell/companionContext';
 import type { Messages } from '../i18n/messages/en';
 import { useI18n } from '../i18n/useI18n';
@@ -164,6 +165,8 @@ export default function AccountPage({
   function handleDeletionRequested(lifecycle: DeletionLifecycle): void {
     // The server removed access when it accepted the request.
     requestId.current += 1;
+    // Nothing about this account stays in this browser's preferences.
+    if (user !== null) forgetMyraIntro(user.id);
     setDeletion(lifecycle);
     setUser(null);
     setCsrfToken(null);
