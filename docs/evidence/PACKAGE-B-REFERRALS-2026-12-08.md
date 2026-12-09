@@ -143,3 +143,9 @@ page, which the tool could not open). Claude's review has not run, because other
 Codex: **B-08 (medium)**, and package C passed. The Nebraska "families and children" page is a custody page that is also
 offered under child support and divorce, where the custody warning does not appear. Claude's review did not run. Not
 changed; the owner decides.
+
+## Addendum, 2026-12-09: B-08 ruled not a fault
+
+The owner approved option 1: the warning stays with the custody topic and the saved page, and the page stays listed under
+custody, divorce and child support. Recorded as a minor inconsistency in the future-enhancement register (row 38). No
+code was changed for B-08. Package B's independent acceptance still depends on the review results.

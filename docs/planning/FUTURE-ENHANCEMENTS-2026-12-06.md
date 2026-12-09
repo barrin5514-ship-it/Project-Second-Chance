@@ -90,3 +90,4 @@ persona, 60 seconds or more, shortening only. The change itself still needs the 
 | 35 | Adaptive explanations in live calls | Not approved; after the MVP |
 | 36 | Adaptive explanations in the written guide and document summaries (part of row 17) | Approved for the MVP only if packages A, B and C are independently accepted by midday December 9; otherwise moves here |
 | 37 | iPhone access to a local preview | Not needed; the owner uses Android |
+| 38 | B-08: the custody warning shows with the Nebraska "families and children" page under custody and on the saved page, but not under divorce or child support | Owner decision 2026-12-09: accepted as is; a minor inconsistency, no code change authorised. Options if revisited: put the warning on the page itself, or list the page under custody only |

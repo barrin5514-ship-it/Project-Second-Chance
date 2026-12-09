@@ -971,3 +971,10 @@ commit named in `docs/evidence/PACKAGE-A-SAFETY-CORRECTIONS-2026-12-08.md`; inde
 The owner approved ("Yes, fix it") checking urgent words in the Myra page's own question box, which had no check. Same
 behaviour as the written guide; see the addendum in `docs/evidence/PACKAGE-A-SAFETY-CORRECTIONS-2026-12-08.md`. A review
 of `9e8121d` was running and was not interrupted, so this needs its own review afterwards.
+
+## 2026-12-09: B-08 decided
+
+The owner approved option 1 for B-08: the custody warning stays attached to the custody topic, the Nebraska Courts
+"families and children" page stays under custody, divorce and child support, and the existing warning on saved pages is
+kept. The small inconsistency (the warning is absent under divorce and child support) is recorded as row 38 of
+`docs/planning/FUTURE-ENHANCEMENTS-2026-12-06.md`. No code change is authorised for B-08, and none was made.
