@@ -102,6 +102,7 @@ const en = {
   savedUnchecked: 'Your correction was sent, but the app could not read it back just now. Reload the page to check it.',
   problems: {
     tooLong: (max: number): string => `Please use ${max} characters or fewer.`,
+    longWord: (max: number): string => `Please break up any word longer than ${max} characters.`,
     unsafeCharacters: 'Please use plain text only, with no hidden or control characters.',
     looksLikeIdNumber: 'Please remove anything that looks like an identity or card number.',
     badDate: 'Please enter a real date in the form year-month-day, such as 2026-03-11.',
@@ -250,6 +251,7 @@ const es: CaseReviewCopy = {
   savedUnchecked: 'Su corrección se envió, pero la aplicación no pudo volver a leerla en este momento. Recargue la página para comprobarla.',
   problems: {
     tooLong: (max: number): string => `Use ${max} caracteres o menos.`,
+    longWord: (max: number): string => `Separe cualquier palabra de más de ${max} caracteres.`,
     unsafeCharacters: 'Use solo texto sencillo, sin caracteres ocultos ni de control.',
     looksLikeIdNumber: 'Quite todo lo que parezca un número de identidad o de tarjeta.',
     badDate: 'Escriba una fecha real con el formato año-mes-día, por ejemplo 2026-03-11.',

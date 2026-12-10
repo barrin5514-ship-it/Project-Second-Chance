@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AUTHORITATIVE_LEGAL_SOURCES } from '../legal/authoritativeCorpus';
 import { extractPdf } from '../private/extractionCore.mjs';
 import { CASE_REVIEW_COPY, collectUserVisibleStrings } from './copy';
+import { FORBIDDEN_CASE_LANGUAGE } from './forbiddenLanguage.testutil';
 import { CASE_REVIEW_PACK_DOCUMENTS, packDocumentById } from './pack';
 import {
   CASE_REVIEW_RULE_INPUT,
@@ -12,7 +13,7 @@ import {
 } from './rules';
 import type { CaseReviewIssue, CaseReviewRuleId } from './types';
 
-const FORBIDDEN = /(violat|illegal|unlawful|guilty|entitled|you will win|guarantee)/i;
+const FORBIDDEN = FORBIDDEN_CASE_LANGUAGE;
 
 function cleanControl(): CaseRuleInput {
   const base = CASE_REVIEW_RULE_INPUT;

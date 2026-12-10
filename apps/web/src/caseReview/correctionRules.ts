@@ -6,7 +6,7 @@
  */
 import type { CorrectionInput } from './types';
 
-export type CorrectionProblem = 'too-long' | 'unsafe-characters' | 'looks-like-id-number' | 'bad-date';
+export type CorrectionProblem = 'too-long' | 'long-word' | 'unsafe-characters' | 'looks-like-id-number' | 'bad-date';
 
 export interface CorrectionDraft {
   readonly date: string;
@@ -23,6 +23,8 @@ export type CorrectionCheck =
 
 export const LABEL_MAX = 120;
 export const NOTE_MAX = 500;
+/** One word longer than this cannot be printed whole in the report, so it is refused (the server agrees). */
+export const WORD_MAX = 40;
 
 /** Control characters, bidirectional controls and zero-width characters. */
 const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
@@ -37,8 +39,9 @@ const PRINTABLE = /^[\x20-\x7e\u00a0-\u00ff\n]*$/;
 const INVISIBLE_LATIN1 = /\u00ad/;
 const plainText = (text: string): string =>
   text.replace(DASHES, '-').replace(SINGLE_QUOTES, "'").replace(DOUBLE_QUOTES, '"');
-const SSN_LIKE = /(?<!\d)\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)/;
-const CARD_LIKE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/;
+/** A separator is a space, hyphen, dot, slash or underscore, up to three in a row (the server uses the same). */
+const SSN_LIKE = /(?<!\d)\d{3}[\s\-./_]{0,3}\d{2}[\s\-./_]{0,3}\d{4}(?!\d)/;
+const CARD_LIKE = /(?<!\d)(?:\d[\s\-./_]{0,3}){13,19}(?!\d)/;
 
 /** Every kind of space (including non-breaking) and line break is one space, as the server stores it. */
 const oneSpaced = (text: string): string => text.replace(/\s+/g, ' ');
@@ -48,6 +51,7 @@ function problemWith(text: string, multiline: boolean, max: number): CorrectionP
   if (!PRINTABLE.test(plainText(text))) return 'unsafe-characters';
   if (text.length > max) return 'too-long';
   if (SSN_LIKE.test(oneSpaced(text)) || CARD_LIKE.test(oneSpaced(text))) return 'looks-like-id-number';
+  if (oneSpaced(text).split(' ').some((word) => word.length > WORD_MAX)) return 'long-word';
   return null;
 }
 

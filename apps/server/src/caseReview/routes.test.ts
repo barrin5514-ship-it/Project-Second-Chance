@@ -12,6 +12,7 @@ import { createPrivateRouter } from '../private/privateRoutes';
 import { createPrivateStore, type PrivateStore } from '../private/privateStore';
 import { extractPdf } from '../private/extractionCore.mjs';
 import { CASE_REVIEW_COPY } from './copy';
+import { FORBIDDEN_CASE_LANGUAGE } from './forbiddenLanguage.testutil';
 import { createCaseReviewRouter } from './routes';
 import { createCaseReviewStore, type CaseReviewStore } from './store';
 
@@ -19,7 +20,7 @@ const HOST = '127.0.0.1:3001';
 const ORIGIN = LOCAL_ORIGINS[0]!;
 const PASSWORD = 'correct horse battery staple';
 const SECRET = 'test-only-case-review-session-secret-32-bytes';
-const FORBIDDEN = /(violat|illegal|unlawful|guilty|entitled|you will win|guarantee)/i;
+const FORBIDDEN = FORBIDDEN_CASE_LANGUAGE;
 
 interface Harness {
   readonly root: string;
@@ -795,6 +796,74 @@ describe('Case Review routes', () => {
       const printed = outcome.pages.map((page) => page.text).join(' ').replace(/\s+/gu, ' ');
       expect(printed).toContain('Marker A B');
       expect(printed).toContain('Room 4 east; second floor');
+    }
+  });
+
+  it('refuses ID-like and card-like numbers with any common separator, and still allows dates and case numbers (CR-09)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-separators@example.test');
+    const opened = await openCase(agent, token, ref);
+    const path = `/api/case-review/${opened.caseId}/events/ev-notice-hearing-date`;
+    const put = (note: string) =>
+      mutation(agent, 'put', path, token, ref).set('Content-Type', 'application/json').send({ note });
+    for (const note of [
+      'id 123 - 45 - 6789',
+      'id 123--45--6789',
+      'id 123.45.6789',
+      'id 123/45/6789',
+      'id 123_45_6789',
+      'id 123 / 456789',
+      'card 4111.1111.1111.1111',
+      'card 4111 - 1111 - 1111 - 1111',
+      'card 4111/1111/1111/1111',
+    ]) {
+      expect({ note, status: (await put(note)).status }).toEqual({ note, status: 400 });
+    }
+    for (const note of [
+      'Hearing moved to 2026-03-02.',
+      'Hearing moved to 2026-03-02 3 times.',
+      'See FICT-CR-2027-0412 and 2027-0413.',
+      'Call the clerk, room 4, floor 2.',
+      'Phone 555-123-4567.',
+      'Order dated 03/02/2027 and 2026.03.02.',
+    ]) {
+      expect({ note, status: (await put(note)).status }).toEqual({ note, status: 200 });
+    }
+  });
+
+  it('refuses a single word too long for the PDF line, so the PDF text matches the preview (CR-10)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-longword@example.test');
+    const opened = await openCase(agent, token, ref);
+    const base = `/api/case-review/${opened.caseId}`;
+    const path = `${base}/events/ev-notice-hearing-date`;
+    const put = (body: object) => mutation(agent, 'put', path, token, ref).set('Content-Type', 'application/json').send(body);
+    expect((await put({ label: 'W'.repeat(41) })).status).toBe(400);
+    expect((await put({ note: `see ${'W'.repeat(41)} here` })).status).toBe(400);
+    expect((await put({ label: 'W'.repeat(40), note: `${'M'.repeat(40)} and ${'W'.repeat(40)}` })).status).toBe(200);
+
+    // In order, in both languages, every word of the approved preview is printed whole in the PDF.
+    for (const lang of ['en', 'es']) {
+      const preview = await mutation(agent, 'post', `${base}/report/preview?lang=${lang}`, token, ref);
+      const body = preview.body as { digest: string; sections: Array<{ title: string; lines: string[] }> };
+      await mutation(agent, 'post', `${base}/report/approve`, token, ref)
+        .set('Content-Type', 'application/json')
+        .send({ digest: body.digest });
+      const pdf = await read(agent, `${base}/report.pdf?lang=${lang}&digest=${body.digest}`);
+      const outcome = await extractPdf(new Uint8Array(pdf.body as Buffer));
+      if (outcome.status !== 'ready') throw new Error('expected a readable report PDF');
+      const printed = outcome.pages.flatMap((page) => page.text.split(/\s+/u).filter((word) => word.length > 0));
+      const shown = body.sections
+        .flatMap((section) => [section.title, ...section.lines])
+        .flatMap((text) => text.split(/\s+/u).filter((word) => word.length > 0));
+      let at = 0;
+      const lost: string[] = [];
+      for (const word of shown) {
+        const found = printed.indexOf(word, at);
+        if (found === -1) lost.push(word);
+        else at = found + 1;
+      }
+      expect({ lang, lost: lost.slice(0, 10) }).toEqual({ lang, lost: [] });
     }
   });
 

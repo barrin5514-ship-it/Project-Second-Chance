@@ -38,8 +38,12 @@ const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/u;
 const BIDI_RE = /[\u202a-\u202e\u2066-\u2069\u200e\u200f]/u;
 // Same patterns as the screen (apps/web/src/caseReview/correctionRules.ts): compact, spaced and hyphenated
 // nine-digit ID numbers, and 13-19 digit card-like runs with optional spaces or hyphens.
-const SSN_RE = /(?<!\d)\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)/u;
-const CARD_RE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/u;
+// A separator is a space, hyphen, dot, slash or underscore, up to three in a row ("123 - 45 - 6789", "123.45.6789").
+const SSN_RE = /(?<!\d)\d{3}[\s\-./_]{0,3}\d{2}[\s\-./_]{0,3}\d{4}(?!\d)/u;
+const CARD_RE = /(?<!\d)(?:\d[\s\-./_]{0,3}){13,19}(?!\d)/u;
+// The report draws one word per line at most, so a single word longer than this could only be split mid-word in
+// the PDF. It is refused instead, so the printed text is exactly the previewed text.
+const MAX_WORD = 40;
 // A note may have line breaks. They are stored as single spaces: the report is drawn line by line and a
 // stored break could not be drawn. Every other control character is still refused.
 const NOTE_CONTROL_RE = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]/u;
@@ -123,6 +127,7 @@ function safeText(input: string, max: number, multiline = false): string | null 
   if (SSN_RE.test(value) || CARD_RE.test(value)) return null;
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.length > max) return null;
+  if (trimmed.split(' ').some((word) => word.length > MAX_WORD)) return null;
   return trimmed;
 }
 

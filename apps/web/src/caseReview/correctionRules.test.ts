@@ -19,10 +19,12 @@ describe('what a person may write in a correction', () => {
   });
 
   it('bounds the label and the note', () => {
-    expect(checkCorrection(draft({ label: 'x'.repeat(LABEL_MAX) })).ok).toBe(true);
-    expect(problems(checkCorrection(draft({ label: 'x'.repeat(LABEL_MAX + 1) })))).toEqual({ label: 'too-long' });
-    expect(checkCorrection(draft({ note: 'x'.repeat(NOTE_MAX) })).ok).toBe(true);
-    expect(problems(checkCorrection(draft({ note: 'x'.repeat(NOTE_MAX + 1) })))).toEqual({ note: 'too-long' });
+    // Short words, so only the total length is under test (single long words have their own rule, CR-10).
+    const ofLength = (length: number): string => 'ab '.repeat(Math.ceil(length / 3)).slice(0, length).replace(/ $/, 'x');
+    expect(checkCorrection(draft({ label: ofLength(LABEL_MAX) })).ok).toBe(true);
+    expect(problems(checkCorrection(draft({ label: ofLength(LABEL_MAX + 1) })))).toEqual({ label: 'too-long' });
+    expect(checkCorrection(draft({ note: ofLength(NOTE_MAX) })).ok).toBe(true);
+    expect(problems(checkCorrection(draft({ note: ofLength(NOTE_MAX + 1) })))).toEqual({ note: 'too-long' });
   });
 
   it('rejects control and bidirectional characters, but allows a line break in a note', () => {
@@ -81,5 +83,26 @@ describe('what a person may write in a correction', () => {
       ok: true,
       input: { label: 'Marker A B', note: 'Room 4 east; second floor' },
     });
+  });
+
+  it('sees ID-like and card-like numbers with any common separator, and allows dates and case numbers (CR-09)', () => {
+    for (const note of [
+      'id 123 - 45 - 6789', 'id 123--45--6789', 'id 123.45.6789', 'id 123/45/6789', 'id 123_45_6789',
+      'id 123 / 456789', 'card 4111.1111.1111.1111', 'card 4111 - 1111 - 1111 - 1111', 'card 4111/1111/1111/1111',
+    ]) {
+      expect({ note, problems: problems(checkCorrection(draft({ note }))) }).toEqual({ note, problems: { note: 'looks-like-id-number' } });
+    }
+    for (const note of [
+      'Hearing moved to 2026-03-02.', 'Hearing moved to 2026-03-02 3 times.', 'See FICT-CR-2027-0412 and 2027-0413.',
+      'Call the clerk, room 4, floor 2.', 'Phone 555-123-4567.', 'Order dated 03/02/2027 and 2026.03.02.',
+    ]) {
+      expect({ note, ok: checkCorrection(draft({ note })).ok }).toEqual({ note, ok: true });
+    }
+  });
+
+  it('refuses a single word longer than the report can print on one line (CR-10)', () => {
+    expect(problems(checkCorrection(draft({ label: 'W'.repeat(41) })))).toEqual({ label: 'long-word' });
+    expect(problems(checkCorrection(draft({ note: `see ${'W'.repeat(41)} here` })))).toEqual({ note: 'long-word' });
+    expect(checkCorrection(draft({ label: 'W'.repeat(40) })).ok).toBe(true);
   });
 });

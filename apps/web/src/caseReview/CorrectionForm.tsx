@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { CaseReviewCopy } from './caseReviewCopy';
-import { checkCorrection, LABEL_MAX, NOTE_MAX, type CorrectionProblem } from './correctionRules';
+import { checkCorrection, LABEL_MAX, NOTE_MAX, WORD_MAX, type CorrectionProblem } from './correctionRules';
 import type { CorrectionInput } from './types';
 
 /**
@@ -36,6 +36,8 @@ export default function CorrectionForm({
     switch (problem) {
       case 'too-long':
         return copy.problems.tooLong(max);
+      case 'long-word':
+        return copy.problems.longWord(WORD_MAX);
       case 'unsafe-characters':
         return copy.problems.unsafeCharacters;
       case 'looks-like-id-number':
