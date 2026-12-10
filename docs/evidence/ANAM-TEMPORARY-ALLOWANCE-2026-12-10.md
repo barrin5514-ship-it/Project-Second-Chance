@@ -79,3 +79,14 @@ passed and typecheck clean.
 
 Remaining limit: if the history is both incomplete and contains outside sessions, outside use can
 be under-counted.
+
+## Addendum — independent review round 2 and correction (December 10)
+
+Codex at `7056391`: TA-01 to TA-03 confirmed closed; two new HIGH findings. TA-04: taking the
+larger of app starts and provider history let outside use hide an open token. TA-05: a start made
+just before the minutes were verified was not counted. Corrected: the two figures are added, and
+starts from 660 s before verification count. Tests failed first, then passed.
+
+Consequence: if the key could read sessions, app starts would be counted twice (fewer starts, never
+more). It cannot today, so the owner's numbers are unchanged. Do not enable that permission to gain
+sessions. Enter the minutes figure soon after reading it from the billing page.

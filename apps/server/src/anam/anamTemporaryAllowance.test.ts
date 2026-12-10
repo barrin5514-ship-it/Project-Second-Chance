@@ -54,7 +54,7 @@ describe('temporary owner allowance', () => {
   });
 
   it('releases nothing: a short session still counts in full', async () => {
-    const { start } = setup({ remaining: 1200 }); // 600 usable before the 17th
+    const { start } = setup({ remaining: 1300 }); // 700 usable before the 17th
     expect(await start(at(11, 10), 45)).toBe(true);
     expect(await start(at(11, 11), 45)).toBe(true);
     expect(await start(at(11, 12))).toBe(false);
@@ -72,6 +72,27 @@ describe('temporary owner allowance', () => {
       history: async () => [],
     });
     expect((await restarted.reserve('after-restart', at(14, 11), OWNER)).ok).toBe(false);
+  });
+
+  // TA-04 (Codex): outside use must add to the app's open starts, not hide one of them.
+  it('adds sessions in the history to the starts made here', async () => {
+    const { start, provider } = setup({ remaining: 1200 }); // 600 usable before the 17th
+    expect(await start(at(11, 10))).toBe(true); // token not used yet
+    provider.sessions!.push({ createdAt: at(11, 10, 1), seconds: 270 });
+    expect(await start(at(11, 10, 5))).toBe(false);
+  });
+
+  // TA-05 (Codex): a token minted just before the figure was read can still be used.
+  it('counts a start made shortly before the minutes were verified', async () => {
+    const { start, store } = setup({ remaining: 900, verifiedAt: at(11, 10) }); // 300 usable
+    expect(store.reserve('before-verification', at(11, 9, 59)).ok).toBe(true);
+    expect(await start(at(11, 10, 1))).toBe(false);
+  });
+
+  it('does not count a start too old to be used any more', async () => {
+    const { start, store } = setup({ remaining: 900, verifiedAt: at(11, 10) });
+    expect(store.reserve('long-before', at(11, 9, 45)).ok).toBe(true);
+    expect(await start(at(11, 10, 1))).toBe(true);
   });
 
   // TA-02 (Codex): another finished session must not stand in for this one.
@@ -100,20 +121,29 @@ describe('temporary owner allowance', () => {
   });
 
   it('stops the owner at 30 minutes in a day', async () => {
-    const { start } = setup({ remaining: 3000 });
+    const { start } = setup({ remaining: 3000, sessions: null });
     const results: boolean[] = [];
     for (let i = 0; i < 8; i += 1) results.push(await start(at(10, 9) + i * 15 * MINUTE, 270));
     expect(results.filter(Boolean)).toHaveLength(6);
   });
 
   it('keeps 10 minutes for December 17 and opens them that day', async () => {
-    const { start } = setup({ remaining: 900 }); // 300 usable before the 17th
+    const { start } = setup({ remaining: 900, sessions: null }); // 300 usable before the 17th
     expect(await start(at(11, 10), 270)).toBe(true);
     expect(await start(at(11, 11))).toBe(false);
     expect(await start(at(16, 23))).toBe(false);
     expect(await start(at(17, 9), 270)).toBe(true);
     expect(await start(at(17, 10), 270)).toBe(true);
     expect(await start(at(17, 11))).toBe(false); // the included minutes are gone
+  });
+
+  // With a readable history a start made here is counted twice rather than
+  // risk hiding somebody else's session behind it.
+  it('never allows more starts because the history can be read', async () => {
+    const { start } = setup({ remaining: 3000 });
+    const results: boolean[] = [];
+    for (let i = 0; i < 8; i += 1) results.push(await start(at(10, 9) + i * 15 * MINUTE, 270));
+    expect(results.filter(Boolean)).toHaveLength(3);
   });
 
   it('counts sessions made outside this app against the same minutes', async () => {
