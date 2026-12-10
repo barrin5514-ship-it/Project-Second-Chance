@@ -14,7 +14,8 @@ import {
   type Page,
   type Request,
   type Route,
-} from '@playwright/test';
+} from './fixtures';
+import { skipMyraIntro } from './fixtures';
 
 const BASE = 'http://127.0.0.1:5173';
 const PASSWORD = 'correct horse battery staple';
@@ -105,6 +106,7 @@ async function cookieCopy(browser: Browser, context: BrowserContext): Promise<Br
   const cookie = (await context.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid');
   expect(cookie).toBeTruthy();
   const copy = await browser.newContext();
+  await skipMyraIntro(copy);
   await copy.addCookies([cookie!]);
   return copy;
 }
@@ -283,6 +285,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
   test('switches between two fictional accounts and back without showing the earlier result', async ({ page, context, browser }) => {
     const emailB = uniqueEmail('legal-switch-b');
     const setup = await browser.newContext();
+    await skipMyraIntro(setup);
     try {
       await createAccount(await setup.newPage(), emailB);
     } finally {
@@ -318,6 +321,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
 
     // A separate browser (context) with another account is unaffected.
     const otherContext = await browser.newContext();
+    await skipMyraIntro(otherContext);
     try {
       const otherPage = await otherContext.newPage();
       await newAccount(otherPage, 'legal-tabs-other');
@@ -482,6 +486,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
 
     async function bfcacheContext(browser: Browser): Promise<BrowserContext> {
       const context = await browser.newContext({ baseURL: BASE });
+      await skipMyraIntro(context);
       await context.addInitScript(() => {
         // Registered before the page's own listeners, so it sees the frozen DOM.
         addEventListener('pageshow', (event) => {
@@ -546,6 +551,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
         // this browser. No same-browser tab signs in, so no cross-tab message
         // is sent (a message would evict the cached page instead of restoring it).
         const other = await browser.newContext({ baseURL: BASE });
+        await skipMyraIntro(other);
         const emailB = await newAccount(await other.newPage(), 'legal-bfcache-b');
         const cookieB = (await other.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid');
         expect(cookieB).toBeTruthy();

@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
+import { skipMyraIntro } from './fixtures';
 import { PDFDocument } from 'pdf-lib';
 
 const BASE = 'http://127.0.0.1:5173';
@@ -84,7 +85,9 @@ test.describe('private cases and encrypted documents', () => {
 
   test('keeps two accounts and their private cases isolated', async ({ browser }) => {
     const aliceContext = await browser.newContext();
+    await skipMyraIntro(aliceContext);
     const bobContext = await browser.newContext();
+    await skipMyraIntro(bobContext);
     try {
       const alice = await aliceContext.newPage();
       const bob = await bobContext.newPage();

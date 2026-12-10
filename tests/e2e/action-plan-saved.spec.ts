@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
+import { skipMyraIntro } from './fixtures';
 
 /** Action plan ticks are kept with the signed-in account, and only that account. */
 const PASSWORD = 'correct horse battery staple';
@@ -33,6 +34,7 @@ test.describe('saved action plan ticks', () => {
     await expect(keep(page)).toBeChecked();
 
     const other = await browser.newContext();
+    await skipMyraIntro(other);
     const otherPage = await other.newPage();
     await newAccount(otherPage);
     await otherPage.goto('/dashboard/action-plan');

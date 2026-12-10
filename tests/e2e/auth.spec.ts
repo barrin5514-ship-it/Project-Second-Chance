@@ -1,4 +1,5 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page } from './fixtures';
+import { skipMyraIntro } from './fixtures';
 
 const BASE = 'http://127.0.0.1:5173';
 const PASSWORD = 'correct horse battery staple';
@@ -41,7 +42,9 @@ async function openTwoAccounts(
   browser: import('@playwright/test').Browser,
 ): Promise<{ alice: { context: BrowserContext; page: Page; email: string }; bob: { context: BrowserContext; page: Page; email: string } }> {
   const aliceContext = await browser.newContext();
+  await skipMyraIntro(aliceContext);
   const bobContext = await browser.newContext();
+  await skipMyraIntro(bobContext);
   const alicePage = await aliceContext.newPage();
   const bobPage = await bobContext.newPage();
   const aliceEmail = uniqueEmail('alice');
@@ -154,6 +157,7 @@ test.describe('fictional-demo accounts', () => {
     expect((await page.request.get('/api/auth/me')).status()).toBe(401);
 
     const replayContext = await browser.newContext();
+    await skipMyraIntro(replayContext);
     try {
       await replayContext.addCookies([authCookie!]);
       const replayPage = await replayContext.newPage();

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 /**
  * Narrow-layout regression guard. The Myra page cards must fit the viewport

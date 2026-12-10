@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 /**
  * The old Nuance/Mira prototype at /mira is retired. Myra's live avatar is now

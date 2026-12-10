@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
+import { skipMyraIntro } from './fixtures';
 
 /**
  * Document assistance with the server's fictional documents: choose, read,
@@ -70,6 +71,7 @@ test.describe('document assistance', () => {
     await expect(stepHeading(page, 3)).toBeVisible({ timeout: 20_000 });
 
     const other = await browser.newContext();
+    await skipMyraIntro(other);
     const otherPage = await other.newPage();
     await newAccount(otherPage);
     const latest = await otherPage.request.get(`/api/cases/${caseId}/documents/${documentId}/extractions/latest`);
