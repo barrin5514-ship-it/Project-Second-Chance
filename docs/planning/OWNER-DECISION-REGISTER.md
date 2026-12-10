@@ -1071,3 +1071,8 @@ official demo day. Temporary; no additional spending authorised. MVP December 14
 | TA-6 | Release of unused reserved time only when Anam itself reports the session finished | Builder determination; needs the API key's session read permission (owner step) |
 
 Evidence: `docs/evidence/ANAM-TEMPORARY-ALLOWANCE-2026-12-10.md`.
+
+**Update, December 10 (afternoon).** TA-2: verified on Anam's billing page with the owner signed
+in: 38 included minutes left for December 7 to January 7; 37 entered to allow for rounding. TA-1 to
+TA-5: switched on for the owner's local preview. TA-6: unchanged; the key still cannot read
+sessions, so every start counts 300 seconds.

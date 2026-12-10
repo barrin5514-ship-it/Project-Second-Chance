@@ -46,3 +46,15 @@ tests (81) and typecheck were rerun after it.
   the key can read sessions. A spend cap in Anam is the only protection against extra billing
   from those.
 - The remaining-minutes figure is typed by the owner; the app cannot check it with Anam.
+
+## Addendum — activation (December 10)
+
+- Billing page, read with the owner signed in: Starter plan, period December 7 to January 7,
+  12 of 50 minutes used, 38 left. 37 min (2,220 s) entered. Spend cap shown as $0.00 of $20, so
+  extra billing up to $20 is possible outside this app's limits; the setting was not changed.
+- Activated on the preview (code `7bfdc76`) for the owner's local app account. Server log:
+  saved persona; "Temporary owner allowance: on until the end of December 17".
+- Simulated on a copy of the ledger (4 real records unchanged): owner may start now, 4 more starts
+  in the current 24 hours, 5 before December 17, and 2 more on December 17 if all 5 are used.
+  Another account is refused by the standard limit.
+- No live session was started; a real start under the allowance is still untested.

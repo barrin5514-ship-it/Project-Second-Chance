@@ -77,3 +77,10 @@ first; one opening line changed from "I am writing about" to "I am writing regar
 
 The renamed heading briefly failed 3 guided-tour tests; the tour keeps "Welcome" and only the
 dashboard heading says "Welcome back".
+
+## Addendum — independent review
+
+Round 1 (Codex) at `25a56b1`: CHANGES_REQUIRED for one typecheck error in a test fixture
+(REG-01), behaviour checks incomplete. Fixed in `2b8b270`. Round 2 at `2b8b270`: Codex PASS (2,060
+targeted tests, 4,158 in the full suite, typecheck) and Claude source review PASS (it ran no
+tests). Playwright was not run by either reviewer; those results are the builder's.
