@@ -58,3 +58,24 @@ tests (81) and typecheck were rerun after it.
   in the current 24 hours, 5 before December 17, and 2 more on December 17 if all 5 are used.
   Another account is refused by the standard limit.
 - No live session was started; a real start under the allowance is still untested.
+
+## Addendum — independent review round 1 and correction (December 10)
+
+Codex at `8f582d8`: CHANGES_REQUIRED, three HIGH findings reproduced with synthetic probes. TA-01:
+an incomplete history let unconfirmed starts drop out of the count after 660 s. TA-02: an unrelated
+finished session could release a start. TA-03: an invalid end time counted as finished. Claude's
+review did not run in that round.
+
+This supersedes the release determination above: **unused reserved time cannot be safely
+released.** Anam's session list does not identify which token or start a session came from, so a
+termination cannot be matched to a reservation. All release logic was removed. Every start counts
+300 s; the history, when readable, can only raise the total (sessions started elsewhere). Enabling
+session read permission therefore gives no extra sessions. The history reader now treats a session
+without a believable end as unfinished.
+
+Exposure before the correction: none on the running preview, whose key cannot read sessions (that
+path already counted every start in full). New tests failed first, then passed; server suite 1,256
+passed and typecheck clean.
+
+Remaining limit: if the history is both incomplete and contains outside sessions, outside use can
+be under-counted.

@@ -19,8 +19,12 @@ function toRecord(entry: unknown): AnamSessionRecord | null {
   const { createdAt, endTime, sessionLengthMs } = entry as Record<string, unknown>;
   const created = typeof createdAt === 'string' ? Date.parse(createdAt) : Number.NaN;
   if (!Number.isFinite(created)) return null;
-  const ended = typeof endTime === 'string' && typeof sessionLengthMs === 'number' && sessionLengthMs >= 0;
-  return { createdAt: created, seconds: ended ? Math.ceil((sessionLengthMs as number) / 1000) : null };
+  // Finished only with a readable end after the start and a sensible length.
+  const end = typeof endTime === 'string' ? Date.parse(endTime) : Number.NaN;
+  const ended =
+    Number.isFinite(end) && end >= created && typeof sessionLengthMs === 'number' &&
+    Number.isFinite(sessionLengthMs) && sessionLengthMs >= 0;
+  return { createdAt: created, seconds: ended ? Math.ceil(sessionLengthMs / 1000) : null };
 }
 
 export async function listAnamSessions(options: {

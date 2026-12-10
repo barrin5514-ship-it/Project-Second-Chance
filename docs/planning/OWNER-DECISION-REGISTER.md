@@ -1076,3 +1076,8 @@ Evidence: `docs/evidence/ANAM-TEMPORARY-ALLOWANCE-2026-12-10.md`.
 in: 38 included minutes left for December 7 to January 7; 37 entered to allow for rounding. TA-1 to
 TA-5: switched on for the owner's local preview. TA-6: unchanged; the key still cannot read
 sessions, so every start counts 300 seconds.
+
+**Correction, December 10 (after independent review).** TA-6: unused reserved time cannot be safely
+released, because Anam's session list does not say which start a session came from. Every start
+counts 300 seconds. Session read permission adds no sessions; it only lets the app count sessions
+started elsewhere.

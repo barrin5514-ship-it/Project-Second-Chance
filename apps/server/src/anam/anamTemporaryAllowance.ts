@@ -22,8 +22,6 @@ const OWNER_DAILY_SECONDS = 30 * 60;
 const DEMO_RESERVE_SECONDS = 10 * 60;
 /** The plan ends any conversation at 5 minutes, so one start costs at most this. */
 const WORST_SESSION_SECONDS = 300;
-/** A token lives 300 s and allows one session of at most 300 s, plus a margin. */
-const UNSETTLED_MS = 660_000;
 /** The plan's included minutes; a larger figure is a typing mistake. */
 const PLAN_SECONDS = 50 * 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -42,43 +40,23 @@ export function loadTemporaryAllowance(env: NodeJS.ProcessEnv, now: number): Tem
 }
 
 /**
- * Starts that may still use minutes the provider has not reported: recent ones,
- * unless the browser reported the end and Anam shows that session finished.
+ * Seconds spent from `since`. Every start through the app counts in full and
+ * nothing is released: Anam's list does not say which session came from which
+ * start, so no end can be proven. The list can only raise the figure, for
+ * sessions this app did not start.
  */
-function unsettled(attempts: readonly AnamUsageAttempt[], sessions: readonly AnamSessionRecord[], at: number): number[] {
-  const finished = sessions.filter((session) => session.seconds !== null);
-  const used = new Set<AnamSessionRecord>();
-  return attempts
-    .filter((attempt) => attempt.chargedSeconds > 0 && attempt.mintedAt > at - UNSETTLED_MS)
-    .filter((attempt) => {
-      const { mintedAt, endedAt } = attempt;
-      if (endedAt === null) return true;
-      const match = finished.find(
-        (session) =>
-          !used.has(session) && session.createdAt >= mintedAt - 5_000 && session.createdAt <= endedAt + 30_000,
-      );
-      if (match === undefined) return true;
-      used.add(match);
-      return false;
-    })
-    .map((attempt) => attempt.mintedAt);
-}
-
-/** Seconds spent from `since`, counting anything unknown at its worst. */
 function spentSince(
   since: number,
   attempts: readonly AnamUsageAttempt[],
   sessions: readonly AnamSessionRecord[] | null,
-  at: number,
 ): number {
-  if (sessions === null) {
-    return attempts.filter((a) => a.chargedSeconds > 0 && a.mintedAt >= since).length * WORST_SESSION_SECONDS;
-  }
+  const started =
+    attempts.filter((attempt) => attempt.chargedSeconds > 0 && attempt.mintedAt >= since).length * WORST_SESSION_SECONDS;
+  if (sessions === null) return started;
   const reported = sessions
     .filter((session) => session.createdAt >= since - CLOCK_SLACK_MS)
     .reduce((total, session) => total + (session.seconds ?? WORST_SESSION_SECONDS), 0);
-  const open = unsettled(attempts, sessions, at).filter((mintedAt) => mintedAt >= since).length;
-  return reported + open * WORST_SESSION_SECONDS;
+  return Math.max(started, reported);
 }
 
 export function createTemporaryAllowance(options: {
@@ -96,15 +74,14 @@ export function createTemporaryAllowance(options: {
     async reserve(attemptId, at, email) {
       if (at >= EXPIRES) return store.reserve(attemptId, at);
       const sessions = await options.history(Math.min(terms.verifiedAt, at - DAY_MS) - CLOCK_SLACK_MS);
-      // When Anam cannot be asked, every start counts in full and nothing is
-      // released. Sessions started outside this app are then not seen.
+      // When Anam cannot be asked, sessions started outside this app are not seen.
       const owner = isOwner(email);
       const budget = terms.remainingSeconds - (at < RESERVE_OPENS ? DEMO_RESERVE_SECONDS : 0);
       return store.reserveGuarded(attemptId, at, {
         applyStandardLimits: !owner,
         allows: (attempts) =>
-          spentSince(terms.verifiedAt, attempts, sessions, at) + WORST_SESSION_SECONDS <= budget &&
-          (!owner || spentSince(at - DAY_MS, attempts, sessions, at) + WORST_SESSION_SECONDS <= OWNER_DAILY_SECONDS),
+          spentSince(terms.verifiedAt, attempts, sessions) + WORST_SESSION_SECONDS <= budget &&
+          (!owner || spentSince(at - DAY_MS, attempts, sessions) + WORST_SESSION_SECONDS <= OWNER_DAILY_SECONDS),
       });
     },
     usage(at, email) {

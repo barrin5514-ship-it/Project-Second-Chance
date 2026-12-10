@@ -33,6 +33,22 @@ describe('listAnamSessions', () => {
     });
   });
 
+  // TA-03 (Codex): a session counts as finished only with a believable end.
+  it.each([
+    ['an empty end time', { endTime: '', sessionLengthMs: 0 }],
+    ['an unreadable end time', { endTime: 'soon', sessionLengthMs: 1000 }],
+    ['an end before the start', { endTime: '2026-12-10T09:00:00.000Z', sessionLengthMs: 1000 }],
+    ['a negative length', { endTime: '2026-12-10T10:01:00.000Z', sessionLengthMs: -1 }],
+    ['no length', { endTime: '2026-12-10T10:01:00.000Z' }],
+  ])('treats %s as unfinished', async (_name, ending) => {
+    const sessions = await listAnamSessions({
+      apiKey: 'synthetic-key',
+      since: SINCE,
+      fetchImpl: async () => page([{ createdAt: '2026-12-10T10:00:00.000Z', ...ending }], 1, 1),
+    });
+    expect(sessions).toEqual([{ createdAt: Date.UTC(2026, 11, 10, 10), seconds: null }]);
+  });
+
   it.each([
     ['a refusal', async () => new Response('no', { status: 401 })],
     ['an unreadable body', async () => new Response('not json', { status: 200 })],

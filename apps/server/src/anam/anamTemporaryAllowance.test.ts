@@ -46,11 +46,41 @@ function setup(options: { remaining?: number; verifiedAt?: number; sessions?: An
 }
 
 describe('temporary owner allowance', () => {
-  it('releases the unused part of a session once its end is confirmed', async () => {
+  it('lets the owner past the standard daily limit', async () => {
     const { start } = setup();
     expect(await start(at(10, 13), 45)).toBe(true);
     expect(await start(at(10, 13, 30), 94)).toBe(true);
     expect(await start(at(10, 14))).toBe(true);
+  });
+
+  it('releases nothing: a short session still counts in full', async () => {
+    const { start } = setup({ remaining: 1200 }); // 600 usable before the 17th
+    expect(await start(at(11, 10), 45)).toBe(true);
+    expect(await start(at(11, 11), 45)).toBe(true);
+    expect(await start(at(11, 12))).toBe(false);
+  });
+
+  // TA-01 (Codex): an incomplete history must not refund a start as time passes.
+  it('keeps counting starts the history never mentions, also after a restart', async () => {
+    const { start, store } = setup({ remaining: 900 });
+    expect(await start(at(11, 10))).toBe(true);
+    expect(await start(at(11, 10, 11))).toBe(false);
+    expect(await start(at(14, 10))).toBe(false);
+    const restarted = createTemporaryAllowance({
+      store,
+      terms: { ownerEmail: OWNER, remainingSeconds: 900, verifiedAt: at(10, 9) },
+      history: async () => [],
+    });
+    expect((await restarted.reserve('after-restart', at(14, 11), OWNER)).ok).toBe(false);
+  });
+
+  // TA-02 (Codex): another finished session must not stand in for this one.
+  it('does not let an unrelated finished session release a start', async () => {
+    const attemptAt = at(11, 10);
+    const { start, store } = setup({ remaining: 901, sessions: [{ createdAt: attemptAt - 4_000, seconds: 1 }] });
+    expect(await start(attemptAt)).toBe(true);
+    store.stop('attempt-1', attemptAt + 1_000);
+    expect(await start(attemptAt + 2_000)).toBe(false);
   });
 
   it('leaves everyone else on the standard limits', async () => {
