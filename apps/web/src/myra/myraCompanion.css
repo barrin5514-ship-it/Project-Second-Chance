@@ -429,7 +429,15 @@
 }
 
 .myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-heading {
-  max-width: calc(100% - 0.9rem);
+  /* Leaves the close button's corner free (CR-15). */
+  max-width: calc(100% - 3rem);
+}
+
+/* Longer words (Spanish) wrap inside the small tile instead of running under that button. */
+.myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-status {
+  white-space: normal;
+  line-height: 1.2;
+  max-width: 100%;
 }
 
 .myra-companion[data-layout='sheet'][data-state='minimised'] .myra-companion-heading:has(.myra-companion-status:not(.is-active)) {
