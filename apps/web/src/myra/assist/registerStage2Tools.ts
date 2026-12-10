@@ -130,3 +130,21 @@ export function registerStage2Tools(client: ToolClient, context: Stage2ToolConte
     }),
   ];
 }
+
+const CARD_TOOL: Record<AssistCard['kind'], AssistToolName> = {
+  'select-document-type': 'select_document_type',
+  'propose-field': 'propose_field_value',
+  'save-field': 'save_field_value',
+  'workflow-advance': 'workflow_next',
+};
+
+/** What Myra is told when the person said no, or the card was withdrawn: nothing happened. */
+export function declinedCardResult(card: AssistCard, why: 'declined' | 'withdrawn'): ActionResult {
+  return notDone(
+    'declined',
+    CARD_TOOL[card.kind],
+    why === 'declined'
+      ? 'The person declined. Nothing was changed. Do not say it happened.'
+      : 'The app withdrew the request because guidance was turned off or the call ended. Nothing was changed. Do not say it happened.',
+  );
+}

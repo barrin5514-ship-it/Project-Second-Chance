@@ -176,7 +176,7 @@ describe('the assistance switch in the live panel', () => {
     expect((await tool('get_page_state'))['status']).toBe('rejected');
   });
 
-  it('registers the three assistance tools next to the existing ones', async () => {
+  it('registers the assistance tools (stage 1 and stage 2) next to the existing ones', async () => {
     await goLive();
     expect([...sdk.client.tools.keys()].sort()).toEqual([
       'get_page_state',
@@ -184,7 +184,14 @@ describe('the assistance switch in the live panel', () => {
       'navigate_to_section',
       'press_control',
       'propose_draft_response',
+      'propose_field_value',
       'propose_review_correction',
+      'save_field_value',
+      'select_document_type',
+      'workflow_next',
+      'workflow_start',
+      'workflow_status',
+      'workflow_stop',
     ]);
   });
 });

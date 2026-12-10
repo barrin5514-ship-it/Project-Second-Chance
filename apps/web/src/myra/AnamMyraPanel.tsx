@@ -18,7 +18,12 @@ import {
   type LiveActionRequest,
 } from './liveJourneyActions';
 import { AssistToggle, PointingNotice } from './assist/AssistToggle';
-import { describeAssistAction } from './assist/describe';
+import { describeAssistAction, describeAssistCard } from './assist/describe';
+import { declinedCardResult, registerStage2Tools, type Stage2ToolContext } from './assist/registerStage2Tools';
+import { serializeResult } from './assist/result';
+import { usePageAwareness } from './assist/usePageAwareness';
+import { WorkflowBar } from './assist/WorkflowBar';
+import type { ActionResult, AssistCard } from './assist/types';
 import { registerAssistTools, tryAssistedNavigation, type AssistToolContext } from './assist/registerAssistTools';
 import { useMyraAssist } from './assist/useMyraAssist';
 import { detectVerbalIntent, type VerbalIntent } from './myraVerbalIntent';
@@ -202,7 +207,8 @@ export default function AnamMyraPanel({
   const generationRef = useRef(0);
   const mountedRef = useRef(true);
   /** Phase 2 assistance: the person's switch (off by default), the pointing outline and the verifying executor. */
-  const { assist, granted: assistGranted, pointing } = useMyraAssist(() => phaseRef.current === 'live');
+  const { assist, granted: assistGranted, pointing, workflow, workflowEnded } = useMyraAssist(() => phaseRef.current === 'live');
+  const [walkBusy, setWalkBusy] = useState(false);
   const videoId = `anam-myra-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const clearTimers = useCallback(() => {
@@ -629,16 +635,18 @@ export default function AnamMyraPanel({
         // Phase 2: while the person has authorised assistance these run without a
         // card each time (tier 0) and report only what the app verified; otherwise
         // they put the same confirm-first card on screen.
-        const assistContext: AssistToolContext = {
+        const assistContext: Stage2ToolContext = {
           isCurrent: () =>
             toolGeneration === toolActionGenerationRef.current && generation === generationRef.current && mountedRef.current,
           auth: assist.auth,
           executor: assist.executor,
+          workflows: assist.workflows,
           confirmationWaiting: () => pendingActionRef.current !== null || outsideRef.current !== null,
           queueConfirmation: queueAction,
         };
         toolUnregisterRef.current.push(
           ...registerAssistTools(client, assistContext),
+          ...registerStage2Tools(client, assistContext),
           client.registerToolCallHandler('navigate_to_section', {
             onStart: async (payload) => {
               const section = payload.arguments?.section;
@@ -938,6 +946,39 @@ export default function AnamMyraPanel({
     }
   }
 
+  // Stage 2: while guidance is on, Myra is told (compactly, without page text) which page is open.
+  usePageAwareness(assistGranted && phase === 'live', tellMyra);
+
+  // Turning guidance off withdraws a waiting field/save/walkthrough card; a pending
+  // document-type card is the ask-first fallback for guidance being off, so it stays.
+  const withdrawRef = useRef<() => void>(() => undefined);
+  withdrawRef.current = () => {
+    const waiting = pendingActionRef.current;
+    if (waiting === null || waiting.action.type !== 'assist-card' || waiting.action.card.kind === 'select-document-type') return;
+    pendingActionRef.current = null;
+    setPendingAction(null);
+    tellMyra(
+      `The user declined this app action: ${waiting.description}. Nothing was changed. ${serializeResult(declinedCardResult(waiting.action.card, 'withdrawn'))}`,
+    );
+  };
+  useEffect(
+    () =>
+      assist.auth.subscribe((change) => {
+        if (!change.granted) withdrawRef.current();
+      }),
+    [assist],
+  );
+
+  // A walkthrough that ends (Stop, Escape, guidance off, the call ending) is told to Myra once.
+  const walkingRef = useRef(workflow.status !== 'idle');
+  useEffect(() => {
+    const walking = workflow.status !== 'idle';
+    if (walkingRef.current && !walking) {
+      tellMyra('The guided walkthrough was stopped. Do not continue it or say it is still running. Nothing else changed.');
+    }
+    walkingRef.current = walking;
+  }, [workflow.status]);
+
   /** Puts one proposal on screen. Nothing changes until Confirm is pressed. */
   function propose(request: LiveActionRequest, context: string): boolean {
     if (pendingActionRef.current !== null || outsideRef.current !== null) return false;
@@ -1208,6 +1249,10 @@ export default function AnamMyraPanel({
       void carryOutConfirmedControl(request, request.action);
       return;
     }
+    if (request.action.type === 'assist-card') {
+      void carryOutConfirmedCard(request, request.action.card);
+      return;
+    }
     const finishNavigation = request.action.type === 'navigate' ? assist.executor.expectNavigation(request.action.section) : null;
     const handled = dispatchLiveAction(request);
     const client = clientRef.current;
@@ -1260,6 +1305,56 @@ export default function AnamMyraPanel({
     if (result.status !== 'done') setError('actionUnavailable');
   };
 
+  /** A document type, field value, field save or walkthrough step the person confirmed: Myra hears only what the app verified. */
+  const carryOutConfirmedCard = async (request: LiveActionRequest, card: AssistCard): Promise<void> => {
+    const generation = generationRef.current;
+    const grant = { granted: assist.auth.isGranted(), confirmed: true };
+    let result: ActionResult;
+    try {
+      switch (card.kind) {
+        case 'select-document-type':
+          result = await assist.executor.run({ kind: 'select-document-type', type: card.type }, grant);
+          break;
+        case 'propose-field':
+          result = await assist.executor.run({ kind: 'propose-field', field: card.field, text: card.text }, grant);
+          break;
+        case 'save-field':
+          // `expect` is the words the person was shown; the app refuses to save anything else.
+          result = await assist.executor.run({ kind: 'save-field', field: card.field, expect: card.text }, grant);
+          break;
+        case 'workflow-advance':
+          result = await assist.workflows.next('person');
+          break;
+      }
+    } catch {
+      if (generation !== generationRef.current || !mountedRef.current) return;
+      tellMyra(`The user confirmed this app action: ${request.description}. The app hit a problem and could not confirm the result. Nothing is confirmed.`);
+      setError('actionUnavailable');
+      return;
+    }
+    if (generation !== generationRef.current || !mountedRef.current) return;
+    tellMyra(`The user confirmed this app action: ${request.description}. ${result.detail}`);
+    if (result.status !== 'done') setError('actionUnavailable');
+  };
+
+  /** The on-screen Next step button: the person's own click moves a walkthrough past a pause. */
+  const nextWalkthroughStep = async (): Promise<void> => {
+    if (walkBusy || pendingActionRef.current !== null || outsideRef.current !== null) return;
+    const generation = generationRef.current;
+    setWalkBusy(true);
+    try {
+      const result = await assist.workflows.next('person');
+      if (generation !== generationRef.current || !mountedRef.current) return;
+      tellMyra(`The person pressed Next step in the guided walkthrough. ${result.detail}`);
+    } finally {
+      if (mountedRef.current) setWalkBusy(false);
+    }
+  };
+
+  const stopWalkthrough = (): void => {
+    assist.workflows.stop('person');
+  };
+
   const cancelPendingAction = () => {
     const request = pendingActionRef.current;
     pendingActionRef.current = null;
@@ -1268,7 +1363,11 @@ export default function AnamMyraPanel({
     const client = clientRef.current;
     try {
       if (client !== null && typeof client.addContext === 'function') {
-        client.addContext(`The user declined this app action: ${request?.description ?? 'the proposed action'}. Nothing was changed.`);
+        const card = request?.action.type === 'assist-card' ? request.action.card : null;
+        client.addContext(
+          `The user declined this app action: ${request?.description ?? 'the proposed action'}. Nothing was changed.` +
+            (card === null ? '' : ` ${serializeResult(declinedCardResult(card, 'declined'))}`),
+        );
       }
     } catch {
       // Cancellation is complete in the UI even if context delivery fails.
@@ -1356,6 +1455,13 @@ export default function AnamMyraPanel({
               }}
             />
             <PointingNotice pointing={pointing} />
+            <WorkflowBar
+              state={workflow}
+              ended={workflowEnded}
+              onNext={() => void nextWalkthroughStep()}
+              onStop={stopWalkthrough}
+              nextDisabled={walkBusy || pendingAction !== null || outside !== null}
+            />
           </>
         ) : null}
 
@@ -1447,6 +1553,23 @@ export default function AnamMyraPanel({
             <>
               <p>{t.live.addToDraftDescription}:</p>
               <blockquote className="anam-live-action-preview">{pendingAction.action.text}</blockquote>
+            </>
+          ) : pendingAction.action.type === 'assist-card' ? (
+            <>
+              <p lang={lang}>{describeAssistCard(pendingAction.action.card, lang)}.</p>
+              {pendingAction.action.card.kind === 'propose-field' || pendingAction.action.card.kind === 'save-field' ? (
+                // The exact words, as the person gave them; not translated or reworded.
+                <blockquote className="anam-live-action-preview">{pendingAction.action.card.text}</blockquote>
+              ) : null}
+              <p className="anam-live-action-note">
+                {pendingAction.action.card.kind === 'propose-field'
+                  ? t.live.assistFieldNote
+                  : pendingAction.action.card.kind === 'save-field'
+                    ? t.live.assistSaveNote
+                    : pendingAction.action.card.kind === 'workflow-advance'
+                      ? t.live.assistNextNote
+                      : null}
+              </p>
             </>
           ) : lang === 'es' && pendingAction.action.type === 'navigate' ? (
             <p>{`Abrir: ${PAGE_NAMES_ES[pendingAction.action.section]}`}</p>

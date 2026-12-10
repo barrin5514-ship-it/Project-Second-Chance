@@ -68,7 +68,7 @@ describe('checking text Myra proposes', () => {
     ['a password', 'my password is hunter2'],
     ['a passcode', 'Passcode 1234'],
     ['a control character', 'Court\u0007Name'],
-    ['a text-direction override', 'Court ‮name'],
+    ['a text-direction override', 'Court \u202Ename'],
   ])('rejects %s', (_label, text) => {
     expect(validateFieldText(draft(), text)).toEqual({ ok: false, reason: 'unsafe' });
   });

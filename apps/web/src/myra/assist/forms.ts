@@ -94,7 +94,7 @@ export type FieldCheck =
 
 // Control characters other than a tab, and text-direction overrides/isolates.
 // eslint-disable-next-line no-control-regex
-const CONTROLS = /[\u0000-\u0008\u000B-\u001F\u007F​-‏‪-‮⁦-⁩]/;
+const CONTROLS = /[\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/;
 const SSN_LIKE = /\b\d{3}[- ]?\d{2}[- ]?\d{4}\b/;
 const CARD_LIKE = /(?:\d[ -]?){13,19}/;
 const SECRET_WORDS = /\b(?:password|passcode|passwd|pin)\b/i;

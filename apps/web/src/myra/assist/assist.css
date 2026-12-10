@@ -77,3 +77,10 @@
     outline-offset: 8px;
   }
 }
+
+/* Stage 2: guided walkthrough bar. No animation, so reduced motion needs no special case. */
+.anam-workflow { display: grid; gap: 0.35rem; }
+.anam-workflow-progress { margin: 0; font-weight: 600; min-height: 1.25em; }
+.anam-workflow-controls { display: grid; gap: 0.35rem; padding: 0.5rem 0.65rem; border: 1px solid var(--psc-teal, #1f6a5a); border-radius: 0.5rem; background: #e7f3ef; }
+.anam-workflow-blocked { margin: 0; }
+.anam-workflow-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
