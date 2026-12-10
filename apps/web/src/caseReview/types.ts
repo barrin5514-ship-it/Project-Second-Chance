@@ -152,6 +152,12 @@ export class CaseReviewError extends Error {
 
 /** What the screen needs from the server. The real client and the test fake both implement it. */
 export interface CaseReviewApi {
+  /**
+   * Remembers which signed-in session this page started with. Every later request carries that reference and
+   * every reply must belong to it, so a page left open across an account change cannot act on the new account.
+   * Safe to call more than once; the first answer is kept.
+   */
+  pin?(): Promise<void>;
   open(): Promise<OpenResult>;
   load(caseId: string): Promise<CaseReviewData>;
   saveCorrection(caseId: string, eventId: string, input: CorrectionInput): Promise<CaseEvent>;

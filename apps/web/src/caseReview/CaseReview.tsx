@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import { useI18n } from '../i18n/useI18n';
 import AskBox from './AskBox';
 import { documentTitle, inDateOrder } from './caseFormat';
-import { caseReviewApi } from './caseReviewApi';
+import { createCaseReviewApi } from './caseReviewApi';
 import { CASE_REVIEW_COPY, documentTypeLabel } from './caseReviewCopy';
 import ConcernItem from './ConcernItem';
 import EventItem from './EventItem';
@@ -51,7 +51,13 @@ function saveToDevice(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export default function CaseReview({ api = caseReviewApi, saveFile = saveToDevice }: CaseReviewProps): JSX.Element {
+export default function CaseReview({ api: suppliedApi, saveFile = saveToDevice }: CaseReviewProps): JSX.Element {
+  // One client per screen: it remembers the session this page started with (see CaseReviewApi.pin).
+  const [api] = useState<CaseReviewApi>(() => {
+    const client = suppliedApi ?? createCaseReviewApi();
+    void client.pin?.().catch(() => undefined);
+    return client;
+  });
   const { lang } = useI18n();
   const copy = CASE_REVIEW_COPY[lang];
 

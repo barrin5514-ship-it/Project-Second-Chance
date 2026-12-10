@@ -196,3 +196,47 @@ describe('the Case Review API client', () => {
     for (const call of fetchMock.mock.calls) expect(String(call[0])).toMatch(/^\/api\/case-review\//);
   });
 });
+
+describe('the Case Review API client and the page session (CR-01)', () => {
+  const SESSION = 'X-PSC-Session-Ref';
+
+  function pinned(replyHeader?: () => string | undefined) {
+    const references = ['ref-account-A', 'ref-account-B'];
+    const sessionRef = vi.fn(async () => references.shift() ?? 'ref-later');
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
+      const value = replyHeader?.();
+      return json({ caseId: FIXTURE_CASE_ID, created: false }, 200, value === undefined ? {} : { [SESSION]: value });
+    });
+    const api = createCaseReviewApi({ fetch: fetchMock as unknown as typeof fetch, csrf: async () => 'csrf-token-1', sessionRef });
+    return { api, fetchMock, sessionRef };
+  }
+
+  it('keeps sending the reference the page started with, even after the account changes', async () => {
+    const { api, fetchMock, sessionRef } = pinned();
+    await api.pin?.();
+    await api.open();
+    await api.open();
+    expect(sessionRef).toHaveBeenCalledTimes(1);
+    for (const call of fetchMock.mock.calls) expect(header(call[1] as RequestInit, SESSION)).toBe('ref-account-A');
+  });
+
+  it('pins on the first change when the screen has not pinned yet, and then never moves', async () => {
+    const { api, fetchMock, sessionRef } = pinned();
+    await api.open();
+    await api.open();
+    expect(sessionRef).toHaveBeenCalledTimes(1);
+    expect(header(fetchMock.mock.calls[1]![1] as RequestInit, SESSION)).toBe('ref-account-A');
+  });
+
+  it('refuses a reply that belongs to a different session than the page started with', async () => {
+    const { api } = pinned(() => 'ref-account-B');
+    await api.pin?.();
+    await expect(api.open()).rejects.toMatchObject({ code: 'changed' });
+  });
+
+  it('accepts a reply that carries the page reference, or none', async () => {
+    const { api } = pinned(() => 'ref-account-A');
+    await api.pin?.();
+    await expect(api.open()).resolves.toEqual({ caseId: FIXTURE_CASE_ID, created: false });
+  });
+});

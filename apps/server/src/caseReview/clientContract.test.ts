@@ -127,6 +127,36 @@ describe('Case Review API-to-client contract', { timeout: 60_000 }, () => {
     expect(pdf.size).toBeGreaterThan(1500);
   });
 
+  it('saves a note with line breaks that the screen accepts, and needs approval again after any correction change (CR-02, CR-03)', async () => {
+    const api = createCaseReviewApi(await signedInDeps());
+    const { caseId } = await api.open();
+    const view = await api.load(caseId);
+    const eventId = view.events[0]!.id;
+
+    const first = await api.preview(caseId, 'en');
+    await api.approve(caseId, first.digest);
+    await api.download(caseId, 'en', first.digest);
+
+    const saved = await api.saveCorrection(caseId, eventId, { note: 'First line.\nSecond line.' });
+    expect(saved.corrected?.note).toBe('First line. Second line.');
+    await api.restore(caseId, eventId);
+
+    const again = await api.preview(caseId, 'en');
+    expect(again.digest).toBe(first.digest);
+    await expect(api.download(caseId, 'en', first.digest)).rejects.toMatchObject({ code: 'changed' });
+    await api.approve(caseId, first.digest);
+    await expect(api.download(caseId, 'en', first.digest)).resolves.toBeInstanceOf(Blob);
+  });
+
+  it('refuses compact and spaced ID-number-like text the same way the screen does (CR-04)', async () => {
+    const api = createCaseReviewApi(await signedInDeps());
+    const { caseId } = await api.open();
+    const eventId = (await api.load(caseId)).events[0]!.id;
+    for (const note of ['id 123456789', 'id 123 45 6789']) {
+      await expect(api.saveCorrection(caseId, eventId, { note })).rejects.toMatchObject({ code: 'invalid' });
+    }
+  });
+
   it('shows Spanish text from the real server for the same case', async () => {
     const api = createCaseReviewApi(await signedInDeps());
     const { caseId } = await api.open();

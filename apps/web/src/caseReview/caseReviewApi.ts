@@ -272,16 +272,27 @@ function previewOf(value: unknown): ReportPreview {
 // ---- transport ------------------------------------------------------------
 
 export function createCaseReviewApi(deps: CaseReviewDeps = browserDeps): CaseReviewApi {
+  // The session this page started with. Asked for once; a failure is not remembered so the next call can retry.
+  let pinnedRef: Promise<string> | null = null;
+  const pinReference = (): Promise<string> => {
+    if (deps.sessionRef === undefined) return Promise.reject(new CaseReviewError('unavailable'));
+    if (pinnedRef === null) {
+      const asked = deps.sessionRef().catch((error: unknown) => {
+        pinnedRef = null;
+        throw error instanceof CaseReviewError ? error : new CaseReviewError('unavailable');
+      });
+      pinnedRef = asked;
+    }
+    return pinnedRef;
+  };
+
   async function send(path: string, init: RequestInit & { change?: boolean }): Promise<Response> {
     const { change, ...rest } = init;
     const headers: Record<string, string> = { Accept: 'application/json', ...(rest.headers as Record<string, string> | undefined) };
+    const pinnedTo = deps.sessionRef === undefined ? null : await pinReference();
     if (change === true) {
       headers['x-csrf-token'] = await deps.csrf().catch(() => fail('unavailable'));
-      if (deps.sessionRef !== undefined) {
-        headers[SESSION_HEADER] = await deps.sessionRef().catch((error: unknown) => {
-          throw error instanceof CaseReviewError ? error : new CaseReviewError('unavailable');
-        });
-      }
+      if (pinnedTo !== null) headers[SESSION_HEADER] = pinnedTo;
     }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), BUDGET_MS);
@@ -293,6 +304,9 @@ export function createCaseReviewApi(deps: CaseReviewDeps = browserDeps): CaseRev
     } finally {
       clearTimeout(timer);
     }
+    // A reply from a different session than the page started with is never shown or used.
+    const replyRef = response.headers.get(SESSION_HEADER);
+    if (pinnedTo !== null && replyRef !== null && replyRef !== pinnedTo) return fail('changed');
     if (!response.ok) return fail(codeForStatus(response.status));
     return response;
   }
@@ -315,6 +329,9 @@ export function createCaseReviewApi(deps: CaseReviewDeps = browserDeps): CaseRev
   const json = { 'Content-Type': 'application/json' };
 
   return {
+    async pin() {
+      if (deps.sessionRef !== undefined) await pinReference();
+    },
     async open() {
       const body = rec(await readJson(await send(`${BASE}/open`, { method: 'POST', change: true })));
       const caseId = str(body['caseId']);

@@ -36,8 +36,14 @@ const MAX_LABEL = 120;
 const MAX_NOTE = 500;
 const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/u;
 const BIDI_RE = /[\u202a-\u202e\u2066-\u2069\u200e\u200f]/u;
-const SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/u;
-const CARD_RE = /\b(?:\d[ -]?){13,19}\b/u;
+// Same patterns as the screen (apps/web/src/caseReview/correctionRules.ts): compact, spaced and hyphenated
+// nine-digit ID numbers, and 13-19 digit card-like runs with optional spaces or hyphens.
+const SSN_RE = /(?<!\d)\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)/u;
+const CARD_RE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/u;
+// A note may have line breaks. They are stored as single spaces: the report is drawn line by line and a
+// stored break could not be drawn. Every other control character is still refused.
+const NOTE_CONTROL_RE = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]/u;
+const LINE_BREAK_RUN_RE = /\s*[\r\n]+\s*/gu;
 
 interface CorrectionRow {
   owner_id: string;
@@ -98,10 +104,11 @@ function isWellFormedText(value: string): boolean {
   return true;
 }
 
-function safeText(value: string, max: number): string | null {
-  if (!isWellFormedText(value)) return null;
-  if (CONTROL_RE.test(value) || BIDI_RE.test(value)) return null;
-  if (SSN_RE.test(value) || CARD_RE.test(value) || /\b\d{13,19}\b/u.test(value)) return null;
+function safeText(input: string, max: number, multiline = false): string | null {
+  if (!isWellFormedText(input)) return null;
+  if ((multiline ? NOTE_CONTROL_RE : CONTROL_RE).test(input) || BIDI_RE.test(input)) return null;
+  const value = multiline ? input.replace(LINE_BREAK_RUN_RE, ' ') : input;
+  if (SSN_RE.test(value) || CARD_RE.test(value)) return null;
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.length > max) return null;
   return trimmed;
@@ -129,7 +136,7 @@ export function validateCorrectionInput(body: unknown): CorrectionValidation {
   }
   if (record['note'] !== undefined) {
     if (typeof record['note'] !== 'string') return { ok: false };
-    const note = safeText(record['note'], MAX_NOTE);
+    const note = safeText(record['note'], MAX_NOTE, true);
     if (note === null) return { ok: false };
     value.note = note;
   }

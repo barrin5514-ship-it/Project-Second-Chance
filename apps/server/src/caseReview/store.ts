@@ -366,7 +366,14 @@ export function createCaseReviewStore(options: CaseReviewStoreOptions): CaseRevi
       const validation = validateCorrectionInput(input);
       if (!validation.ok) return { status: 'invalid' };
       try {
-        return { status: 'stored', correction: corrections.upsert(ownerId, caseId, eventId, validation.value) };
+        // The report the person approved no longer matches what they have now changed: drop that approval
+        // together with the change, so nothing between the two can be downloaded.
+        const stored = db.transaction(() => {
+          const correction = corrections.upsert(ownerId, caseId, eventId, validation.value);
+          deleteApproval.run(ownerId, caseId);
+          return correction;
+        })();
+        return { status: 'stored', correction: stored };
       } catch {
         return { status: 'unavailable' };
       }
@@ -375,9 +382,12 @@ export function createCaseReviewStore(options: CaseReviewStoreOptions): CaseRevi
       if (viewOf(ownerId, caseId) === null) return { status: 'not-found' };
       if (!CASE_REVIEW_EVENTS.some((event) => event.id === eventId)) return { status: 'not-found' };
       try {
-        return corrections.remove(ownerId, caseId, eventId)
-          ? { status: 'deleted' }
-          : { status: 'not-found' };
+        const removed = db.transaction(() => {
+          const result = corrections.remove(ownerId, caseId, eventId);
+          if (result) deleteApproval.run(ownerId, caseId);
+          return result;
+        })();
+        return removed ? { status: 'deleted' } : { status: 'not-found' };
       } catch {
         return { status: 'unavailable' };
       }

@@ -615,6 +615,81 @@ describe('Case Review routes', () => {
     expect(thirdDownload.status).toBe(200);
   });
 
+  it('drops report approval when a correction is saved or restored, so the old digest needs approving again (CR-02)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-reapprove@example.test');
+    const opened = await openCase(agent, token, ref);
+    const base = `/api/case-review/${opened.caseId}`;
+    const json = { 'Content-Type': 'application/json' };
+
+    const original = await mutation(agent, 'post', `${base}/report/preview?lang=en`, token, ref);
+    const digest = (original.body as { digest: string }).digest;
+    expect(
+      (await mutation(agent, 'post', `${base}/report/approve`, token, ref).set(json).send({ digest })).status,
+    ).toBe(200);
+    expect((await read(agent, `${base}/report.pdf?lang=en&digest=${digest}`)).status).toBe(200);
+
+    const eventPath = `${base}/events/ev-notice-hearing-date`;
+    expect(
+      (await mutation(agent, 'put', eventPath, token, ref).set(json).send({ note: 'A synthetic note.' })).status,
+    ).toBe(200);
+    // Restoring the indexed content makes the original digest valid again...
+    expect((await mutation(agent, 'delete', `${eventPath}/correction`, token, ref)).status).toBe(204);
+    const restored = await mutation(agent, 'post', `${base}/report/preview?lang=en`, token, ref);
+    expect((restored.body as { digest: string }).digest).toBe(digest);
+    // ...but the person must approve it again: the earlier approval was for a report they have since changed.
+    expect((await read(agent, `${base}/report.pdf?lang=en&digest=${digest}`)).status).toBe(409);
+    expect(
+      (await mutation(agent, 'post', `${base}/report/approve`, token, ref).set(json).send({ digest })).status,
+    ).toBe(200);
+    expect((await read(agent, `${base}/report.pdf?lang=en&digest=${digest}`)).status).toBe(200);
+  });
+
+  it('accepts a note with line breaks, stores it as one line and still builds the report (CR-03)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-multiline@example.test');
+    const opened = await openCase(agent, token, ref);
+    const base = `/api/case-review/${opened.caseId}`;
+    const saved = await mutation(agent, 'put', `${base}/events/ev-notice-hearing-date`, token, ref)
+      .set('Content-Type', 'application/json')
+      .send({ note: 'First line.\nSecond line.\r\n\r\nThird line.' });
+    expect(saved.status).toBe(200);
+    const event = saved.body as { corrected?: { note?: string } };
+    expect(event.corrected?.note).toBe('First line. Second line. Third line.');
+    const preview = await mutation(agent, 'post', `${base}/report/preview?lang=en`, token, ref);
+    expect(preview.status).toBe(200);
+    const digest = (preview.body as { digest: string }).digest;
+    await mutation(agent, 'post', `${base}/report/approve`, token, ref)
+      .set('Content-Type', 'application/json')
+      .send({ digest });
+    const pdf = await read(agent, `${base}/report.pdf?lang=en&digest=${digest}`);
+    expect(pdf.status).toBe(200);
+  });
+
+  it('rejects ID-number-like text in every common formatting, as the screen does (CR-04)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-idlike@example.test');
+    const opened = await openCase(agent, token, ref);
+    const path = `/api/case-review/${opened.caseId}/events/ev-notice-hearing-date`;
+    for (const note of [
+      'id 123456789 here',
+      'id 123 45 6789 here',
+      'id 123-45-6789 here',
+      'id 123 456789 here',
+      'card 4111111111111111',
+      'card 4111-1111-1111-1111',
+    ]) {
+      const response = await mutation(agent, 'put', path, token, ref)
+        .set('Content-Type', 'application/json')
+        .send({ note });
+      expect({ note, status: response.status }).toEqual({ note, status: 400 });
+    }
+    const ok = await mutation(agent, 'put', path, token, ref)
+      .set('Content-Type', 'application/json')
+      .send({ note: 'Hearing moved to 2026-03-02, courtroom 4.' });
+    expect(ok.status).toBe(200);
+  });
+
   it('keeps report preview, approval and download account-scoped', async () => {
     const h = harness();
     const alice = await registerAndLogin(h, 'case-review-report-alice@example.test');
