@@ -303,15 +303,37 @@ export function detectGoal(text: string): GoalId | null {
   return null;
 }
 
-/** Words that make the record itself the thing asked about. */
-const RECORD_IS_THE_REQUEST =
-  /\bbackground (?:check|report)s?\b|\bexpung\w*|\b(?:seal|sealed|clear|clean) (?:my )?record\b|\bantecedentes penales\b|\b(?:borrar|limpiar|eliminar|sellar|revisar) (?:mis antecedentes|mi (?:record|expediente))\b|\b(?:revision|verificacion) de antecedentes\b/;
+const RECORD = String.raw`(?:record|background (?:check|report)|rap sheet|criminal history|antecedentes|expediente)`;
+/** Up to a few words, never running on into the work part of the sentence. */
+const NEARBY = String.raw`(?:(?!\b(?:jobs?|work|employment|hired|because|due|trabajo|empleo|porque|por|debido)\b)[^.?!,;]){0,30}?`;
+
+/** Something is asked about the record itself: get it, see it, clear it, fix it. */
+const ASKS_ABOUT_RECORD = new RegExp(
+  String.raw`\bexpung\w*|\b(?:get|obtain|request|order|copy|copies|see|view|find|look up|check|review|seal|clear|clean|fix|correct|dispute|remove|erase|help (?:me )?with` +
+    String.raw`|obtener|obtengo|consigo|conseguir|pedir|pido|solicitar|solicito|ver|revisar|reviso|corregir|corrijo|disputar|borrar|borro|limpiar|limpio|sellar|sello|eliminar|elimino|quitar|quito|copia|ayuda con)\b` +
+    NEARBY +
+    String.raw`\b${RECORD}\b` +
+    // Said with a pronoun once the record is named: "how can I fix it", "corregirlos".
+    String.raw`|\b(?:get|obtain|see|view|check|seal|clear|clean|fix|correct|dispute|remove|erase) (?:a copy of )?(?:it|them)\b` +
+    String.raw`|\b(?:obtener|conseguir|pedir|solicitar|ver|revisar|corregir|disputar|borrar|limpiar|sellar|eliminar|quitar)l[oa]s?\b`,
+);
+
+/** Asking for a person: the places are listed, whatever else was said. */
+const ASKS_FOR_LEGAL_HELP = /\blawyers?\b|\battorneys?\b|\blegal (?:aid|help)\b|\babogad\w*|\b(?:ayuda|asistencia) legal\b/;
+
+/** The record is given as the reason: "because of my record", "my record keeps me from". */
+const RECORD_AS_CAUSE = new RegExp(
+  String.raw`\b(?:because of|due to|on account of|over|with|por(?! favor)|debido a|a causa de|con)\b[^.?!,;]{0,30}?\b${RECORD}\b` +
+    String.raw`|\b${RECORD}\b[^.?!,;]{0,20}?\b(?:keeps?|keeping|stops?|stopping|prevents?|preventing|no me (?:deja|permite)n?|me impiden?)\b`,
+);
 
 /**
  * Whether a record is only named as the reason work is hard to find, so the
- * work guide should answer rather than a list of places about records.
+ * work guide should answer rather than a list of places about records. In any
+ * other case the places are listed, as before the guides existed.
  */
 export function recordIsOnlyTheReason(text: string, topics: readonly string[]): boolean {
-  const said = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  return topics.length === 1 && topics[0] === 'records' && !RECORD_IS_THE_REQUEST.test(said);
+  const said = plain(text);
+  if (topics.length !== 1 || topics[0] !== 'records' || !RECORD_AS_CAUSE.test(said)) return false;
+  return !ASKS_ABOUT_RECORD.test(said) && !ASKS_FOR_LEGAL_HELP.test(said);
 }

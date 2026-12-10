@@ -170,3 +170,38 @@ describe('work trouble that names a record', () => {
     expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull();
   });
 });
+
+// MYRA-01-A and -B (Codex): what is asked about decides, not which words name the record.
+describe('a record as the cause, or as the request', () => {
+  it.each([
+    ['en', 'I cannot find work because of my background check.'],
+    ['en', "I can't get hired with my criminal record, can you help?"],
+    ['en', 'My record keeps me from getting a job and I need help'],
+    ['es', 'No consigo trabajo por mis antecedentes penales.'],
+    ['es', 'Necesito ayuda, no me contratan debido a la revisión de antecedentes'],
+    ['es', 'Mis antecedentes no me dejan encontrar trabajo, necesito ayuda'],
+  ] as const)('guides when the record is only the cause (%s): %s', async (lang, text) => {
+    panel(lang);
+    await say(text, lang);
+    expect(within(guide()).getByText(lang === 'es' ? /qué pasó más recientemente/i : /what happened most recently/i)).toBeInTheDocument();
+    expect(screen.queryByText(/here are places|estos lugares/i)).toBeNull();
+  });
+
+  it.each([
+    ['en', 'How do I get a copy of my record to find work?'],
+    ['en', 'I need help with my record so I can get a job'],
+    ['en', 'Where can I check my background report before I look for work? I was rejected'],
+    ['es', 'Como puedo obtener mis antecedentes para encontrar trabajo?'],
+    ['es', 'Quiero borrar mis antecedentes porque no consigo trabajo'],
+    ['es', 'Necesito ayuda con mis antecedentes para encontrar trabajo, tengo problemas'],
+    ['es', 'Me rechazaron del trabajo por mis antecedentes, como puedo corregirlos?'],
+    ['en', 'I was turned down for a job because of my record. How can I fix it?'],
+    ['en', 'Can a job reject me because of my record? I need a lawyer'],
+    ['es', 'No consigo trabajo por mis antecedentes, necesito un abogado'],
+  ] as const)('lists places when something is asked about the record (%s): %s', async (lang, text) => {
+    panel(lang);
+    await say(text, lang);
+    expect(await screen.findByText(/here are places|estos lugares/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /step by step|paso a paso/i })).toBeNull();
+  });
+});
