@@ -243,7 +243,7 @@ const es: JourneyCopy = {
     ],
     boundary: 'Myra no decide si usted tiene derecho ni calcula plazos, y no se ha enviado ni presentado nada.',
     letterLanguage:
-      'La carta está escrita en inglés porque normalmente va dirigida a quien envió el aviso. Revísela antes de usarla.',
+      'La carta se escribe en español. El aviso está en inglés, así que quien lo envió quizá espere inglés: si lo prefiere, cambie a English antes de escribirla.',
   },
   review: {
     heading: 'Revise lo que Myra encontró',

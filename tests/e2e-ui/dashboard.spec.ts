@@ -147,7 +147,7 @@ test.describe('dashboard navigation', () => {
   test('the live avatar names Anam, links official policies and needs consent', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page.locator('#dash-main')).toBeVisible();
-    await expect(myraToggle(page)).toHaveAccessibleName('How can I help you today?');
+    await expect(myraToggle(page)).toHaveAccessibleName('Talk with Myra');
     await myraToggle(page).click();
     await expect(myra(page)).toHaveAttribute('data-state', 'expanded');
     const live = page.getByRole('region', { name: 'Live Myra avatar' });
@@ -214,7 +214,7 @@ test.describe('dashboard navigation', () => {
   test('the skip link follows urgent help and moves keyboard focus into the main content', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back');
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Urgent help', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
@@ -398,7 +398,7 @@ test.describe('narrow viewports and floating Myra', () => {
       expect(await expectFocusNeverObscured(page)).toBeGreaterThan(10);
 
       await page.goto('/dashboard');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back');
       expect(await expectFocusNeverObscured(page)).toBeGreaterThan(3);
     });
   }
@@ -410,7 +410,7 @@ test.describe('narrow viewports and floating Myra', () => {
     expect(await expectFocusNeverObscured(page)).toBeGreaterThan(10);
 
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back');
     expect(await expectFocusNeverObscured(page)).toBeGreaterThan(3);
   });
 
@@ -545,6 +545,10 @@ test.describe('action plan, court records help and privacy (UI-only)', () => {
     await page.getByRole('button', { name: /continue to summary/i }).click();
     await expect(page.getByRole('heading', { name: /step 5 of 5/i })).toBeFocused();
     const draft = page.getByLabel('Draft response');
+    // Nothing is written until the person says what they want from the letter.
+    await expect(draft).toHaveValue('');
+    await page.getByRole('radio', { name: 'Just let them know' }).check();
+    await page.getByRole('button', { name: 'Write my draft' }).click();
     await expect(draft).toHaveValue(/Example Widgets Co\. \(fictional\)/);
     const copy = page.getByRole('button', { name: /copy draft/i });
     await expect(copy).toBeDisabled();

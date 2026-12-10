@@ -113,6 +113,12 @@ const FIELDS: FieldView[] = [
   } as FieldView,
 ];
 
+/** The letter is written once the person says what they want from it. */
+async function writeLetter() {
+  await userEvent.click(screen.getByRole('radio', { name: 'Just let them know' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Write my draft' }));
+}
+
 const textbox = () => screen.getByRole('textbox', { name: /draft response/i });
 const approval = () => screen.getByRole('checkbox', { name: /i have reviewed this draft/i });
 const copyButton = () => screen.getByRole('button', { name: /copy draft/i });
@@ -176,6 +182,7 @@ describe('response draft saved to the account', () => {
 
   it('saves the exact text before recording approval, and copies only that text', async () => {
     render(<ResponseDraft fields={FIELDS} />);
+    await writeLetter();
     await screen.findByText(/not saved yet/i);
 
     await userEvent.click(approval());
@@ -436,7 +443,8 @@ describe('response draft saved to the account', () => {
     await userEvent.click(screen.getByRole('button', { name: /delete saved draft/i }));
 
     await waitFor(() => expect(server.draft).toBeNull());
-    expect((textbox() as HTMLTextAreaElement).value).toContain('Example Widgets Co. (fictional)');
+    // The box is left empty; the letter is only written when the person asks again.
+    expect(textbox()).toHaveValue('');
   });
 
   it('does not approve words that replaced the reviewed ones under the same version', async () => {
@@ -499,6 +507,7 @@ describe('response draft saved to the account', () => {
   it('still works signed out, and says nothing is being saved', async () => {
     server.signedIn = false;
     render(<ResponseDraft fields={FIELDS} />);
+    await writeLetter();
 
     expect(await screen.findByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/account');
     await userEvent.click(approval());
@@ -509,6 +518,7 @@ describe('response draft saved to the account', () => {
   it('says so when saving is unavailable and keeps the local draft usable', async () => {
     server.down = true;
     render(<ResponseDraft fields={FIELDS} />);
+    await writeLetter();
 
     expect(await screen.findByText(/saving is unavailable/i)).toBeInTheDocument();
     await userEvent.click(approval());
@@ -518,11 +528,13 @@ describe('response draft saved to the account', () => {
   it('deletes the saved draft when asked', async () => {
     server.draft = { text: 'Remove me', version: 4, approved: false };
     render(<ResponseDraft fields={FIELDS} />);
+    await writeLetter();
     await waitFor(() => expect(textbox()).toHaveValue('Remove me'));
 
     await userEvent.click(screen.getByRole('button', { name: /delete saved draft/i }));
 
     await waitFor(() => expect(server.draft).toBeNull());
-    expect((textbox() as HTMLTextAreaElement).value).toContain('Example Widgets Co. (fictional)');
+    // The box is left empty; the letter is only written when the person asks again.
+    expect(textbox()).toHaveValue('');
   });
 });

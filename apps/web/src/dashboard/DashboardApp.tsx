@@ -325,8 +325,28 @@ function HomeView({ go }: { go: (view: DashboardView) => (event: MouseEvent<HTML
     { key: 'court', tone: 'green', icon: 'court', view: 'court-records', heading: copy.courtHeading, body: copy.courtBody, link: copy.courtLink },
     { key: 'support', tone: 'peach', icon: 'shield', view: 'legal-support', heading: copy.supportHeading, body: copy.supportBody, link: copy.supportLink },
   ] as const;
+  const next = [
+    { view: 'review', icon: 'document', heading: copy.nextDocument, note: copy.nextDocumentNote },
+    { view: 'action-plan', icon: 'plan', heading: copy.nextPlan, note: copy.nextPlanNote },
+    { view: 'legal-support', icon: 'court', heading: copy.nextResources, note: copy.nextResourcesNote },
+  ] as const;
   return (
     <>
+      <section className="dash-next" aria-labelledby="dash-next-heading">
+        <h2 id="dash-next-heading">{copy.nextHeading}</h2>
+        <div className="dash-next-cards">
+          {next.map((step) => (
+            <a key={step.view} className="dash-next-card" href={pathFor(step.view)} onClick={go(step.view)}>
+              <DashIcon name={step.icon} size={28} />
+              <strong>{step.heading}</strong>
+              <span>{step.note}</span>
+              <span className="dash-next-arrow" aria-hidden="true">
+                <DashIcon name="arrow" size={20} />
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
       <PathProgress hrefFor={pathFor} go={go} />
       <div className="dash-grid dash-grid--tasks" data-myra-control="home.task-cards">
         {cards.map((card) => (
@@ -569,7 +589,7 @@ export default function DashboardApp({
         >
           <span aria-hidden="true">☰</span> {t.dashboard.menu}
         </button>
-        <span className="dash-brand">
+        <a className="dash-brand" href="/" aria-label={t.dashboardHome.homeLink}>
           <span className="dash-brand-mark" aria-hidden="true">
             <DashIcon name="court" size={30} />
           </span>
@@ -577,7 +597,7 @@ export default function DashboardApp({
             <span className="dash-brand-name">Project Second Chance</span>
             <span className="dash-brand-tagline">{t.dashboard.tagline}</span>
           </span>
-        </span>
+        </a>
         {reviewClient.mode === 'api' ? <span className="dash-boundary">{t.dashboard.boundaryApi}</span> : null}
         <LanguageSelector className="dash-language" />
       </header>
@@ -639,8 +659,11 @@ export default function DashboardApp({
         <h1 ref={headingRef} tabIndex={-1}>
           {view === 'employment' && demo.opened !== null && demo.opened.kind !== 'employment-notice'
             ? documentCopy.title
-            : t.dashboard.titles[view]}
+            : view === 'home'
+              ? t.dashboardHome.heading
+              : t.dashboard.titles[view]}
         </h1>
+        {view === 'home' ? <p className="dash-welcome-note">{t.dashboardHome.welcomeNote}</p> : null}
         {/* The wrapper is always rendered so switching views never remounts the
             guidance or view content; only the welcome view adds the column. */}
         <div className="dash-main-layout">

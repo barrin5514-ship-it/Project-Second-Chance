@@ -313,7 +313,7 @@ test.describe('focus after an in-document page change', () => {
       (window as unknown as { __shellMarker?: string }).__shellMarker = 'same-document';
     });
     // On a phone that link is behind the Menu button.
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeVisible();
     const menu = page.getByRole('button', { name: 'Menu' });
     if (await menu.isVisible()) await menu.click();
     await page.getByRole('link', { name: 'Account and sign out' }).click();

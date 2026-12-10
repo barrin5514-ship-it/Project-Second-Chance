@@ -134,7 +134,7 @@ function livePanel(): HTMLElement {
 
 async function expand(user = userEvent.setup()): Promise<void> {
   // Storyboard 2026-12-06: the corner tile offers "Ask Myra"; the dashboard face invites with a question.
-  await user.click(screen.getByRole('button', { name: /ask myra|how can i help you today/i }));
+  await user.click(screen.getByRole('button', { name: /ask myra|talk with myra/i }));
 }
 
 async function startLiveSession(user = userEvent.setup()): Promise<void> {
@@ -605,7 +605,7 @@ describe('Myra video companion presentation', () => {
     expect(host).toHaveAttribute('data-state', 'minimised');
     expect(document.body).toHaveClass('myra-companion-docked');
     expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
-    expect(within(host).getByRole('button', { name: 'How can I help you today?' })).toBeInTheDocument();
+    expect(within(host).getByRole('button', { name: 'Talk with Myra' })).toBeInTheDocument();
     // Docking is presentation only: nothing starts and nothing is fetched.
     expect(network.fetch).not.toHaveBeenCalled();
     expect(sdk.createClient).not.toHaveBeenCalled();

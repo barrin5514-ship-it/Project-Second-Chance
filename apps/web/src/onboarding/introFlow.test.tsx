@@ -79,7 +79,7 @@ describe('after sign-in, before the dashboard', () => {
     installNetwork('usr_new');
     render(<AppShell />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Meet Myra' }, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1, name: 'Welcome' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Welcome back' })).not.toBeInTheDocument();
     // Myra stays available, and nothing live started.
     expect(companion()).toBeVisible();
     expectNothingBillableStarted();
@@ -90,7 +90,7 @@ describe('after sign-in, before the dashboard', () => {
     const user = userEvent.setup();
     render(<AppShell />);
     await user.click(await screen.findByRole('button', { name: 'Meet Myra' }, { timeout: 5000 }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 })).toBeInTheDocument();
     await waitFor(() => expect(companion()).toHaveAttribute('data-layout', 'docked'));
     await waitFor(() => expect(companion()).toHaveAttribute('data-state', 'expanded'));
     expect(readMyraIntro('usr_new')).toBe('meet');
@@ -106,7 +106,7 @@ describe('after sign-in, before the dashboard', () => {
     const user = userEvent.setup();
     render(<AppShell />);
     await user.click(await screen.findByRole('button', { name: /Skip for now/ }, { timeout: 5000 }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 })).toBeInTheDocument();
     await waitFor(() => expect(companion()).toHaveAttribute('data-layout', 'docked'));
     expect(companion()).toHaveAttribute('data-state', 'minimised');
     expect(readMyraIntro('usr_new')).toBe('skip');
@@ -118,17 +118,17 @@ describe('after sign-in, before the dashboard', () => {
     const user = userEvent.setup();
     const { unmount } = render(<AppShell />);
     await user.click(await screen.findByRole('button', { name: /Skip for now/ }, { timeout: 5000 }));
-    await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 });
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 });
     unmount();
     render(<AppShell />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Meet Myra' })).not.toBeInTheDocument();
   });
 
   it('does not show the introduction to a signed-out visitor of the dashboard preview', async () => {
     installNetwork(null);
     render(<AppShell />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Meet Myra' })).not.toBeInTheDocument();
   });
 });

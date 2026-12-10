@@ -2071,3 +2071,117 @@ body.myra-companion-docked .dash-main-primary {
     transition: none;
   }
 }
+
+/* ---------- Owner design 2026-12-10: welcome note, header link, next steps ---------- */
+a.dash-brand {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 0.5rem;
+}
+
+.dash-welcome-note {
+  margin: -0.4rem 0 1rem;
+  color: #33475e;
+  font-size: 1.02rem;
+}
+
+.dash-next {
+  margin-bottom: 1rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid rgba(184, 137, 63, 0.3);
+  border-radius: 1rem;
+  background: #fbf8f1;
+}
+
+.dash-next h2 {
+  margin: 0 0 0.75rem;
+  color: var(--dash-navy);
+  font-size: 1.2rem;
+}
+
+.dash-next-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.9rem;
+}
+
+.dash-next-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.5rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid rgba(184, 137, 63, 0.35);
+  border-radius: 0.8rem;
+  background: #fffdf8;
+  color: var(--dash-navy);
+  text-decoration: none;
+}
+
+.dash-next-card:hover {
+  border-color: #b8893f;
+  box-shadow: 0 12px 24px -18px rgba(15, 36, 64, 0.55);
+}
+
+.dash-next-card > svg {
+  grid-column: 1 / -1;
+  color: #a87a2c;
+}
+
+.dash-next-card strong,
+.dash-next-card > span {
+  grid-column: 1;
+}
+
+.dash-next-card > span {
+  color: #4a5c72;
+  font-size: 0.85rem;
+}
+
+.dash-next-card > .dash-next-arrow {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  color: var(--dash-navy);
+}
+
+/* The response draft box holds still: under its label, as wide as a letter,
+   and only its height can be dragged. 34rem still fits beside Myra's window. */
+.journey-draft > label:not(.journey-approval) {
+  display: block;
+}
+
+.journey-draft textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 34rem;
+  margin-top: 0.35rem;
+  resize: vertical;
+}
+
+/* Why a value was changed and what the person wants, asked before the letter. */
+.journey-draft-questions fieldset {
+  max-width: 34rem;
+  margin: 0 0 0.75rem;
+  border: 1px solid rgba(15, 36, 64, 0.18);
+  border-radius: 0.6rem;
+}
+
+.journey-draft-questions fieldset label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.2rem 0;
+}
+
+/* A long question wraps inside its box instead of across the border. */
+.journey-draft-questions legend {
+  float: left;
+  width: 100%;
+  padding: 0.25rem 0;
+  font-weight: 600;
+}
+
+.journey-draft-questions legend + * {
+  clear: both;
+}

@@ -743,3 +743,87 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
 .myra-companion-replay a {
   color: #1d5c8a;
 }
+
+/* ---------- Owner design 2026-12-10: navy panel beside her, two ways in ---------- */
+.myra-companion[data-layout='docked'][data-state='minimised']::after {
+  display: none;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-bar {
+  padding: 1.5rem clamp(1.25rem, 3vw, 2.5rem);
+  background: linear-gradient(165deg, #173454 0%, #0f2440 55%, #0b1c31 100%);
+  border-radius: 2.5rem 0 0 2.5rem / 50% 0 0 50%;
+  align-items: stretch;
+  text-align: center;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-greeting {
+  max-width: none;
+  color: #fff8e8;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-intro {
+  max-width: none;
+  color: #e3e9f2;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-disclosure,
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-status {
+  color: #cfd8e6;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-status {
+  background: transparent;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-heading {
+  align-self: center;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-toggle,
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-type {
+  justify-content: center;
+  min-height: 2.9rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-toggle {
+  background: linear-gradient(135deg, #f4d98f 0%, #d9a94a 100%);
+  border-color: #d9a94a;
+  color: #0f2440;
+}
+
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-type {
+  background: transparent;
+  border: 1px solid rgba(244, 217, 143, 0.75);
+  color: #fff8e8;
+  cursor: pointer;
+}
+
+@media (max-width: 47.99rem) {
+  .myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-bar {
+    border-radius: 0;
+    padding: 0.6rem 1.1rem 0.9rem;
+  }
+}
+
+/*
+ * On a phone the floating window sits over the page, so it steps aside while
+ * the response draft is being typed in. It stays put during a live
+ * conversation, whose microphone and end controls must remain in reach.
+ */
+@media (max-width: 720px) {
+  body:has(.journey-draft textarea:focus)
+    .myra-companion[data-state='minimised']:not(:has(.anam-live[data-anam-phase='connecting'], .anam-live[data-anam-phase='live'], .anam-live[data-anam-phase='stopping'])) {
+    display: none;
+  }
+}

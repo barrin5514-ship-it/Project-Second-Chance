@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n/useI18n';
 import { DRAFT_COPY } from '../saveResume/draftCopy';
 import { useJourneyResume } from '../saveResume/useJourneyResume';
@@ -10,6 +10,7 @@ import { registerDraftEditor, subscribeLiveAction } from '../myra/liveJourneyAct
 import { SYNTHETIC_CASE_ID, SYNTHETIC_DOCUMENT_ID, type ExtractionReviewClient } from './extractionClient';
 import type { Extraction, FieldView, PageView, ReadyExtraction } from './extractionTypes';
 import { DOCUMENT_COPY } from './documentCopy';
+import { composeLetter, LETTER_CLOSINGS, needsReason, type CorrectionReason, type DraftOutcome } from './responseLetter';
 import type { DemoDocumentSource, OpenedDemoDocument } from './demoDocuments';
 
 export interface EmploymentJourneyProps {
@@ -127,28 +128,10 @@ export function statedNoticeDates(
     .filter((item) => item.value.trim().length > 0);
 }
 
-export function buildResponseDraft(fields: readonly FieldView[]): string | null {  const checked = fields.filter((field) => field.state === 'confirmed' || field.state === 'corrected');
-  if (checked.length === 0) return null;
-  const lines = checked.map((field) => {
-    const value = field.state === 'corrected' ? field.correctedValue : field.originalValue;
-    return `- ${FIELD_LABELS[field.key]}: ${value ?? ''}`;
-  });
-  return [
-    'Hello,',
-    '',
-    'I am writing about the notice I received. These are the details I checked:',
-    '',
-    ...lines,
-    '',
-    'Please let me know if you need anything else from me.',
-    '',
-    '[Your name]',
-  ].join('\n');
-}
-
 /** Puts new words in the body: before the closing line or signature, else at the end. */
 function addToDraft(draft: string, words: string): string {
-  for (const closing of ['Please let me know if you need anything else from me.', '[Your name]']) {
+  // The old closing line is still found in drafts saved before the letter changed.
+  for (const closing of ['Please let me know if you need anything else from me.', ...LETTER_CLOSINGS]) {
     const at = draft.indexOf(closing);
     if (at >= 0) return `${draft.slice(0, at)}${words}\n\n${draft.slice(at)}`;
   }
@@ -156,18 +139,33 @@ function addToDraft(draft: string, words: string): string {
 }
 
 export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX.Element {
-  const seed = buildResponseDraft(fields);
+  const writable = fields.some((field) => field.state === 'confirmed' || field.state === 'corrected');
   const { lang } = useI18n();
   const copyText = DRAFT_COPY[lang];
-  const draft = useSavedDraft(seed);
+  // The box starts empty: the letter is written once the person says why and what for.
+  const draft = useSavedDraft(null);
+  const [reasons, setReasons] = useState<Record<string, CorrectionReason | undefined>>({});
+  const [outcome, setOutcome] = useState<DraftOutcome>();
+  const [replacement, setReplacement] = useState<string | null>(null);
+  const written = useRef('');
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const headingId = useId();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const { edit } = draft;
-  const shown = seed !== null || draft.saved !== null;
+  const shown = writable || draft.saved !== null;
   const textRef = useRef(draft.text);
   textRef.current = draft.text;
+  // Where the person was in the box, kept across words Myra adds.
+  const keepPlace = useRef<{ start: number; end: number; scrollTop: number } | null>(null);
+  useLayoutEffect(() => {
+    const box = textareaRef.current;
+    const place = keepPlace.current;
+    if (box === null || place === null) return;
+    keepPlace.current = null;
+    box.setSelectionRange(place.start, place.end);
+    box.scrollTop = place.scrollTop;
+  }, [draft.text]);
 
   useEffect(() => (shown ? registerDraftEditor() : undefined), [shown]);
 
@@ -179,18 +177,28 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
         if (action.type !== 'add-to-draft' || !shown) return false;
         const next = addToDraft(textRef.current, action.text);
         if (next.length > 8000) return false;
+        const box = textareaRef.current;
+        if (box !== null) {
+          const before = textRef.current;
+          let at = 0;
+          while (at < before.length && before[at] === next[at]) at += 1;
+          // A cursor after the new words moves along with the text it was beside.
+          const moved = (position: number) => (position >= at ? position + next.length - before.length : position);
+          keepPlace.current = { start: moved(box.selectionStart), end: moved(box.selectionEnd), scrollTop: box.scrollTop };
+        }
         textRef.current = next;
         edit(next);
         setCopied(false);
         setCopyError(false);
-        textareaRef.current?.focus();
+        // Focus without scrolling the page out from under the person.
+        textareaRef.current?.focus({ preventScroll: true });
         return true;
       }),
     [shown, edit],
   );
 
   // A saved draft can be reopened even before details are confirmed again.
-  if (seed === null && draft.saved === null) {
+  if (!writable && draft.saved === null) {
     return (
       <section className="journey-draft" aria-labelledby={headingId} lang={lang}>
         <h3 id={headingId}>{copyText.heading}</h3>
@@ -209,6 +217,21 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
     }
   };
 
+  const letter = composeLetter(fields, { reasons, outcome }, lang);
+  const place = (text: string) => {
+    written.current = text;
+    textRef.current = text;
+    edit(text);
+    setReplacement(null);
+    setCopied(false);
+    setCopyError(false);
+  };
+  const write = () => {
+    if (letter === null) return;
+    // Words the person typed or changed are never replaced without asking.
+    if (draft.text.trim() !== '' && draft.text !== written.current) setReplacement(letter);
+    else place(letter);
+  };
   const unsaved = draft.text !== draft.saved?.text;
   const cleared = draft.storage === 'account' && draft.saved !== null && draft.text === '';
 
@@ -216,6 +239,65 @@ export function ResponseDraft({ fields }: { fields: readonly FieldView[] }): JSX
     <section className="journey-draft" aria-labelledby={headingId} lang={lang}>
       <h3 id={headingId}>{copyText.heading}</h3>
       <p>{copyText.intro}</p>
+      {writable ? (
+        <div className="journey-draft-questions">
+          <p>{copyText.writeHint}</p>
+          {fields.filter(needsReason).map((field) => (
+            <fieldset key={field.id}>
+              <legend>
+                {copyText.reasonLegend(
+                  JOURNEY_COPY[lang].fields[field.key],
+                  field.originalValue ?? '',
+                  field.correctedValue ?? '',
+                )}
+              </legend>
+              {(['notice-wrong', 'read-wrong'] as const).map((reason) => (
+                <label key={reason}>
+                  <input
+                    type="radio"
+                    name={`${headingId}-${field.id}`}
+                    checked={reasons[field.id] === reason}
+                    onChange={() => setReasons((current) => ({ ...current, [field.id]: reason }))}
+                  />
+                  {copyText.reasons[reason]}
+                </label>
+              ))}
+            </fieldset>
+          ))}
+          <fieldset>
+            <legend>{copyText.outcomeLegend}</legend>
+            {(['correct-records', 'send-copy', 'more-time', 'let-know'] as const).map((choice) => (
+              <label key={choice}>
+                <input
+                  type="radio"
+                  name={`${headingId}-outcome`}
+                  checked={outcome === choice}
+                  onChange={() => setOutcome(choice)}
+                />
+                {copyText.outcomes[choice]}
+              </label>
+            ))}
+          </fieldset>
+          <div className="journey-actions">
+            <button type="button" disabled={letter === null} onClick={write}>
+              {copyText.write}
+            </button>
+          </div>
+          {replacement !== null ? (
+            <div role="alert" className="review-alert">
+              <p>{copyText.replaceAsk}</p>
+              <div className="journey-actions">
+                <button type="button" onClick={() => place(replacement)}>
+                  {copyText.replaceYes}
+                </button>
+                <button type="button" className="button-quiet" onClick={() => setReplacement(null)}>
+                  {copyText.replaceNo}
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <label>
         {copyText.label}
         <textarea

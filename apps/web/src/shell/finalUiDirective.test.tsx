@@ -118,7 +118,7 @@ describe('single Myra presence on /dashboard', () => {
     mockMedia();
     window.history.replaceState(null, '', '/dashboard');
     render(<AppShell />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 })).toBeInTheDocument();
 
     expect(document.querySelectorAll('[data-myra-companion]')).toHaveLength(1);
     expect(companion()).toHaveAttribute('data-layout', 'docked');
@@ -150,10 +150,10 @@ describe('single Myra presence on /dashboard', () => {
     mockMedia();
     window.history.replaceState(null, '', '/dashboard');
     render(<AppShell />);
-    await screen.findByRole('heading', { level: 1, name: 'Welcome' }, { timeout: 5000 });
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 });
     const card = companion();
     expect(within(card).getByRole('img', { name: /myra, an ai guide/i })).toBeInTheDocument();
-    expect(within(card).getByText(/help you understand your documents, explore your options/i)).toBeInTheDocument();
+    expect(within(card).getByText(/help you understand your options, work through documents/i)).toBeInTheDocument();
     expect(within(card).getByText('AI guide · Legal information, not legal advice.')).toBeInTheDocument();
     expect(screen.getByText('No legal advice, eligibility decisions or deadlines')).toBeInTheDocument();
   });
@@ -198,7 +198,7 @@ describe('no companion size controls', () => {
     window.history.replaceState(null, '', '/dashboard');
     render(<AppShell renderPage={pagesWithDock} />);
     const host = companion();
-    await userEvent.setup().click(within(host).getByRole('button', { name: 'How can I help you today?' }));
+    await userEvent.setup().click(within(host).getByRole('button', { name: 'Talk with Myra' }));
     expect(host).toHaveAttribute('data-state', 'expanded');
     expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
     for (const name of ['Small', 'Medium', 'Large']) {

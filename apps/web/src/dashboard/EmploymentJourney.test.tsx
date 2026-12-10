@@ -118,6 +118,12 @@ describe('EmploymentJourney', () => {
   });
 });
 
+/** The letter is written once the person says what they want from it. */
+async function writeLetter() {
+  await userEvent.click(screen.getByRole('radio', { name: 'Just let them know' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Write my draft' }));
+}
+
 async function goToReviewedSummary() {
   await goToEvidence();
   await userEvent.click(screen.getByRole('button', { name: /continue to check and correct/i }));
@@ -132,6 +138,7 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
   it('offers an editable draft using only details the user confirmed', async () => {
     render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
     await goToReviewedSummary();
+    await writeLetter();
 
     const draft = await screen.findByLabelText(/draft response/i);
     expect((draft as HTMLTextAreaElement).value).toContain('Example Widgets Co. (fictional)');
@@ -146,6 +153,7 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
   it('accepts a confirmed Myra draft proposal only in the editable field', async () => {
     render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
     await goToReviewedSummary();
+    await writeLetter();
     const draft = await screen.findByLabelText(/draft response/i);
     act(() => {
       expect(
@@ -158,7 +166,7 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
     const value = (draft as HTMLTextAreaElement).value;
     expect(value).toContain('Confirmed fictional draft from Myra.');
     // Added to the letter, never put in its place.
-    expect(value).toContain('I am writing about the notice I received.');
+    expect(value).toContain('I am writing regarding the notice I received.');
     expect(value).toContain('[Your name]');
     expect(draft).toHaveFocus();
     expect(screen.getByRole('checkbox', { name: /i have reviewed this draft/i })).not.toBeChecked();
@@ -168,6 +176,7 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
     const view = render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
     expect(isDraftEditorOpen()).toBe(false);
     await goToReviewedSummary();
+    await writeLetter();
     const draft = (await screen.findByLabelText(/draft response/i)) as HTMLTextAreaElement;
     const before = draft.value;
     expect(isDraftEditorOpen()).toBe(true);
@@ -196,6 +205,7 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
     });
     render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
     await goToReviewedSummary();
+    await writeLetter();
 
     const copy = await screen.findByRole('button', { name: /copy draft/i });
     expect(copy).toBeDisabled();
@@ -234,6 +244,7 @@ describe('EmploymentJourney response draft (FR-14/FR-15)', () => {
   it('invalidates draft approval when the draft is edited', async () => {
     render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
     await goToReviewedSummary();
+    await writeLetter();
     const approval = screen.getByRole('checkbox', { name: /i have reviewed this draft/i });
     await userEvent.click(approval);
     expect(approval).toBeChecked();

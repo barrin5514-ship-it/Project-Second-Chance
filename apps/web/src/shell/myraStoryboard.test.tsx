@@ -118,7 +118,7 @@ function companion(): HTMLElement {
 const video = () => companion().querySelector('video');
 
 async function startLive(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  await user.click(within(companion()).getByRole('button', { name: 'How can I help you today?' }));
+  await user.click(within(companion()).getByRole('button', { name: 'Talk with Myra' }));
   await user.click(within(companion()).getByRole('checkbox', { name: CONSENT }));
   await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
   await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
@@ -156,14 +156,14 @@ describe('dashboard: Myra is an integrated face, not a settings form', () => {
     expect(companion()).toHaveAttribute('data-layout', 'docked');
     expect(companion()).toHaveAttribute('data-state', 'minimised');
     expect(video()).toBeVisible();
-    expect(within(companion()).getByRole('button', { name: 'How can I help you today?' })).toHaveAttribute(
+    expect(within(companion()).getByRole('button', { name: 'Talk with Myra' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
     // Owner walkthrough wording (2026-12-07): a warm line plus a short disclosure.
     expect(
       within(companion()).getByText(
-        'I’m here to help you understand your documents, explore your options, and plan your next steps.',
+        'I’m here to help you understand your options, work through documents and plan your next steps. How would you like to get started today?',
       ),
     ).toBeVisible();
     expect(within(companion()).getByText('AI guide · Legal information, not legal advice.')).toBeVisible();
@@ -179,7 +179,7 @@ describe('dashboard: Myra is an integrated face, not a settings form', () => {
     render(<AppShell renderPage={pages} />);
     const face = video();
 
-    await user.click(within(companion()).getByRole('button', { name: 'How can I help you today?' }));
+    await user.click(within(companion()).getByRole('button', { name: 'Talk with Myra' }));
 
     expect(companion()).toHaveAttribute('data-state', 'expanded');
     expect(within(companion()).getByRole('checkbox', { name: CONSENT })).not.toBeChecked();

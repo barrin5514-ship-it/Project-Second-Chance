@@ -125,7 +125,7 @@ describe('Myra on every signed-in page', () => {
     render(<AppShell renderPage={pages} />);
     await waitFor(() => expect(companion()).toBeVisible());
     expect(document.querySelectorAll('[data-myra-companion]')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: /ask myra|how can i help you today/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ask myra|talk with myra/i })).toBeInTheDocument();
     expect(billable()).toEqual([]);
   });
 });

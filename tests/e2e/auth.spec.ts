@@ -71,7 +71,7 @@ test.describe('fictional-demo accounts', () => {
     await page.locator('#create-password').fill(PASSWORD);
     await page.getByRole('button', { name: /create account/i }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeVisible();
 
     // Already signed in: Get Started goes straight there.
     await page.goto('/');
@@ -81,7 +81,7 @@ test.describe('fictional-demo accounts', () => {
 
     // Returning user: sign out from the dashboard's account link, then sign in.
     // On a phone that link is behind the Menu button.
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeVisible();
     const menu = page.getByRole('button', { name: 'Menu' });
     if (await menu.isVisible()) await menu.click();
     await page.getByRole('link', { name: 'Account and sign out' }).click();

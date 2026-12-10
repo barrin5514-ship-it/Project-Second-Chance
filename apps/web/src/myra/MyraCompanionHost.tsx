@@ -340,6 +340,18 @@ const MyraCompanionHost = forwardRef<
 
   useEffect(() => () => moveRef.current?.cancel(), []);
 
+  // The dashboard panel's two ways in. Neither starts anything: talking still
+  // needs consent and Start, and typing goes to a box the page already has.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (!typing || !expanded) return;
+    const box = bodyRef.current?.querySelector<HTMLInputElement>('.anam-live-text input, .assistant-chat input');
+    if (box === null || box === undefined) return;
+    box.focus();
+    box.scrollIntoView?.({ block: 'center' });
+    setTyping(false);
+  }, [typing, expanded]);
+
   const minimise = () => {
     setExpanded(false);
     toggleRef.current?.focus();
@@ -387,11 +399,26 @@ const MyraCompanionHost = forwardRef<
                 minimise();
                 return;
               }
+              // "Talk" means the video call, even after choosing text earlier.
+              if (canDock) chooseTextOnly(false);
               setExpanded(true);
             }}
           >
             {expanded ? t.companion.minimise : canDock ? t.companion.invite : t.companion.ask}
           </button>
+          {canDock && !expanded ? (
+            <button
+              type="button"
+              className="myra-companion-type"
+              aria-controls={bodyId}
+              onClick={() => {
+                setExpanded(true);
+                setTyping(true);
+              }}
+            >
+              {t.companion.typeMessage}
+            </button>
+          ) : null}
           {!canDock && !expanded && !active ? (
             <button
               type="button"
