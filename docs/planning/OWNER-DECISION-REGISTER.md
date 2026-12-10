@@ -1035,3 +1035,23 @@ The owner approved adding Myra Case Review and, in a second message, all six rec
 
 Also recorded: F01 of the Codex review (the saved persona cannot be given a server-side cap through the session token) is
 addressed by OD-68 once the owner applies it; until then the application timer and the plan limit are the controls.
+
+## 2026-12-10, overnight: Case Review independent verification (feature lock in force)
+
+Owner instruction of 2026-12-10: the feature list is frozen. No new features; fixes, security, reliability, accessibility,
+usability and verification only. Nothing was pushed, merged or deployed, and no live provider session was started.
+
+Case Review on `feature/case-review-2026-12-09`: six review rounds. Round 6 at `775c797`: Codex PASS (277 test files, 4,134
+tests, typecheck, plus probes of 100 Myra tool replies using real server-generated concerns) and an actual Claude Code
+read-only source review PASS. Thirteen defects (CR-01 to CR-13, none above medium) were found over rounds 1 to 5, each
+fixed test-first. Reviewer-independence caveat: the Claude reviewer is the same model family that wrote the front end.
+
+| ID | Item | Status |
+| --- | --- | --- |
+| F01 / OD-68 | Whether a provider-side 270 s persona limit binds token sessions | OPEN, owner step in Anam Lab, then one authorised live session to verify. Until then the app timer is the control. |
+| OD-67 | Attach the five Case Review tools in Anam Lab | VERIFIED READY for the owner to attach; exact JSON is in `MYRA-ASSIST-PERSONA-OWNER-STEPS-2026-12-09.md`. Owner step, not done. |
+| OD-65 | Timeline from reviewed fictional index, not extraction | In force; stated on screen, in the report and in the rehearsal script. |
+| OD-69 | Only neutral labels to the provider | Verified at rules/tool level (CR-12 fixed; round 6 probe found no document text in tool replies). Live confirmation still needs the owner-attached tools. |
+| OD-66 / OD-70 | Final feature exception; encrypted account-isolated corrections | Implemented and independently verified; merge to main is a separate owner decision. |
+| New | Two dates typed adjacent with no words between can read as a card number and be refused | Accepted trade-off (privacy-safe); owner may ask for a refinement after the lock. |
+| New | Typographic characters beyond dashes and quotes (for example accented capital letters outside Latin-1) are refused in corrections | Safe behaviour so the PDF prints exactly what was approved; broader character support is a post-lock enhancement. |
