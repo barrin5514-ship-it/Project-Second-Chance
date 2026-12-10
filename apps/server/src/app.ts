@@ -53,6 +53,8 @@ export interface AppDependencies {
   savedResources?: { router: RequestHandler };
   /** Authenticated fixed demonstration-document catalog/open API. */
   demoDocuments?: { router: RequestHandler };
+  /** Authenticated fictional Case Review API. */
+  caseReview?: { router: RequestHandler };
   /** Authenticated dashboard progress and resume-position API. */
   progress?: { router: RequestHandler };
   /** Authenticated encrypted employment-notice draft API. */
@@ -156,6 +158,10 @@ export function createApp(deps: AppDependencies): Express {
   // reaches the route's exact 405 response even if it sends a malformed body.
   const isAnamUsagePath = (value: string): boolean =>
     value.replace(/\/+$/, '').toLowerCase() === '/api/anam/usage';
+  // Case Review mutations parse their own small JSON bodies locally, after
+  // loopback/auth/Origin/CSRF. Every variant must stay out of the global parser.
+  const isCaseReviewPath = (value: string): boolean =>
+    value.replace(/\/+$/, '').toLowerCase().startsWith('/api/case-review');
   // F-06: every extraction mutation route parses its body locally after auth,
   // Origin/CSRF and activation. Trailing-slash and case-insensitive variants must
   // not slip into the pre-authentication global parser.
@@ -182,6 +188,7 @@ export function createApp(deps: AppDependencies): Express {
       isSaveResumePath(req.path) ||
       isPlanProgressPath(req.path) ||
       isAnamUsagePath(req.path) ||
+      isCaseReviewPath(req.path) ||
       isExtractionMutationPath(req.path)
     ) {
       next();
@@ -257,6 +264,9 @@ export function createApp(deps: AppDependencies): Express {
     // Same active-account guard as saved resources: demo documents are stored
     // private data and must not be opened for a disabled/deleting account.
     if (deps.demoDocuments !== undefined) app.use(deps.demoDocuments.router);
+    // Same active-account guard: Case Review reads and corrections are
+    // account-scoped private data and must never be served for a disabled account.
+    if (deps.caseReview !== undefined) app.use(deps.caseReview.router);
     // Mounted after accountLifecycle.activeGuard: disabled/deleting/deleted
     // accounts are rejected before progress or draft data is touched.
     if (deps.progress !== undefined) app.use(deps.progress.router);

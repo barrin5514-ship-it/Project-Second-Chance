@@ -60,6 +60,8 @@ import {
   type DemoDocumentStore,
 } from './demoDocuments/demoDocumentStore';
 import { createDemoDocumentsRouter } from './demoDocuments/demoDocumentRoutes';
+import { createCaseReviewStore, type CaseReviewStore } from './caseReview/store';
+import { createCaseReviewRouter } from './caseReview/routes';
 import { createProgressStore } from './progress/progressStore';
 import { createProgressRouter } from './progress/progressRoutes';
 import { createProgressActivityFacts } from './progress/progressActivity';
@@ -158,6 +160,7 @@ const auth = createAuth({
 });
 let privateStore: ReturnType<typeof initializePrivateStore> | null = null;
 let demoDocumentStore: DemoDocumentStore | null = null;
+let caseReviewStore: CaseReviewStore | null = null;
 let privateRouter = createUnavailablePrivateRouter(auth);
 let extractionRouter: ReturnType<typeof createExtractionRouter> | null = null;
 let extractionScheduler: ExtractionDeadlineScheduler | null = null;
@@ -191,6 +194,13 @@ const demoDocumentsRouter = createDemoDocumentsRouter({
       demoDocumentStore?.purgeOwner(ownerId);
     },
   },
+});
+// The fictional Case Review pack is independent of extraction activation. It
+// reuses the encrypted private store and fails closed with a generic 503 while
+// that store is unavailable.
+const caseReviewRouter = createCaseReviewRouter({
+  auth,
+  service: () => caseReviewStore,
 });
 // Progress is SQLite-only and is opened before private storage, so the same
 // store (including plan-progress purge) exists on the normal and degraded
@@ -249,6 +259,29 @@ try {
     db: auth.accountStore.db,
     privateStore: privateStore.store,
   });
+  // Case Review uses the reviewed fictional pack and the same encrypted private
+  // documents. Extracted inventory fields are read from the extraction store
+  // when it becomes available; the pack itself never depends on extraction.
+  caseReviewStore = createCaseReviewStore({
+    db: auth.accountStore.db,
+    keys: privateStore.keys,
+    privateStore: privateStore.store,
+    readExtraction: (input) => {
+      const record = extractionStoreRef?.readLatest(input) ?? null;
+      if (record === null) return null;
+      return {
+        status: record.status,
+        outcome: record.outcome as unknown as {
+          fields?: readonly {
+            key: string;
+            state: string;
+            value?: string | null;
+            source?: { page: number } | null;
+          }[];
+        },
+      };
+    },
+  });
   privateRouter = createPrivateRouter({
     auth,
     store: privateStore.store,
@@ -258,6 +291,9 @@ try {
       },
       caseDeleted: (ownerId, caseId) => {
         extractionAbortRegistry?.abortCase(ownerId, caseId);
+        // A deleted private case must not leave Case Review corrections,
+        // mappings or an approval behind.
+        caseReviewStore?.purgeCase(ownerId, caseId);
       },
     },
   });
@@ -488,6 +524,11 @@ const accountPurge =
             demoDocumentStore?.purgeOwner(ownerId);
           },
         },
+        caseReview: {
+          purgeOwner: (ownerId) => {
+            caseReviewStore?.purgeOwner(ownerId);
+          },
+        },
         accounts: auth.accountStore,
         cleanupOperationalRows: (ownerId) => {
           auth.accountStore.db
@@ -584,6 +625,7 @@ const app = createApp({
   ...(myraRouter === null ? {} : { myraGuidance: { router: myraRouter } }),
   savedResources: { router: savedResourcesRouter },
   demoDocuments: { router: demoDocumentsRouter },
+  caseReview: { router: caseReviewRouter },
   progress: { router: progressRouter },
   employmentDraft: { router: employmentDraftRouter },
   accountLifecycle: {

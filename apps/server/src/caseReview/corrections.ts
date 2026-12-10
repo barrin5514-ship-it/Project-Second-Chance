@@ -1,0 +1,287 @@
+import type Database from 'better-sqlite3';
+import { buildAad, openEnvelope, sealEnvelope, type PrivateKeys } from '../private/crypto';
+
+/**
+ * Per-account Case Review corrections. Free text is stored only inside the
+ * existing private-store AEAD envelope; the table itself contains no plaintext.
+ */
+
+export interface CorrectionInput {
+  readonly date?: string;
+  readonly label?: string;
+  readonly note?: string;
+}
+
+export type CorrectionValidation =
+  | { readonly ok: true; readonly value: CorrectionInput }
+  | { readonly ok: false };
+
+export interface CorrectionOverlay {
+  readonly date?: string;
+  readonly label?: string;
+  readonly note?: string;
+  readonly correctedAt: number;
+}
+
+export interface CorrectionStore {
+  listForCase(ownerId: string, caseId: string): Map<string, CorrectionOverlay>;
+  upsert(ownerId: string, caseId: string, eventId: string, value: CorrectionInput): CorrectionOverlay;
+  remove(ownerId: string, caseId: string, eventId: string): boolean;
+  purgeCase(ownerId: string, caseId: string): void;
+  purgeOwner(ownerId: string): void;
+}
+
+const ALLOWED_KEYS = new Set(['date', 'label', 'note']);
+const MAX_LABEL = 120;
+const MAX_NOTE = 500;
+const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/u;
+const BIDI_RE = /[\u202a-\u202e\u2066-\u2069\u200e\u200f]/u;
+const SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/u;
+const CARD_RE = /\b(?:\d[ -]?){13,19}\b/u;
+
+interface CorrectionRow {
+  owner_id: string;
+  case_id: string;
+  event_id: string;
+  payload: Buffer;
+  payload_version: number;
+  revision: number;
+  corrected_at: number;
+}
+
+interface CorrectionPayload {
+  schema: 'psc-case-review-correction/1';
+  eventId: string;
+  date: string | null;
+  label: string | null;
+  note: string | null;
+  correctedAt: number;
+  revision: number;
+}
+
+const PAYLOAD_KEYS = [
+  'schema',
+  'eventId',
+  'date',
+  'label',
+  'note',
+  'correctedAt',
+  'revision',
+].sort();
+
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  if (year < 1900 || year > 2100) return false;
+  if (month < 1 || month > 12 || day < 1) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function isWellFormedText(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      index += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function safeText(value: string, max: number): string | null {
+  if (!isWellFormedText(value)) return null;
+  if (CONTROL_RE.test(value) || BIDI_RE.test(value)) return null;
+  if (SSN_RE.test(value) || CARD_RE.test(value) || /\b\d{13,19}\b/u.test(value)) return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > max) return null;
+  return trimmed;
+}
+
+export function validateCorrectionInput(body: unknown): CorrectionValidation {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return { ok: false };
+  const record = body as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.length === 0) return { ok: false };
+  if (keys.some((key) => !ALLOWED_KEYS.has(key))) return { ok: false };
+
+  const value: { date?: string; label?: string; note?: string } = {};
+  if (record['date'] !== undefined) {
+    if (typeof record['date'] !== 'string') return { ok: false };
+    const date = record['date'].trim();
+    if (!validDate(date)) return { ok: false };
+    value.date = date;
+  }
+  if (record['label'] !== undefined) {
+    if (typeof record['label'] !== 'string') return { ok: false };
+    const label = safeText(record['label'], MAX_LABEL);
+    if (label === null) return { ok: false };
+    value.label = label;
+  }
+  if (record['note'] !== undefined) {
+    if (typeof record['note'] !== 'string') return { ok: false };
+    const note = safeText(record['note'], MAX_NOTE);
+    if (note === null) return { ok: false };
+    value.note = note;
+  }
+  if (Object.keys(value).length === 0) return { ok: false };
+  return { ok: true, value };
+}
+
+function correctionAad(ownerId: string, caseId: string, eventId: string, revision: number): string {
+  return buildAad('metadata', ownerId, caseId, `correction:${eventId}`, revision);
+}
+
+function integrity(): Error {
+  return new Error('case-review-correction-integrity');
+}
+
+export function createCorrectionStore(options: {
+  db: Database.Database;
+  keys: PrivateKeys;
+  now?: () => number;
+}): CorrectionStore {
+  const { db, keys } = options;
+  const now = options.now ?? Date.now;
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS case_review_corrections (
+      owner_id TEXT NOT NULL,
+      case_id TEXT NOT NULL,
+      event_id TEXT NOT NULL,
+      payload BLOB NOT NULL,
+      payload_version INTEGER NOT NULL,
+      revision INTEGER NOT NULL,
+      corrected_at INTEGER NOT NULL,
+      PRIMARY KEY (owner_id, case_id, event_id)
+    );
+  `);
+
+  const decode = (row: CorrectionRow): CorrectionOverlay => {
+    try {
+      const parsed = JSON.parse(
+        openEnvelope(
+          keys,
+          'metadata',
+          correctionAad(row.owner_id, row.case_id, row.event_id, row.revision),
+          row.payload,
+        ).toString('utf8'),
+      ) as Record<string, unknown>;
+      const seen = Object.keys(parsed).sort();
+      const date = parsed['date'];
+      const label = parsed['label'];
+      const note = parsed['note'];
+      if (
+        seen.length !== PAYLOAD_KEYS.length ||
+        !PAYLOAD_KEYS.every((key, index) => key === seen[index]) ||
+        parsed['schema'] !== 'psc-case-review-correction/1' ||
+        parsed['eventId'] !== row.event_id ||
+        parsed['revision'] !== row.revision ||
+        parsed['correctedAt'] !== row.corrected_at ||
+        row.payload_version !== 1 ||
+        (date !== null && (typeof date !== 'string' || !validDate(date))) ||
+        (label !== null && (typeof label !== 'string' || safeText(label, MAX_LABEL) !== label)) ||
+        (note !== null && (typeof note !== 'string' || safeText(note, MAX_NOTE) !== note))
+      ) {
+        throw integrity();
+      }
+      return {
+        ...(date === null ? {} : { date: date as string }),
+        ...(label === null ? {} : { label: label as string }),
+        ...(note === null ? {} : { note: note as string }),
+        correctedAt: row.corrected_at,
+      };
+    } catch {
+      throw integrity();
+    }
+  };
+
+  function upsert(
+    ownerId: string,
+    caseId: string,
+    eventId: string,
+    value: CorrectionInput,
+  ): CorrectionOverlay {
+    if (typeof eventId !== 'string' || eventId.length === 0 || eventId.length > 120) {
+      throw new Error('case-review-correction-invalid-event');
+    }
+    const existing = db
+      .prepare(
+        'SELECT revision FROM case_review_corrections WHERE owner_id = ? AND case_id = ? AND event_id = ?',
+      )
+      .get(ownerId, caseId, eventId) as { revision: number } | undefined;
+    const revision = (existing?.revision ?? 0) + 1;
+    const correctedAt = now();
+    const payload: CorrectionPayload = {
+      schema: 'psc-case-review-correction/1',
+      eventId,
+      date: value.date ?? null,
+      label: value.label ?? null,
+      note: value.note ?? null,
+      correctedAt,
+      revision,
+    };
+    const envelope = sealEnvelope(
+      keys,
+      'metadata',
+      correctionAad(ownerId, caseId, eventId, revision),
+      Buffer.from(JSON.stringify(payload), 'utf8'),
+    );
+    db.prepare(`
+      INSERT INTO case_review_corrections
+        (owner_id, case_id, event_id, payload, payload_version, revision, corrected_at)
+        VALUES (?, ?, ?, ?, 1, ?, ?)
+      ON CONFLICT(owner_id, case_id, event_id) DO UPDATE SET
+        payload = excluded.payload,
+        payload_version = excluded.payload_version,
+        revision = excluded.revision,
+        corrected_at = excluded.corrected_at
+    `).run(ownerId, caseId, eventId, envelope, revision, correctedAt);
+    return {
+      ...(value.date === undefined ? {} : { date: value.date }),
+      ...(value.label === undefined ? {} : { label: value.label }),
+      ...(value.note === undefined ? {} : { note: value.note }),
+      correctedAt,
+    };
+  }
+
+  return {
+    listForCase(ownerId, caseId) {
+      const rows = db
+        .prepare(
+          'SELECT * FROM case_review_corrections WHERE owner_id = ? AND case_id = ? ORDER BY event_id ASC',
+        )
+        .all(ownerId, caseId) as CorrectionRow[];
+      const overlays = new Map<string, CorrectionOverlay>();
+      for (const row of rows) overlays.set(row.event_id, decode(row));
+      return overlays;
+    },
+    upsert,
+    remove(ownerId, caseId, eventId) {
+      const result = db
+        .prepare(
+          'DELETE FROM case_review_corrections WHERE owner_id = ? AND case_id = ? AND event_id = ?',
+        )
+        .run(ownerId, caseId, eventId);
+      return result.changes > 0;
+    },
+    purgeCase(ownerId, caseId) {
+      db.prepare('DELETE FROM case_review_corrections WHERE owner_id = ? AND case_id = ?').run(
+        ownerId,
+        caseId,
+      );
+    },
+    purgeOwner(ownerId) {
+      db.prepare('DELETE FROM case_review_corrections WHERE owner_id = ?').run(ownerId);
+    },
+  };
+}

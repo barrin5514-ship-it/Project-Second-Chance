@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { CASE_REVIEW_PACK_SHA256S } from '../caseReview/pack';
 import { buildDemoPdf, type DemoPdfPage } from './demoDocumentPdf';
 
 /**
@@ -148,7 +149,13 @@ export const DEMO_DOCUMENTS: readonly DemoDocument[] = Object.freeze(
 );
 
 const BY_ID = new Map(DEMO_DOCUMENTS.map((document) => [document.id, document] as const));
-const CATALOG_HASHES = new Set(DEMO_DOCUMENTS.map((document) => document.sha256));
+// The reviewed Case Review pack is the only addition to the extraction
+// allow-list. A person's own upload still fails closed unless its exact bytes
+// match one of the server-generated fictional documents above or in the pack.
+const CATALOG_HASHES = new Set<string>([
+  ...DEMO_DOCUMENTS.map((document) => document.sha256),
+  ...CASE_REVIEW_PACK_SHA256S,
+]);
 
 export function demoDocumentById(id: string): DemoDocument | null {
   return BY_ID.get(id) ?? null;

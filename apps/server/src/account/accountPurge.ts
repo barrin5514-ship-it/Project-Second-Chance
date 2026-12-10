@@ -16,6 +16,8 @@ export interface AccountPurgeDeps {
   readonly employmentDraft?: Pick<EmploymentDraftStore, 'purgeOwner'>;
   /** Removes the server-owned demonstration-case/document mapping rows. */
   readonly demoDocuments?: { purgeOwner(ownerId: string): void };
+  /** Removes the account's Case Review corrections, mappings and approval. */
+  readonly caseReview?: { purgeOwner(ownerId: string): void };
   readonly accounts: Pick<AccountStore, 'deleteById' | 'findById'>;
   /** Removes account-keyed operational rows without a private-store cascade. */
   readonly cleanupOperationalRows?: (ownerId: string) => void;
@@ -33,6 +35,7 @@ export function createAccountPurge(deps: AccountPurgeDeps) {
         deps.progress?.purgeOwner(ownerId);
         deps.employmentDraft?.purgeOwner(ownerId);
         deps.demoDocuments?.purgeOwner(ownerId);
+        deps.caseReview?.purgeOwner(ownerId);
         const cases = deps.privateStore.listCases(ownerId);
         for (const item of cases) {
           // A missing case is already purged work; partial purges are resumable.
