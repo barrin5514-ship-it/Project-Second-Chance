@@ -65,3 +65,30 @@ and step buttons (MA-02, and the context defect); page hints for dashboard pages
   provider; changes the privacy position.
 - **P4. Reminders or notifications.** External messages are not authorised.
 - **P5. 270-second limit in Anam Lab** (Advanced, Session length is empty, so Anam allows 300).
+
+## After-state (December 10, evening; the findings above are kept as written)
+
+| Finding | State | How it was checked |
+|---|---|---|
+| MA-01 tools not attached | Closed: 22 of 22 client tools on the published persona | Definitions read back and match the code; **no live call** |
+| MA-02 generic written replies | Fixed for the three scenarios, English and Spanish | Unit and browser tests |
+| MA-03 outdated instructions | Closed: sections added, published | Read back; **behaviour untested live** |
+| MA-04 consent wording | Fixed in code; **wording needs the owner's approval** | Unit tests; independent review pending |
+| Written-assistant context across pages | Fixed: one guide, kept in memory, shown on dashboard pages | Unit and browser tests |
+| Page hints on dashboard pages | Added | Unit tests |
+| CR-14, CR-15 | Fixed | Unit and browser tests |
+
+Capability classes now:
+
+- **Fully implemented and verified (simulated provider or on-device):** guided goals for the three
+  scenarios; section navigation; guidance, walkthrough, tour and Case Review tools in the app;
+  sample-document explanation; original/corrected values and approval before copy; urgent help;
+  account isolation; written guided demo.
+- **Connected but not verified live:** every client tool and the new instructions.
+- **Partially implemented:** Spanish and English guidance for questions outside the three goals;
+  drafting by voice (can add words, cannot rewrite).
+- **Missing:** reasoning over uploaded document text; reminders. Both are proposals (P3, P4).
+- **Requires owner approval:** P1 to P5, and the consent wording.
+
+Risks for the first live session: 26 tools and a long prompt may make replies slower or tool choice
+less reliable on this model; test with the three scenarios before December 17.
