@@ -291,6 +291,22 @@ describe("Myra's drafting tool against the real draft box", () => {
     expect(contexts()).not.toMatch(/It was applied in the application/);
   });
 
+  it('adds nothing when the person moved to a different document before pressing Confirm', async () => {
+    render(<ResponseDraft fields={FIELDS} />);
+    await goLive();
+    fireEvent.change(box(), { target: { value: 'Words that were already there.' } });
+    await propose('Words proposed on the first document.');
+
+    // The person opens a different document (a different page) while the proposal waits.
+    window.history.pushState(null, '', '/dashboard/review');
+    confirm();
+
+    await vi.waitFor(() => expect(contexts()).toMatch(/different document/i), { timeout: 4000 });
+    expect(contexts()).not.toMatch(/It was applied in the application/);
+    expect(box()).toHaveValue('Words that were already there.');
+    window.history.replaceState(null, '', '/');
+  });
+
   it('offers the draft page, and drafts nothing, when no draft box is open', async () => {
     const opened: string[] = [];
     cleanups.push(setAppNavigator((path) => opened.push(path) > 0));

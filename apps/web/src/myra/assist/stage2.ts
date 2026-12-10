@@ -15,6 +15,7 @@ import { findControl, waitUntil } from './dom';
 import { lookupField, validateFieldText, type FieldSpec } from './forms';
 import type { AssistEnv } from './executor';
 import { currentSection } from './registry';
+import { documentKey } from './documentKey';
 import { doneResult, evidence, notDone } from './result';
 import type { ActionResult, AssistToolName, Prepared } from './types';
 
@@ -53,18 +54,9 @@ export interface Stage2 {
 /** How long a draft addition waits for the page's own autosave to report. */
 const SETTLE_MS = 3_000;
 
-/**
- * Names the document on screen: the page, the kind of document and, where the page says so, which opened
- * document. A card made on one document must never be confirmed onto another.
- */
-function documentKey(env: AssistEnv): string {
-  const marker = env.doc.querySelector('[data-myra-control="docs.opened-type"]');
-  return [env.pathname(), marker?.getAttribute('data-myra-state') ?? '', marker?.getAttribute('data-myra-doc') ?? ''].join('|');
-}
-
 export function createStage2(env: AssistEnv, timeout: number, poll: number): Stage2 {
   const documentChanged = (action: AssistToolName, bind: string | undefined): ActionResult | null =>
-    bind !== undefined && bind !== documentKey(env)
+    bind !== undefined && bind !== documentKey(env.doc, env.pathname())
       ? notDone(
           'failed',
           action,
@@ -177,7 +169,7 @@ export function createStage2(env: AssistEnv, timeout: number, poll: number): Sta
       const checked = validateFieldText(spec, request.text);
       if (!checked.ok) return { kind: 'result', result: notDone('rejected', action, STAGE2_REJECTIONS[`text_${checked.reason}`]!) };
       env.highlight.point(located.element, located.anchor);
-      return { kind: 'card', card: { kind: 'propose-field', field: spec.id, text: checked.value, bind: documentKey(env) } };
+      return { kind: 'card', card: { kind: 'propose-field', field: spec.id, text: checked.value, bind: documentKey(env.doc, env.pathname()) } };
     }
 
     const input = inputOf(spec);
@@ -201,7 +193,7 @@ export function createStage2(env: AssistEnv, timeout: number, poll: number): Sta
       };
     }
     env.highlight.point(located.element, located.anchor);
-    return { kind: 'card', card: { kind: 'save-field', field: spec.id, text: checked.value, bind: documentKey(env) } };
+    return { kind: 'card', card: { kind: 'save-field', field: spec.id, text: checked.value, bind: documentKey(env.doc, env.pathname()) } };
   }
 
   async function fill(request: Extract<AssistRequest, { kind: 'propose-field' }>): Promise<ActionResult> {

@@ -37,6 +37,8 @@ export interface LiveActionRequest {
   readonly description: string;
   /** A page offered because the person asked for a draft and no draft box is open. */
   readonly forDraft?: boolean;
+  /** The document on screen when a draft or correction proposal was made; Confirm refuses if it has changed. */
+  readonly bind?: string;
 }
 
 type Listener = (request: LiveActionRequest) => boolean;

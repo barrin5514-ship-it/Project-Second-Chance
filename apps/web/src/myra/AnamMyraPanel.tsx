@@ -21,6 +21,7 @@ import { AssistToggle, PointingNotice } from './assist/AssistToggle';
 import { describeAssistAction, describeAssistCard } from './assist/describe';
 import { declinedCardResult, registerStage2Tools, type Stage2ToolContext } from './assist/registerStage2Tools';
 import { serializeResult } from './assist/result';
+import { documentKey } from './assist/documentKey';
 import { usePageAwareness } from './assist/usePageAwareness';
 import { WorkflowBar } from './assist/WorkflowBar';
 import type { ActionResult, AssistCard } from './assist/types';
@@ -679,8 +680,9 @@ export default function AnamMyraPanel({
             historyRef.current.filter((caption) => caption.role === 'user').map((caption) => [caption.id, caption.text]),
           );
           setVoiceNotice(null);
-          pendingActionRef.current = request;
-          setPendingAction(request);
+          const bound = withDocumentBinding(request);
+          pendingActionRef.current = bound;
+          setPendingAction(bound);
           return true;
         };
         // Phase 2: while the person has authorised assistance these run without a
@@ -1042,6 +1044,13 @@ export default function AnamMyraPanel({
     walkingRef.current = walking;
   }, [workflow.status]);
 
+  /** A draft or correction proposal remembers which document it was made on. */
+  function withDocumentBinding(request: LiveActionRequest): LiveActionRequest {
+    return request.action.type === 'add-to-draft' || request.action.type === 'prefill-review-correction'
+      ? { ...request, bind: documentKey(document, window.location.pathname) }
+      : request;
+  }
+
   /** Puts one proposal on screen. Nothing changes until Confirm is pressed. */
   function propose(request: LiveActionRequest, context: string): boolean {
     if (pendingActionRef.current !== null || outsideRef.current !== null) return false;
@@ -1051,8 +1060,9 @@ export default function AnamMyraPanel({
     );
     setVoiceNotice(null);
     setAskForWords(false);
-    pendingActionRef.current = request;
-    setPendingAction(request);
+    const bound = withDocumentBinding(request);
+    pendingActionRef.current = bound;
+    setPendingAction(bound);
     tellMyra(context);
     return true;
   }
@@ -1364,6 +1374,13 @@ export default function AnamMyraPanel({
     action: Extract<LiveAction, { type: 'add-to-draft' | 'prefill-review-correction' }>,
   ): Promise<void> => {
     const generation = generationRef.current;
+    if (request.bind !== undefined && request.bind !== documentKey(document, window.location.pathname)) {
+      tellMyra(
+        `The user confirmed this app action: ${request.description}. A different document is on screen than when these words were shown, so nothing was changed. Do not say they were added or filled in.`,
+      );
+      setError('actionUnavailable');
+      return;
+    }
     const handled = dispatchLiveAction(request);
     if (!handled) {
       tellMyra(`The user confirmed this app action, but it was not available on the current page: ${request.description}.`);
