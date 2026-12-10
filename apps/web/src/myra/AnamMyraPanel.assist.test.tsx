@@ -185,6 +185,11 @@ describe('the assistance switch in the live panel', () => {
       'press_control',
       'propose_draft_response',
       'propose_review_correction',
+      // Stage 3 (tour) added these four; they are covered in AnamMyraPanel.tour.test.tsx.
+      'start_tour',
+      'tour_next',
+      'tour_status',
+      'tour_stop',
     ]);
   });
 });

@@ -11,6 +11,7 @@ import {
 import AssistantPanel from '../dashboard/AssistantPanel';
 import AnamMyraPanel from './AnamMyraPanel';
 import PageGuidance from './PageGuidance';
+import LocalGuideDriver from './tour/LocalGuideDriver';
 import VoiceControl from '../voice/VoiceControl';
 import LanguageSelector from '../i18n/LanguageSelector';
 import { useI18n } from '../i18n/useI18n';
@@ -151,6 +152,9 @@ const MyraCompanionHost = forwardRef<
     [onActiveChange],
   );
 
+  // A written-guide tour in progress stays open across page changes, like an unanswered change.
+  const [localTour, setLocalTour] = useState(false);
+
   // A proposed change or a failure needs an answer, which the face alone cannot show.
   const [attention, setAttention] = useState(false);
   const reportAttention = useCallback((needed: boolean) => {
@@ -178,7 +182,7 @@ const MyraCompanionHost = forwardRef<
   if (canDock !== dockedBefore) {
     setDockedBefore(canDock);
     // An unanswered change or an unresolved warning stays open across the move.
-    if (!attention) setExpanded(false);
+    if (!attention && !localTour) setExpanded(false);
     if (canDock) {
       setDismissed(false);
       setContentMounted(true);
@@ -441,6 +445,7 @@ const MyraCompanionHost = forwardRef<
                 <a href="/dashboard?welcome=1">{t.myraIntro.replay}</a>
               </p>
               <PageGuidance />
+              <LocalGuideDriver visible={expanded} onRunningChange={setLocalTour} />
               <VoiceControl pageLabel={pageLabel} />
               <div className="dash myra-site-dock-scope">
                 <AssistantPanel compact />

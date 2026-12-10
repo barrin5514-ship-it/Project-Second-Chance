@@ -148,6 +148,14 @@ const SPECS: readonly ControlSpec[] = [
     tier: 0,
     actions: ['highlight'],
   },
+  {
+    // Stage 3 (tour): the written guide's page region, so the tour can end on Myra's own section.
+    id: 'myra.written-guide',
+    pages: ['myra'],
+    label: { en: 'Myra’s written guide', es: 'La guía escrita de Myra' },
+    tier: 0,
+    actions: ['highlight'],
+  },
 ];
 
 export const CONTROL_REGISTRY: Readonly<Record<string, ControlSpec>> = Object.freeze(

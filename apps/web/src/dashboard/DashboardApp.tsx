@@ -692,7 +692,7 @@ export default function DashboardApp({
               />
             ) : null}
             {view === 'assistant' ? (
-              <section className="assistant-page" aria-label={t.dashboardHome.assistantRegion}>
+              <section className="assistant-page" aria-label={t.dashboardHome.assistantRegion} data-myra-control="myra.written-guide">
                 <MyraPortrait size={120} />
                 <AssistantPanel />
               </section>

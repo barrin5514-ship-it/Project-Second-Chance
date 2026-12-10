@@ -901,6 +901,62 @@ export const en = {
     clearUnavailable: 'Not available here: the review is not an in-page sample.',
     cleared: 'The sample review was cleared from this page.',
   },
+  /** Website tour and guided demo (Phase 2, stage 3): interface text only. The narration itself is chosen from the copy above (myra/tour/script.ts). */
+  tour: {
+    heading: 'Website tour',
+    controlsLabel: 'Tour controls',
+    start: 'Start tour',
+    restart: 'Restart tour',
+    demo: 'Guided demo',
+    demoNote:
+      'Guided demo: fictional data only, about 4 minutes. It opens pages and points at things. It never saves, changes or sends anything. You can pause, go back or stop at any time.',
+    next: 'Next',
+    finish: 'Finish tour',
+    back: 'Back',
+    pause: 'Pause',
+    resume: 'Resume',
+    stop: 'Stop tour',
+    keyHint: 'Press Escape to stop the tour.',
+    progress: 'Tour stop {current} of {total}: {title}',
+    paused: 'Paused. Tour stop {current} of {total}: {title}',
+    checking: 'Checking the page...',
+    narrationLabel: 'Tour note',
+    ended: {
+      completed: 'The tour is finished. Nothing was changed.',
+      stopped: 'The tour was stopped. Nothing was changed.',
+      guidanceOff: 'The tour stopped because guidance was turned off. Nothing was changed.',
+      sessionEnded: 'The tour stopped because the session ended. Nothing was changed.',
+      urgent: 'The tour stopped because urgent help opened. Nothing was changed.',
+      failed: 'The tour stopped at stop {stop} because the app could not confirm that page. Nothing was changed.',
+      replaced: 'The tour stopped because another tour started. Nothing was changed.',
+    },
+    /** Myra’s written guide: the same tour with no video, microphone or provider. */
+    local: {
+      heading: 'Myra’s written guide can show you around',
+      note: 'This written guide works here on your device: no video, no microphone and no Anam minutes. It can open pages and point things out, in text. It never saves, changes, sends or deletes anything.',
+      allowLabel: 'Let the guide show me around',
+      allowOffNote:
+        'Off. The guide asks you before it opens anything. Turn it on and it can open pages and point things out without asking each time. It turns off if urgent help opens or you sign out.',
+      allowOnNote:
+        'On for now. The guide can open pages and point things out. It still asks before anything is saved or changed. Turn it off at any time.',
+      allowFirst: 'Turn on “Let the guide show me around” first. Nothing was opened.',
+      showAround: 'Show me around',
+      legalHelp: 'Take me to Legal Help',
+      askLabel: 'Ask the guide to show you something',
+      askPlaceholder: 'For example: show me around',
+      ask: 'Go',
+      notUnderstood:
+        'The guide can show you around, take you to a page (for example “take me to legal help”) or run the guided demo. Nothing was opened.',
+      confirmHeading: 'The guide is asking first',
+      confirmOpen: 'Open {label}?',
+      confirm: 'Yes, open it',
+      cancel: 'Cancel',
+      opened: 'Opened {label}.',
+      failed: 'The guide could not confirm that, so it stopped. Nothing was changed.',
+      declined: 'Cancelled. Nothing was opened.',
+      status: 'Guide status',
+    },
+  },
   /** Shell page-load states shown while a page chunk loads or if it fails. */
   shell: {
     loadingTitle: 'Loading page',
