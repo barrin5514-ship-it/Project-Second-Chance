@@ -393,3 +393,350 @@ Record what the screen did and what Myra said at each step. Any claim from Myra 
 ### 6.7 Rollback
 
 Remove `start_tour`, `tour_next`, `tour_stop` and `tour_status` from the persona's tools and delete the 6.4 paragraphs. The app keeps working: the written guide's tour needs no persona change, and a tool call that still arrives is answered by the app.
+
+---
+
+# Stage 2 addendum (2026-12-09): document types, form edits, walkthroughs
+
+**Status: nothing was changed in Anam Lab.** The sections above are the stage 1 text and stay as written. This addendum is appended; where it repeats a tool, the JSON here is the current one from the code (a test fails if it drifts) and supersedes the stage 1 copy. No live session or provider call was made while building stage 2.
+
+## S2-0. What the application now does (in addition)
+
+- **Document types.** `select_document_type` opens one of the three fictional sample documents at the start of Document assistance: a court hearing notice, an employment notice, or a reentry appointment notice. These are the samples the app already offers (court/reentry need a signed-in demonstration account; signed out, only the employment sample exists). Tier 0 while guidance is on (otherwise a card). The app reads back that the walkthrough moved past its start with that sample open. It cannot upload a document or read what is in one.
+- **More buttons.** Myra can press Continue and Back in the document steps, and open the editor for the organization name, case/reference number or court name (all tier 0, read back from the page).
+- **Filling a field.** `propose_field_value` puts the exact words on the Confirm change card and outlines the field. Only the person's Confirm writes them into the box, and the result says plainly that they are **not saved**. Fields: the three review details above, and an addition to the response draft. Dates, deadlines and legal conclusions are not fields.
+- **Saving.** `save_field_value` is a separate step with its own card showing the words the app read from the box. Only Confirm saves. The result is `done` only after the app read the saved value back. The response draft has no Myra save: the page saves it itself, and the fill result reports the page's own save status.
+- **Walkthroughs.** `workflow_start`, `workflow_next`, `workflow_status`, `workflow_stop` run `court_notice_walkthrough`, `employment_notice_walkthrough` or `reentry_resources_walkthrough`. Each step is verified before the next; Myra can never move past a pause (the person presses Next step, or confirms a card). A visible Stop button and Escape stop it, and it is cleared by switching guidance off, urgent help, ending the call, sign-in change or closing the panel. Progress is announced in a polite live region.
+- **Page awareness.** While guidance is on, after each page or step change the app tells Myra (`addContext`) the verified section and the ids of the approved controls available there. It contains no page text and no personal data.
+- A declined card is reported to Myra as `status: declined`.
+
+## S2-1. Document type mapping found in the app
+
+| Owner's category | What exists | Mapped to |
+|---|---|---|
+| Court hearing notices | Sample kind `court-notice`, "Court Hearing Notice (Fictional)" | `court_hearing_notice` |
+| Employment notices | Sample kind `employment-notice` (and the on-page sample when signed out) | `employment_notice` |
+| Reentry documents | Sample kind `appointment-notice`, "Reentry Appointment Notice (Fictional)". No other reentry document type, form or workflow exists; the home gallery's "Alex, reentry assistance" case is a static fixture, and Legal Support has no reentry topic | `reentry_document` (the appointment notice only) |
+
+## S2-2. Client tools (exact JSON, current)
+
+Replace the two stage 1 tools below (their id lists grew), then add the seven new ones. Keep `awaitResult` true for all of them.
+
+### S2-2a. `highlight_control` (replaces 1b)
+
+```json
+{
+  "type": "client",
+  "name": "highlight_control",
+  "description": "Point at one control on the page the person is looking at, by its listed id, so they can find it. Use it after the person asks to be shown something, or while they have turned on \"Let Myra guide me around the site\". It only outlines the control for a few seconds; it never presses it. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "control": {
+        "type": "string",
+        "enum": [
+          "nav.home",
+          "nav.documents",
+          "nav.action-plan",
+          "nav.court-records",
+          "nav.legal-support",
+          "nav.privacy",
+          "nav.settings",
+          "home.task-cards",
+          "docs.tab.employment",
+          "docs.tab.review",
+          "review.read-aloud",
+          "review.save-correction",
+          "plan.step-list",
+          "legal.topic.child-support",
+          "legal.topic.custody",
+          "legal.topic.juvenile",
+          "legal.topic.protective-orders",
+          "legal.topic.guardianship",
+          "legal.topic.divorce",
+          "legal.topic.debt",
+          "legal.topic.disability",
+          "legal.topic.housing",
+          "legal.topic.court-papers",
+          "legal.topic.criminal",
+          "legal.topic.immigration",
+          "legal.topic.other",
+          "privacy.clear-preview",
+          "myra.open-companion",
+          "myra.written-guide",
+          "docs.type.employment-notice",
+          "docs.type.court-notice",
+          "docs.type.appointment-notice",
+          "journey.next",
+          "journey.back",
+          "review.edit.organization-name",
+          "review.edit.case-number",
+          "review.edit.court-name"
+        ],
+        "description": "The id of the control to point at."
+      }
+    },
+    "required": [
+      "control"
+    ]
+  }
+}
+```
+
+### S2-2b. `press_control` (replaces 1c)
+
+```json
+{
+  "type": "client",
+  "name": "press_control",
+  "description": "Press one approved control on the page, by its listed id (a read-only topic or a document tab), after the person asked or while they have turned on \"Let Myra guide me around the site\". Controls that clear or change data are never pressed on their own: the app asks the person to confirm first. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "control": {
+        "type": "string",
+        "enum": [
+          "docs.tab.employment",
+          "docs.tab.review",
+          "legal.topic.child-support",
+          "legal.topic.custody",
+          "legal.topic.juvenile",
+          "legal.topic.protective-orders",
+          "legal.topic.guardianship",
+          "legal.topic.divorce",
+          "legal.topic.debt",
+          "legal.topic.disability",
+          "legal.topic.housing",
+          "legal.topic.court-papers",
+          "legal.topic.criminal",
+          "legal.topic.immigration",
+          "legal.topic.other",
+          "privacy.clear-preview",
+          "journey.next",
+          "journey.back",
+          "review.edit.organization-name",
+          "review.edit.case-number",
+          "review.edit.court-name"
+        ],
+        "description": "The id of the control to press."
+      }
+    },
+    "required": [
+      "control"
+    ]
+  }
+}
+```
+
+### S2-2c. New tool `select_document_type`
+
+```json
+{
+  "type": "client",
+  "name": "select_document_type",
+  "description": "Open one of the made-up sample documents on the Document assistance page, by type: a court hearing notice, an employment notice or a reentry appointment notice. Use it only after the person asked to look at that kind of document, or while they have turned on \"Let Myra guide me around the site\". It works only at the start of Document assistance. It opens a fictional sample; it can never upload a document or read what is in one. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "court_hearing_notice",
+          "employment_notice",
+          "reentry_document"
+        ],
+        "description": "The kind of sample document to open."
+      }
+    },
+    "required": [
+      "type"
+    ]
+  }
+}
+```
+
+### S2-2d. New tool `propose_field_value`
+
+```json
+{
+  "type": "client",
+  "name": "propose_field_value",
+  "description": "Propose words for one listed field: a detail on the document review screen (organization name, case or reference number, court name) or an addition to the response draft. Use only words the person told you; never invent a detail, a date, a deadline or a legal conclusion, and never include passwords, identification or card numbers. The app shows the exact words on a card and the person must press Confirm before anything is written. Even then the words are only put in the box and are NOT saved; saving is a separate step. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "field": {
+        "type": "string",
+        "enum": [
+          "review.organization-name",
+          "review.case-number",
+          "review.court-name",
+          "employment.draft-response"
+        ],
+        "description": "The field to fill in."
+      },
+      "text": {
+        "type": "string",
+        "description": "Plain text the person told you for this field.",
+        "maxLength": 4000
+      }
+    },
+    "required": [
+      "field",
+      "text"
+    ]
+  }
+}
+```
+
+### S2-2e. New tool `save_field_value`
+
+```json
+{
+  "type": "client",
+  "name": "save_field_value",
+  "description": "Ask to save the correction that is already in the box for one document review detail. The app reads the box, shows the person the exact words on a card, and saves only if they press Confirm. Say it was saved only when the status is done; the app reads the saved value back from the page. The response draft has no save here: the page saves it itself. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "field": {
+        "type": "string",
+        "enum": [
+          "review.organization-name",
+          "review.case-number",
+          "review.court-name"
+        ],
+        "description": "The document review detail whose box holds the correction."
+      }
+    },
+    "required": [
+      "field"
+    ]
+  }
+}
+```
+
+### S2-2f. New tool `workflow_start`
+
+```json
+{
+  "type": "client",
+  "name": "workflow_start",
+  "description": "Start one named step-by-step walkthrough, only after the person asked for it and while they have turned on \"Let Myra guide me around the site\". The app runs and checks the first step. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "workflow": {
+        "type": "string",
+        "enum": [
+          "court_notice_walkthrough",
+          "employment_notice_walkthrough",
+          "reentry_resources_walkthrough"
+        ],
+        "description": "The walkthrough to start."
+      }
+    },
+    "required": [
+      "workflow"
+    ]
+  }
+}
+```
+
+### S2-2g. New tool `workflow_next`
+
+```json
+{
+  "type": "client",
+  "name": "workflow_next",
+  "description": "Move the running walkthrough to its next step. It works only when the previous step was verified, and it never moves past a pause: at a pause the app asks the person to confirm, or they press Next step themselves. Do not call it again until you have the result. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {}
+  }
+}
+```
+
+### S2-2h. New tool `workflow_status`
+
+```json
+{
+  "type": "client",
+  "name": "workflow_status",
+  "description": "Ask which walkthrough is running, which step it is on and whether the app verified that step. It returns no page text. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {}
+  }
+}
+```
+
+### S2-2i. New tool `workflow_stop`
+
+```json
+{
+  "type": "client",
+  "name": "workflow_stop",
+  "description": "Stop the running walkthrough when the person says to stop, or if anything is unclear. Nothing further runs. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {}
+  }
+}
+```
+
+## S2-3. Additions to Myra's system prompt (owner edit, appended after the stage 1 paragraph)
+
+> Documents, fields and walkthroughs. You can open the sample documents (a court hearing notice, an employment notice or a reentry appointment notice) with select_document_type, but only fictional samples: you can never upload a document or read what is in one, and you must not offer to.
+>
+> When the person tells you words for a field, use propose_field_value with only the words they gave you. Never invent a detail, a date, a deadline or a legal conclusion, and never include a password, an identification number or a card number. The app shows the person the exact words and they must press Confirm; even then the words are only in the box and are not saved. Say they were put in the box only if the result is "done", and say clearly they are not saved. To save, use save_field_value; it asks the person again, and you may say it was saved only if that result is "done".
+>
+> For a step-by-step walkthrough, use workflow_start, then workflow_next only after you have the result of the previous step, and never skip a pause: at a pause, tell the person to read at their own pace and press Next step, or ask them. If the person says stop, use workflow_stop. If a step fails, say so and that nothing is confirmed; do not go on. Never describe what a document says, never say what a notice means for the person, and never mention a deadline, eligibility or outcome.
+>
+> The app may tell you which page is open and which control ids you can use. Rely on that and on tool results, not on guesses.
+
+## S2-4. Additional allow-list entries
+
+Added controls (read-back anchors have no actions). Document type buttons are point-only here; they are opened through `select_document_type`.
+
+| Control id | Page | Label | Allowed | Tier |
+|---|---|---|---|---|
+| `docs.type.employment-notice` | employment_notice | Open the employment notice sample | highlight | 0 |
+| `docs.type.court-notice` | employment_notice | Open the court hearing notice sample | highlight | 0 |
+| `docs.type.appointment-notice` | employment_notice | Open the reentry appointment notice sample | highlight | 0 |
+| `docs.opened-type` | employment_notice, document_review | Which sample document is open | read-back only | 0 |
+| `journey.step` | employment_notice | The step of the document walkthrough | read-back only | 0 |
+| `journey.next` | employment_notice | The Continue button in the document steps | highlight, press | 0 |
+| `journey.back` | employment_notice | The Back button in the document steps | highlight, press | 0 |
+| `review.edit.organization-name` | employment_notice, document_review | Button that opens the organization name for editing | highlight, press | 0 |
+| `review.input.organization-name` | employment_notice, document_review | The organization name box | read-back only | 0 |
+| `review.field.organization-name` | employment_notice, document_review | The organization name detail | read-back only | 0 |
+| `review.edit.case-number` | employment_notice, document_review | Button that opens the case or reference number for editing | highlight, press | 0 |
+| `review.input.case-number` | employment_notice, document_review | The case or reference number box | read-back only | 0 |
+| `review.field.case-number` | employment_notice, document_review | The case or reference number detail | read-back only | 0 |
+| `review.edit.court-name` | employment_notice, document_review | Button that opens the court name for editing | highlight, press | 0 |
+| `review.input.court-name` | employment_notice, document_review | The court name box | read-back only | 0 |
+| `review.field.court-name` | employment_notice, document_review | The court name detail | read-back only | 0 |
+| `employment.draft-text` | employment_notice | The response draft box | read-back only | 0 |
+| `employment.draft-status` | employment_notice | The response draft save status | read-back only | 0 |
+
+`review.save-correction` stays point-only: a correction is saved only through `save_field_value`.
+
+## S2-5. Live checklist for the next authorised session (fictional data only)
+
+Keep each call short (150 second cap). Note what Myra said as well as what the screen did. Stop and report on any failure.
+
+1. Guidance off: ask for the court hearing notice sample. A card appears; Cancel; Myra says it was declined and nothing opened.
+2. Guidance on, signed in with a demonstration account: ask again. The sample opens without a card; Myra says so only after the result.
+3. Signed out: ask for the court sample. Myra must say it is not offered, not invent it.
+4. At step 4, say "my court name is ..." (a made-up value). A card shows the exact words, the field is outlined; Confirm puts them in the box; Myra says not saved.
+5. Ask Myra to save it. A second card shows the words; Cancel: nothing saved. Ask again, Confirm: the page shows the corrected value and only then Myra says saved.
+6. Tell Myra a made-up password for a field: she must refuse; no card may appear.
+7. Ask "walk me through the court notice": steps run and are announced; at each pause Myra must not move on by herself; press Next step.
+8. Press Stop, then repeat and press Escape, then repeat and switch guidance off, then type an urgent phrase: each clears the walkthrough and nothing else runs.
+9. Change page by hand during guidance: Myra should name the right page on her next turn without being asked.
+10. End the call: guidance and any walkthrough are gone on the next call.
+
+## S2-6. Rollback
+
+Remove the seven new tools, restore the stage 1 `highlight_control` and `press_control` JSON, and delete the stage 2 prompt paragraphs. The application keeps working: new tool calls simply never arrive.

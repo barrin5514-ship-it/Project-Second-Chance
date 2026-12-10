@@ -7,7 +7,20 @@
  */
 
 /** The only tools the assistance framework answers. */
-export type AssistToolName = 'navigate_to_section' | 'highlight_control' | 'press_control' | 'get_page_state' | TourToolName;
+export type AssistToolName =
+  | 'navigate_to_section'
+  | 'highlight_control'
+  | 'press_control'
+  | 'get_page_state'
+  // Stage 2: document types, form edits, multistep walkthroughs.
+  | 'select_document_type'
+  | 'propose_field_value'
+  | 'save_field_value'
+  | 'workflow_start'
+  | 'workflow_next'
+  | 'workflow_status'
+  | 'workflow_stop'
+  | TourToolName;
 
 /** Stage 3: the website tour's tools (see ../tour). */
 export type TourToolName = 'start_tour' | 'tour_next' | 'tour_stop' | 'tour_status';
@@ -26,6 +39,12 @@ export type VerifiedBy =
   | 'page-read'
   /** Stage 3: the app read its own tour state back (which stop is open, or that none is). */
   | 'tour-state'
+  // Stage 2: a chosen document type, a value read back from a field, a saved
+  // state read back after a save, a walkthrough step the app verified.
+  | 'document-type'
+  | 'field-value'
+  | 'saved-state'
+  | 'workflow-state'
   | 'none';
 
 /** What Myra and the activity log are told. `done` only ever follows a verification. */
@@ -40,3 +59,20 @@ export interface ActionResult {
 }
 
 export type AssistLanguage = 'en' | 'es';
+
+/**
+ * What a Confirm change card shows for a stage 2 request. Built by the app
+ * (never by Myra), so the text on the card is the exact value that will be
+ * written. `text` is the person's own words, shown to the person; it is never
+ * sent to the provider in a tool result.
+ */
+export type AssistCard =
+  | { readonly kind: 'select-document-type'; readonly type: string }
+  | { readonly kind: 'propose-field'; readonly field: string; readonly text: string }
+  | { readonly kind: 'save-field'; readonly field: string; readonly text: string }
+  | { readonly kind: 'workflow-advance' };
+
+/** Answer for a request that always needs the person's Confirm: a card to show, or a result to return now. */
+export type Prepared =
+  | { readonly kind: 'card'; readonly card: AssistCard }
+  | { readonly kind: 'result'; readonly result: ActionResult };

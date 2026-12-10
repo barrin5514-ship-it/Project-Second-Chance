@@ -651,6 +651,14 @@ export default function DashboardApp({
                 ))}
               </nav>
             ) : null}
+            {isDocumentView(view) ? (
+              // A read-back anchor for Myra's assistance: which kind of sample document is open.
+              <span
+                className="visually-hidden"
+                data-myra-control="docs.opened-type"
+                data-myra-state={demo.opened?.kind ?? (demo.source === null ? 'sample' : 'none')}
+              />
+            ) : null}
             <GuidanceAssistant currentView={view} navigate={navigate} initialMode={guidanceModeFromLocation()} />
             {view === 'settings' ? <Settings /> : null}
             {view === 'home' ? <HomeView go={go} /> : null}

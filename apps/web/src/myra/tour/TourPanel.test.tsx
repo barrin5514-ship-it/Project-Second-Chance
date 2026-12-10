@@ -8,6 +8,7 @@ import { createAssistAuthorization } from '../assist/authorization';
 import { createAssistExecutor } from '../assist/executor';
 import { createHighlightController } from '../assist/highlight';
 import type { MyraAssist } from '../assist/useMyraAssist';
+import { createWorkflowEngine } from '../assist/workflows';
 import { LIVE_SECTIONS } from '../liveJourneyActions';
 import { showUrgentHelp, reportWrittenConcern } from '../../safety/urgentSignal';
 import { announceSessionChange } from '../../session/sessionSignal';
@@ -70,7 +71,7 @@ beforeEach(() => {
     timeoutMs: 400,
     pollMs: 10,
   });
-  assist = { auth, highlight, executor };
+  assist = { auth, highlight, executor, workflows: createWorkflowEngine({ executor, auth }) };
   auth.grant();
 });
 

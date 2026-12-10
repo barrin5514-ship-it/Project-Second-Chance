@@ -3,8 +3,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { LIVE_SECTIONS, liveJourneyTools } from '../liveJourneyActions';
+import { DOCUMENT_TYPE_IDS } from './documents';
+import { FIELD_IDS, lookupField } from './forms';
 import { controlsForAction } from './registry';
-import { allLiveTools, assistTools } from './tools';
+import { allLiveTools, assistTools, stage2Tools } from './tools';
+import { WORKFLOW_NAMES } from './workflows';
 
 type Tool = {
   type: string;
@@ -56,12 +59,19 @@ describe('the Anam client tool definitions', () => {
     expect(navigate.description).toMatch(/status/i);
   });
 
-  it('lists all tools: the three existing ones, then the new ones', () => {
+  it('lists all tools: the three existing ones, the stage 1 ones, then the stage 2 ones (deliberate change to this list)', () => {
     expect(allLiveTools().map((tool) => tool['name'])).toEqual([
       ...liveJourneyTools().map((tool) => tool['name']),
       'highlight_control',
       'press_control',
       'get_page_state',
+      'select_document_type',
+      'propose_field_value',
+      'save_field_value',
+      'workflow_start',
+      'workflow_next',
+      'workflow_status',
+      'workflow_stop',
     ]);
   });
 
@@ -74,5 +84,61 @@ describe('the Anam client tool definitions', () => {
       if (tool['name'] === 'propose_draft_response' || tool['name'] === 'propose_review_correction') continue;
       expect(doc).toContain(JSON.stringify(tool, null, 2));
     }
+  });
+});
+
+describe('the stage 2 tool definitions', () => {
+  const two = () => stage2Tools() as unknown as Tool[];
+  const named = (name: string) => two().find((tool) => tool.name === name)!;
+
+  it('adds exactly these seven client tools', () => {
+    expect(two().map((tool) => tool.name)).toEqual([
+      'select_document_type',
+      'propose_field_value',
+      'save_field_value',
+      'workflow_start',
+      'workflow_next',
+      'workflow_status',
+      'workflow_stop',
+    ]);
+    for (const tool of two()) {
+      expect(tool.type).toBe('client');
+      expect(tool.parameters.type).toBe('object');
+    }
+  });
+
+  it('builds every choice from a registry, so Myra can only name something listed', () => {
+    expect(named('select_document_type').parameters.properties['type']!.enum).toEqual([...DOCUMENT_TYPE_IDS]);
+    expect(named('propose_field_value').parameters.properties['field']!.enum).toEqual([...FIELD_IDS]);
+    expect(named('workflow_start').parameters.properties['workflow']!.enum).toEqual([...WORKFLOW_NAMES]);
+    expect(named('save_field_value').parameters.properties['field']!.enum).toEqual(
+      FIELD_IDS.filter((id) => lookupField(id)!.kind === 'correction'),
+    );
+    expect(named('save_field_value').parameters.properties['field']!.enum).not.toContain('employment.draft-response');
+  });
+
+  it('limits the proposed words to what the field allows, and requires them', () => {
+    const text = named('propose_field_value').parameters.properties['text'] as { type: string; maxLength: number };
+    expect(text).toMatchObject({ type: 'string', maxLength: 4000 });
+    expect(named('propose_field_value').parameters.required).toEqual(['field', 'text']);
+    expect(named('save_field_value').parameters.required).toEqual(['field']);
+  });
+
+  it('takes no arguments for next, status and stop', () => {
+    for (const name of ['workflow_next', 'workflow_status', 'workflow_stop']) expect(named(name).parameters.properties).toEqual({});
+  });
+
+  it('tells Myra to rely on the status, and spells out the limits of each tool', () => {
+    for (const tool of two()) {
+      expect(tool.description).toMatch(/status/i);
+      expect(tool.description).toMatch(/done/);
+    }
+    expect(named('propose_field_value').description).toMatch(/NOT saved/);
+    expect(named('propose_field_value').description).toMatch(/only (words|what) the person (told|said|gave)/i);
+    expect(named('propose_field_value').description).toMatch(/passwords/i);
+    expect(named('save_field_value').description).toMatch(/confirm/i);
+    expect(named('select_document_type').description).toMatch(/fictional|made-up|sample/i);
+    expect(named('select_document_type').description).toMatch(/never (upload|read)/i);
+    expect(named('workflow_next').description).toMatch(/previous step/i);
   });
 });

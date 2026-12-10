@@ -31,7 +31,11 @@ export type PressVerify =
   /** The control now carries aria-current. */
   | { readonly kind: 'current' }
   /** Another registered element now carries data-myra-state === equals. */
-  | { readonly kind: 'state'; readonly anchor: string; readonly equals: string };
+  | { readonly kind: 'state'; readonly anchor: string; readonly equals: string }
+  /** Stage 2: another registered element's data-myra-state is not what it was before the press. */
+  | { readonly kind: 'changed'; readonly anchor: string }
+  /** Stage 2: another registered element is now present and visible (an editor that opened). */
+  | { readonly kind: 'appears'; readonly anchor: string };
 
 export interface ControlSpec {
   readonly id: string;
@@ -158,11 +162,109 @@ const SPECS: readonly ControlSpec[] = [
   },
 ];
 
+/**
+ * Stage 2. Document types are chosen by select_document_type, so they are
+ * point-only here. Saves are never pressable: a saved correction only happens
+ * through save_field_value, which shows the exact value first.
+ */
+const REVIEW_KEYS = [
+  { key: 'organization-name', en: 'organization name', es: 'nombre de la organización' },
+  { key: 'case-number', en: 'case or reference number', es: 'número de caso o de referencia' },
+  { key: 'court-name', en: 'court name', es: 'nombre del tribunal' },
+] as const;
+const DOCUMENT_PAGES = ['employment_notice', 'document_review'] as const;
+
+const docType = (kind: string, en: string, es: string): ControlSpec => ({
+  id: `docs.type.${kind}`,
+  pages: ['employment_notice'],
+  label: { en: `Open the ${en} sample`, es: `Abrir el ejemplo: ${es}` },
+  tier: 0,
+  actions: ['highlight'],
+});
+
+const STAGE2_SPECS: readonly ControlSpec[] = [
+  docType('employment-notice', 'employment notice', 'aviso de empleo'),
+  docType('court-notice', 'court hearing notice', 'aviso de audiencia judicial'),
+  docType('appointment-notice', 'reentry appointment notice', 'aviso de cita de reintegración'),
+  {
+    // A read-back anchor: the kind of sample document that is open.
+    id: 'docs.opened-type',
+    pages: [...DOCUMENT_PAGES],
+    label: { en: 'Which sample document is open', es: 'Qué documento de ejemplo está abierto' },
+    tier: 0,
+    actions: [],
+  },
+  {
+    // A read-back anchor: which step of the document journey is showing.
+    id: 'journey.step',
+    pages: ['employment_notice'],
+    label: { en: 'The step of the document walkthrough', es: 'El paso del recorrido del documento' },
+    tier: 0,
+    actions: [],
+  },
+  {
+    id: 'journey.next',
+    pages: ['employment_notice'],
+    label: { en: 'The Continue button in the document steps', es: 'El botón Continuar de los pasos del documento' },
+    tier: 0,
+    actions: ['highlight', 'press'],
+    verify: { kind: 'changed', anchor: 'journey.step' },
+  },
+  {
+    id: 'journey.back',
+    pages: ['employment_notice'],
+    label: { en: 'The Back button in the document steps', es: 'El botón Atrás de los pasos del documento' },
+    tier: 0,
+    actions: ['highlight', 'press'],
+    verify: { kind: 'changed', anchor: 'journey.step' },
+  },
+  ...REVIEW_KEYS.flatMap(({ key, en, es }): ControlSpec[] => [
+    {
+      id: `review.edit.${key}`,
+      pages: [...DOCUMENT_PAGES],
+      label: { en: `Button that opens the ${en} for editing`, es: `Botón que abre el ${es} para editarlo` },
+      tier: 0,
+      actions: ['highlight', 'press'],
+      verify: { kind: 'appears', anchor: `review.input.${key}` },
+    },
+    {
+      id: `review.input.${key}`,
+      pages: [...DOCUMENT_PAGES],
+      label: { en: `The ${en} box`, es: `El cuadro del ${es}` },
+      tier: 0,
+      actions: [],
+    },
+    {
+      id: `review.field.${key}`,
+      pages: [...DOCUMENT_PAGES],
+      label: { en: `The ${en} detail`, es: `El detalle: ${es}` },
+      tier: 0,
+      actions: [],
+    },
+  ]),
+  {
+    id: 'employment.draft-text',
+    pages: ['employment_notice'],
+    label: { en: 'The response draft box', es: 'El cuadro del borrador de respuesta' },
+    tier: 0,
+    actions: [],
+  },
+  {
+    id: 'employment.draft-status',
+    pages: ['employment_notice'],
+    label: { en: 'The response draft save status', es: 'El estado de guardado del borrador' },
+    tier: 0,
+    actions: [],
+  },
+];
+
+const ALL_SPECS: readonly ControlSpec[] = [...SPECS, ...STAGE2_SPECS];
+
 export const CONTROL_REGISTRY: Readonly<Record<string, ControlSpec>> = Object.freeze(
-  Object.fromEntries(SPECS.map((spec) => [spec.id, Object.freeze(spec)])),
+  Object.fromEntries(ALL_SPECS.map((spec) => [spec.id, Object.freeze(spec)])),
 );
 
-export const CONTROL_IDS: readonly string[] = Object.freeze(SPECS.map((spec) => spec.id));
+export const CONTROL_IDS: readonly string[] = Object.freeze(ALL_SPECS.map((spec) => spec.id));
 
 export function isControlId(value: unknown): value is string {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(CONTROL_REGISTRY, value);
@@ -174,7 +276,7 @@ export function lookupControl(value: unknown): ControlSpec | undefined {
 
 /** Controls Myra may ask for with this action, in registry order. */
 export function controlsForAction(action: ControlAction): readonly ControlSpec[] {
-  return SPECS.filter((spec) => spec.actions.includes(action));
+  return ALL_SPECS.filter((spec) => spec.actions.includes(action));
 }
 
 /** The named section for the address, or null for any page Myra cannot name. */

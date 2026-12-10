@@ -18,7 +18,7 @@ export interface AssistToolContext {
   /** True only while this registration still belongs to the live session that made it. */
   isCurrent(): boolean;
   auth: Pick<AssistAuthorization, 'isGranted'>;
-  executor: Pick<AssistExecutor, 'run'>;
+  executor: Pick<AssistExecutor, 'run'> & Partial<Pick<AssistExecutor, 'prepare'>>;
   /** A confirmation card (or similar) is waiting on the person; nothing should move them on meanwhile. */
   confirmationWaiting?: () => boolean;
   /** Shows the Confirm change card; false when one is already waiting or the session ended. */
@@ -33,10 +33,10 @@ export interface ToolClient {
   ): () => void;
 }
 
-const ENDED = (action: AssistToolName): ActionResult =>
+export const ENDED = (action: AssistToolName): ActionResult =>
   notDone('rejected', action, 'The live session is no longer active. Nothing changed.');
 
-async function perform(
+export async function perform(
   context: AssistToolContext,
   action: AssistToolName,
   request: AssistRequest,

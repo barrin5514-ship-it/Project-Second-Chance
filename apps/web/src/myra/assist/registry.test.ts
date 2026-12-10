@@ -47,6 +47,12 @@ describe('the control registry', () => {
         'docs.tab.employment',
         'docs.tab.review',
         'privacy.clear-preview',
+        // Stage 2 (deliberate change to this list): moving through the document journey and opening a field's editor.
+        'journey.next',
+        'journey.back',
+        'review.edit.organization-name',
+        'review.edit.case-number',
+        'review.edit.court-name',
         ...REFERRAL_TOPICS.map((topic) => `legal.topic.${topic}`),
       ].sort(),
     );
@@ -103,4 +109,40 @@ describe('which page the person is on', () => {
       expect(currentSection(path)).toBeNull();
     },
   );
+});
+
+describe('stage 2 controls', () => {
+  it('registers a point-only control for each sample-document type, tier 0', () => {
+    for (const id of ['docs.type.employment-notice', 'docs.type.court-notice', 'docs.type.appointment-notice']) {
+      expect(lookupControl(id)).toMatchObject({ tier: 0, pages: ['employment_notice'], actions: ['highlight'] });
+    }
+  });
+
+  it('reads the journey back from its step, so next and back are verified by a change', () => {
+    expect(lookupControl('journey.next')).toMatchObject({ tier: 0, actions: ['highlight', 'press'], verify: { kind: 'changed', anchor: 'journey.step' } });
+    expect(lookupControl('journey.back')).toMatchObject({ tier: 0, actions: ['highlight', 'press'], verify: { kind: 'changed', anchor: 'journey.step' } });
+    expect(lookupControl('journey.step')).toMatchObject({ actions: [] });
+  });
+
+  it('opens a field editor with a tier 0 press that is read back by the input appearing', () => {
+    for (const key of ['organization-name', 'case-number', 'court-name']) {
+      expect(lookupControl(`review.edit.${key}`)).toMatchObject({
+        tier: 0,
+        actions: ['highlight', 'press'],
+        verify: { kind: 'appears', anchor: `review.input.${key}` },
+      });
+      expect(lookupControl(`review.input.${key}`)).toMatchObject({ actions: [] });
+      expect(lookupControl(`review.field.${key}`)).toMatchObject({ actions: [] });
+    }
+  });
+
+  it('keeps every save, copy and approval control out of the pressable set', () => {
+    const pressable = controlsForAction('press').map((control) => control.id);
+    for (const id of pressable) expect(id).not.toMatch(/save|approve|confirm|copy|submit|remove/);
+    expect(pressable).not.toContain('review.save-correction');
+  });
+
+  it('has no pressable tier 1 control besides clearing demonstration data', () => {
+    expect(controlsForAction('press').filter((control) => control.tier === 1).map((control) => control.id)).toEqual(['privacy.clear-preview']);
+  });
 });

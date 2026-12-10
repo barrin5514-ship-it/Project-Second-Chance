@@ -1,4 +1,6 @@
 import { isAllowedSection } from '../liveJourneyActions';
+import { lookupDocumentType } from './documents';
+import { lookupField, validateFieldText } from './forms';
 import { lookupControl } from './registry';
 
 /** What Myra asked for, before anything is looked up in the page. Values are untrusted. */
@@ -6,7 +8,12 @@ export type AssistRequest =
   | { readonly kind: 'navigate'; readonly section: unknown }
   | { readonly kind: 'highlight'; readonly control: unknown }
   | { readonly kind: 'press'; readonly control: unknown }
-  | { readonly kind: 'page-state' };
+  | { readonly kind: 'page-state' }
+  /** Stage 2. */
+  | { readonly kind: 'select-document-type'; readonly type: unknown }
+  | { readonly kind: 'propose-field'; readonly field: unknown; readonly text: unknown }
+  /** `expect` is set only by the app, from the card the person saw; Myra cannot send it. */
+  | { readonly kind: 'save-field'; readonly field: unknown; readonly expect?: string };
 
 export type Decision =
   | { readonly outcome: 'run' }
@@ -44,5 +51,24 @@ export function decide(request: AssistRequest, granted: boolean): Decision {
     }
     case 'page-state':
       return granted ? RUN : { outcome: 'reject', reason: 'assistance_not_authorised' };
+    // Stage 2. A document type is tier 0, like opening a tab. Filling or saving a
+    // field is tier 1: it always asks, and it is only taken inside an authorised
+    // session, so turning assistance off also withdraws a pending proposal.
+    case 'select-document-type':
+      if (lookupDocumentType(request.type) === undefined) return { outcome: 'reject', reason: 'unknown_document_type' };
+      return granted ? RUN : CONFIRM;
+    case 'propose-field': {
+      const field = lookupField(request.field);
+      if (field === undefined) return { outcome: 'reject', reason: 'unknown_field' };
+      const checked = validateFieldText(field, request.text);
+      if (!checked.ok) return { outcome: 'reject', reason: `text_${checked.reason}` };
+      return granted ? CONFIRM : { outcome: 'reject', reason: 'assistance_not_authorised' };
+    }
+    case 'save-field': {
+      const field = lookupField(request.field);
+      if (field === undefined) return { outcome: 'reject', reason: 'unknown_field' };
+      if (field.kind !== 'correction') return { outcome: 'reject', reason: 'field_not_savable' };
+      return granted ? CONFIRM : { outcome: 'reject', reason: 'assistance_not_authorised' };
+    }
   }
 }

@@ -101,7 +101,13 @@ interface ReviewPrefill {
   nonce: number;
 }
 
+/** The review details Myra can open, fill and save for the person (see myra/assist/forms.ts). */
+const ASSIST_FIELD_KEYS: readonly FieldKey[] = ['organization-name', 'case-number', 'court-name'];
+
 function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): JSX.Element {
+  const assistable = ASSIST_FIELD_KEYS.includes(field.key);
+  const assistId = (kind: 'field' | 'edit' | 'input'): string | undefined =>
+    assistable ? `review.${kind}.${field.key}` : undefined;
   const { lang } = useI18n();
   const copy = JOURNEY_COPY[lang].review;
   const label = JOURNEY_COPY[lang].fields[field.key];
@@ -174,7 +180,11 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
   };
 
   return (
-    <fieldset className={`field-card field-${field.state}`}>
+    <fieldset
+      className={`field-card field-${field.state}`}
+      data-myra-control={assistId('field')}
+      data-myra-state={assistable ? field.state : undefined}
+    >
       <legend>{label}</legend>
 
       {shown !== null ? <p className="field-value">{shown}</p> : <p className="field-value field-empty">{copy.notAvailable}</p>}
@@ -218,6 +228,7 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
           <input
             id={inputId}
             type="text"
+            data-myra-control={assistId('input')}
             value={draft}
             maxLength={MAX_CORRECTION_CHARS}
             autoFocus
@@ -253,7 +264,7 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
       ) : (
         <div className="field-actions">
           {field.state === 'unknown' && field.originalValue === null ? (
-            <button ref={editButtonRef} type="button" disabled={busy} onClick={startEditing}>
+            <button ref={editButtonRef} type="button" disabled={busy} data-myra-control={assistId('edit')} onClick={startEditing}>
               {copy.enterYourself}
             </button>
           ) : (
@@ -263,7 +274,14 @@ function FieldCard({ field, busy, onChange, prefill = null }: FieldCardProps): J
                   {copy.correct}
                 </button>
               ) : null}
-              <button ref={editButtonRef} type="button" className="button-secondary" disabled={busy} onClick={startEditing}>
+              <button
+                ref={editButtonRef}
+                type="button"
+                className="button-secondary"
+                disabled={busy}
+                data-myra-control={assistId('edit')}
+                onClick={startEditing}
+              >
                 {copy.fix}
               </button>
               {field.state !== 'unknown' ? (

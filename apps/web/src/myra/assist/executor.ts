@@ -12,12 +12,14 @@
  * confirmation card for this exact request; Myra has no way to set it.
  */
 import { LIVE_SECTIONS, isAllowedSection, type LiveSection } from '../liveJourneyActions';
+import { lookupDocumentType } from './documents';
 import { findControl, isVisible, pageHeading, visibleControlIds, waitUntil } from './dom';
 import type { HighlightController } from './highlight';
 import { decide, type AssistRequest } from './policy';
 import { currentSection, lookupControl, type ControlSpec } from './registry';
 import { doneResult, evidence, notDone } from './result';
-import type { ActionResult, AssistLanguage, AssistToolName } from './types';
+import { STAGE2_REJECTIONS, createStage2 } from './stage2';
+import type { ActionResult, AssistLanguage, AssistToolName, Prepared } from './types';
 
 export interface AssistEnv {
   readonly doc: Document;
@@ -45,6 +47,12 @@ export interface AssistExecutor {
    * call before it, then run the returned check after it. It only reads.
    */
   expectNavigation(section: LiveSection): () => Promise<ActionResult>;
+  /**
+   * Stage 2 requests that always need the person's Confirm (a field value, a
+   * save): checks everything that can be checked now, highlights the field, and
+   * returns the card to show, or the result to answer with. It changes nothing.
+   */
+  prepare(request: AssistRequest, granted: boolean): Prepared;
 }
 
 const DEFAULT_TIMEOUT_MS = 5_000;
@@ -55,6 +63,9 @@ const TOOL: Record<AssistRequest['kind'], AssistToolName> = {
   highlight: 'highlight_control',
   press: 'press_control',
   'page-state': 'get_page_state',
+  'select-document-type': 'select_document_type',
+  'propose-field': 'propose_field_value',
+  'save-field': 'save_field_value',
 };
 
 const normal = (path: string): string => path.replace(/\/+$/, '') || '/';
@@ -71,6 +82,7 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
   const timeout = env.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const poll = env.pollMs ?? DEFAULT_POLL_MS;
   const labelOf = (spec: ControlSpec): string => spec.label[env.language()];
+  const stage2 = createStage2(env, timeout, poll);
 
   /**
    * Takes the "before" picture now and returns the check to run once the page
@@ -160,7 +172,8 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
       }
       case 'current':
         return element.getAttribute('aria-current') ?? '';
-      case 'state': {
+      case 'state':
+      case 'changed': {
         const anchor = findControl(env.doc, spec.verify.anchor);
         return anchor.kind === 'found' ? (anchor.element.getAttribute('data-myra-state') ?? '') : '';
       }
@@ -194,6 +207,10 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
           return node.getAttribute('aria-current') === 'page';
         case 'state':
           return stateOf(spec, node) === verify.equals;
+        case 'changed':
+          return stateOf(spec, node) !== '' && stateOf(spec, node) !== before;
+        case 'appears':
+          return findControl(env.doc, verify.anchor).kind === 'found';
       }
     };
     if (!(await waitUntil(read, timeout, poll))) {
@@ -208,7 +225,9 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
         ? 'it changed open or closed'
         : verify.kind === 'current'
           ? 'it is now the selected tab'
-          : 'the app read back the new state';
+          : verify.kind === 'appears'
+            ? 'the box it opens is now on screen'
+            : 'the app read back the new state';
     return doneResult(action, `Pressed "${labelOf(spec)}". The app confirmed ${what}.`, evidence('control-state'));
   }
 
@@ -239,11 +258,16 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
 
   return {
     expectNavigation,
+    prepare: (request, granted) => stage2.prepare(request, granted),
     async run(request, grant) {
       const action = TOOL[request.kind];
       const decision = decide(request, grant.granted);
       if (decision.outcome === 'reject') {
-        return notDone('rejected', action, REJECTIONS[decision.reason] ?? 'That is not allowed. Nothing changed.');
+        return notDone(
+          'rejected',
+          action,
+          REJECTIONS[decision.reason] ?? STAGE2_REJECTIONS[decision.reason] ?? 'That is not allowed. Nothing changed.',
+        );
       }
       if (decision.outcome === 'confirm' && !grant.confirmed) {
         return notDone(
@@ -264,6 +288,12 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
             return await press(lookupControl(request.control)!);
           case 'page-state':
             return pageState();
+          case 'select-document-type':
+            return await stage2.selectDocumentType(lookupDocumentType(request.type)!);
+          case 'propose-field':
+            return await stage2.fill(request);
+          case 'save-field':
+            return await stage2.save(request);
         }
       } catch {
         return notDone('failed', action, 'The app hit a problem and could not confirm the result. Nothing is confirmed.');
