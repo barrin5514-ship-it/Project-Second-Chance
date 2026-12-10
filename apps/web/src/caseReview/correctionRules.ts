@@ -29,12 +29,12 @@ const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u206
 /** A line break is fine in a note; every other control character is not. */
 const HIDDEN_EXCEPT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
 /** Typographic dashes and quotes become plain ones (the server does the same); the report prints Latin-1 only. */
-const DASHES = /[‐-―−]/g;
-const SINGLE_QUOTES = /[‘’‚‛]/g;
-const DOUBLE_QUOTES = /[“”„‟]/g;
-const PRINTABLE = /^[\x20-\x7e -ÿ\n]*$/;
+const DASHES = /[\u2010-\u2015\u2212]/g;
+const SINGLE_QUOTES = /[\u2018\u2019\u201a\u201b]/g;
+const DOUBLE_QUOTES = /[\u201c\u201d\u201e\u201f]/g;
+const PRINTABLE = /^[\x20-\x7e\u00a0-\u00ff\n]*$/;
 /** Soft hyphen is Latin-1 but invisible. */
-const INVISIBLE_LATIN1 = /­/;
+const INVISIBLE_LATIN1 = /\u00ad/;
 const plainText = (text: string): string =>
   text.replace(DASHES, '-').replace(SINGLE_QUOTES, "'").replace(DOUBLE_QUOTES, '"');
 const SSN_LIKE = /(?<!\d)\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)/;

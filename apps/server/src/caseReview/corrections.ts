@@ -46,12 +46,12 @@ const NOTE_CONTROL_RE = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]/u
 const LINE_BREAK_RUN_RE = /\s*[\r\n]+\s*/gu;
 // Typographic dashes and quotes the person may paste in become plain ones, so the text they see, approve and
 // download is the same. Everything else outside printable ASCII and Latin-1 (what the PDF can draw) is refused.
-const DASH_RE = /[‐-―−]/gu;
-const SINGLE_QUOTE_RE = /[‘’‚‛]/gu;
-const DOUBLE_QUOTE_RE = /[“”„‟]/gu;
-const PRINTABLE_RE = /^[\x20-\x7e -ÿ]*$/u;
+const DASH_RE = /[\u2010-\u2015\u2212]/gu;
+const SINGLE_QUOTE_RE = /[\u2018\u2019\u201a\u201b]/gu;
+const DOUBLE_QUOTE_RE = /[\u201c\u201d\u201e\u201f]/gu;
+const PRINTABLE_RE = /^[\x20-\x7e\u00a0-\u00ff]*$/u;
 // Characters with no visible form, in addition to the control ranges above (soft hyphen is Latin-1 but invisible).
-const HIDDEN_RE = /[­؜​-‏‪-‮⁠⁦-⁩﻿]/u;
+const HIDDEN_RE = /[\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/u;
 
 interface CorrectionRow {
   owner_id: string;
