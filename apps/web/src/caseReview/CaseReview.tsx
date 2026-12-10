@@ -485,7 +485,9 @@ export default function CaseReview({ api = caseReviewApi, saveFile = saveToDevic
                 {data.missing.map((item) => (
                   <li key={item.id}>
                     <strong>{lang === 'es' ? item.titleEs : item.titleEn}</strong>
-                    <p>{lang === 'es' ? item.explanationEs : item.explanationEn}</p>
+                    {(lang === 'es' ? item.explanationEs : item.explanationEn) === '' ? null : (
+                      <p>{lang === 'es' ? item.explanationEs : item.explanationEn}</p>
+                    )}
                   </li>
                 ))}
               </ul>

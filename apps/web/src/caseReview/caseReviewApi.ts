@@ -29,6 +29,32 @@ import {
 export interface CaseReviewDeps {
   fetch: typeof fetch;
   csrf: () => Promise<string>;
+  /**
+   * The signed-in page session's reference. The server refuses every change that does not carry the
+   * current one (409 account-changed), so a change made after the account switched in another tab
+   * cannot land on the wrong account. Production reads it from /api/auth/me.
+   */
+  sessionRef?: () => Promise<string>;
+}
+
+const SESSION_HEADER = 'X-PSC-Session-Ref';
+
+/** Reads the current page-session reference; throws a closed failure when signed out or unavailable. */
+export async function readSessionRef(fetchImpl: typeof fetch): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetchImpl('/api/auth/me', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+  } catch {
+    return fail('unavailable');
+  }
+  if (response.status === 401 || response.status === 403) return fail('signed-out');
+  const reference = response.headers.get(SESSION_HEADER);
+  return response.ok && reference !== null && reference.length > 0 ? reference : fail('unavailable');
 }
 
 const BASE = '/api/case-review';
@@ -41,6 +67,7 @@ const BUDGET_MS = 15_000;
 const browserDeps: CaseReviewDeps = {
   fetch: (input, init) => fetch(input, init),
   csrf: () => accountClient.csrf(),
+  sessionRef: () => readSessionRef((input, init) => fetch(input, init)),
 };
 
 const fail = (code: CaseReviewFailure): never => {
@@ -85,8 +112,14 @@ function correctionOf(value: unknown): EventCorrection | null {
     ...(date === undefined ? {} : { date: date === null ? null : str(date) }),
     ...(item['label'] === undefined ? {} : { label: str(item['label']) }),
     ...(item['note'] === undefined ? {} : { note: str(item['note']) }),
-    correctedAt: str(item['correctedAt']),
+    correctedAt: correctedAtOf(item['correctedAt']),
   };
+}
+
+/** The server stores the time as epoch milliseconds; the screen shows it as an ISO string. */
+function correctedAtOf(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0 && value < 8.64e15) return new Date(value).toISOString();
+  return str(value);
 }
 
 export function eventOf(value: unknown): CaseEvent {
@@ -145,27 +178,54 @@ function issueOf(value: unknown): CaseIssue {
   };
 }
 
+/** The server names nine kinds of paper; the screen groups them into the five it has words for. */
+const DOCUMENT_TYPE_OF_KIND: Readonly<Record<string, string | null>> = {
+  'notice-of-hearing': 'court-notice',
+  'notice-of-hearing-copy': 'court-notice',
+  'order-setting-hearing': 'court-order',
+  'probation-conditions-order': 'court-order',
+  'continuance-order': 'court-order',
+  'disposition-order': 'court-order',
+  'charging-summary': 'charging-summary',
+  'employment-adverse-action-letter': 'employment-notice',
+  'proof-of-service': null,
+};
+
+function extractedValue(extracted: unknown, pattern: RegExp): string | null {
+  if (!Array.isArray(extracted)) return null;
+  for (const field of extracted) {
+    if (isRec(field) && typeof field['key'] === 'string' && pattern.test(field['key']) && typeof field['value'] === 'string') {
+      return field['value'];
+    }
+  }
+  return null;
+}
+
 function inventoryOf(value: unknown): InventoryItem {
   const item = rec(value);
+  const kind = str(item['kind']);
   return {
-    id: str(item['id']),
+    id: str(item['documentId']),
     titleEn: str(item['titleEn']),
     titleEs: str(item['titleEs']),
     pages: positiveInt(item['pages']),
-    documentType: nullableStr(item['documentType']),
-    caseNumber: nullableStr(item['caseNumber']),
-    courtName: nullableStr(item['courtName']),
+    documentType: Object.prototype.hasOwnProperty.call(DOCUMENT_TYPE_OF_KIND, kind) ? DOCUMENT_TYPE_OF_KIND[kind]! : null,
+    // Read from the paper only when the earlier extraction found them; otherwise the screen says "not read".
+    caseNumber: extractedValue(item['extracted'], /case.?(number|no)/i),
+    courtName: extractedValue(item['extracted'], /court/i),
   };
 }
 
 function missingOf(value: unknown): MissingItem {
   const item = rec(value);
+  const kind = str(item['kind']);
   return {
-    id: str(item['id']),
-    titleEn: str(item['titleEn']),
-    titleEs: str(item['titleEs']),
-    explanationEn: str(item['explanationEn']),
-    explanationEs: str(item['explanationEs']),
+    id: safeId(kind),
+    titleEn: str(item['labelEn']),
+    titleEs: str(item['labelEs']),
+    // The server names what is absent; the screen's own introduction explains what that means.
+    explanationEn: '',
+    explanationEs: '',
   };
 }
 
@@ -183,16 +243,16 @@ function caseOf(value: unknown): CaseReviewData {
     overview: {
       titleEn: str(overview['titleEn']),
       titleEs: str(overview['titleEs']),
-      summaryEn: str(overview['summaryEn']),
-      summaryEs: str(overview['summaryEs']),
+      summaryEn: [str(overview['caseNumber']), str(overview['courtName']), str(overview['partyName'])].join(', '),
+      summaryEs: [str(overview['caseNumber']), str(overview['courtNameEs']), str(overview['partyNameEs'])].join(', '),
     },
     inventory: list(body['inventory'], 100).map(inventoryOf),
     events: list(body['events']).map(eventOf),
     issues: list(body['issues']).map(issueOf),
     missing: list(body['missing'], 100).map(missingOf),
     duplicates: list(body['duplicates'], 100).map(duplicateOf),
-    limitsEn: str(body['limitsEn']),
-    limitsEs: str(body['limitsEs']),
+    limitsEn: list(body['limitsEn'], 50).map(str).join(' '),
+    limitsEs: list(body['limitsEs'], 50).map(str).join(' '),
   };
 }
 
@@ -215,7 +275,14 @@ export function createCaseReviewApi(deps: CaseReviewDeps = browserDeps): CaseRev
   async function send(path: string, init: RequestInit & { change?: boolean }): Promise<Response> {
     const { change, ...rest } = init;
     const headers: Record<string, string> = { Accept: 'application/json', ...(rest.headers as Record<string, string> | undefined) };
-    if (change === true) headers['x-csrf-token'] = await deps.csrf().catch(() => fail('unavailable'));
+    if (change === true) {
+      headers['x-csrf-token'] = await deps.csrf().catch(() => fail('unavailable'));
+      if (deps.sessionRef !== undefined) {
+        headers[SESSION_HEADER] = await deps.sessionRef().catch((error: unknown) => {
+          throw error instanceof CaseReviewError ? error : new CaseReviewError('unavailable');
+        });
+      }
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), BUDGET_MS);
     let response: Response;

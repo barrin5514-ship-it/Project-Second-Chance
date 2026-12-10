@@ -5,6 +5,50 @@ import { CaseReviewError } from './types';
 
 const DIGEST = 'a'.repeat(64);
 
+/** The screen's fixture, written the way the server sends it (see apps/server/src/caseReview/types.ts). */
+const WIRE_KIND: Record<string, string> = {
+  'court-notice': 'notice-of-hearing',
+  'court-order': 'continuance-order',
+  'charging-summary': 'charging-summary',
+  'employment-notice': 'employment-adverse-action-letter',
+};
+const toWire = (): Record<string, unknown> => ({
+  caseId: FIXTURE_CASE.caseId,
+  overview: {
+    titleEn: FIXTURE_CASE.overview.titleEn,
+    titleEs: FIXTURE_CASE.overview.titleEs,
+    caseNumber: 'FIC-0001',
+    courtName: 'Fictional Court',
+    courtNameEs: 'Tribunal ficticio',
+    partyName: 'Casey Ortiz (fictional)',
+    partyNameEs: 'Casey Ortiz (ficticio)',
+    documentCount: FIXTURE_CASE.inventory.length,
+    eventCount: FIXTURE_CASE.events.length,
+    issueCount: FIXTURE_CASE.issues.length,
+    missingCount: FIXTURE_CASE.missing.length,
+    duplicateCount: FIXTURE_CASE.duplicates.length,
+  },
+  inventory: FIXTURE_CASE.inventory.map((item) => ({
+    id: `inv-${item.id}`,
+    documentId: item.id,
+    kind: WIRE_KIND[item.documentType ?? ''] ?? 'proof-of-service',
+    titleEn: item.titleEn,
+    titleEs: item.titleEs,
+    pages: item.pages,
+    sha256: 'b'.repeat(64),
+    source: 'case-index',
+    extracted: null,
+  })),
+  events: FIXTURE_CASE.events.map(({ corrected, ...event }) =>
+    corrected === null ? event : { ...event, corrected: { ...corrected, correctedAt: Date.parse(corrected.correctedAt), correctedByYou: true } },
+  ),
+  issues: FIXTURE_CASE.issues,
+  missing: FIXTURE_CASE.missing.map((item) => ({ kind: 'proof-of-service', labelEn: item.titleEn, labelEs: item.titleEs })),
+  duplicates: FIXTURE_CASE.duplicates.map((group) => ({ sha256: 'b'.repeat(64), documentIds: group.documentIds, titleEn: 'Copies', titleEs: 'Copias' })),
+  limitsEn: [FIXTURE_CASE.limitsEn],
+  limitsEs: [FIXTURE_CASE.limitsEs],
+});
+
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 
@@ -35,7 +79,7 @@ describe('the Case Review API client', () => {
   });
 
   it('loads the case with a plain GET (no CSRF token) and returns the validated data', async () => {
-    const { api, fetchMock } = harness(() => json(FIXTURE_CASE));
+    const { api, fetchMock } = harness(() => json(toWire()));
     const data = await api.load(FIXTURE_CASE_ID);
     expect(data.events).toHaveLength(FIXTURE_CASE.events.length);
     expect(data.issues[0]!.evidence[0]!.excerpt).toBe(FIXTURE_CASE.issues[0]!.evidence[0]!.excerpt);
@@ -47,13 +91,13 @@ describe('the Case Review API client', () => {
   });
 
   it('rejects a case reply that is missing its events rather than showing a partial case', async () => {
-    const { api } = harness(() => json({ ...FIXTURE_CASE, events: undefined }));
+    const { api } = harness(() => json({ ...toWire(), events: undefined }));
     await expect(api.load(FIXTURE_CASE_ID)).rejects.toMatchObject({ code: 'unavailable' });
   });
 
   it('rejects an event with an unknown kind, and an issue whose evidence is empty', async () => {
-    const badKind = { ...FIXTURE_CASE, events: [{ ...FIXTURE_CASE.events[0], kind: 'verdict' }] };
-    const noEvidence = { ...FIXTURE_CASE, issues: [{ ...FIXTURE_CASE.issues[0], evidence: [] }] };
+    const badKind = { ...toWire(), events: [{ ...FIXTURE_CASE.events[0], corrected: undefined, kind: 'verdict' }] };
+    const noEvidence = { ...toWire(), issues: [{ ...FIXTURE_CASE.issues[0], evidence: [] }] };
     await expect(harness(() => json(badKind)).api.load(FIXTURE_CASE_ID)).rejects.toMatchObject({ code: 'unavailable' });
     await expect(harness(() => json(noEvidence)).api.load(FIXTURE_CASE_ID)).rejects.toMatchObject({ code: 'unavailable' });
   });
