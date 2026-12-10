@@ -13,7 +13,7 @@ import { mintSessionToken, type FetchLike } from './avatar/nuanceGateway';
 import type { AnamMintResult } from './anam/anamGateway';
 import { ANAM_TOKEN_TTL_MS } from './anam/anamGateway';
 import { ANAM_MAX_SESSION_SECONDS } from './anam/anamLimits';
-import type { AnamUsageStore } from './anam/anamUsageStore';
+import type { AnamReserveResult, AnamUsageSnapshot, AnamUsageStore } from './anam/anamUsageStore';
 import {
   CSRF_HEADER,
   SESSION_COOKIE,
@@ -80,6 +80,11 @@ export interface AppDependencies {
      * rules apply unchanged.
      */
     readonly requireSignIn?: boolean;
+    /** The owner's time-limited testing allowance; absent means standard limits. */
+    allowance?: {
+      reserve(attemptId: string, at: number, email: string | null): Promise<AnamReserveResult>;
+      usage(at: number, email: string | null): AnamUsageSnapshot;
+    };
     mint(endUserId: string): Promise<AnamMintResult>;
   };
   /** Durable live-Anam usage ledger. Missing or failing means live Anam is unavailable. */
@@ -227,13 +232,16 @@ export function createApp(deps: AppDependencies): Express {
       next();
     },
   ];
-  const anamUsageHandler = (_req: Request, res: Response): void => {
+  const anamUsageHandler = (req: Request, res: Response): void => {
     if (deps.anamUsage === undefined) {
       res.status(503).json(GENERIC.unavailable);
       return;
     }
     try {
-      const usage = deps.anamUsage.read(deps.clock.now());
+      const usage =
+        deps.anam?.allowance === undefined
+          ? deps.anamUsage.read(deps.clock.now())
+          : deps.anam.allowance.usage(deps.clock.now(), req.user?.email ?? null);
       res.status(200).json({
         daily: { usedSeconds: usage.daily.usedSeconds, limitSeconds: usage.daily.limitSeconds },
         monthly: { usedSeconds: usage.monthly.usedSeconds, limitSeconds: usage.monthly.limitSeconds },
@@ -613,7 +621,10 @@ async function handleAnamMint(
     return;
   }
   try {
-    const reservation = usage.reserve(attemptId, deps.clock.now());
+    const reservation =
+      anam.allowance === undefined
+        ? usage.reserve(attemptId, deps.clock.now())
+        : await anam.allowance.reserve(attemptId, deps.clock.now(), req.user?.email ?? null);
     if (!reservation.ok) {
       deps.registry.close(attemptId, sessionId, 'failed');
       res.setHeader('Cache-Control', 'no-store');

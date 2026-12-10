@@ -6,8 +6,10 @@ import { createAnamService } from './anam/anamService';
 import {
   createAnamUsageStore,
   loadAnamUsageLimits,
-  type AnamUsageStore,
+  type GuardedAnamUsageStore,
 } from './anam/anamUsageStore';
+import { listAnamSessions } from './anam/anamSessionHistory';
+import { createTemporaryAllowance, loadTemporaryAllowance } from './anam/anamTemporaryAllowance';
 import { createApp, LOCAL_ORIGINS } from './app';
 import { AttemptRegistry } from './avatar/attemptRegistry';
 import { createAuth } from './auth/auth';
@@ -130,7 +132,7 @@ if (!hasNuanceApiKey) {
 // Durable live-Anam usage is independent of private-document storage: a ledger
 // failure disables live Anam only, while health/auth/private routes keep working.
 const anamUsageLimits = loadAnamUsageLimits();
-let anamUsage: AnamUsageStore | null = null;
+let anamUsage: GuardedAnamUsageStore | null = null;
 try {
   const anamPaths = loadPrivatePaths();
   anamUsage = createAnamUsageStore({
@@ -142,6 +144,20 @@ try {
 } catch {
   console.error('[api] Anam usage ledger unavailable; live Anam will answer 503.');
 }
+
+// The owner's temporary testing allowance. It is on only when the start script
+// supplies it, and its end date is fixed in the code. The account is not logged.
+const allowanceTerms = loadTemporaryAllowance(process.env, Date.now());
+const historyKey = allowanceTerms === null || e2eNoKey ? null : readAnamApiKey();
+const allowance =
+  allowanceTerms === null || historyKey === null || anamUsage === null
+    ? null
+    : createTemporaryAllowance({
+        store: anamUsage,
+        terms: allowanceTerms,
+        history: (since) => listAnamSessions({ apiKey: historyKey, since }),
+      });
+console.info(`[api] Temporary owner allowance: ${allowance === null ? 'off' : 'on until the end of December 17'}.`);
 
 const authSettings = loadAuthSettings();
 const e2eRelaxedLimits = process.env.PSC_E2E_AUTH_RELAXED === '1';
@@ -615,6 +631,7 @@ const app = createApp({
     maxSessionSeconds: anamConfig.persona.maxSessionLengthSeconds,
     // A live conversation is for a signed-in account only.
     requireSignIn: true,
+    ...(allowance === null ? {} : { allowance }),
     mint: (endUserId) => anamService.mint(endUserId),
   },
   ...(anamUsage === null ? {} : { anamUsage }),

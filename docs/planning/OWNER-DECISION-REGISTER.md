@@ -1055,3 +1055,19 @@ fixed test-first. Reviewer-independence caveat: the Claude reviewer is the same 
 | OD-66 / OD-70 | Final feature exception; encrypted account-isolated corrections | Implemented and independently verified; merge to main is a separate owner decision. |
 | New | Two dates typed adjacent with no words between can read as a card number and be refused | Accepted trade-off (privacy-safe); owner may ask for a refinement after the lock. |
 | New | Typographic characters beyond dashes and quotes (for example accented capital letters outside Latin-1) are refused in corrections | Safe behaviour so the PDF prints exactly what was approved; broader character support is a post-lock enhancement. |
+
+## December 10, 2026 — temporary Myra testing allowance (approved exception under feature lock)
+
+Approved by the owner on December 10 for development, testing, classroom demonstrations and the
+official demo day. Temporary; no additional spending authorised. MVP December 14, demo December 17.
+
+| ID | Decision | Status |
+| --- | --- | --- |
+| TA-1 | Owner account may use up to 30 minutes a day; sessions stay at most 270 seconds | APPROVED; implemented, not yet switched on |
+| TA-2 | Monthly allowance bounded by verified remaining included Anam minutes | APPROVED; the figure is NOT yet verified (needs the owner's billing page) |
+| TA-3 | At least 10 included minutes reserved for December 17 | APPROVED; implemented |
+| TA-4 | Exception expires after December 17 (fixed in code at the end of that day, local time) | APPROVED; implemented |
+| TA-5 | Regular-user safeguards unchanged; no usage record altered | APPROVED; implemented |
+| TA-6 | Release of unused reserved time only when Anam itself reports the session finished | Builder determination; needs the API key's session read permission (owner step) |
+
+Evidence: `docs/evidence/ANAM-TEMPORARY-ALLOWANCE-2026-12-10.md`.

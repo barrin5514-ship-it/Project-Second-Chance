@@ -22,12 +22,35 @@ export interface AnamUsageSnapshot {
 
 export type AnamReserveResult = { readonly ok: true } | { readonly ok: false; readonly reason: 'usage-limit' };
 
+/** One ledger record, without its identifier. */
+export interface AnamUsageAttempt {
+  readonly mintedAt: number;
+  readonly endedAt: number | null;
+  readonly chargedSeconds: number;
+}
+
 export interface AnamUsageStore {
   reserve(attemptId: string, at: number): AnamReserveResult;
   release(attemptId: string, at: number): void;
   stop(attemptId: string, at: number): void;
   read(at: number): AnamUsageSnapshot;
   close(): void;
+}
+
+/** The ledger as the temporary owner allowance needs it. */
+export interface GuardedAnamUsageStore extends AnamUsageStore {
+  /**
+   * Reserves only if `allows` agrees, judged on the records inside the same
+   * transaction. The standard daily and 31-day limits apply unless the caller
+   * replaces them.
+   */
+  reserveGuarded(
+    attemptId: string,
+    at: number,
+    guard: { applyStandardLimits: boolean; allows: (attempts: readonly AnamUsageAttempt[]) => boolean },
+  ): AnamReserveResult;
+  /** Records minted at or after `since`, oldest first. */
+  attempts(since: number): AnamUsageAttempt[];
 }
 
 export interface CreateAnamUsageStoreOptions extends AnamUsageLimits {
@@ -76,7 +99,7 @@ function assertLimits(options: CreateAnamUsageStoreOptions): void {
   }
 }
 
-export function createAnamUsageStore(options: CreateAnamUsageStoreOptions): AnamUsageStore {
+export function createAnamUsageStore(options: CreateAnamUsageStoreOptions): GuardedAnamUsageStore {
   assertLimits(options);
   if (options.databasePath !== ':memory:') mkdirSync(dirname(options.databasePath), { recursive: true });
   const db = new Database(options.databasePath);
@@ -107,6 +130,12 @@ export function createAnamUsageStore(options: CreateAnamUsageStoreOptions): Anam
      WHERE attempt_id = ? AND ended_at IS NULL`,
   );
 
+  const listAttempts = db.prepare(
+    `SELECT minted_at AS mintedAt, ended_at AS endedAt, charged_seconds AS chargedSeconds
+     FROM anam_usage_attempts WHERE minted_at >= ? ORDER BY minted_at`,
+  );
+  const attemptsSince = (since: number): AnamUsageAttempt[] => listAttempts.all(since) as AnamUsageAttempt[];
+
   const usedWindows = (at: number): { daily: number; monthly: number } => {
     const row = sumWindows.get(at - DAY_MS, at - MONTH_MS) as { daily: number; monthly: number };
     return row;
@@ -119,24 +148,32 @@ export function createAnamUsageStore(options: CreateAnamUsageStoreOptions): Anam
     finishStatement.run(at, attemptId);
   });
 
-  const reserveTransaction = db.transaction((attemptId: string, at: number): AnamReserveResult => {
+  const withinStandardLimits = (at: number): boolean => {
     const used = usedWindows(at);
-    if (
+    return !(
       options.dailyLimitSeconds === 0 ||
       used.daily + options.sessionCapSeconds > options.dailyLimitSeconds ||
       options.monthlyLimitSeconds === 0 ||
       used.monthly + options.sessionCapSeconds > options.monthlyLimitSeconds
-    ) {
-      return { ok: false, reason: 'usage-limit' };
-    }
-    insert.run(attemptId, at, options.sessionCapSeconds, options.sessionCapSeconds);
-    return { ok: true };
-  });
+    );
+  };
+
+  const reserveTransaction = db.transaction(
+    (attemptId: string, at: number, standard: boolean, allows: () => boolean): AnamReserveResult => {
+      if ((standard && !withinStandardLimits(at)) || !allows()) return { ok: false, reason: 'usage-limit' };
+      insert.run(attemptId, at, options.sessionCapSeconds, options.sessionCapSeconds);
+      return { ok: true };
+    },
+  );
 
   return {
     reserve(attemptId: string, at: number): AnamReserveResult {
-      return reserveTransaction.immediate(attemptId, at);
+      return reserveTransaction.immediate(attemptId, at, true, () => true);
     },
+    reserveGuarded(attemptId, at, guard): AnamReserveResult {
+      return reserveTransaction.immediate(attemptId, at, guard.applyStandardLimits, () => guard.allows(attemptsSince(0)));
+    },
+    attempts: attemptsSince,
     release(attemptId: string, at: number): void {
       releaseStatement.run(at, attemptId);
     },

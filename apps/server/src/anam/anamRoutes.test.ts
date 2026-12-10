@@ -52,6 +52,7 @@ function harness(options: {
   /** Production wiring: a token is minted only for a signed-in account. */
   requireSignIn?: boolean;
   auth?: boolean;
+  allowance?: NonNullable<Parameters<typeof createApp>[0]['anam']>['allowance'];
   accountLifecycle?: Parameters<typeof createApp>[0]['accountLifecycle'];
 } = {}): ReturnType<typeof createApp> & {
   testClock: { advance(ms: number): void };
@@ -100,6 +101,7 @@ function harness(options: {
       available: options.available ?? true,
       maxSessionSeconds: options.capSeconds ?? 150,
       ...(options.requireSignIn === true ? { requireSignIn: true } : {}),
+      ...(options.allowance === undefined ? {} : { allowance: options.allowance }),
       mint: options.mint ?? (async () => ({ ok: true, token: FAKE_TOKEN })),
     },
   });
@@ -848,5 +850,54 @@ describe('POST /api/anam/session-token when a signed-in account is required', ()
       .send({});
     expect(res.status).toBe(200);
     expect(res.body.token).toBe(FAKE_TOKEN);
+  });
+});
+
+describe('the temporary owner allowance on the routes', () => {
+  const standard = { daily: { usedSeconds: 0, limitSeconds: 600 }, monthly: { usedSeconds: 0, limitSeconds: 1200 }, sessionCapSeconds: 150 };
+
+  it('asks the allowance, with the signed-in account, instead of the standard limit', async () => {
+    const asked: (string | null)[] = [];
+    const app = harness({
+      requireSignIn: true,
+      dailyLimitSeconds: 0, // the standard limit would refuse every start
+      allowance: {
+        reserve: async (_attemptId, _at, email) => {
+          asked.push(email);
+          return { ok: true };
+        },
+        usage: (_at, email) => ({
+          ...standard,
+          daily: { usedSeconds: 0, limitSeconds: email === AUTH_EMAIL ? 1800 : 600 },
+        }),
+      },
+    });
+    const agent = await signIn(app);
+    const csrf = await agent.get('/api/avatar/bootstrap').set('Host', '127.0.0.1:3001');
+    const minted = await agent
+      .post('/api/anam/session-token')
+      .set('Host', '127.0.0.1:3001')
+      .set('Origin', LOCAL_ORIGINS[0])
+      .set('x-psc-csrf', String((csrf.body as { csrfToken?: string }).csrfToken ?? ''))
+      .send({});
+    expect(minted.status).toBe(200);
+    expect(asked).toEqual([AUTH_EMAIL]);
+    const usage = await getUsage(app, agent);
+    expect(usage.body.daily.limitSeconds).toBe(1800);
+  });
+
+  it('refuses with the usual answer, contacting no provider, when the allowance says no', async () => {
+    let mints = 0;
+    const app = harness({
+      mint: async () => {
+        mints += 1;
+        return { ok: true, token: FAKE_TOKEN };
+      },
+      allowance: { reserve: async () => ({ ok: false, reason: 'usage-limit' }), usage: () => standard },
+    });
+    const res = await post(app, await bootstrap(app), {});
+    expect(res.status).toBe(429);
+    expect(res.body).toEqual({ error: 'usage-limit' });
+    expect(mints).toBe(0);
   });
 });
