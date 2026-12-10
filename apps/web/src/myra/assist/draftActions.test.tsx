@@ -95,8 +95,10 @@ describe('adding words to the response draft', () => {
   });
 
   it('appends the confirmed words, keeps what was there, and reports the saved status the page showed', async () => {
+    // The box is no longer pre-filled, so there are saved words to keep.
+    server.draft = { text: 'Hello,\n\n[Your name]', version: 1, approved: false };
     render(<ResponseDraft fields={FIELDS} />);
-    await screen.findByText(/not saved yet/i);
+    await waitFor(() => expect(box().value).toContain('Hello,'));
     const before = box().value;
 
     const result = await executor.run(
