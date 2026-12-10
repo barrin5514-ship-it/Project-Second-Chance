@@ -17,6 +17,7 @@ import { findControl, isVisible, pageHeading, visibleControlIds, waitUntil } fro
 import type { HighlightController } from './highlight';
 import { decide, type AssistRequest } from './policy';
 import { currentSection, lookupControl, type ControlSpec } from './registry';
+import { createCaseReview } from './caseReviewActions';
 import { doneResult, evidence, notDone } from './result';
 import { STAGE2_REJECTIONS, createStage2 } from './stage2';
 import type { ActionResult, AssistLanguage, AssistToolName, Prepared } from './types';
@@ -66,6 +67,11 @@ const TOOL: Record<AssistRequest['kind'], AssistToolName> = {
   'select-document-type': 'select_document_type',
   'propose-field': 'propose_field_value',
   'save-field': 'save_field_value',
+  'case-open': 'case_review_open',
+  'case-status': 'case_review_status',
+  'case-go-to-event': 'case_go_to_event',
+  'case-highlight-evidence': 'case_highlight_evidence',
+  'case-explain-event': 'case_explain_event',
 };
 
 const normal = (path: string): string => path.replace(/\/+$/, '') || '/';
@@ -74,6 +80,7 @@ const REJECTIONS: Record<string, string> = {
   unsupported_section: 'That is not a section Myra can open. Nothing changed.',
   unknown_control: 'That is not a control Myra can point at. Nothing changed.',
   control_not_pressable: 'Myra cannot press that control. Nothing changed.',
+  unknown_case_item: 'That is not an event or concern Myra can point at. Nothing changed.',
   assistance_not_authorised:
     'The person has not turned on "Let Myra guide me around the site", so Myra cannot read the page. Nothing changed. Do not turn it on for them.',
 };
@@ -83,6 +90,7 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
   const poll = env.pollMs ?? DEFAULT_POLL_MS;
   const labelOf = (spec: ControlSpec): string => spec.label[env.language()];
   const stage2 = createStage2(env, timeout, poll);
+  const caseReview = createCaseReview(env, timeout, poll);
 
   /**
    * Takes the "before" picture now and returns the check to run once the page
@@ -258,7 +266,14 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
 
   return {
     expectNavigation,
-    prepare: (request, granted) => stage2.prepare(request, granted),
+    prepare: (request, granted) => {
+      if (request.kind !== 'case-open') return stage2.prepare(request, granted);
+      const decision = decide(request, granted);
+      if (decision.outcome === 'reject') {
+        return { kind: 'result', result: notDone('rejected', TOOL[request.kind], REJECTIONS[decision.reason] ?? 'That is not allowed. Nothing changed.') };
+      }
+      return caseReview.prepare();
+    },
     async run(request, grant) {
       const action = TOOL[request.kind];
       const decision = decide(request, grant.granted);
@@ -294,6 +309,16 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
             return await stage2.fill(request);
           case 'save-field':
             return await stage2.save(request);
+          case 'case-open':
+            return await caseReview.open();
+          case 'case-status':
+            return caseReview.status();
+          case 'case-go-to-event':
+            return await caseReview.goToEvent(String(request.event));
+          case 'case-highlight-evidence':
+            return await caseReview.highlightEvidence(String(request.item));
+          case 'case-explain-event':
+            return await caseReview.explainEvent(String(request.event));
         }
       } catch {
         return notDone('failed', action, 'The app hit a problem and could not confirm the result. Nothing is confirmed.');

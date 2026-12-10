@@ -19,6 +19,8 @@ describe('live guided actions', () => {
       'court_records',
       'privacy',
       'myra',
+      // Case Review (deliberate change to this list): the practice case screen.
+      'case_review',
     ]);
     expect(isAllowedSection('document_review')).toBe(true);
     expect(isAllowedSection('external_url')).toBe(false);

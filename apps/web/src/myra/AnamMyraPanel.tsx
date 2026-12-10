@@ -19,6 +19,7 @@ import {
 } from './liveJourneyActions';
 import { AssistToggle, PointingNotice } from './assist/AssistToggle';
 import { describeAssistAction, describeAssistCard } from './assist/describe';
+import { registerCaseTools } from './assist/registerCaseTools';
 import { declinedCardResult, registerStage2Tools, type Stage2ToolContext } from './assist/registerStage2Tools';
 import { serializeResult } from './assist/result';
 import { documentKey } from './assist/documentKey';
@@ -114,6 +115,7 @@ const PAGE_NAMES_ES: Record<string, string> = {
   court_records: 'Registros judiciales',
   privacy: 'Privacidad y sus datos',
   myra: 'Asistente Myra',
+  case_review: 'Revisión del caso',
 };
 
 /**
@@ -708,6 +710,7 @@ export default function AnamMyraPanel({
             confirmationWaiting: assistContext.confirmationWaiting,
           }),
           ...registerStage2Tools(client, assistContext),
+          ...registerCaseTools(client, assistContext),
           client.registerToolCallHandler('navigate_to_section', {
             onStart: async (payload) => {
               const section = payload.arguments?.section;
@@ -1451,6 +1454,9 @@ export default function AnamMyraPanel({
         case 'workflow-advance':
           result = await assist.workflows.next('person');
           break;
+        case 'case-review-open':
+          result = await assist.executor.run({ kind: 'case-open' }, grant);
+          break;
       }
     } catch {
       if (generation !== generationRef.current || !mountedRef.current) return;
@@ -1720,7 +1726,9 @@ export default function AnamMyraPanel({
                     ? t.live.assistSaveNote
                     : pendingAction.action.card.kind === 'workflow-advance'
                       ? t.live.assistNextNote
-                      : null}
+                      : pendingAction.action.card.kind === 'case-review-open'
+                        ? t.live.assistCaseOpenNote
+                        : null}
               </p>
             </>
           ) : lang === 'es' && pendingAction.action.type === 'navigate' ? (

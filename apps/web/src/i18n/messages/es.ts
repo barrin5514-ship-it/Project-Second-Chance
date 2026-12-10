@@ -84,6 +84,7 @@ export const es: Messages = {
       privacy: 'Privacidad y seguridad',
       assistant: 'Asistente Myra',
       settings: 'Configuración',
+      'case-review': 'Revisión del caso',
     },
     titles: {
       home: 'Le damos la bienvenida',
@@ -95,6 +96,7 @@ export const es: Messages = {
       privacy: 'La privacidad y sus datos',
       assistant: 'Myra, su guía',
       settings: 'Configuración',
+      'case-review': 'Revisión del caso',
     },
   },
   guidance: {
@@ -311,6 +313,7 @@ export const es: Messages = {
       'Estas son las palabras que Myra ofrece. Compruebe que son las que usted le dijo. Al confirmar solo se ponen en el cuadro. No se guarda nada.',
     assistSaveNote: 'Al confirmar se guardan las palabras de arriba como su corrección.',
     assistNextNote: 'Al confirmar, el recorrido guiado pasa a su siguiente paso.',
+    assistCaseOpenNote: 'Al confirmar, se guarda un caso de práctica en su cuenta. Solo usa papeles inventados.',
     workflowRegion: 'Recorrido guiado',
     workflowProgress: '{name}. Paso {step} de {total}: {label}',
     workflowBlocked: 'La aplicación no pudo confirmar este paso. Pulse Siguiente paso para seguir, o Detener.',

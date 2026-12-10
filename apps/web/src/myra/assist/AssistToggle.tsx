@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { format, useI18n } from '../../i18n/useI18n';
-import { lookupControl } from './registry';
+import { controlLabel } from './registry';
 import './assist.css';
 
 /**
@@ -49,10 +49,10 @@ export function AssistToggle({
  */
 export function PointingNotice({ pointing }: { pointing: { readonly id: string } | null }): JSX.Element {
   const { lang, t } = useI18n();
-  const spec = pointing === null ? undefined : lookupControl(pointing.id);
+  const label = pointing === null ? undefined : controlLabel(pointing.id, lang);
   return (
     <p className="anam-assist-pointing" role="status" aria-live="polite">
-      {spec === undefined ? '' : format(t.live.assistPointing, { label: spec.label[lang] })}
+      {label === undefined ? '' : format(t.live.assistPointing, { label })}
     </p>
   );
 }

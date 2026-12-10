@@ -93,7 +93,7 @@ const SPECS: readonly ControlSpec[] = [
   },
   {
     id: 'docs.tab.employment',
-    pages: ['employment_notice', 'document_review'],
+    pages: ['employment_notice', 'document_review', 'case_review'],
     label: { en: 'Employment notice tab', es: 'Pestaña Aviso de empleo' },
     tier: 0,
     actions: ['highlight', 'press'],
@@ -101,8 +101,16 @@ const SPECS: readonly ControlSpec[] = [
   },
   {
     id: 'docs.tab.review',
-    pages: ['employment_notice', 'document_review'],
+    pages: ['employment_notice', 'document_review', 'case_review'],
     label: { en: 'Document review tab', es: 'Pestaña Revisión de documentos' },
+    tier: 0,
+    actions: ['highlight', 'press'],
+    verify: { kind: 'current' },
+  },
+  {
+    id: 'docs.tab.case-review',
+    pages: ['employment_notice', 'document_review', 'case_review'],
+    label: { en: 'Case Review tab', es: 'Pestaña Revisión del caso' },
     tier: 0,
     actions: ['highlight', 'press'],
     verify: { kind: 'current' },
@@ -258,7 +266,54 @@ const STAGE2_SPECS: readonly ControlSpec[] = [
   },
 ];
 
-const ALL_SPECS: readonly ControlSpec[] = [...SPECS, ...STAGE2_SPECS];
+/**
+ * Case Review. The timeline and the two report buttons can be pointed at, never
+ * pressed: opening the case has its own Confirm tool, and approving a report is
+ * the person's own act. The two anchors are read-back only. Individual events
+ * and pieces of evidence are named by the app's own ids at run time (see
+ * caseReviewActions.ts), so they are not listed here.
+ */
+const CASE_SPECS: readonly ControlSpec[] = [
+  {
+    id: 'case.timeline',
+    pages: ['case_review'],
+    label: { en: 'The timeline of the practice case', es: 'La línea de tiempo del caso de práctica' },
+    tier: 0,
+    actions: ['highlight'],
+  },
+  {
+    id: 'case.report.preview',
+    pages: ['case_review'],
+    label: { en: 'The button that previews the report', es: 'El botón que muestra la vista previa del informe' },
+    tier: 0,
+    actions: ['highlight'],
+  },
+  {
+    id: 'case.report.approve',
+    pages: ['case_review'],
+    label: { en: 'The button that approves the report', es: 'El botón que aprueba el informe' },
+    tier: 1,
+    actions: ['highlight'],
+  },
+  {
+    // A read-back anchor: whether the practice case is open, and its counts.
+    id: 'case.state',
+    pages: ['case_review'],
+    label: { en: 'Whether the practice case is open', es: 'Si el caso de práctica está abierto' },
+    tier: 0,
+    actions: [],
+  },
+  {
+    // The button that opens the case: only the Confirm-gated tool may use it.
+    id: 'case.open',
+    pages: ['case_review'],
+    label: { en: 'The button that opens the practice case', es: 'El botón que abre el caso de práctica' },
+    tier: 1,
+    actions: [],
+  },
+];
+
+const ALL_SPECS: readonly ControlSpec[] = [...SPECS, ...STAGE2_SPECS, ...CASE_SPECS];
 
 export const CONTROL_REGISTRY: Readonly<Record<string, ControlSpec>> = Object.freeze(
   Object.fromEntries(ALL_SPECS.map((spec) => [spec.id, Object.freeze(spec)])),
@@ -287,4 +342,29 @@ export function currentSection(pathname: string): LiveSection | null {
     if (section.path === path) return name;
   }
   return null;
+}
+
+const CASE_ITEM_LABELS = {
+  'case.event.': {
+    en: 'An event in the Case Review timeline',
+    es: 'Un hecho en la línea de tiempo de la Revisión del caso',
+  },
+  'case.evidence.': {
+    en: 'The page of a paper that a Case Review item comes from',
+    es: 'La página de un papel de la que viene un punto de la Revisión del caso',
+  },
+} as const;
+
+/**
+ * What the person is told Myra is pointing at, in their language: a registered
+ * label, or a neutral one for an event or piece of evidence in the case. The
+ * neutral labels never include the item's id or any of its content.
+ */
+export function controlLabel(id: string, lang: 'en' | 'es'): string | undefined {
+  const spec = lookupControl(id);
+  if (spec !== undefined) return spec.label[lang];
+  for (const [prefix, label] of Object.entries(CASE_ITEM_LABELS)) {
+    if (id.startsWith(prefix) && /^[A-Za-z0-9_.-]{1,64}$/.test(id.slice(prefix.length))) return label[lang];
+  }
+  return undefined;
 }

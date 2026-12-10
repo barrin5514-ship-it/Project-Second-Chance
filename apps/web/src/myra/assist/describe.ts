@@ -48,5 +48,9 @@ export function describeAssistCard(card: AssistCard, lang: AssistLanguage): stri
     }
     case 'workflow-advance':
       return es ? 'Pasar al siguiente paso del recorrido' : 'Go on to the next step of the walkthrough';
+    case 'case-review-open':
+      return es
+        ? 'Abrir el caso de práctica y guardarlo en su cuenta (datos ficticios)'
+        : 'Open the practice case and keep it in your account (fictional data)';
   }
 }

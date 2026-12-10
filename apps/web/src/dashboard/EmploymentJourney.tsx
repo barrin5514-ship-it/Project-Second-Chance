@@ -24,6 +24,8 @@ export interface EmploymentJourneyProps {
   onOpened?: (document: OpenedDemoDocument | null) => void;
   /** Link to the action plan for the opened document. */
   actionPlanLink?: ReactNode;
+  /** Offered with the document list: look at a whole practice case instead of one paper. */
+  caseReviewLink?: ReactNode;
 }
 
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -321,6 +323,7 @@ export default function EmploymentJourney({
   opened = null,
   onOpened,
   actionPlanLink,
+  caseReviewLink,
 }: EmploymentJourneyProps): JSX.Element {
   const [openProblem, setOpenProblem] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -464,6 +467,7 @@ export default function EmploymentJourney({
                 );
               })}
             </ul>
+            {caseReviewLink}
             {opening ? <p role="status">{documentCopy.opening}</p> : null}
             {openProblem ? (
               <>

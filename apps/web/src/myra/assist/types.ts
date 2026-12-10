@@ -20,7 +20,16 @@ export type AssistToolName =
   | 'workflow_next'
   | 'workflow_status'
   | 'workflow_stop'
+  | CaseToolName
   | TourToolName;
+
+/** Case Review (docs/planning/CASE-REVIEW-SPEC-2026-12-09.md): the practice case screen's tools. */
+export type CaseToolName =
+  | 'case_review_open'
+  | 'case_review_status'
+  | 'case_go_to_event'
+  | 'case_highlight_evidence'
+  | 'case_explain_event';
 
 /** Stage 3: the website tour's tools (see ../tour). */
 export type TourToolName = 'start_tour' | 'tour_next' | 'tour_stop' | 'tour_status';
@@ -71,7 +80,9 @@ export type AssistCard =
   /** `bind` names the document on screen when the card was made; Confirm refuses if it has changed. */
   | { readonly kind: 'propose-field'; readonly field: string; readonly text: string; readonly bind?: string }
   | { readonly kind: 'save-field'; readonly field: string; readonly text: string; readonly bind?: string }
-  | { readonly kind: 'workflow-advance' };
+  | { readonly kind: 'workflow-advance' }
+  /** Opening the practice case creates a stored record in the person's account, so it always needs Confirm. */
+  | { readonly kind: 'case-review-open' };
 
 /** Answer for a request that always needs the person's Confirm: a card to show, or a result to return now. */
 export type Prepared =

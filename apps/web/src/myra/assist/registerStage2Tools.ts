@@ -136,6 +136,7 @@ const CARD_TOOL: Record<AssistCard['kind'], AssistToolName> = {
   'propose-field': 'propose_field_value',
   'save-field': 'save_field_value',
   'workflow-advance': 'workflow_next',
+  'case-review-open': 'case_review_open',
 };
 
 /** What Myra is told when the person said no, or the card was withdrawn: nothing happened. */
