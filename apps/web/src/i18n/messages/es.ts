@@ -155,6 +155,78 @@ export const es: Messages = {
         ],
         link: 'Abrir el Centro de Apoyo Legal',
       },
+      employment: {
+        title: 'El aviso de empleo, paso a paso',
+        intro: 'Esta página practica con avisos inventados. La guía local explica los pasos; no lee sus propios papeles.',
+        steps: [
+          'Elija un documento de ejemplo inventado.',
+          'Lea lo que dice el aviso y mire la evidencia de cada dato.',
+          'Corrija lo que esté mal. El original queda junto a su corrección.',
+          'En el resumen, diga por qué escribe y qué quiere que pase, y lea el borrador.',
+          'Copie solo cuando las palabras estén bien. Nada se envía por usted.',
+        ],
+      },
+      review: {
+        title: 'Revisar un documento',
+        intro: 'Esta página le deja revisar cada dato hallado en un documento inventado.',
+        steps: [
+          'Abra primero un documento inventado, si no se muestra ninguno.',
+          'Lea cada dato y compárelo con el papel.',
+          'Corrija un dato equivocado y guárdelo; el original se conserva.',
+          'Pregunte a una persona calificada qué significa una fecha para usted.',
+        ],
+      },
+      actionPlan: {
+        title: 'Su plan de acción',
+        intro: 'Esta página reúne sus próximos pasos.',
+        steps: [
+          'Lea el primer paso que no ha terminado.',
+          'Hágalo fuera de la aplicación si requiere una persona u oficina.',
+          'Márquelo como hecho solo después de hacerlo.',
+          'Vuelva al siguiente paso cuando esté listo.',
+        ],
+      },
+      legalSupport: {
+        title: 'Encontrar ayuda legal',
+        intro: 'Esta página muestra temas y lugares oficiales para pedir ayuda. Es información, no asesoría.',
+        steps: [
+          'Elija el tema más cercano a su situación.',
+          'Lea qué estado cubre cada recurso.',
+          'Abra un enlace oficial y anote sus preguntas antes de llamar.',
+          'Si alguien está en peligro ahora, use Ayuda urgente.',
+        ],
+      },
+      courtRecords: {
+        title: 'Encontrar registros judiciales',
+        intro: 'Esta página ofrece enlaces oficiales de consulta y una búsqueda de práctica claramente marcada, con registros inventados.',
+        steps: [
+          'Use un enlace oficial del tribunal para un registro real.',
+          'La búsqueda de práctica usa solo registros inventados.',
+          'Un nombre igual no prueba que un registro sea suyo.',
+          'Lleve sus dudas al tribunal o a un abogado.',
+        ],
+      },
+      caseReview: {
+        title: 'Revisar el caso de práctica',
+        intro: 'Esta página trabaja con un caso inventado cuya cronología se preparó de antemano. No lee sus archivos.',
+        steps: [
+          'Abra el caso de práctica.',
+          'Lea la cronología; cada hecho muestra su papel y página.',
+          'Lea las preguntas para un abogado y la información que falta.',
+          'Corrija lo que esté mal.',
+          'Vea el informe previo y apruébelo solo si está bien.',
+        ],
+      },
+      privacy: {
+        title: 'Su privacidad y sus datos',
+        intro: 'Esta página dice qué reciben la aplicación y el avatar en vivo opcional, y tiene sus controles.',
+        steps: [
+          'Lea qué recibe el avatar en vivo antes de iniciarlo.',
+          'Revise qué se guarda en su cuenta.',
+          'Use un control de borrar solo para lo que quiera quitar.',
+          'Terminar una conversación no puede borrar lo que ya se recibió.',
+        ],
+      },
       general: {
         title: 'Cómo usar esta página',
         intro:
@@ -281,7 +353,7 @@ export const es: Messages = {
       'Esta aplicación no enciende su cámara. El video que ve es el avatar generado de Myra.',
       'Esta aplicación le pide a Anam que desactive la grabación y las transcripciones. La documentación de Anam explica que esto no es Retención de Datos Cero (Zero Data Retention) y que es posible que se conserve otra información de la sesión.',
       'Project Second Chance no guarda en sus servidores el audio, el video ni los subtítulos en vivo. Los subtítulos permanecen en esta pestaña del navegador hasta que los borre o salga de la página.',
-      'El avatar en vivo no conoce su caso: no recibe los detalles de su caso, sus documentos ni sus permisos desde la guía de texto local.',
+      'El avatar en vivo no recibe sus documentos ni los detalles guardados de su caso. Si activa la guía, se le dice qué página está abierta, si una acción funcionó y, en Revisión del caso, etiquetas cortas del caso de práctica inventado.',
     ],
     policiesBefore: 'Lea la ',
     privacyPolicy: 'Política de Privacidad',
@@ -870,11 +942,12 @@ export const es: Messages = {
       'El audio del micrófono mientras la sesión en vivo está conectada y el micrófono no está silenciado.',
       'El texto que escriba en el chat del avatar en vivo.',
       'La información básica de la sesión necesaria para operar y proteger el servicio.',
+      'Si activa «Deje que Myra me guíe por el sitio»: qué página está abierta, qué controles hay y si una acción funcionó. En Revisión del caso, también cantidades y etiquetas cortas del caso de práctica inventado.',
     ],
     notReceivesHeading: 'Lo que Anam no recibe del avatar en vivo',
     notReceives: [
       'Su cámara. Esta aplicación nunca la enciende.',
-      'Los detalles de su caso, sus documentos o la guía de texto local. El avatar en vivo no conoce su caso.',
+      'Sus documentos, los detalles guardados de su caso o la guía de texto local. El avatar en vivo no puede leerlos.',
     ],
     retentionHeading: 'Grabación y conservación de datos',
     retention:

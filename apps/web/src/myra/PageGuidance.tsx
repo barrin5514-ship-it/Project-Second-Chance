@@ -21,6 +21,13 @@ const GUIDE_ROUTES: Record<string, { readonly key: GuideKey; readonly href?: str
   '/account': { key: 'account' },
   '/cases': { key: 'cases', href: '/dashboard/review' },
   '/legal': { key: 'legal', href: '/dashboard/legal-support' },
+  '/dashboard/employment-notice': { key: 'employment' },
+  '/dashboard/review': { key: 'review' },
+  '/dashboard/action-plan': { key: 'actionPlan' },
+  '/dashboard/legal-support': { key: 'legalSupport' },
+  '/dashboard/court-records': { key: 'courtRecords' },
+  '/dashboard/case-review': { key: 'caseReview' },
+  '/dashboard/privacy': { key: 'privacy' },
 };
 
 function guideFor(pathname: string, t: Messages): PageGuide {
@@ -31,7 +38,7 @@ function guideFor(pathname: string, t: Messages): PageGuide {
     title: copy.title,
     intro: copy.intro,
     steps: copy.steps,
-    ...(route.href !== undefined && copy.link.length > 0 ? { link: { label: copy.link, href: route.href } } : {}),
+    ...(route.href !== undefined && 'link' in copy && copy.link.length > 0 ? { link: { label: copy.link, href: route.href } } : {}),
   };
 }
 

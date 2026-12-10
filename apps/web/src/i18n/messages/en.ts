@@ -154,6 +154,78 @@ export const en = {
         ],
         link: 'Open the Legal Support Center',
       },
+      employment: {
+        title: 'Employment notice, step by step',
+        intro: 'This page practises on made-up notices. The local guide explains the steps; it does not read your own papers.',
+        steps: [
+          'Choose a made-up sample document.',
+          'Read what the notice says, then look at the evidence behind each detail.',
+          'Correct anything that is wrong. The original stays beside your correction.',
+          'On the summary, say why you are writing and what you want to happen, then read the draft.',
+          'Copy only when the words are right. Nothing is sent for you.',
+        ],
+      },
+      review: {
+        title: 'Checking a document',
+        intro: 'This page lets you check each detail found in a made-up document.',
+        steps: [
+          'Open a made-up document first, if none is shown.',
+          'Read each detail and compare it with the paper.',
+          'Correct a wrong detail and save it; the original is kept.',
+          'Ask a qualified person what any date means for you.',
+        ],
+      },
+      actionPlan: {
+        title: 'Your action plan',
+        intro: 'This page keeps your next steps in one place.',
+        steps: [
+          'Read the first step you have not finished.',
+          'Do it outside the app if it needs a person or an office.',
+          'Mark it done only after you have done it.',
+          'Come back to the next step when you are ready.',
+        ],
+      },
+      legalSupport: {
+        title: 'Finding legal help',
+        intro: 'This page lists topics and official places to get help. It is information, not advice.',
+        steps: [
+          'Choose the topic closest to your situation.',
+          'Read which state each listing covers.',
+          'Open an official link and write down your questions before you call.',
+          'If someone is in danger now, use Urgent help.',
+        ],
+      },
+      courtRecords: {
+        title: 'Finding court records',
+        intro: 'This page offers official lookup links and a clearly labelled practice search with made-up records.',
+        steps: [
+          'Use an official court link for a real record.',
+          'The practice search uses made-up records only.',
+          'A matching name does not prove a record is about you.',
+          'Take anything you are unsure about to the court or a lawyer.',
+        ],
+      },
+      caseReview: {
+        title: 'Reviewing the practice case',
+        intro: 'This page works with one made-up case whose timeline was prepared in advance. It does not read your files.',
+        steps: [
+          'Open the practice case.',
+          'Read the timeline; each event shows its paper and page.',
+          'Read the questions for an attorney and the missing information.',
+          'Correct anything that is wrong.',
+          'Preview the report and approve it only if it is right.',
+        ],
+      },
+      privacy: {
+        title: 'Your privacy and data',
+        intro: 'This page says what the app and the optional live avatar receive, and has your controls.',
+        steps: [
+          'Read what the live avatar receives before you start it.',
+          'Check what is saved in your account.',
+          'Use a delete or clear control only for what you mean to remove.',
+          'Ending a conversation cannot erase what was already received.',
+        ],
+      },
       general: {
         title: 'Using this page',
         intro:
@@ -282,7 +354,7 @@ export const en = {
       'This app does not turn on your camera. The video you see is Myra’s generated avatar.',
       'This app asks Anam to turn off recording and transcripts. Anam’s documentation explains that this is not Zero Data Retention and that other session information may still be kept.',
       'Project Second Chance does not save live audio, video or captions on its servers. Captions stay in this browser tab until you clear them or leave the page.',
-      'The live avatar is not case-aware: it does not receive your case details, documents or permissions from the local text guide.',
+      'The live avatar does not receive your documents or saved case details. If you turn on guidance, it is told which page is open, whether an action worked and, on Case Review, short labels for the made-up practice case.',
     ],
     /** The policy sentence is assembled around the three links, in this order. */
     policiesBefore: 'Read Anam’s ',
@@ -870,11 +942,12 @@ export const en = {
       'Microphone audio while the live session is connected and not muted.',
       'Text you type into the live avatar chat.',
       'Basic session information needed to run and secure the service.',
+      'If you turn on "Let Myra guide me around the site": which page is open, which controls are there and whether an action worked. On Case Review, also counts and short labels for the made-up practice case.',
     ],
     notReceivesHeading: 'What Anam does not receive from the live avatar',
     notReceives: [
       'Your camera. This app never turns it on.',
-      'Your case details, documents or the local text guide. The live avatar is not case-aware.',
+      'Your documents, your saved case details or the local text guide. The live avatar cannot read them.',
     ],
     retentionHeading: 'Recording and retention',
     /** {zdr} is Anam's English feature name, rendered with lang="en". */

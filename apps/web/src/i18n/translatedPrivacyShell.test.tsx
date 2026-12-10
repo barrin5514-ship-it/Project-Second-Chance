@@ -69,12 +69,13 @@ describe('privacy page in Spanish', () => {
       'El audio del micrófono mientras la sesión en vivo está conectada y el micrófono no está silenciado.',
       'El texto que escriba en el chat del avatar en vivo.',
       'La información básica de la sesión necesaria para operar y proteger el servicio.',
+      'Si activa «Deje que Myra me guíe por el sitio»: qué página está abierta, qué controles hay y si una acción funcionó. En Revisión del caso, también cantidades y etiquetas cortas del caso de práctica inventado.',
     ]);
     const notReceives = within(live).getByRole('heading', { name: 'Lo que Anam no recibe del avatar en vivo' })
       .nextElementSibling!;
     expect(Array.from(notReceives.querySelectorAll('li')).map((li) => li.textContent)).toEqual([
       'Su cámara. Esta aplicación nunca la enciende.',
-      'Los detalles de su caso, sus documentos o la guía de texto local. El avatar en vivo no conoce su caso.',
+      'Sus documentos, los detalles guardados de su caso o la guía de texto local. El avatar en vivo no puede leerlos.',
     ]);
     expect(within(live).getByRole('heading', { name: 'Grabación y conservación de datos' })).toBeInTheDocument();
     expect(live).toHaveTextContent(
