@@ -1,0 +1,72 @@
+/**
+ * What a person may write when correcting a timeline event. The server checks
+ * the same things again (it is the authority); this keeps a mistake from being
+ * sent at all and lets the screen say what to change. Lengths here must never
+ * be longer than the server's.
+ */
+import type { CorrectionInput } from './types';
+
+export type CorrectionProblem = 'too-long' | 'unsafe-characters' | 'looks-like-id-number' | 'bad-date';
+
+export interface CorrectionDraft {
+  readonly date: string;
+  readonly label: string;
+  readonly note: string;
+}
+
+export type CorrectionCheck =
+  | { readonly ok: true; readonly input: CorrectionInput }
+  | {
+      readonly ok: false;
+      readonly problems: Partial<Record<'date' | 'label' | 'note' | 'form', CorrectionProblem | 'nothing-to-save'>>;
+    };
+
+export const LABEL_MAX = 120;
+export const NOTE_MAX = 500;
+
+/** Control characters, bidirectional controls and zero-width characters. */
+const HIDDEN = /[\u0000-\u001f\u007f-\u009f؜​-‏‪-‮⁠⁦-⁩﻿]/;
+/** A line break is fine in a note; every other control character is not. */
+const HIDDEN_EXCEPT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f؜​-‏‪-‮⁠⁦-⁩﻿]/;
+const SSN_LIKE = /(?<!\d)\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)/;
+const CARD_LIKE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/;
+
+function problemWith(text: string, multiline: boolean, max: number): CorrectionProblem | null {
+  if ((multiline ? HIDDEN_EXCEPT_NEWLINE : HIDDEN).test(text)) return 'unsafe-characters';
+  if (text.length > max) return 'too-long';
+  if (SSN_LIKE.test(text) || CARD_LIKE.test(text)) return 'looks-like-id-number';
+  return null;
+}
+
+function realDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (match === null) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (year < 1900 || year > 2100) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+export function checkCorrection(draft: CorrectionDraft): CorrectionCheck {
+  const date = draft.date.trim();
+  const label = draft.label.trim();
+  const note = draft.note.replace(/\r\n?/g, '\n').trim();
+  const problems: Extract<CorrectionCheck, { ok: false }>['problems'] = {};
+
+  if (date !== '' && !realDate(date)) problems.date = 'bad-date';
+  const labelProblem = label === '' ? null : problemWith(label, false, LABEL_MAX);
+  if (labelProblem !== null) problems.label = labelProblem;
+  const noteProblem = note === '' ? null : problemWith(note, true, NOTE_MAX);
+  if (noteProblem !== null) problems.note = noteProblem;
+
+  if (Object.keys(problems).length > 0) return { ok: false, problems };
+  if (date === '' && label === '' && note === '') return { ok: false, problems: { form: 'nothing-to-save' } };
+  return {
+    ok: true,
+    input: {
+      ...(date === '' ? {} : { date }),
+      ...(label === '' ? {} : { label }),
+      ...(note === '' ? {} : { note }),
+    },
+  };
+}
