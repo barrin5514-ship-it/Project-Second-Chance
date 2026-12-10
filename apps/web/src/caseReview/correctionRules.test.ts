@@ -27,9 +27,9 @@ describe('what a person may write in a correction', () => {
 
   it('rejects control and bidirectional characters, but allows a line break in a note', () => {
     expect(problems(checkCorrection(draft({ label: 'a\u0000b' })))).toEqual({ label: 'unsafe-characters' });
-    expect(problems(checkCorrection(draft({ label: 'a‮b' })))).toEqual({ label: 'unsafe-characters' });
+    expect(problems(checkCorrection(draft({ label: 'a\u202eb' })))).toEqual({ label: 'unsafe-characters' });
     expect(problems(checkCorrection(draft({ label: 'two\nlines' })))).toEqual({ label: 'unsafe-characters' });
-    expect(problems(checkCorrection(draft({ note: 'a⁧b' })))).toEqual({ note: 'unsafe-characters' });
+    expect(problems(checkCorrection(draft({ note: 'a\u2067b' })))).toEqual({ note: 'unsafe-characters' });
     expect(checkCorrection(draft({ note: 'line one\nline two' })).ok).toBe(true);
   });
 

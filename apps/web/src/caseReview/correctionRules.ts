@@ -25,9 +25,9 @@ export const LABEL_MAX = 120;
 export const NOTE_MAX = 500;
 
 /** Control characters, bidirectional controls and zero-width characters. */
-const HIDDEN = /[\u0000-\u001f\u007f-\u009f؜​-‏‪-‮⁠⁦-⁩﻿]/;
+const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
 /** A line break is fine in a note; every other control character is not. */
-const HIDDEN_EXCEPT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f؜​-‏‪-‮⁠⁦-⁩﻿]/;
+const HIDDEN_EXCEPT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
 const SSN_LIKE = /(?<!\d)\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)/;
 const CARD_LIKE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/;
 
