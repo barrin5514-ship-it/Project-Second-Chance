@@ -214,3 +214,14 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
 - OD-58..63 recorded in `docs/planning/OWNER-DECISION-REGISTER.md`; status report `docs/planning/MASTER-DEVELOPMENT-STATUS-2026-12-04.md`.
 - Approved visual collage: `docs/presentation/design/OWNER-APPROVED-UI-COLLAGE-2026-12-04.png` (SHA-256 `E8B22689C458510FF5D5ABD99A1F96282FAD49D4C292B4013EB4FC3C42328657`).
 - Landing page, universal guidance choice/local narrated tour, actual Myra avatar and dashboard visual refinement are in progress; live voice-guided action journey, six synthetic cases, legal-center expansion, document/OCR enhancements and seven-day deletion remain outstanding and must not be claimed complete.
+
+## Required future enhancement (owner-approved 2026-12-09): automatic multi-document event extraction for Case Review
+
+- Case Review ships with a **reviewed fictional event index** (OD-65). Events are written by the team next to the fictional
+  documents and labelled as such in the interface and in the report. They are not automatic extraction and must never be
+  presented as such, including in the December 17 presentation.
+- Required later: extract several dated events per document, across several documents, with page and excerpt provenance, in the
+  existing isolated extraction process. This needs a change to the independently reviewed extractor (one value per field today),
+  its own specification, tests and independent review, and an owner decision on real-record handling (R13 stays open: synthetic
+  documents only).
+- Not part of the MVP and not started. No other backlog item is added, removed or reclassified by this note.

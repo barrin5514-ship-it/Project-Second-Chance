@@ -657,7 +657,11 @@ export default function DashboardApp({
                 className="visually-hidden"
                 data-myra-control="docs.opened-type"
                 data-myra-state={demo.opened?.kind ?? (demo.source === null ? 'sample' : 'none')}
-                data-myra-doc={demo.opened === null ? undefined : `${demo.opened.caseId}:${demo.opened.documentId}`}
+                data-myra-doc={demo.opened !== null
+                    ? `${demo.opened.caseId}:${demo.opened.documentId}`
+                    : caseId !== undefined && documentId !== undefined
+                      ? `${caseId}:${documentId}`
+                      : 'sample'}
               />
             ) : null}
             <GuidanceAssistant currentView={view} navigate={navigate} initialMode={guidanceModeFromLocation()} />

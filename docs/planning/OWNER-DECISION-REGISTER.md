@@ -1018,3 +1018,20 @@ At `e27de8a` Codex PASS and Claude PASS (Claude by source reading; its sandbox c
 0 failed, 53 skipped. Open for the owner: whether to add any of the eight unlisted present-danger sentences to the wording
 list; whether to propose the negation wording ("I don't want to lose custody...", "No quiero perder mi casa") for the list;
 "Necesito ayuda con las visitas de mi hijo". Nothing marked OWNER ACCEPTED: the owner browser check is still to do.
+
+## 2026-12-09, evening: Myra Case Review (owner approved the feature and six recommendations)
+
+The owner approved adding Myra Case Review and, in a second message, all six recommendations. Specification:
+`docs/planning/CASE-REVIEW-SPEC-2026-12-09.md` (branch `feature/case-review-2026-12-09`). Nothing is merged, pushed or live.
+
+| ID | Decision | Status |
+| --- | --- | --- |
+| OD-65 | Case Review timeline uses a reviewed fictional event index for the MVP. Indexed events are labelled apart from automatically extracted information. Automatic multi-document event extraction is a required future enhancement. | OWNER APPROVED 2026-12-09 |
+| OD-66 | Case Review is the final approved exception to the December 10 feature lock. Implementation and verification may continue past December 10. No further feature expansion without owner approval. Targets: Dec 10 scope frozen; Dec 11-12 implementation and integration; Dec 12-13 independent verification; Dec 14 MVP acceptance target; Dec 15-16 presentation preparation; Dec 17 demo. Targets do not authorize skipping tests or security requirements. | OWNER APPROVED 2026-12-09 |
+| OD-67 | The five Case Review Anam persona tools are approved after independent verification. Exact JSON and owner setup steps are prepared by the builder; attaching them in Anam Lab is an owner step. | OWNER APPROVED 2026-12-09; tools not yet built or verified |
+| OD-68 | Approve a provider-side maximum session length of 270 seconds, matching the application limit. No increase to usage allowances or spending. Anam documents a persona field `maxSessionLengthSeconds` (60 to 7200 seconds, set under Build, Advanced); whether it applies to a session started from a token with only the persona id is not stated in the documentation and must be confirmed in the owner's next authorized test. Steps in `docs/planning/MYRA-ASSIST-PERSONA-OWNER-STEPS-2026-12-09.md`. | OWNER APPROVED 2026-12-09; owner step pending; not yet applied or verified |
+| OD-69 | Only short, neutral fictional case labels may be shared with the live provider: no document excerpts, typed case information or sensitive records. | OWNER APPROVED 2026-12-09 |
+| OD-70 | Corrections are stored encrypted, isolated per account, with authorization checks and verification. | OWNER APPROVED 2026-12-09; implementation in progress, not yet verified |
+
+Also recorded: F01 of the Codex review (the saved persona cannot be given a server-side cap through the session token) is
+addressed by OD-68 once the owner applies it; until then the application timer and the plan limit are the controls.

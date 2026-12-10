@@ -48,3 +48,17 @@ Trigger: no live video within 25 seconds of pressing Start, any error card, or M
 - Persona tools added in Anam Lab (or authorization for me to do it).
 - Whether to record the fallback video.
 - Presentation timing is untested live.
+
+## Case Review segment (added 2026-12-09, owner decision OD-66; draft until built and verified)
+
+- **Where it fits:** after the document walkthrough, about 60 to 75 seconds. To keep the talk at 5 to 6 minutes, shorten the
+  sign-in and introduction part rather than the live Myra time. Decide the final timing at the first full rehearsal.
+- **What to show:** open the fictional case, point at the timeline (events linked to document and page), open one concern and its
+  evidence (the two conflicting hearing dates), and show the report preview with the disclaimer. Do not download or send anything
+  on stage.
+- **What to say honestly:** the timeline events come from a reviewed fictional case index prepared by the team. They are not
+  read automatically from the documents. Automatic multi-document extraction is a stated future enhancement. Concerns are
+  questions for an attorney, never findings, and no citation is shown unless it comes from the reviewed official-source list.
+- **Live Myra:** only if the owner has attached the five Case Review tools after independent verification (OD-67). Otherwise
+  use the written guide and the "Ask about this case" box, which need no provider session.
+- **Fallback:** the written guide's guided demo plus the same page walk-through. No provider minutes are needed.
