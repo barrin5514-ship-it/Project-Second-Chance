@@ -176,9 +176,14 @@ describe('the assistance switch in the live panel', () => {
     expect((await tool('get_page_state'))['status']).toBe('rejected');
   });
 
-  it('registers the assistance tools (stage 1 and stage 2) next to the existing ones', async () => {
+  it('registers the assistance tools (stage 1, stage 2 and Case Review) next to the existing ones (deliberate change to this list)', async () => {
     await goLive();
     expect([...sdk.client.tools.keys()].sort()).toEqual([
+      'case_explain_event',
+      'case_go_to_event',
+      'case_highlight_evidence',
+      'case_review_open',
+      'case_review_status',
       'get_page_state',
       'highlight_control',
       'navigate_to_section',

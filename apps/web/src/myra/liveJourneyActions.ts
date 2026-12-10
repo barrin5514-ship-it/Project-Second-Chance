@@ -12,6 +12,7 @@ export const LIVE_SECTIONS: Record<string, { view: DashboardView; path: string; 
   court_records: { view: 'court-records', path: '/dashboard/court-records', label: 'Court records' },
   privacy: { view: 'privacy', path: '/dashboard/privacy', label: 'Privacy and your data' },
   myra: { view: 'assistant', path: '/dashboard/assistant', label: 'Myra assistant' },
+  case_review: { view: 'case-review', path: '/dashboard/case-review', label: 'Case Review' },
 };
 
 export type LiveSection = keyof typeof LIVE_SECTIONS;

@@ -152,7 +152,48 @@ export function stage2Tools(): readonly Record<string, unknown>[] {
   ];
 }
 
-/** Every client tool the saved persona needs: the existing three, the assistance tools, then stage 2. */
+/** Case Review: the five tools for the practice case screen. Fresh copies. */
+export function caseTools(): readonly Record<string, unknown>[] {
+  const item = (key: string, text: string) => ({
+    type: 'object',
+    properties: { [key]: { type: 'string', maxLength: 64, pattern: '^[A-Za-z0-9_.-]+$', description: text } },
+    required: [key],
+  });
+  return [
+    {
+      type: 'client',
+      name: 'case_review_open',
+      description: `Open the practice case on the Case Review page. This keeps a stored practice case record in the person's account, so the app always shows a Confirm card first and nothing is created until the person presses Confirm. It works only after the person has turned on "Let Myra guide me around the site", and only with the made-up fictional case. It never uploads or reads a real document. ${RESULT_RULE}`,
+      parameters: { type: 'object', properties: {} },
+    },
+    {
+      type: 'client',
+      name: 'case_review_status',
+      description: `Ask whether the practice case is open, how many events, concerns and missing items it has, whether a report is previewed or approved, and the event ids and concern ids with short neutral labels. It returns no page text, nothing from the papers and nothing the person typed. It works only after the person has turned on "Let Myra guide me around the site". ${RESULT_RULE}`,
+      parameters: { type: 'object', properties: {} },
+    },
+    {
+      type: 'client',
+      name: 'case_go_to_event',
+      description: `Point at one event in the practice case timeline, by an event id from case_review_status, so the person can find it. It only outlines the event for a few seconds. It works only after the person has turned on "Let Myra guide me around the site". ${RESULT_RULE}`,
+      parameters: item('event', 'The id of the event, as listed by case_review_status.'),
+    },
+    {
+      type: 'client',
+      name: 'case_highlight_evidence',
+      description: `Open and point at the page of a paper that one event or concern comes from, by its id from case_review_status. The words of the page stay on the person's screen; the app does not give them to you. It works only after the person has turned on "Let Myra guide me around the site". ${RESULT_RULE}`,
+      parameters: item('item', 'The id of the event or concern, as listed by case_review_status.'),
+    },
+    {
+      type: 'client',
+      name: 'case_explain_event',
+      description: `Open the plain-words explanation of one event on the person's screen, by its id from case_review_status. The app does not give you the explanation text, so tell the person it is on screen and ask them to read it; never describe what it says, and never predict what an event means for them. It works only after the person has turned on "Let Myra guide me around the site". ${RESULT_RULE}`,
+      parameters: item('event', 'The id of the event, as listed by case_review_status.'),
+    },
+  ];
+}
+
+/** Every client tool the saved persona needs: the existing three, the assistance tools, stage 2, then Case Review. */
 export function allLiveTools(): readonly Record<string, unknown>[] {
-  return [...liveJourneyTools(), ...assistTools(), ...stage2Tools()];
+  return [...liveJourneyTools(), ...assistTools(), ...stage2Tools(), ...caseTools()];
 }

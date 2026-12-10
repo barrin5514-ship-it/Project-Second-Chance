@@ -59,7 +59,7 @@ describe('the Anam client tool definitions', () => {
     expect(navigate.description).toMatch(/status/i);
   });
 
-  it('lists all tools: the three existing ones, the stage 1 ones, then the stage 2 ones (deliberate change to this list)', () => {
+  it('lists all tools: the three existing ones, the stage 1 ones, stage 2, then Case Review (deliberate change to this list)', () => {
     expect(allLiveTools().map((tool) => tool['name'])).toEqual([
       ...liveJourneyTools().map((tool) => tool['name']),
       'highlight_control',
@@ -72,6 +72,11 @@ describe('the Anam client tool definitions', () => {
       'workflow_next',
       'workflow_status',
       'workflow_stop',
+      'case_review_open',
+      'case_review_status',
+      'case_go_to_event',
+      'case_highlight_evidence',
+      'case_explain_event',
     ]);
   });
 

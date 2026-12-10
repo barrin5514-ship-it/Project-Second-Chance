@@ -82,3 +82,10 @@ export function waitUntil(check: () => boolean, timeoutMs: number, pollMs = 25):
     }, pollMs);
   });
 }
+
+/** Every visible element whose registered id starts with `prefix`, in page order. For ids the app itself makes up (an event, a concern). */
+export function visibleControlsWithPrefix(doc: Document, prefix: string): HTMLElement[] {
+  return Array.from(doc.querySelectorAll<HTMLElement>(`[${CONTROL_ATTRIBUTE}]`)).filter(
+    (element) => (element.getAttribute(CONTROL_ATTRIBUTE) ?? '').startsWith(prefix) && isVisible(element),
+  );
+}

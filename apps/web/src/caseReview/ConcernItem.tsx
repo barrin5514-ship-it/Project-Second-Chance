@@ -32,11 +32,19 @@ export default function ConcernItem({
         })
       : [];
   return (
-    <li className="cr-concern" data-concern={issue.id} data-rule={issue.ruleId}>
+    <li
+      className="cr-concern"
+      data-concern={issue.id}
+      data-rule={issue.ruleId}
+      data-myra-control={`case.concern.${issue.id}`}
+      data-myra-rule={issue.ruleId}
+      // The app's own short title for the concern; never the person's words or an excerpt.
+      data-myra-label={issue.titleEn}
+    >
       <p className="cr-badge cr-badge--question">{copy.concernBadge}</p>
       <h4>{lang === 'es' ? issue.titleEs : issue.titleEn}</h4>
       <p>{lang === 'es' ? issue.explanationEs : issue.explanationEn}</p>
-      <div className="cr-concern-evidence" data-myra-control={`case.evidence.${issue.id}`}>
+      <div className="cr-concern-evidence">
         <p className="cr-label">{copy.concernWhere}</p>
         {issue.evidence.map((item, index) => {
           const key = `issue:${issue.id}:${index}`;
@@ -44,6 +52,7 @@ export default function ConcernItem({
             <div key={key} className="cr-evidence-row">
               <EvidenceToggle
                 copy={copy}
+                {...(index === 0 ? { controlId: `case.evidence.${issue.id}` } : {})}
                 documentTitle={titleOf(item.documentId)}
                 page={item.page}
                 excerpt={item.excerpt}

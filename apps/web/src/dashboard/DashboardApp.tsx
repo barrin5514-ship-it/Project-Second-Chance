@@ -5,8 +5,11 @@ import AssistantPanel from './AssistantPanel';
 import CourtResources from './CourtResources';
 import DashIcon, { type DashIconName } from './DashIcon';
 import AnamMyraPanel from '../myra/AnamMyraPanel';
+import CaseReview from '../caseReview/CaseReview';
+import type { CaseReviewApi } from '../caseReview/types';
 import DocumentReview from './DocumentReview';
 import { loadDemoDocumentSource, type DemoDocumentSource, type OpenedDemoDocument } from './demoDocuments';
+import { CASE_REVIEW_COPY } from '../caseReview/caseReviewCopy';
 import { DOCUMENT_COPY } from './documentCopy';
 import { useDemoDocuments } from './useDemoDocuments';
 import EmploymentJourney from './EmploymentJourney';
@@ -46,7 +49,8 @@ export type DashboardView =
   | 'legal-support'
   | 'privacy'
   | 'settings'
-  | 'assistant';
+  | 'assistant'
+  | 'case-review';
 
 interface NavItem {
   view: DashboardView;
@@ -64,6 +68,7 @@ const NAV: readonly NavItem[] = [
   { view: 'legal-support', path: '/dashboard/legal-support', label: 'Legal support', icon: 'shield' },
   { view: 'privacy', path: '/dashboard/privacy', label: 'Privacy', icon: 'privacy' },
   { view: 'assistant', path: '/dashboard/assistant', label: 'Myra assistant', icon: 'sparkle' },
+  { view: 'case-review', path: '/dashboard/case-review', label: 'Case Review', icon: 'document' },
   { view: 'settings', path: '/dashboard/settings', label: 'Settings', icon: 'settings' },
 ];
 
@@ -78,9 +83,9 @@ const SIDEBAR: readonly { label: SidebarLabel; view: DashboardView; icon: DashIc
   { label: 'settings', view: 'settings', icon: 'settings' },
 ];
 
-type SidebarLabel = Exclude<DashboardView, 'review' | 'employment' | 'assistant'> | 'documents';
+type SidebarLabel = Exclude<DashboardView, 'review' | 'employment' | 'assistant' | 'case-review'> | 'documents';
 
-const isDocumentView = (view: DashboardView) => view === 'review' || view === 'employment';
+const isDocumentView = (view: DashboardView) => view === 'review' || view === 'employment' || view === 'case-review';
 
 const TITLES: Record<DashboardView, string> = {
   home: 'Welcome back',
@@ -92,6 +97,7 @@ const TITLES: Record<DashboardView, string> = {
   privacy: 'Privacy and your data',
   settings: 'Settings',
   assistant: 'Myra, your guide',
+  'case-review': 'Case Review',
 };
 
 const openedSelection = ({ client, caseId, documentId }: OpenedDemoDocument) => ({ client, caseId, documentId });
@@ -113,6 +119,8 @@ function guidanceModeFromLocation(): 'guided' | 'independent' | undefined {
 }
 
 export interface DashboardAppProps {
+  /** Injected by tests; defaults to the signed-in account's real Case Review API. */
+  caseReviewApi?: CaseReviewApi;
   /** Injected by tests; defaults to the UI-only synthetic double. */
   client?: ExtractionReviewClient;
   initialView?: DashboardView;
@@ -451,6 +459,7 @@ export default function DashboardApp({
   caseId,
   documentId,
   loadDemoDocuments = loadDemoDocumentSource,
+  caseReviewApi,
 }: DashboardAppProps): JSX.Element {
   // Each "clear the preview" bumps the generation and swaps in a fresh
   // fictional double. Only an in-page double can be cleared; a connected
@@ -490,6 +499,7 @@ export default function DashboardApp({
   }, [sidebar.collapsed]);
   const { t, lang } = useI18n();
   const documentCopy = DOCUMENT_COPY[lang];
+  const caseReviewCopy = CASE_REVIEW_COPY[lang];
 
   useEffect(() => {
     const onPop = () => setView(viewFromPath(window.location.pathname));
@@ -638,7 +648,7 @@ export default function DashboardApp({
           <div className="dash-main-primary">
             {isDocumentView(view) ? (
               <nav className="dash-subnav" aria-label={t.dashboard.nav.documents}>
-                {(['employment', 'review'] as const).map((section) => (
+                {(['employment', 'review', 'case-review'] as const).map((section) => (
                   <a
                     key={section}
                     href={pathFor(section)}
@@ -651,7 +661,7 @@ export default function DashboardApp({
                 ))}
               </nav>
             ) : null}
-            {isDocumentView(view) ? (
+            {view !== 'case-review' && isDocumentView(view) ? (
               // A read-back anchor for Myra's assistance: which kind of sample document is open.
               <span
                 className="visually-hidden"
@@ -675,6 +685,17 @@ export default function DashboardApp({
                 demoDocuments={demo.source}
                 opened={demo.opened}
                 onOpened={demo.setOpened}
+                caseReviewLink={
+                  <div className="journey-case-review">
+                    <p>{caseReviewCopy.reviewWholeCaseHelp}</p>
+                    <p>
+                      <a className="button-link" href={pathFor('case-review')} onClick={go('case-review')}>
+                        {caseReviewCopy.reviewWholeCase}
+                        <DashIcon name="arrow" size={18} />
+                      </a>
+                    </p>
+                  </div>
+                }
                 actionPlanLink={
                   <p>
                     <a href={pathFor('action-plan')} onClick={go('action-plan')}>
@@ -692,6 +713,7 @@ export default function DashboardApp({
                 onNavigate={(to, event) => go(to)(event)}
               />
             ) : null}
+            {view === 'case-review' ? <CaseReview {...(caseReviewApi === undefined ? {} : { api: caseReviewApi })} /> : null}
             {view === 'court-records' ? <CourtResources /> : null}
             {view === 'legal-support' ? <LegalSupportCenter /> : null}
             {view === 'privacy' ? (

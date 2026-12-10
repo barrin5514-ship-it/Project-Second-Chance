@@ -1,6 +1,7 @@
 import { isAllowedSection } from '../liveJourneyActions';
 import { lookupDocumentType } from './documents';
 import { lookupField, validateFieldText } from './forms';
+import { isCaseItemId } from './caseItems';
 import { lookupControl } from './registry';
 
 /** What Myra asked for, before anything is looked up in the page. Values are untrusted. */
@@ -14,7 +15,13 @@ export type AssistRequest =
   /** `bind` is set only by the app, from the card the person saw; Myra cannot send it. */
   | { readonly kind: 'propose-field'; readonly field: unknown; readonly text: unknown; readonly bind?: string }
   /** `expect` is set only by the app, from the card the person saw; Myra cannot send it. */
-  | { readonly kind: 'save-field'; readonly field: unknown; readonly expect?: string; readonly bind?: string };
+  | { readonly kind: 'save-field'; readonly field: unknown; readonly expect?: string; readonly bind?: string }
+  /** Case Review: the id of an event or concern is untrusted text until it is found on the page. */
+  | { readonly kind: 'case-open' }
+  | { readonly kind: 'case-status' }
+  | { readonly kind: 'case-go-to-event'; readonly event: unknown }
+  | { readonly kind: 'case-highlight-evidence'; readonly item: unknown }
+  | { readonly kind: 'case-explain-event'; readonly event: unknown };
 
 export type Decision =
   | { readonly outcome: 'run' }
@@ -71,5 +78,16 @@ export function decide(request: AssistRequest, granted: boolean): Decision {
       if (field.kind !== 'correction') return { outcome: 'reject', reason: 'field_not_savable' };
       return granted ? CONFIRM : { outcome: 'reject', reason: 'assistance_not_authorised' };
     }
+    case 'case-open':
+      return granted ? CONFIRM : { outcome: 'reject', reason: 'assistance_not_authorised' };
+    case 'case-status':
+      return granted ? RUN : { outcome: 'reject', reason: 'assistance_not_authorised' };
+    case 'case-go-to-event':
+    case 'case-explain-event':
+      if (!granted) return { outcome: 'reject', reason: 'assistance_not_authorised' };
+      return isCaseItemId(request.event) ? RUN : { outcome: 'reject', reason: 'unknown_case_item' };
+    case 'case-highlight-evidence':
+      if (!granted) return { outcome: 'reject', reason: 'assistance_not_authorised' };
+      return isCaseItemId(request.item) ? RUN : { outcome: 'reject', reason: 'unknown_case_item' };
   }
 }

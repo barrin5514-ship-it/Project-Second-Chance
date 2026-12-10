@@ -46,6 +46,8 @@ describe('the control registry', () => {
       [
         'docs.tab.employment',
         'docs.tab.review',
+        // Case Review (deliberate change to this list): the new tab beside the other two document tabs.
+        'docs.tab.case-review',
         'privacy.clear-preview',
         // Stage 2 (deliberate change to this list): moving through the document journey and opening a field's editor.
         'journey.next',

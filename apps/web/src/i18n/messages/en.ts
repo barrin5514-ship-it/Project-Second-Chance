@@ -83,6 +83,7 @@ export const en = {
       privacy: 'Privacy and security',
       assistant: 'Myra assistant',
       settings: 'Settings',
+      'case-review': 'Case Review',
     },
     titles: {
       home: 'Welcome',
@@ -94,6 +95,7 @@ export const en = {
       privacy: 'Privacy and your data',
       assistant: 'Myra, your guide',
       settings: 'Settings',
+      'case-review': 'Case Review',
     },
   },
   guidance: {
@@ -314,6 +316,7 @@ export const en = {
       'These are the words Myra is offering. Check they are what you told her. Confirming puts them in the box only. Nothing is saved.',
     assistSaveNote: 'Confirming saves the words shown above as your correction.',
     assistNextNote: 'Confirming moves the guided walkthrough on to its next step.',
+    assistCaseOpenNote: 'Confirming keeps a practice case in your account. It uses made-up papers only.',
     workflowRegion: 'Guided walkthrough',
     workflowProgress: '{name}. Step {step} of {total}: {label}',
     workflowBlocked: 'The app could not confirm this step. Press Next step to go on, or Stop.',
