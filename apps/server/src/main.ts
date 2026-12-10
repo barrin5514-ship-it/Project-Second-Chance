@@ -9,7 +9,7 @@ import {
   type GuardedAnamUsageStore,
 } from './anam/anamUsageStore';
 import { listAnamSessions } from './anam/anamSessionHistory';
-import { createTemporaryAllowance, loadTemporaryAllowance } from './anam/anamTemporaryAllowance';
+import { createTemporaryAllowance, loadTemporaryAllowance, loadVerifiedMinutes } from './anam/anamTemporaryAllowance';
 import { createApp, LOCAL_ORIGINS } from './app';
 import { AttemptRegistry } from './avatar/attemptRegistry';
 import { createAuth } from './auth/auth';
@@ -147,7 +147,7 @@ try {
 
 // The owner's temporary testing allowance. It is on only when the start script
 // supplies it, and its end date is fixed in the code. The account is not logged.
-const allowanceTerms = loadTemporaryAllowance(process.env, Date.now());
+const allowanceTerms = loadVerifiedMinutes(process.env, Date.now());
 const historyKey = allowanceTerms === null || e2eNoKey ? null : readAnamApiKey();
 const allowance =
   allowanceTerms === null || historyKey === null || anamUsage === null
@@ -157,7 +157,17 @@ const allowance =
         terms: allowanceTerms,
         history: (since) => listAnamSessions({ apiKey: historyKey, since }),
       });
-console.info(`[api] Temporary owner allowance: ${allowance === null ? 'off' : 'on until the end of December 17'}.`);
+if (allowance === null) {
+  console.info('[api] Temporary owner allowance: off.');
+} else {
+  const state = loadTemporaryAllowance(process.env, Date.now()) === null
+    ? 'ended; the verified minutes still cap new sessions'
+    : 'on until the end of December 17';
+  const outside = allowanceTerms?.noOutsideUse
+    ? 'the owner stated nothing outside this app has used minutes'
+    : 'not confirmed, so starts are refused while the Anam session list cannot be read';
+  console.info(`[api] Temporary owner allowance: ${state}. Outside use: ${outside}.`);
+}
 
 const authSettings = loadAuthSettings();
 const e2eRelaxedLimits = process.env.PSC_E2E_AUTH_RELAXED === '1';

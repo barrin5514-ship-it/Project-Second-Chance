@@ -90,3 +90,22 @@ starts from 660 s before verification count. Tests failed first, then passed.
 Consequence: if the key could read sessions, app starts would be counted twice (fewer starts, never
 more). It cannot today, so the owner's numbers are unchanged. Do not enable that permission to gain
 sessions. Enter the minutes figure soon after reading it from the billing page.
+
+## Addendum — independent review round 3 and correction (December 10)
+
+Codex at `678763a`: two HIGH findings on the allowance. ALLOWANCE-01: with the session list
+unreadable, use outside this app was invisible and a start could reach the December 17 reserve.
+ALLOWANCE-02: after December 17 the verified ceiling was dropped.
+
+Corrected, tests failing first:
+
+- When the session list cannot be read, every start is refused unless the server was started with
+  `PSC_ANAM_TEMP_NO_OUTSIDE_USE=yes`, the owner's statement that nothing outside this app has used
+  minutes since the billing page was read. The current key cannot read the list, so this applies now.
+- The verified minutes cap new sessions after December 17 too, including after a restart. The extra
+  daily owner minutes still end with December 17.
+
+**Owner decision needed (TA-7).** Making that statement is the owner's call; it has not been made.
+Until it is, live starts are refused while the allowance is configured. The statement covers use up
+to server start only: sessions started elsewhere afterwards are still invisible. The refusal shows
+the ordinary usage-limit message; the reason is in the server log.

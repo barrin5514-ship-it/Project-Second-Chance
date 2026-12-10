@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAnamUsageStore, type AnamUsageStore } from './anamUsageStore';
 import type { AnamSessionRecord } from './anamSessionHistory';
-import { createTemporaryAllowance, loadTemporaryAllowance } from './anamTemporaryAllowance';
+import { createTemporaryAllowance, loadTemporaryAllowance, loadVerifiedMinutes } from './anamTemporaryAllowance';
 
 const OWNER = 'owner@example.test';
 const at = (day: number, hour = 12, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
@@ -17,7 +17,9 @@ afterEach(() => {
   for (const store of stores.splice(0)) store.close();
 });
 
-function setup(options: { remaining?: number; verifiedAt?: number; sessions?: AnamSessionRecord[] | null } = {}) {
+function setup(
+  options: { remaining?: number; verifiedAt?: number; sessions?: AnamSessionRecord[] | null; noOutsideUse?: boolean } = {},
+) {
   const store = createAnamUsageStore({
     databasePath: ':memory:',
     dailyLimitSeconds: 600,
@@ -28,7 +30,13 @@ function setup(options: { remaining?: number; verifiedAt?: number; sessions?: An
   const provider = { sessions: options.sessions === undefined ? [] : options.sessions };
   const allowance = createTemporaryAllowance({
     store,
-    terms: { ownerEmail: OWNER, remainingSeconds: options.remaining ?? 2700, verifiedAt: options.verifiedAt ?? at(10, 9) },
+    terms: {
+      ownerEmail: OWNER,
+      remainingSeconds: options.remaining ?? 2700,
+      verifiedAt: options.verifiedAt ?? at(10, 9),
+      // Matters only when the session list cannot be read.
+      noOutsideUse: options.noOutsideUse ?? true,
+    },
     history: async () => provider.sessions,
   });
   let next = 0;
@@ -68,7 +76,7 @@ describe('temporary owner allowance', () => {
     expect(await start(at(14, 10))).toBe(false);
     const restarted = createTemporaryAllowance({
       store,
-      terms: { ownerEmail: OWNER, remainingSeconds: 900, verifiedAt: at(10, 9) },
+      terms: { ownerEmail: OWNER, remainingSeconds: 900, verifiedAt: at(10, 9), noOutsideUse: false },
       history: async () => [],
     });
     expect((await restarted.reserve('after-restart', at(14, 11), OWNER)).ok).toBe(false);
@@ -171,6 +179,28 @@ describe('temporary owner allowance', () => {
     expect(allowance.usage(at(18, 11), OWNER).daily.limitSeconds).toBe(600);
   });
 
+  // ALLOWANCE-01 (Codex): sessions started elsewhere cannot be ruled out without the list.
+  it('refuses every start when the session list cannot be read and nobody has confirmed outside use', async () => {
+    const { start, store } = setup({ remaining: 900, sessions: null, noOutsideUse: false });
+    expect(await start(at(11, 10))).toBe(false);
+    expect(await start(at(17, 10))).toBe(false);
+    expect(await start(at(11, 11), undefined, 'someone@example.test')).toBe(false);
+    expect(store.attempts(0)).toHaveLength(0);
+  });
+
+  it('needs no confirmation while the session list can be read', async () => {
+    const { start } = setup({ noOutsideUse: false });
+    expect(await start(at(11, 10))).toBe(true);
+  });
+
+  // ALLOWANCE-02 (Codex): ending the allowance must not drop the verified ceiling.
+  it('keeps the verified minutes as the ceiling after December 17', async () => {
+    const { start } = setup({ remaining: 900, sessions: null });
+    for (const hour of [9, 10, 11]) expect(await start(at(17, hour), 270)).toBe(true);
+    expect(await start(at(18, 12))).toBe(false);
+    expect(await start(at(19, 12), undefined, 'someone@example.test')).toBe(false);
+  });
+
   it('shows the owner the temporary limits and keeps every ledger record', async () => {
     const { start, allowance, store } = setup({ remaining: 2700 });
     await start(at(10, 13), 45);
@@ -193,11 +223,24 @@ describe('temporary allowance settings', () => {
       ownerEmail: OWNER,
       remainingSeconds: 2400,
       verifiedAt: at(10, 9),
+      noOutsideUse: false,
     });
     for (const key of Object.keys(env)) expect(loadTemporaryAllowance({ ...env, [key]: '' }, at(10, 10))).toBeNull();
     expect(loadTemporaryAllowance({ ...env, PSC_ANAM_TEMP_REMAINING_SECONDS: '3001' }, at(10, 10))).toBeNull();
     expect(loadTemporaryAllowance({ ...env, PSC_ANAM_TEMP_REMAINING_SECONDS: '-5' }, at(10, 10))).toBeNull();
     expect(loadTemporaryAllowance(env, at(10, 8))).toBeNull();
+  });
+
+  it('takes only an exact yes as the statement that nothing else used the minutes', () => {
+    const said = (value: string) =>
+      loadTemporaryAllowance({ ...env, PSC_ANAM_TEMP_NO_OUTSIDE_USE: value }, at(10, 10))?.noOutsideUse;
+    expect(said('yes')).toBe(true);
+    for (const value of ['', 'no', '1', 'true', 'yes please']) expect(said(value)).toBe(false);
+  });
+
+  it('still reads the verified minutes after the allowance has ended, so a restart keeps the ceiling', () => {
+    expect(loadVerifiedMinutes(env, at(19, 9))?.remainingSeconds).toBe(2400);
+    expect(loadVerifiedMinutes({}, at(19, 9))).toBeNull();
   });
 
   it('cannot be switched on after December 17', () => {

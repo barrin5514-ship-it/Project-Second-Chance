@@ -1081,3 +1081,8 @@ sessions, so every start counts 300 seconds.
 released, because Anam's session list does not say which start a session came from. Every start
 counts 300 seconds. Session read permission adds no sessions; it only lets the app count sessions
 started elsewhere.
+
+**Open, December 10 (independent review).** TA-7: with the Anam session list unreadable, live starts
+under the allowance are refused unless the owner states at server start that nothing outside the app
+has used minutes since the billing page was read. PENDING the owner. See the round 3 addendum in
+`docs/evidence/ANAM-TEMPORARY-ALLOWANCE-2026-12-10.md`.

@@ -5,7 +5,10 @@
  *  - nobody can start a session that could pass the included minutes that were
  *    verified, so nothing extra can be billed through this app;
  *  - 10 of those minutes are held back until December 17;
- *  - it ends after December 17 and cannot be set to last longer.
+ *  - the extra owner minutes end after December 17 and cannot be set to last
+ *    longer; the verified minutes stay as a ceiling on every new session.
+ * If Anam's session list cannot be read, sessions started elsewhere are
+ * invisible, so nothing starts unless the owner states there were none.
  * Everyone else keeps the standard limits. Ledger records are never changed.
  */
 import type { AnamSessionRecord } from './anamSessionHistory';
@@ -16,6 +19,8 @@ export interface TemporaryAllowanceTerms {
   /** Included seconds left when the owner's billing page was checked. */
   readonly remainingSeconds: number;
   readonly verifiedAt: number;
+  /** The owner's statement that nothing outside this app has used minutes since then. */
+  readonly noOutsideUse: boolean;
 }
 
 const OWNER_DAILY_SECONDS = 30 * 60;
@@ -36,12 +41,18 @@ const RESERVE_OPENS = new Date(2026, 11, 17).getTime();
 const EXPIRES = new Date(2026, 11, 18).getTime();
 
 export function loadTemporaryAllowance(env: NodeJS.ProcessEnv, now: number): TemporaryAllowanceTerms | null {
+  return now >= EXPIRES ? null : loadVerifiedMinutes(env, now);
+}
+
+/** The same settings without the end date: they keep capping sessions afterwards. */
+export function loadVerifiedMinutes(env: NodeJS.ProcessEnv, now: number): TemporaryAllowanceTerms | null {
   const ownerEmail = env['PSC_ANAM_TEMP_OWNER_EMAIL']?.trim().toLowerCase() ?? '';
   const remaining = env['PSC_ANAM_TEMP_REMAINING_SECONDS']?.trim() ?? '';
   const verifiedAt = Date.parse(env['PSC_ANAM_TEMP_VERIFIED_AT'] ?? '');
   if (ownerEmail === '' || !/^\d+$/.test(remaining) || Number(remaining) > PLAN_SECONDS) return null;
-  if (!Number.isFinite(verifiedAt) || verifiedAt > now || now >= EXPIRES) return null;
-  return { ownerEmail, remainingSeconds: Number(remaining), verifiedAt };
+  if (!Number.isFinite(verifiedAt) || verifiedAt > now) return null;
+  const noOutsideUse = env['PSC_ANAM_TEMP_NO_OUTSIDE_USE'] === 'yes';
+  return { ownerEmail, remainingSeconds: Number(remaining), verifiedAt, noOutsideUse };
 }
 
 /**
@@ -77,10 +88,10 @@ export function createTemporaryAllowance(options: {
 
   return {
     async reserve(attemptId, at, email) {
-      if (at >= EXPIRES) return store.reserve(attemptId, at);
       const sessions = await options.history(Math.min(countFrom, at - DAY_MS) - CLOCK_SLACK_MS);
-      // When Anam cannot be asked, sessions started outside this app are not seen.
-      const owner = isOwner(email);
+      // Without the list the remaining minutes and the reserve cannot be established.
+      if (sessions === null && !terms.noOutsideUse) return { ok: false, reason: 'usage-limit' };
+      const owner = at < EXPIRES && isOwner(email);
       const budget = terms.remainingSeconds - (at < RESERVE_OPENS ? DEMO_RESERVE_SECONDS : 0);
       return store.reserveGuarded(attemptId, at, {
         applyStandardLimits: !owner,
