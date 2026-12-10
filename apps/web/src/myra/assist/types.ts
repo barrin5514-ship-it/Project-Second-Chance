@@ -68,8 +68,9 @@ export type AssistLanguage = 'en' | 'es';
  */
 export type AssistCard =
   | { readonly kind: 'select-document-type'; readonly type: string }
-  | { readonly kind: 'propose-field'; readonly field: string; readonly text: string }
-  | { readonly kind: 'save-field'; readonly field: string; readonly text: string }
+  /** `bind` names the document on screen when the card was made; Confirm refuses if it has changed. */
+  | { readonly kind: 'propose-field'; readonly field: string; readonly text: string; readonly bind?: string }
+  | { readonly kind: 'save-field'; readonly field: string; readonly text: string; readonly bind?: string }
   | { readonly kind: 'workflow-advance' };
 
 /** Answer for a request that always needs the person's Confirm: a card to show, or a result to return now. */

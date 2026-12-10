@@ -53,7 +53,25 @@ export interface Stage2 {
 /** How long a draft addition waits for the page's own autosave to report. */
 const SETTLE_MS = 3_000;
 
+/**
+ * Names the document on screen: the page, the kind of document and, where the page says so, which opened
+ * document. A card made on one document must never be confirmed onto another.
+ */
+function documentKey(env: AssistEnv): string {
+  const marker = env.doc.querySelector('[data-myra-control="docs.opened-type"]');
+  return [env.pathname(), marker?.getAttribute('data-myra-state') ?? '', marker?.getAttribute('data-myra-doc') ?? ''].join('|');
+}
+
 export function createStage2(env: AssistEnv, timeout: number, poll: number): Stage2 {
+  const documentChanged = (action: AssistToolName, bind: string | undefined): ActionResult | null =>
+    bind !== undefined && bind !== documentKey(env)
+      ? notDone(
+          'failed',
+          action,
+          'A different document is on screen than when the person was shown these words, so nothing was changed. Nothing changed. Do not say it was filled in or saved.',
+        )
+      : null;
+
   // ---- document types --------------------------------------------------
   async function selectDocumentType(spec: DocumentTypeSpec): Promise<ActionResult> {
     const action: AssistToolName = 'select_document_type';
@@ -159,7 +177,7 @@ export function createStage2(env: AssistEnv, timeout: number, poll: number): Sta
       const checked = validateFieldText(spec, request.text);
       if (!checked.ok) return { kind: 'result', result: notDone('rejected', action, STAGE2_REJECTIONS[`text_${checked.reason}`]!) };
       env.highlight.point(located.element, located.anchor);
-      return { kind: 'card', card: { kind: 'propose-field', field: spec.id, text: checked.value } };
+      return { kind: 'card', card: { kind: 'propose-field', field: spec.id, text: checked.value, bind: documentKey(env) } };
     }
 
     const input = inputOf(spec);
@@ -183,7 +201,7 @@ export function createStage2(env: AssistEnv, timeout: number, poll: number): Sta
       };
     }
     env.highlight.point(located.element, located.anchor);
-    return { kind: 'card', card: { kind: 'save-field', field: spec.id, text: checked.value } };
+    return { kind: 'card', card: { kind: 'save-field', field: spec.id, text: checked.value, bind: documentKey(env) } };
   }
 
   async function fill(request: Extract<AssistRequest, { kind: 'propose-field' }>): Promise<ActionResult> {
@@ -191,6 +209,8 @@ export function createStage2(env: AssistEnv, timeout: number, poll: number): Sta
     const spec = lookupField(request.field)!;
     const checked = validateFieldText(spec, request.text);
     if (!checked.ok) return notDone('rejected', action, STAGE2_REJECTIONS[`text_${checked.reason}`]!);
+    const moved = documentChanged(action, request.bind);
+    if (moved !== null) return moved;
     const located = locate(spec, action);
     if ('failure' in located) return located.failure;
     const text = checked.value;
@@ -235,6 +255,8 @@ export function createStage2(env: AssistEnv, timeout: number, poll: number): Sta
   async function save(request: Extract<AssistRequest, { kind: 'save-field' }>): Promise<ActionResult> {
     const action: AssistToolName = 'save_field_value';
     const spec = lookupField(request.field)!;
+    const moved = documentChanged(action, request.bind);
+    if (moved !== null) return moved;
     const located = locate(spec, action);
     if ('failure' in located) return located.failure;
     const input = inputOf(spec);

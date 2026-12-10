@@ -11,9 +11,10 @@ export type AssistRequest =
   | { readonly kind: 'page-state' }
   /** Stage 2. */
   | { readonly kind: 'select-document-type'; readonly type: unknown }
-  | { readonly kind: 'propose-field'; readonly field: unknown; readonly text: unknown }
+  /** `bind` is set only by the app, from the card the person saw; Myra cannot send it. */
+  | { readonly kind: 'propose-field'; readonly field: unknown; readonly text: unknown; readonly bind?: string }
   /** `expect` is set only by the app, from the card the person saw; Myra cannot send it. */
-  | { readonly kind: 'save-field'; readonly field: unknown; readonly expect?: string };
+  | { readonly kind: 'save-field'; readonly field: unknown; readonly expect?: string; readonly bind?: string };
 
 export type Decision =
   | { readonly outcome: 'run' }

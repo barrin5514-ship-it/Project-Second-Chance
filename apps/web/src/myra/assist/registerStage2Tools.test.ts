@@ -167,7 +167,7 @@ describe('the stage 2 tool handlers', () => {
       expect(queued).toHaveLength(1);
       expect(queued[0]!.action).toEqual({
         type: 'assist-card',
-        card: { kind: 'propose-field', field: 'review.court-name', text: 'Fictional County Court' },
+        card: { kind: 'propose-field', field: 'review.court-name', text: 'Fictional County Court', bind: expect.any(String) },
       });
       expect(queued[0]!.description).toBe('Put the words below in "Court name" (not saved)');
       expect(document.querySelector('[data-myra-control="review.field.court-name"]')).toHaveAttribute('data-myra-pointing');
@@ -238,7 +238,7 @@ describe('the stage 2 tool handlers', () => {
       expect(reply).toMatchObject({ status: 'needs_confirmation', action: 'save_field_value' });
       expect(queued[0]!.action).toEqual({
         type: 'assist-card',
-        card: { kind: 'save-field', field: 'review.court-name', text: 'Typed Court Name' },
+        card: { kind: 'save-field', field: 'review.court-name', text: 'Typed Court Name', bind: expect.any(String) },
       });
       expect(queued[0]!.description).toBe('Save the correction below for "Court name"');
       expect(JSON.stringify(reply)).not.toContain('Typed Court Name');
@@ -252,6 +252,48 @@ describe('the stage 2 tool handlers', () => {
       auth.revoke('user');
       expect((await call('save_field_value', { field: 'review.court-name' }))['status']).toBe('rejected');
       expect(queued).toEqual([]);
+    });
+  });
+
+  describe('a field card is bound to the document it was proposed on', () => {
+    beforeEach(() => registerStage2Tools(client, context));
+    const marker = () => document.querySelector('[data-myra-control="docs.opened-type"]')!;
+    const boundOf = (): string | undefined => (queued[0]!.action as { card: { bind?: string } }).card.bind;
+
+    it('refuses a confirmed fill after the person opened a different document', async () => {
+      auth.grant();
+      marker().setAttribute('data-myra-state', 'court-notice');
+      marker().setAttribute('data-myra-doc', 'case-a:doc-a');
+      await call('propose_field_value', { field: 'review.court-name', text: 'Fictional County Court' });
+      expect(typeof boundOf()).toBe('string');
+
+      marker().setAttribute('data-myra-doc', 'case-b:doc-b');
+      const result = await executor.run(
+        { kind: 'propose-field', field: 'review.court-name', text: 'Fictional County Court', bind: boundOf() },
+        { granted: true, confirmed: true },
+      );
+      expect(result).toMatchObject({ status: 'failed' });
+      expect(result.detail).toMatch(/different document|document .*changed/i);
+      expect(document.querySelector('.field-value')!.textContent).toBe('Old');
+    });
+
+    it('refuses a confirmed save after the person opened a different document', async () => {
+      auth.grant();
+      document.querySelector('[data-myra-control="review.field.court-name"]')!.insertAdjacentHTML(
+        'beforeend',
+        '<input data-myra-control="review.input.court-name" value="Typed Court Name">',
+      );
+      marker().setAttribute('data-myra-doc', 'case-a:doc-a');
+      await call('save_field_value', { field: 'review.court-name' });
+      expect(typeof boundOf()).toBe('string');
+
+      marker().setAttribute('data-myra-doc', 'case-b:doc-b');
+      const result = await executor.run(
+        { kind: 'save-field', field: 'review.court-name', expect: 'Typed Court Name', bind: boundOf() },
+        { granted: true, confirmed: true },
+      );
+      expect(result).toMatchObject({ status: 'failed' });
+      expect(result.detail).toMatch(/different document|document .*changed/i);
     });
   });
 

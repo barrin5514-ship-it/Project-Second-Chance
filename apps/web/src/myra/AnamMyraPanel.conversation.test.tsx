@@ -268,6 +268,29 @@ describe("Myra's drafting tool against the real draft box", () => {
     expect(box()).toHaveValue('Existing fictional words must survive.\n\nWords proposed by the tool.');
   });
 
+  it('tells Myra the words are in the box only after the app has read the box back', async () => {
+    render(<ResponseDraft fields={FIELDS} />);
+    await goLive();
+    await propose('Words proposed by the tool.');
+    confirm();
+
+    await vi.waitFor(() => expect(contexts()).toMatch(/read the draft box back/i));
+    expect(contexts()).toMatch(/It was applied in the application\. The app read the draft box back/);
+  });
+
+  it('does not tell Myra it was applied when the box never received the words', async () => {
+    render(<ResponseDraft fields={FIELDS} />);
+    await goLive();
+    await propose('Words proposed by the tool.');
+    // The draft box disappears (the person moved on) before they press Confirm.
+    cleanups.push(() => undefined);
+    document.querySelector('[data-myra-control="employment.draft-text"]')?.remove();
+    confirm();
+
+    await vi.waitFor(() => expect(contexts()).toMatch(/could not confirm/i), { timeout: 4000 });
+    expect(contexts()).not.toMatch(/It was applied in the application/);
+  });
+
   it('offers the draft page, and drafts nothing, when no draft box is open', async () => {
     const opened: string[] = [];
     cleanups.push(setAppNavigator((path) => opened.push(path) > 0));

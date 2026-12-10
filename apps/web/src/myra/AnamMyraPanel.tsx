@@ -1316,6 +1316,10 @@ export default function AnamMyraPanel({
       void carryOutConfirmedCard(request, request.action.card);
       return;
     }
+    if (request.action.type === 'add-to-draft' || request.action.type === 'prefill-review-correction') {
+      void carryOutConfirmedLegacyField(request, request.action);
+      return;
+    }
     const finishNavigation = request.action.type === 'navigate' ? assist.executor.expectNavigation(request.action.section) : null;
     const handled = dispatchLiveAction(request);
     const client = clientRef.current;
@@ -1351,6 +1355,48 @@ export default function AnamMyraPanel({
     }
   };
 
+  /**
+   * Adding to the response draft or prefilling a correction box. The app reads the box back before Myra is
+   * told the words are there; a dispatch that merely returned true is not confirmation.
+   */
+  const carryOutConfirmedLegacyField = async (
+    request: LiveActionRequest,
+    action: Extract<LiveAction, { type: 'add-to-draft' | 'prefill-review-correction' }>,
+  ): Promise<void> => {
+    const generation = generationRef.current;
+    const handled = dispatchLiveAction(request);
+    if (!handled) {
+      tellMyra(`The user confirmed this app action, but it was not available on the current page: ${request.description}.`);
+      setError('actionUnavailable');
+      return;
+    }
+    const isDraft = action.type === 'add-to-draft';
+    const control = isDraft ? 'employment.draft-text' : `review.input.${action.field}`;
+    const words = action.text.trim();
+    const holdsWords = (): boolean => {
+      const box = document.querySelector(`[data-myra-control="${control}"]`) as HTMLInputElement | HTMLTextAreaElement | null;
+      return box !== null && typeof box.value === 'string' && box.value.includes(words);
+    };
+    const deadline = Date.now() + 2000;
+    while (!holdsWords() && Date.now() < deadline) {
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+      if (generation !== generationRef.current || !mountedRef.current) return;
+    }
+    if (generation !== generationRef.current || !mountedRef.current) return;
+    if (holdsWords()) {
+      tellMyra(
+        isDraft
+          ? `The user confirmed this app action: ${request.description}. It was applied in the application. The app read the draft box back and it holds the words. Nothing has been sent anywhere; the person can copy it after approving.`
+          : `The user confirmed this app action: ${request.description}. It was applied in the application. The app read the correction box back and it holds the words. They are NOT saved yet.`,
+      );
+      return;
+    }
+    tellMyra(
+      `The user confirmed this app action: ${request.description}. The app could not confirm the words are in the box. Do not say they were added; ask the person to check the screen. Nothing is confirmed.`,
+    );
+    setError('actionUnavailable');
+  };
+
   /** Pointing at or pressing a control the person confirmed: Myra hears only what the app verified. */
   const carryOutConfirmedControl = async (
     request: LiveActionRequest,
@@ -1379,11 +1425,11 @@ export default function AnamMyraPanel({
           result = await assist.executor.run({ kind: 'select-document-type', type: card.type }, grant);
           break;
         case 'propose-field':
-          result = await assist.executor.run({ kind: 'propose-field', field: card.field, text: card.text }, grant);
+          result = await assist.executor.run({ kind: 'propose-field', field: card.field, text: card.text, bind: card.bind }, grant);
           break;
         case 'save-field':
           // `expect` is the words the person was shown; the app refuses to save anything else.
-          result = await assist.executor.run({ kind: 'save-field', field: card.field, expect: card.text }, grant);
+          result = await assist.executor.run({ kind: 'save-field', field: card.field, expect: card.text, bind: card.bind }, grant);
           break;
         case 'workflow-advance':
           result = await assist.workflows.next('person');

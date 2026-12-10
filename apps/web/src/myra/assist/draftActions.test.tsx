@@ -90,7 +90,7 @@ describe('adding words to the response draft', () => {
     render(<ResponseDraft fields={FIELDS} />);
     await screen.findByText(/not saved yet/i);
     const prepared = executor.prepare({ kind: 'propose-field', field: DRAFT_FIELD, text: ' I can start on Monday. ' }, true);
-    expect(prepared).toEqual({ kind: 'card', card: { kind: 'propose-field', field: DRAFT_FIELD, text: 'I can start on Monday.' } });
+    expect(prepared).toEqual({ kind: 'card', card: { kind: 'propose-field', field: DRAFT_FIELD, text: 'I can start on Monday.', bind: expect.any(String) } });
     expect(box()).toHaveAttribute('data-myra-pointing');
   });
 

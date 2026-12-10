@@ -63,7 +63,7 @@ describe('preparing a field proposal', () => {
     await atReview();
     const prepared = executor.prepare(propose(`  ${WORDS}  `), true);
 
-    expect(prepared).toEqual({ kind: 'card', card: { kind: 'propose-field', field: ORG, text: WORDS } });
+    expect(prepared).toEqual({ kind: 'card', card: { kind: 'propose-field', field: ORG, text: WORDS, bind: expect.any(String) } });
     expect(fieldOf()).toHaveAttribute('data-myra-pointing');
     expect(inputOf()).toBeNull();
   });
@@ -146,7 +146,7 @@ describe('saving a field', () => {
     await executor.run(propose(), { granted: true, confirmed: true });
 
     const prepared = executor.prepare(save(), true);
-    expect(prepared).toEqual({ kind: 'card', card: { kind: 'save-field', field: ORG, text: WORDS } });
+    expect(prepared).toEqual({ kind: 'card', card: { kind: 'save-field', field: ORG, text: WORDS, bind: expect.any(String) } });
     expect(updateField).not.toHaveBeenCalled();
 
     const result = await executor.run(save(WORDS), { granted: true, confirmed: true });
