@@ -181,7 +181,7 @@ Add this text to the **end** of the existing prompt. Keep every existing word; t
 
 ## 3. Test checklist for the owner's next authorised live session
 
-Fictional data only. Each call is capped at 150 seconds, so split this over several short calls. Keep a note of what Myra *said* as well as what the screen did. Stop and report if any step fails; do not retry in a loop.
+Fictional data only. Each call is capped at 270 seconds (4:30, warning at 4:00), so split this over a few calls. Keep a note of what Myra *said* as well as what the screen did. Stop and report if any step fails; do not retry in a loop.
 
 1. Start a call (consent, then Start). The switch **Let Myra guide me around the site** is visible and **off**. Nothing outlines or changes yet.
 2. With the switch **off**, say "take me to my action plan". The **Confirm change** card appears; the page does **not** change until you press **Confirm change**. After confirming, Myra says it opened only once the app told her (listen for her not claiming it before).
@@ -366,7 +366,7 @@ Add these four **in addition to** the tools in section 1. Paste each block exact
 
 ### 6.5 Test checklist for the owner's next authorised live session
 
-Fictional data only. A call is capped at 150 seconds (and ends after 60 seconds with no talking or typing), so do **not** expect a whole demo in one call: use the written guide for the full 4-minute demo and use the live call for the first few stops. Stop and report if any step fails; do not retry in a loop.
+Fictional data only. A call is capped at 270 seconds (4:30; warning at 4:00) (and ends after 60 seconds with no talking or typing), so a 240-second demo is tight in one call: use the written guide as the dependable full demo and use the live call as the headline part. Stop and report if any step fails; do not retry in a loop.
 
 1. Start a call. The switch is **off**. Say "show me around": no tour starts; Myra says guidance must be on. Turn it **on** yourself.
 2. Say "show me around". The Start tour area shows "Tour stop 1 of 8: Welcome", the cards are outlined, and Myra narrates only that stop. She must not describe later pages.
@@ -374,7 +374,7 @@ Fictional data only. A call is capped at 150 seconds (and ends after 60 seconds 
 4. Press **Pause**: the progress line says paused. Press **Resume**.
 5. Say "stop the tour" in your own words. The tour ends, the outline clears and Myra says it stopped and describes no more stops.
 6. Start it again, then press **Escape**: the tour ends. Start it again and turn the switch **off**: the tour ends at once.
-7. Say "start the guided demo". Stop 1 of 7 shows. It should move on by itself at about 20 seconds. Expect the call cap (150 seconds) or quiet timer to end the call part-way through; that is the known limit, not a failure. The tour must end with the call and show no tour state in the next call.
+7. Say "start the guided demo". Stop 1 of 7 shows. It should move on by itself at about 20 seconds. If the call cap (270 seconds) or quiet timer ends the call part-way through, that is the known limit, not a failure. The tour must end with the call and show no tour state in the next call.
 8. In a new call, start a tour then **type** a safety phrase of your own choosing: urgent help opens, the microphone pauses, the tour ends and the switch shows **off**.
 9. With reduced motion on in your operating system, start a tour: the outline does not pulse.
 10. In the written guide (no call at all): turn on **Let the guide show me around**, press **Show me around** and **Next** twice, then press **Guided demo** and watch the first three stops. Turn off Wi-Fi first if you like: it must work with no network. Typed "take me to legal help" opens Legal Support with no card when the switch is on, and shows a card first when it is off.
@@ -385,7 +385,7 @@ Record what the screen did and what Myra said at each step. Any claim from Myra 
 
 ### 6.6 Known limits
 
-- A live call is capped at 150 seconds and ends after 60 seconds of silence, so the four-minute demo cannot finish inside one call. The written guide has no such cap and is the presentation route.
+- A live call is capped at 270 seconds and ends after 60 seconds of silence, so a four-minute demo has little spare time inside one call. The written guide has no such cap and is the dependable fallback.
 - The tour reads and outlines; it cannot press, save or edit. Document assistance in the demo is the existing review and employment pages and their tabs; it does not open a stage-2 flow.
 - Pressing Escape while focus is elsewhere inside Myra's panel may also minimise the panel.
 - Nothing about a tour is kept: reloading the page ends it.

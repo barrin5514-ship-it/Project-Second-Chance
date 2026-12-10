@@ -218,7 +218,7 @@ describe('the owner steps document', () => {
   });
 
   it('explains the call caps and the rollback', () => {
-    expect(stage3).toMatch(/150 seconds/);
+    expect(stage3).toMatch(/270 seconds/);
     expect(stage3).toMatch(/60 seconds/);
     expect(stage3).toMatch(/### 6\.\d Rollback/);
   });
