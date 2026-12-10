@@ -81,6 +81,17 @@ export default function PageGuidance(): JSX.Element {
 
   const { stop: stopSpeech } = speech;
 
+  // A different page has different steps: start it at its own first one.
+  useEffect(() => {
+    stopSpeech();
+    setStepIndex(0);
+    setMode((current) => {
+      if (current !== 'completed') return current;
+      previousModeRef.current = 'independent'; // no focus jump on a page change
+      return 'independent';
+    });
+  }, [pathname, stopSpeech]);
+
   const choose = (next: 'guided' | 'independent') => {
     stopSpeech();
     setMode(next);

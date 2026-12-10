@@ -10,7 +10,7 @@ import { subscribeSessionChange } from '../session/sessionSignal';
 import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
 import { clearGuidedGoal, startGuidedGoal } from '../myra/guidedGoalStore';
-import { detectGoal, GUIDED_COPY } from '../myra/guidedGoals';
+import { detectGoal, GUIDED_COPY, recordIsOnlyTheReason } from '../myra/guidedGoals';
 import GuidedPlan from './GuidedPlan';
 import { detectOutsideStatement, type OutsideStep } from '../myra/myraOutsideActivity';
 import MyraResources from '../legal/MyraResources';
@@ -314,8 +314,9 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       await askAbout([step]);
       return;
     }
+    const goal = asksForDecision(question) ? null : detectGoal(question);
     const topics = detectResourceTopics(question);
-    if (topics.length > 0) {
+    if (topics.length > 0 && !(goal === 'employment' && recordIsOnlyTheReason(question, topics))) {
       setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: copy.resourcesListed }]);
       setQuery('');
       setError(null);
@@ -329,7 +330,6 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       setCourtAsked(true);
       return;
     }
-    const goal = asksForDecision(question) ? null : detectGoal(question);
     if (goal !== null) {
       replyGeneration.current += 1;
       setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: GUIDED_COPY[lang].replied }]);

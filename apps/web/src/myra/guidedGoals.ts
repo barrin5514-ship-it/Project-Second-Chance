@@ -302,3 +302,16 @@ export function detectGoal(text: string): GoalId | null {
   if (ASKS_ABOUT_PAPER.test(value)) return 'document';
   return null;
 }
+
+/** Words that make the record itself the thing asked about. */
+const RECORD_IS_THE_REQUEST =
+  /\bbackground (?:check|report)s?\b|\bexpung\w*|\b(?:seal|sealed|clear|clean) (?:my )?record\b|\bantecedentes penales\b|\b(?:borrar|limpiar|eliminar|sellar|revisar) (?:mis antecedentes|mi (?:record|expediente))\b|\b(?:revision|verificacion) de antecedentes\b/;
+
+/**
+ * Whether a record is only named as the reason work is hard to find, so the
+ * work guide should answer rather than a list of places about records.
+ */
+export function recordIsOnlyTheReason(text: string, topics: readonly string[]): boolean {
+  const said = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return topics.length === 1 && topics[0] === 'records' && !RECORD_IS_THE_REQUEST.test(said);
+}

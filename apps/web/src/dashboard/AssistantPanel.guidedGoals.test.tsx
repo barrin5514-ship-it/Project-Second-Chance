@@ -144,3 +144,29 @@ describe('what a guide must not take over', () => {
     expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull();
   });
 });
+
+// MYRA-01: a record named as the reason is part of the work problem, in both languages.
+describe('work trouble that names a record', () => {
+  it('guides in Spanish, with no request for places', async () => {
+    panel('es');
+    await say('Tengo problemas para encontrar trabajo por mis antecedentes. Necesito ayuda.', 'es');
+    expect(within(guide()).getByText(/qué pasó más recientemente/i)).toBeInTheDocument();
+    expect(screen.queryByText(/estos lugares podrían ayudar/i)).toBeNull();
+  });
+
+  it('guides in English too', async () => {
+    panel();
+    await say("I can't find a job because of my record and I need help");
+    expect(within(guide()).getByText(/what happened most recently/i)).toBeInTheDocument();
+  });
+
+  it.each([
+    'How do I expunge my record so I can get a job?',
+    'I need a background check because I cannot find work',
+  ])('still lists places when the record itself is the request: %s', async (text) => {
+    panel();
+    await say(text);
+    expect(await screen.findByText(/here are places that may help/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull();
+  });
+});
