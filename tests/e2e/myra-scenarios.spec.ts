@@ -40,14 +40,14 @@ for (const size of [
       await guide(page).getByRole('button', { name: 'An employer sent me a notice about my background' }).click();
       await stepButton(page, 0).click();
       await expect(page).toHaveURL(/\/dashboard\/employment-notice$/);
-      // The remaining steps are still in reach, without asking again.
-      await expect(guide(page)).toBeVisible();
-      await expect(guide(page).getByText('Opened')).toBeVisible();
-      await stepButton(page, 2).click();
+      // The next step is on the page itself, without asking again.
+      await expect(guide(page).getByText('Step 2 of 4', { exact: false })).toBeVisible();
+      await guide(page).getByRole('button', { name: 'Done here, show the next step' }).click();
+      await guide(page).getByRole('button', { name: 'Open Action plan' }).click();
       await expect(page).toHaveURL(/\/dashboard\/action-plan$/);
-      await expect(guide(page)).toBeVisible();
-      await stepButton(page, 3).click();
+      await guide(page).getByRole('button', { name: 'Open Legal Support Center' }).click();
       await expect(page).toHaveURL(/\/dashboard\/legal-support$/);
+      await expect(guide(page)).toContainText('That was the last step.');
     });
 
     test('Sofia: the same in Spanish', async ({ page }) => {
@@ -60,7 +60,7 @@ for (const size of [
       await expect(guide(page)).toContainText('no es asesoría legal');
       await stepButton(page, 0).click();
       await expect(page).toHaveURL(/\/dashboard\/employment-notice$/);
-      await expect(guide(page)).toBeVisible();
+      await expect(guide(page).getByText('Paso 2 de 3', { exact: false })).toBeVisible();
     });
 
     test('Marcus: reaches the practice case, its timeline and the report preview', async ({ page }) => {
@@ -73,7 +73,7 @@ for (const size of [
       await expect(page).toHaveURL(/\/dashboard\/case-review$/);
       await page.getByRole('button', { name: 'Open the practice case' }).click();
       await expect(page.getByRole('heading', { level: 3, name: 'Timeline' })).toBeVisible();
-      await expect(guide(page)).toBeVisible();
+      await expect(guide(page).getByText('Step 2 of 3', { exact: false })).toBeVisible();
       await page.getByRole('button', { name: 'Preview the report' }).click();
       await expect(page.getByRole('heading', { name: 'Report preview' })).toBeVisible();
     });

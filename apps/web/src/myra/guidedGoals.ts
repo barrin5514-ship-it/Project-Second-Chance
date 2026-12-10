@@ -34,6 +34,9 @@ export interface GuidedCopy {
   readonly opened: string;
   readonly close: string;
   readonly changeAnswer: string;
+  readonly stepOf: (step: number, total: number) => string;
+  readonly showNext: string;
+  readonly lastStep: string;
   readonly professional: string;
   readonly nothingSaved: string;
   readonly pages: Partial<Record<LiveSection, string>>;
@@ -47,6 +50,9 @@ const EN: GuidedCopy = {
   opened: 'Opened',
   close: 'Close this guide',
   changeAnswer: 'Choose a different answer',
+  stepOf: (step, total) => `Step ${step} of ${total}`,
+  showNext: 'Done here, show the next step',
+  lastStep: 'That was the last step. Take your time, and come back to Myra if something else comes up.',
   professional:
     'A legal aid organization or a qualified lawyer can tell you what applies to you. Myra gives information, not legal advice.',
   nothingSaved: 'Opening a page saves and sends nothing. This demonstration uses made-up papers only.',
@@ -162,6 +168,9 @@ const ES: GuidedCopy = {
   opened: 'Abierto',
   close: 'Cerrar esta guía',
   changeAnswer: 'Elegir otra respuesta',
+  stepOf: (step, total) => `Paso ${step} de ${total}`,
+  showNext: 'Listo aquí, ver el siguiente paso',
+  lastStep: 'Ese fue el último paso. Tómese su tiempo y vuelva con Myra si surge algo más.',
   professional:
     'Una organización de ayuda legal o un abogado calificado puede decirle qué se aplica a usted. Myra da información; no es asesoría legal.',
   nothingSaved: 'Abrir una página no guarda ni envía nada. Esta demostración usa solo papeles inventados.',

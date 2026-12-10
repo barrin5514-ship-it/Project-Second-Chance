@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEve
 import ActionPlan from './ActionPlan';
 import { setCurrentPlan } from '../saveResume/currentPlan';
 import AssistantPanel from './AssistantPanel';
+import GuidedPlanBar from './GuidedPlanBar';
 import CourtResources from './CourtResources';
 import DashIcon, { type DashIconName } from './DashIcon';
 import AnamMyraPanel from '../myra/AnamMyraPanel';
@@ -700,6 +701,7 @@ export default function DashboardApp({
             <GuidanceAssistant currentView={view} navigate={navigate} initialMode={guidanceModeFromLocation()} />
             {view === 'settings' ? <Settings /> : null}
             {view === 'home' ? <HomeView go={go} /> : null}
+            {view !== 'home' && view !== 'assistant' ? <GuidedPlanBar lang={lang} /> : null}
             {demo.opened !== null && (view === 'review' || view === 'action-plan') ? (
               <p className="journey-boundary">
                 {documentCopy.showing(lang === 'es' ? demo.opened.titleEs : demo.opened.titleEn)}

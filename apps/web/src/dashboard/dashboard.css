@@ -2218,3 +2218,20 @@ a.dash-brand {
 .assistant-guide > button {
   justify-self: start;
 }
+
+/* The same guide's next step, on the page itself. */
+.assistant-guide-bar {
+  margin-bottom: 1rem;
+  background: #fff;
+}
+
+.assistant-guide-bar h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.assistant-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
