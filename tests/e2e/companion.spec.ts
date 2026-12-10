@@ -159,11 +159,14 @@ test.describe('Myra companion on a phone viewport', () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test('the account page create action can be brought clear of the expanded sheet', async ({ page }) => {
+  test('the sign-in page offers no live Myra, so nothing can cover its create action', async ({ page }) => {
+    // Phase 3 (2026-12-09): with nobody signed in, the account page offers no live
+    // session. The earlier risk (an expanded sheet covering the create action) cannot
+    // arise there; what remains to hold is that the action is reachable.
     await page.goto('/account');
     await expect(page.getByRole('heading', { name: /^create account$/i })).toBeVisible();
-    await page.getByRole('button', { name: 'Ask Myra' }).click();
-    await expect(companion(page)).toHaveAttribute('data-state', 'expanded');
+    await expect(page.getByRole('button', { name: 'Ask Myra' })).toHaveCount(0);
+    await expect(companion(page)).toBeHidden();
 
     const create = page.getByRole('button', { name: /create account/i });
     await create.scrollIntoViewIfNeeded();
