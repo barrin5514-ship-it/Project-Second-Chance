@@ -422,6 +422,14 @@
 .myra-companion[data-layout='sheet'][data-state='minimised'] .myra-companion-status {
   padding: 0.1rem 0.45rem;
   font-size: 0.66rem;
+  /* Longer words (Spanish: "Lista cuando usted quiera") must wrap inside the small minimised box, not run out of it. */
+  white-space: normal;
+  line-height: 1.2;
+  max-width: 100%;
+}
+
+.myra-companion:not([data-layout='docked'])[data-state='minimised'] .myra-companion-heading {
+  max-width: calc(100% - 0.9rem);
 }
 
 .myra-companion[data-layout='sheet'][data-state='minimised'] .myra-companion-heading:has(.myra-companion-status:not(.is-active)) {
