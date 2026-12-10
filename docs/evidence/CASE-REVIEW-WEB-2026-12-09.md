@@ -93,3 +93,32 @@ The client validates replies and treats anything else as `unavailable`, so these
 ## Provenance
 
 Scratch notes for the RED/GREEN numbers were kept in the session scratchpad while working; this file is the durable record. History is append-only: amend with a dated addendum rather than editing the table above.
+
+## Addendum 2026-12-10: independent review rounds and corrections (append-only)
+
+Commits on `feature/case-review-2026-12-09` after the web merge: `7c8ef7f`, `897ea77`, `199b8cd`, `230280f`, `83da923`,
+`56dcb58`, `59e3ca7`, `b820171`, `bbe22a5`, `5e39aa4`. All figures below are from runs recorded in the BGLAD state
+files and the overnight log; none is a claim about a later commit.
+
+| Round | Commit | Codex | Claude review | Findings |
+| --- | --- | --- | --- | --- |
+| 1 | `199b8cd`-era | CHANGES_REQUIRED | not run | CR-01 (screen did not send the session reference), CR-02 to CR-04 |
+| 2 | `199b8cd` | BLOCKED (time limit, no structured result) | not run | CR-05, CR-06 reproduced in Codex's log |
+| 3 | `83da923` | 4,119 tests and typecheck passed; CHANGES_REQUIRED | not run | CR-07, CR-08 |
+| 4 | `bbe22a5` | typecheck; 161 targeted and 1,497 broader tests passed; CHANGES_REQUIRED | ran: CHANGES_REQUIRED | CR-09, CR-10, CR-11 |
+| 5 | `5e39aa4` | pending at time of writing | pending | |
+
+Defect summary (all medium or lower, all test-first with the failure observed before the fix):
+CR-01 client/server session-reference contract; CR-05/06 text the PDF could not print; CR-07 non-breaking spaces bypassed
+ID/card checks; CR-08 PDF spacing differed from the approved preview; CR-09 separator variants (hyphen runs, dot, slash,
+underscore) bypassed ID/card checks; CR-10 a single over-long word was split in the PDF; CR-11 English-only forbidden
+wording scans (a verification gap: no Spanish copy was found to violate it).
+
+Other corrections: minified production build failure (esbuild temp-file removal on Windows; vendor chunk split, `56dcb58`);
+documents table not keyboard-reachable at 320 px (`59e3ca7`); Spanish status chip clipped in the minimised companion
+(`b820171`, CSS only, verified in a real browser, no automated test possible in jsdom).
+
+Limitations stated plainly: the Claude reviewer is the same model family as the author; Codex's full-suite run was
+interrupted in round 4 (targeted and broader thread-pool runs passed, a full-suite PASS on `bbe22a5` is not claimed);
+the timeline uses a reviewed fictional event index, not automatic extraction; F01 (provider-side 270 s limit) is an open
+owner decision.
