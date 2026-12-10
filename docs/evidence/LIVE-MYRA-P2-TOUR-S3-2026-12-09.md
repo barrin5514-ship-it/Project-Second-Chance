@@ -84,3 +84,13 @@ Each module followed: stub, tests written, run and observed failing, then implem
 - **Spanish** has not had human translation review.
 - **Stage 2.** Document assistance in the demo is the existing review and employment pages and their tabs; it does not open any stage 2 flow.
 - **Read-aloud** uses the browser's own voice only and was tested with a fake.
+
+## Verification results (appended 2026-12-09, after the last code change)
+
+Builder runs on the working tree equal to the commit before this file's final commit (only evidence text changed afterwards); not independent verification.
+
+- `npx vitest run` (whole repository, exit 0): 239 test files passed, 3591 tests passed, 0 failed (902 s).
+- `npm run typecheck`: 10 errors, all in `tests/e2e/accessibility.spec.ts` (known baseline, missing `@axe-core/playwright`). None in any file touched here.
+- `npm run build`: **fails for the known environmental reason**: `vite:esbuild-transpile ... esbuild-<hash>: Access is denied` when removing a temp file. Not a type or syntax error. `npx vite build --minify false --target esnext` (apps/web, output outside the repository) completed ("built in 2.08s"), so the sources bundle. Not claimed as a passing `npm run build`.
+- `npm run check:publication`: no prohibited content found.
+- Playwright was not run (brief). No live Anam call and no network call was made.
