@@ -56,4 +56,17 @@ describe('what a person may write in a correction', () => {
       note: 'too-long',
     });
   });
+
+  it('treats typographic dashes and quotes as plain ones, and refuses what the report cannot print (CR-05, CR-06)', () => {
+    const ok = checkCorrection(draft({ note: 'Moved to 2026‑03‑02 – see “notice”.' }));
+    expect(ok).toEqual({ ok: true, input: { note: 'Moved to 2026-03-02 - see "notice".' } });
+    expect(problems(checkCorrection(draft({ note: 'mark؜mark' })))).toEqual({ note: 'unsafe-characters' });
+    expect(problems(checkCorrection(draft({ note: 'id 123​45​6789' })))).toEqual({ note: 'unsafe-characters' });
+    expect(problems(checkCorrection(draft({ label: 'hearing 中文' })))).toEqual({ label: 'unsafe-characters' });
+    expect(problems(checkCorrection(draft({ label: 'hearing \u{1F600}' })))).toEqual({ label: 'unsafe-characters' });
+    expect(checkCorrection(draft({ label: 'Audiencia aplazada ¿dónde?' }))).toEqual({
+      ok: true,
+      input: { label: 'Audiencia aplazada ¿dónde?' },
+    });
+  });
 });

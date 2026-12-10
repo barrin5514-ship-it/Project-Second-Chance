@@ -690,6 +690,41 @@ describe('Case Review routes', () => {
     expect(ok.status).toBe(200);
   });
 
+  it('refuses hidden characters and anything the PDF cannot draw, and shows the same text everywhere (CR-05, CR-06)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-printable@example.test');
+    const opened = await openCase(agent, token, ref);
+    const base = `/api/case-review/${opened.caseId}`;
+    const path = `${base}/events/ev-notice-hearing-date`;
+    const put = (body: unknown) =>
+      mutation(agent, 'put', path, token, ref).set('Content-Type', 'application/json').send(body as object);
+
+    // Hidden characters, including U+061C (a bidirectional control) and zero-width ones between digits.
+    for (const note of ['mark؜mark', 'id 123​45​6789', 'x⁠y', 'x﻿y', 'x­y‍z']) {
+      expect({ note, status: (await put({ note })).status }).toEqual({ note, status: 400 });
+    }
+    // Characters the PDF cannot draw would print as "?" there while the preview showed them: refused instead.
+    for (const label of ['hearing 中文', 'hearing \u{1F600}', 'hearing Ж']) {
+      expect({ label, status: (await put({ label })).status }).toEqual({ label, status: 400 });
+    }
+
+    // Typographic dashes and quotes become plain ones, so what is shown is what is printed.
+    const saved = await put({ note: 'Moved to 2026‑03‑02 – see “notice”.' });
+    expect(saved.status).toBe(200);
+    expect((saved.body as { corrected: { note: string } }).corrected.note).toBe('Moved to 2026-03-02 - see "notice".');
+    // Accented Spanish and Latin-1 text are kept as written.
+    expect((await put({ label: 'Audiencia aplazada ¿dónde?' })).status).toBe(200);
+
+    for (const lang of ['en', 'es']) {
+      const preview = await mutation(agent, 'post', `${base}/report/preview?lang=${lang}`, token, ref);
+      expect(preview.status).toBe(200);
+      const sections = (preview.body as { sections: Array<{ title: string; lines: string[] }> }).sections;
+      for (const text of sections.flatMap((section) => [section.title, ...section.lines])) {
+        expect(text).toMatch(/^[\x20-\x7e -ÿ]*$/);
+      }
+    }
+  });
+
   it('keeps report preview, approval and download account-scoped', async () => {
     const h = harness();
     const alice = await registerAndLogin(h, 'case-review-report-alice@example.test');

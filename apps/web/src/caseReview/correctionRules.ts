@@ -28,11 +28,21 @@ export const NOTE_MAX = 500;
 const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
 /** A line break is fine in a note; every other control character is not. */
 const HIDDEN_EXCEPT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
+/** Typographic dashes and quotes become plain ones (the server does the same); the report prints Latin-1 only. */
+const DASHES = /[‐-―−]/g;
+const SINGLE_QUOTES = /[‘’‚‛]/g;
+const DOUBLE_QUOTES = /[“”„‟]/g;
+const PRINTABLE = /^[\x20-\x7e -ÿ\n]*$/;
+/** Soft hyphen is Latin-1 but invisible. */
+const INVISIBLE_LATIN1 = /­/;
+const plainText = (text: string): string =>
+  text.replace(DASHES, '-').replace(SINGLE_QUOTES, "'").replace(DOUBLE_QUOTES, '"');
 const SSN_LIKE = /(?<!\d)\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)/;
 const CARD_LIKE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/;
 
 function problemWith(text: string, multiline: boolean, max: number): CorrectionProblem | null {
-  if ((multiline ? HIDDEN_EXCEPT_NEWLINE : HIDDEN).test(text)) return 'unsafe-characters';
+  if ((multiline ? HIDDEN_EXCEPT_NEWLINE : HIDDEN).test(text) || INVISIBLE_LATIN1.test(text)) return 'unsafe-characters';
+  if (!PRINTABLE.test(plainText(text))) return 'unsafe-characters';
   if (text.length > max) return 'too-long';
   if (SSN_LIKE.test(text) || CARD_LIKE.test(text)) return 'looks-like-id-number';
   return null;
@@ -49,8 +59,8 @@ function realDate(value: string): boolean {
 
 export function checkCorrection(draft: CorrectionDraft): CorrectionCheck {
   const date = draft.date.trim();
-  const label = draft.label.trim();
-  const note = draft.note.replace(/\r\n?/g, '\n').trim();
+  const label = plainText(draft.label).trim();
+  const note = plainText(draft.note).replace(/\r\n?/g, '\n').trim();
   const problems: Extract<CorrectionCheck, { ok: false }>['problems'] = {};
 
   if (date !== '' && !realDate(date)) problems.date = 'bad-date';

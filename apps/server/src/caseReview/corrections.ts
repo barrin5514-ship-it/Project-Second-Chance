@@ -44,6 +44,14 @@ const CARD_RE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/u;
 // stored break could not be drawn. Every other control character is still refused.
 const NOTE_CONTROL_RE = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]/u;
 const LINE_BREAK_RUN_RE = /\s*[\r\n]+\s*/gu;
+// Typographic dashes and quotes the person may paste in become plain ones, so the text they see, approve and
+// download is the same. Everything else outside printable ASCII and Latin-1 (what the PDF can draw) is refused.
+const DASH_RE = /[‐-―−]/gu;
+const SINGLE_QUOTE_RE = /[‘’‚‛]/gu;
+const DOUBLE_QUOTE_RE = /[“”„‟]/gu;
+const PRINTABLE_RE = /^[\x20-\x7e -ÿ]*$/u;
+// Characters with no visible form, in addition to the control ranges above (soft hyphen is Latin-1 but invisible).
+const HIDDEN_RE = /[­؜​-‏‪-‮⁠⁦-⁩﻿]/u;
 
 interface CorrectionRow {
   owner_id: string;
@@ -106,8 +114,10 @@ function isWellFormedText(value: string): boolean {
 
 function safeText(input: string, max: number, multiline = false): string | null {
   if (!isWellFormedText(input)) return null;
-  if ((multiline ? NOTE_CONTROL_RE : CONTROL_RE).test(input) || BIDI_RE.test(input)) return null;
-  const value = multiline ? input.replace(LINE_BREAK_RUN_RE, ' ') : input;
+  if ((multiline ? NOTE_CONTROL_RE : CONTROL_RE).test(input) || BIDI_RE.test(input) || HIDDEN_RE.test(input)) return null;
+  const plain = input.replace(DASH_RE, '-').replace(SINGLE_QUOTE_RE, "'").replace(DOUBLE_QUOTE_RE, '"');
+  const value = multiline ? plain.replace(LINE_BREAK_RUN_RE, ' ') : plain;
+  if (!PRINTABLE_RE.test(value)) return null;
   if (SSN_RE.test(value) || CARD_RE.test(value)) return null;
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.length > max) return null;
