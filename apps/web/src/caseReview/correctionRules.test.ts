@@ -69,4 +69,17 @@ describe('what a person may write in a correction', () => {
       input: { label: 'Audiencia aplazada ¿dónde?' },
     });
   });
+
+  it('sees ID-like numbers separated by non-breaking spaces (CR-07)', () => {
+    expect(problems(checkCorrection(draft({ note: 'id 123 45 6789' })))).toEqual({ note: 'looks-like-id-number' });
+    expect(problems(checkCorrection(draft({ note: 'card 4111 1111 1111 1111' })))).toEqual({ note: 'looks-like-id-number' });
+    expect(problems(checkCorrection(draft({ label: 'id 123   45  6789' })))).toEqual({ label: 'looks-like-id-number' });
+  });
+
+  it('sends one canonical spacing, as the server stores it (CR-08)', () => {
+    expect(checkCorrection(draft({ label: 'Marker  A  B', note: 'Room  4 east;   second  floor' }))).toEqual({
+      ok: true,
+      input: { label: 'Marker A B', note: 'Room 4 east; second floor' },
+    });
+  });
 });

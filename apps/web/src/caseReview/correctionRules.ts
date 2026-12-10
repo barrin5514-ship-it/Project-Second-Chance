@@ -40,11 +40,14 @@ const plainText = (text: string): string =>
 const SSN_LIKE = /(?<!\d)\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)/;
 const CARD_LIKE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/;
 
+/** Every kind of space (including non-breaking) and line break is one space, as the server stores it. */
+const oneSpaced = (text: string): string => text.replace(/\s+/g, ' ');
+
 function problemWith(text: string, multiline: boolean, max: number): CorrectionProblem | null {
   if ((multiline ? HIDDEN_EXCEPT_NEWLINE : HIDDEN).test(text) || INVISIBLE_LATIN1.test(text)) return 'unsafe-characters';
   if (!PRINTABLE.test(plainText(text))) return 'unsafe-characters';
   if (text.length > max) return 'too-long';
-  if (SSN_LIKE.test(text) || CARD_LIKE.test(text)) return 'looks-like-id-number';
+  if (SSN_LIKE.test(oneSpaced(text)) || CARD_LIKE.test(oneSpaced(text))) return 'looks-like-id-number';
   return null;
 }
 
@@ -59,14 +62,17 @@ function realDate(value: string): boolean {
 
 export function checkCorrection(draft: CorrectionDraft): CorrectionCheck {
   const date = draft.date.trim();
-  const label = plainText(draft.label).trim();
-  const note = plainText(draft.note).replace(/\r\n?/g, '\n').trim();
+  // Checked as typed (so a stray control character is still seen), saved with one canonical spacing.
+  const labelTyped = plainText(draft.label).trim();
+  const noteTyped = plainText(draft.note).replace(/\r\n?/g, '\n').trim();
+  const label = oneSpaced(labelTyped);
+  const note = oneSpaced(noteTyped);
   const problems: Extract<CorrectionCheck, { ok: false }>['problems'] = {};
 
   if (date !== '' && !realDate(date)) problems.date = 'bad-date';
-  const labelProblem = label === '' ? null : problemWith(label, false, LABEL_MAX);
+  const labelProblem = labelTyped === '' ? null : problemWith(labelTyped, false, LABEL_MAX);
   if (labelProblem !== null) problems.label = labelProblem;
-  const noteProblem = note === '' ? null : problemWith(note, true, NOTE_MAX);
+  const noteProblem = noteTyped === '' ? null : problemWith(noteTyped, true, NOTE_MAX);
   if (noteProblem !== null) problems.note = noteProblem;
 
   if (Object.keys(problems).length > 0) return { ok: false, problems };

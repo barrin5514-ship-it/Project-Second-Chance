@@ -43,7 +43,9 @@ const CARD_RE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/u;
 // A note may have line breaks. They are stored as single spaces: the report is drawn line by line and a
 // stored break could not be drawn. Every other control character is still refused.
 const NOTE_CONTROL_RE = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]/u;
-const LINE_BREAK_RUN_RE = /\s*[\r\n]+\s*/gu;
+// Every kind of space, including non-breaking ones, and line breaks, become one ordinary space BEFORE the
+// ID-number and card checks, and before storage, so what is checked, stored, previewed and printed is one text.
+const WHITESPACE_RUN_RE = /\s+/gu;
 // Typographic dashes and quotes the person may paste in become plain ones, so the text they see, approve and
 // download is the same. Everything else outside printable ASCII and Latin-1 (what the PDF can draw) is refused.
 const DASH_RE = /[\u2010-\u2015\u2212]/gu;
@@ -116,7 +118,7 @@ function safeText(input: string, max: number, multiline = false): string | null 
   if (!isWellFormedText(input)) return null;
   if ((multiline ? NOTE_CONTROL_RE : CONTROL_RE).test(input) || BIDI_RE.test(input) || HIDDEN_RE.test(input)) return null;
   const plain = input.replace(DASH_RE, '-').replace(SINGLE_QUOTE_RE, "'").replace(DOUBLE_QUOTE_RE, '"');
-  const value = multiline ? plain.replace(LINE_BREAK_RUN_RE, ' ') : plain;
+  const value = plain.replace(WHITESPACE_RUN_RE, ' ');
   if (!PRINTABLE_RE.test(value)) return null;
   if (SSN_RE.test(value) || CARD_RE.test(value)) return null;
   const trimmed = value.trim();

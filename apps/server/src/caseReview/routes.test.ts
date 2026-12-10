@@ -756,6 +756,48 @@ describe('Case Review routes', () => {
     }
   });
 
+  it('refuses ID-like numbers separated by non-breaking spaces (CR-07)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-nbsp@example.test');
+    const opened = await openCase(agent, token, ref);
+    const path = `/api/case-review/${opened.caseId}/events/ev-notice-hearing-date`;
+    for (const note of ['id 123 45 6789', 'card 4111 1111 1111 1111', 'id 123   45  6789']) {
+      const response = await mutation(agent, 'put', path, token, ref).set('Content-Type', 'application/json').send({ note });
+      expect({ note, status: response.status }).toEqual({ note, status: 400 });
+    }
+  });
+
+  it('keeps one canonical spacing in the stored text, the preview, the digest and the PDF (CR-08)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-spacing@example.test');
+    const opened = await openCase(agent, token, ref);
+    const base = `/api/case-review/${opened.caseId}`;
+    const json = { 'Content-Type': 'application/json' };
+    const saved = await mutation(agent, 'put', `${base}/events/ev-notice-hearing-date`, token, ref)
+      .set(json)
+      .send({ label: 'Marker  A  B', note: 'Room  4 east;   second  floor' });
+    expect(saved.status).toBe(200);
+    const stored = saved.body as { corrected: { label: string; note: string } };
+    expect(stored.corrected).toMatchObject({ label: 'Marker A B', note: 'Room 4 east; second floor' });
+
+    for (const lang of ['en', 'es']) {
+      const preview = await mutation(agent, 'post', `${base}/report/preview?lang=${lang}`, token, ref);
+      const body = preview.body as { digest: string; sections: Array<{ title: string; lines: string[] }> };
+      // Every previewed string already has the spacing the PDF will print, so approving it approves the PDF.
+      for (const text of body.sections.flatMap((section) => [section.title, ...section.lines])) {
+        expect(text).toBe(text.split(/\s+/u).filter((word) => word.length > 0).join(' '));
+      }
+      await mutation(agent, 'post', `${base}/report/approve`, token, ref).set(json).send({ digest: body.digest });
+      const pdf = await read(agent, `${base}/report.pdf?lang=${lang}&digest=${body.digest}`);
+      expect(pdf.status).toBe(200);
+      const outcome = await extractPdf(new Uint8Array(pdf.body as Buffer));
+      if (outcome.status !== 'ready') throw new Error('expected a readable report PDF');
+      const printed = outcome.pages.map((page) => page.text).join(' ').replace(/\s+/gu, ' ');
+      expect(printed).toContain('Marker A B');
+      expect(printed).toContain('Room 4 east; second floor');
+    }
+  });
+
   it('keeps report preview, approval and download account-scoped', async () => {
     const h = harness();
     const alice = await registerAndLogin(h, 'case-review-report-alice@example.test');

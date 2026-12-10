@@ -214,10 +214,18 @@ export function buildReport(view: CaseReviewView, lang: CaseReviewLang): BuiltRe
     ],
   });
 
+  // The PDF is drawn word by word with single spaces, so the previewed, digested and printed text must already
+  // have that spacing: approving the preview then approves exactly what is printed.
+  const canonical = (text: string): string => text.split(/\s+/u).filter((word) => word.length > 0).join(' ');
+  const settled: ReportSection[] = sections.map((section) => ({
+    ...section,
+    title: canonical(section.title),
+    lines: section.lines.map(canonical),
+  }));
   const digest = createHash('sha256')
-    .update(JSON.stringify({ schema: 'psc-case-review-report/1', lang, sections }))
+    .update(JSON.stringify({ schema: 'psc-case-review-report/1', lang, sections: settled }))
     .digest('hex');
-  return { digest, lang, sections };
+  return { digest, lang, sections: settled };
 }
 
 const PAGE_WIDTH = 612;
