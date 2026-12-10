@@ -144,6 +144,11 @@ const SPANISH_MATCHES: Record<'notice' | 'help' | 'next', RegExp> = {
 const DECISION_ES =
   /elegib|calific|tengo derecho|plazo|fecha l[ií]mite|cu[aá]nto tiempo|voy a ganar|ganar[eé]?\b|resultado|posibilidad|probabilidad|garant/i;
 
+/** A question that asks for a decision Myra never makes (eligibility, deadlines, outcomes). */
+export function asksForDecision(question: string): boolean {
+  return DECISION.test(question) || DECISION_ES.test(question);
+}
+
 function wait(ms: number): Promise<void> {
   return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 }
@@ -170,7 +175,7 @@ function respond(input: MyraConversationInput): MyraConversationReply {
     simulated: true as const,
   };
   // Both lists apply whatever the screen language: people mix languages.
-  if (DECISION.test(question) || DECISION_ES.test(question)) {
+  if (asksForDecision(question)) {
     return {
       ...base,
       text: spanish ? SPANISH.refusal : FALLBACK_TEXT,

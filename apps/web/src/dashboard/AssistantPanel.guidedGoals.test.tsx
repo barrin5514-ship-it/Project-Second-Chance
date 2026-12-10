@@ -1,0 +1,146 @@
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import AssistantPanel from './AssistantPanel';
+import { createSimulatedConversationClient } from '../myra/myraConversationClient';
+import { clearGuidedGoal } from '../myra/guidedGoalStore';
+import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
+import { announceSessionChange } from '../session/sessionSignal';
+import { setAppNavigator } from '../shell/appNavigation';
+
+const JORDAN = "Myra, I'm having trouble finding employment because of my background. Can you help me?";
+const SOFIA = 'Myra, necesito ayuda para entender este documento.';
+const MARCUS = "Myra, I have several court documents and I don't understand how everything fits together.";
+
+const client = () => createSimulatedConversationClient({ delayMs: 0 });
+
+function panel(lang: 'en' | 'es' = 'en') {
+  setLanguage(lang);
+  return render(<AssistantPanel conversation={client()} />);
+}
+
+async function say(text: string, lang: 'en' | 'es' = 'en') {
+  await userEvent.type(screen.getByRole('textbox'), text);
+  await userEvent.click(screen.getByRole('button', { name: lang === 'es' ? /^enviar$/i : /^send$/i }));
+}
+
+const guide = () => screen.getByRole('region', { name: /step by step|paso a paso/i });
+
+// Stands in for the shell, which swaps the page without reloading.
+let removeNavigator = () => {};
+
+beforeEach(() => {
+  resetLanguageForTests();
+  removeNavigator = setAppNavigator((path) => {
+    window.history.pushState({}, '', path);
+    return true;
+  });
+  window.history.pushState({}, '', '/dashboard/assistant');
+});
+
+afterEach(() => {
+  cleanup();
+  removeNavigator();
+  clearGuidedGoal();
+  setLanguage('en');
+  resetLanguageForTests();
+});
+
+describe('Jordan: employment and reentry', () => {
+  it('asks what happened instead of giving a generic reply', async () => {
+    panel();
+    await say(JORDAN);
+    expect(within(guide()).getByText(/what happened most recently/i)).toBeInTheDocument();
+    expect(within(guide()).getByRole('button', { name: /an employer sent me a notice/i })).toBeInTheDocument();
+    expect(within(guide()).getByRole('button', { name: /keep getting turned down/i })).toBeInTheDocument();
+    expect(screen.queryByText(/many offer free first conversations/i)).toBeNull();
+  });
+
+  it('turns one answer into ordered steps and opens the page the person picks', async () => {
+    panel();
+    await say(JORDAN);
+    await userEvent.click(within(guide()).getByRole('button', { name: /an employer sent me a notice/i }));
+    const steps = within(guide()).getAllByRole('listitem');
+    expect(steps.length).toBeGreaterThanOrEqual(3);
+    expect(steps[0]!.textContent).toMatch(/notice/i);
+    expect(within(guide()).getByText(/not legal advice/i)).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/dashboard/assistant'); // nothing moved on its own
+    await userEvent.click(within(steps[0]!).getByRole('button', { name: /^open/i }));
+    expect(window.location.pathname).toBe('/dashboard/employment-notice');
+    expect(within(guide()).getAllByRole('listitem')[0]!.textContent).toMatch(/opened/i);
+  });
+
+  it('keeps the steps on the next page, without asking again', async () => {
+    const first = panel();
+    await say(JORDAN);
+    await userEvent.click(within(guide()).getByRole('button', { name: /keep getting turned down/i }));
+    first.unmount();
+    panel();
+    expect(within(guide()).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2);
+    expect(within(guide()).queryByText(/what happened most recently/i)).toBeNull();
+  });
+
+  it('forgets the steps when the account changes', async () => {
+    panel();
+    await say(JORDAN);
+    act(() => announceSessionChange());
+    await waitFor(() => expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull());
+  });
+
+  it('can be closed by the person', async () => {
+    panel();
+    await say(JORDAN);
+    await userEvent.click(within(guide()).getByRole('button', { name: /close this guide/i }));
+    expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull();
+  });
+});
+
+describe('Sofia: Spanish document help', () => {
+  it('asks in Spanish what kind of paper it is and gives Spanish steps', async () => {
+    panel('es');
+    await say(SOFIA, 'es');
+    expect(within(guide()).getByText(/qué tipo de papel/i)).toBeInTheDocument();
+    await userEvent.click(within(guide()).getByRole('button', { name: /de un empleador/i }));
+    const text = guide().textContent ?? '';
+    expect(text).toMatch(/abrir/i);
+    expect(text).toMatch(/no es asesoría legal/i);
+    expect(text).not.toMatch(/\bopen\b|\bsteps\b|legal advice/i);
+    await userEvent.click(within(within(guide()).getAllByRole('listitem')[0]!).getByRole('button', { name: /^abrir/i }));
+    expect(window.location.pathname).toBe('/dashboard/employment-notice');
+  });
+});
+
+describe('Marcus: court papers', () => {
+  it('leads to Case Review and says the timeline was prepared, not read from files', async () => {
+    panel();
+    await say(MARCUS);
+    expect(within(guide()).getByText(/what would help most/i)).toBeInTheDocument();
+    await userEvent.click(within(guide()).getByRole('button', { name: /what happened, in order/i }));
+    expect(guide().textContent).toMatch(/prepared in advance from made-up papers/i);
+    expect(guide().textContent).toMatch(/not read from your files/i);
+    await userEvent.click(within(within(guide()).getAllByRole('listitem')[0]!).getByRole('button', { name: /^open/i }));
+    expect(window.location.pathname).toBe('/dashboard/case-review');
+  });
+});
+
+describe('what a guide must not take over', () => {
+  it('still refuses to decide eligibility', async () => {
+    panel();
+    await say('Am I eligible for a job with my record?');
+    expect(await screen.findByText(/cannot decide eligibility/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull();
+  });
+
+  it('puts urgent words first', async () => {
+    panel();
+    await say('I lost my job because of my record and I want to kill myself');
+    expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull();
+  });
+
+  it('leaves a plain request for court records to the court records help', async () => {
+    panel();
+    await say('How do I find my court records?');
+    expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull();
+  });
+});

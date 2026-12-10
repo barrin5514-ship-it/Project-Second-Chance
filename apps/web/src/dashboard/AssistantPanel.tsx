@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
+  asksForDecision,
   createSimulatedConversationClient,
   SIMULATED_PROVIDER_ID,
   type MyraConversationClient,
@@ -8,6 +9,9 @@ import {
 import { subscribeSessionChange } from '../session/sessionSignal';
 import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
+import { clearGuidedGoal, startGuidedGoal } from '../myra/guidedGoalStore';
+import { detectGoal, GUIDED_COPY } from '../myra/guidedGoals';
+import GuidedPlan from './GuidedPlan';
 import { detectOutsideStatement, type OutsideStep } from '../myra/myraOutsideActivity';
 import MyraResources from '../legal/MyraResources';
 import { detectNavigationRequest } from '../myra/myraNavigationRequest';
@@ -295,6 +299,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       // Housing links stay within reach when the urgent words are about a home.
       setResourceTopics(mentionsHome(question) ? ['housing'] : []);
       setCourtAsked(false);
+      clearGuidedGoal();
       // A live call stops sending the microphone; these words never go to it.
       reportWrittenConcern(concern);
       showUrgentHelp(concern);
@@ -322,6 +327,16 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       setQuery('');
       setError(null);
       setCourtAsked(true);
+      return;
+    }
+    const goal = asksForDecision(question) ? null : detectGoal(question);
+    if (goal !== null) {
+      replyGeneration.current += 1;
+      setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: GUIDED_COPY[lang].replied }]);
+      setQuery('');
+      setError(null);
+      setBusy(false);
+      startGuidedGoal(goal);
       return;
     }
     const generation = replyGeneration.current;
@@ -453,6 +468,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         </p>
       ) : null}
 
+      <GuidedPlan lang={lang} />
       <form className="assistant-chat" aria-label={copy.formLabel} onSubmit={(event) => void submit(event)}>
         <label htmlFor={inputId}>{copy.inputLabel}</label>
         <div className="assistant-chat-row">
