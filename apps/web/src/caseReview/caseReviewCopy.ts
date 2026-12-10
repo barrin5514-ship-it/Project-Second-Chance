@@ -54,7 +54,7 @@ const en = {
   // Documents
   documentsIntro: 'These are the papers in the practice case.',
   documentColumns: { title: 'Paper', pages: 'Pages', type: 'Kind of paper', number: 'Case number', court: 'Court' },
-  notRead: 'Not found',
+  notRead: 'Not recorded',
   documentTypes: {
     'court-notice': 'Court notice',
     'court-order': 'Court order',
@@ -205,7 +205,7 @@ const es: CaseReviewCopy = {
   },
   documentsIntro: 'Estos son los papeles del caso de práctica.',
   documentColumns: { title: 'Papel', pages: 'Páginas', type: 'Tipo de papel', number: 'Número de caso', court: 'Tribunal' },
-  notRead: 'No se encontró',
+  notRead: 'No registrado',
   documentTypes: {
     'court-notice': 'Aviso del tribunal',
     'court-order': 'Orden del tribunal',

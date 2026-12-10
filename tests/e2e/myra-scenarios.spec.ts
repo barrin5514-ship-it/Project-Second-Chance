@@ -79,3 +79,23 @@ for (const size of [
     });
   });
 }
+
+// CR-15: in Spanish the longer status words ran under the close button.
+for (const size of [
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'phone', width: 375, height: 700 },
+]) {
+  test(`${size.name}: the Spanish status never sits under the close button`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto('/legal');
+    await page.getByRole('button', { name: /español/i }).first().click();
+    const host = page.locator('[data-myra-companion]');
+    await expect(host).toHaveAttribute('data-state', 'minimised');
+    const chip = (await host.locator('.myra-companion-status').boundingBox())!;
+    const close = (await host.locator('.myra-companion-close').boundingBox())!;
+    const apart =
+      chip.x + chip.width <= close.x || close.x + close.width <= chip.x ||
+      chip.y + chip.height <= close.y || close.y + close.height <= chip.y;
+    expect(apart, 'status chip clear of the close button').toBe(true);
+  });
+}
