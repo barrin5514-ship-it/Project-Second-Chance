@@ -8,6 +8,15 @@ export default defineConfig({
   build: {
     outDir: resolve(__dirname, 'dist/web'),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        // Keep third-party code in its own chunk. Windows builds failed (esbuild could not delete its temp file
+        // for any chunk over 1 MiB before minifying, "Access is denied"); smaller chunks never use that path.
+        manualChunks(id: string): string | undefined {
+          return id.includes('node_modules') ? 'vendor' : undefined;
+        },
+      },
+    },
   },
   server: {
     host: '127.0.0.1',
