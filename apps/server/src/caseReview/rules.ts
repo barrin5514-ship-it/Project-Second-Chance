@@ -114,12 +114,10 @@ function issueWithSource(input: {
     severity: 'review',
     titleEn: input.titleEn,
     titleEs: input.titleEs,
-    explanationEn: verified
-      ? input.explanationEn
-      : `${input.explanationEn} ${CASE_REVIEW_COPY.noSourceEn}`,
-    explanationEs: verified
-      ? input.explanationEs
-      : `${input.explanationEs} ${CASE_REVIEW_COPY.noSourceEs}`,
+    // The "no verified source" sentence is NOT added here: the screen and the report each add it once, in one
+    // place, so it is never printed twice (CR-13).
+    explanationEn: input.explanationEn,
+    explanationEs: input.explanationEs,
     evidence: Object.freeze([...input.evidence]),
     citations: Object.freeze(citations),
     citationStatus: verified ? 'verified-source' : 'none-available',
@@ -166,7 +164,9 @@ function caseNumberMismatch(input: CaseRuleInput): CaseReviewIssue[] {
     seen.add(statement.value);
     issues.push(
       issueWithSource({
-        id: `issue-case-number-mismatch-${statement.value}`,
+        // Opaque: an ordinal, never a value read from a document (CR-12). Concern ids reach the screen's
+        // control names and Myra's tool results.
+        id: `issue-case-number-mismatch-${issues.length + 1}`,
         ruleId: 'case-number-mismatch',
         titleEn: copy.titleEn,
         titleEs: copy.titleEs,
@@ -206,11 +206,10 @@ function duplicateDocuments(input: CaseRuleInput): CaseReviewIssue[] {
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     const first = group[0]!;
-    const sha256 = first.sha256;
     const copy = CASE_REVIEW_COPY.issues['duplicate-document'];
     issues.push(
       issueWithSource({
-        id: `issue-duplicate-document-${sha256.slice(0, 12)}`,
+        id: `issue-duplicate-document-${issues.length + 1}`,
         ruleId: 'duplicate-document',
         titleEn: copy.titleEn,
         titleEs: copy.titleEs,
@@ -278,7 +277,7 @@ function sequenceAnomaly(input: CaseRuleInput): CaseReviewIssue[] {
     if (documentDate.date >= referenceDate.date) continue;
     issues.push(
       issueWithSource({
-        id: `issue-sequence-anomaly-${dependency.documentId}-${dependency.reliesOnDocumentId}`,
+        id: `issue-sequence-anomaly-${issues.length + 1}`,
         ruleId: 'sequence-anomaly',
         titleEn: copy.titleEn,
         titleEs: copy.titleEs,

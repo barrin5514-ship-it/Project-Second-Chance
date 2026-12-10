@@ -241,8 +241,30 @@ describe('deterministic Case Review rules', () => {
     const duplicate = issues.find((issue) => issue.ruleId === 'duplicate-document')!;
     expect(duplicate.citations).toEqual([]);
     expect(duplicate.citationStatus).toBe('none-available');
-    expect(duplicate.explanationEn).toContain(CASE_REVIEW_COPY.noSourceEn);
-    expect(duplicate.explanationEs).toContain(CASE_REVIEW_COPY.noSourceEs);
+    // The no-source sentence is added once, where the concern is shown, never inside the explanation (CR-13).
+    for (const issue of issues) {
+      expect(issue.explanationEn).not.toContain(CASE_REVIEW_COPY.noSourceEn);
+      expect(issue.explanationEs).not.toContain(CASE_REVIEW_COPY.noSourceEs);
+    }
+  });
+
+  it('gives every concern an opaque id that carries no value from a document (CR-12)', () => {
+    const input = CASE_REVIEW_RULE_INPUT;
+    const issues = evaluateIssues(input);
+    expect(issues.length).toBeGreaterThan(3);
+    const fromDocuments = [
+      input.caseNumber,
+      ...input.caseNumbers.map((statement) => statement.value),
+      ...input.documents.flatMap((document) => [document.id, document.sha256.slice(0, 12), document.sha256]),
+      ...input.dependencies.flatMap((dependency) => [dependency.documentId, dependency.reliesOnDocumentId]),
+    ];
+    for (const issue of issues) {
+      expect(issue.id, issue.id).toMatch(/^issue-[a-z]+(?:-[a-z]+)*(?:-\d+)?$/);
+      for (const value of fromDocuments) expect(issue.id, `${issue.id} contains ${value}`).not.toContain(value);
+    }
+    expect(new Set(issues.map((issue) => issue.id)).size).toBe(issues.length);
+    // Stable: the same input always gives the same ids.
+    expect(evaluateIssues(input).map((issue) => issue.id)).toEqual(issues.map((issue) => issue.id));
   });
 
   it('contains no forbidden outcome or status language in any en/es string or pack PDF text', async () => {

@@ -14,6 +14,7 @@ import { extractPdf } from '../private/extractionCore.mjs';
 import { CASE_REVIEW_COPY } from './copy';
 import { FORBIDDEN_CASE_LANGUAGE } from './forbiddenLanguage.testutil';
 import { createCaseReviewRouter } from './routes';
+import { CASE_REVIEW_RULE_INPUT, evaluateIssues } from './rules';
 import { createCaseReviewStore, type CaseReviewStore } from './store';
 
 const HOST = '127.0.0.1:3001';
@@ -864,6 +865,33 @@ describe('Case Review routes', () => {
         else at = found + 1;
       }
       expect({ lang, lost: lost.slice(0, 10) }).toEqual({ lang, lost: [] });
+    }
+  });
+
+  it('prints the no-source sentence once per unsourced concern, in the preview and the PDF, in both languages (CR-13)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-fallback@example.test');
+    const opened = await openCase(agent, token, ref);
+    const base = `/api/case-review/${opened.caseId}`;
+    const unsourced = evaluateIssues(CASE_REVIEW_RULE_INPUT).filter((issue) => issue.citations.length === 0).length;
+    expect(unsourced).toBeGreaterThan(0);
+    const count = (text: string, sentence: string): number => text.split(sentence).length - 1;
+    for (const [lang, sentence] of [
+      ['en', CASE_REVIEW_COPY.noSourceEn],
+      ['es', CASE_REVIEW_COPY.noSourceEs],
+    ] as const) {
+      const preview = await mutation(agent, 'post', `${base}/report/preview?lang=${lang}`, token, ref);
+      const body = preview.body as { digest: string; sections: Array<{ id: string; lines: string[] }> };
+      const concerns = body.sections.find((section) => section.id === 'concerns')!;
+      expect({ lang, previewed: count(concerns.lines.join('\n'), sentence) }).toEqual({ lang, previewed: unsourced });
+      await mutation(agent, 'post', `${base}/report/approve`, token, ref)
+        .set('Content-Type', 'application/json')
+        .send({ digest: body.digest });
+      const pdf = await read(agent, `${base}/report.pdf?lang=${lang}&digest=${body.digest}`);
+      const outcome = await extractPdf(new Uint8Array(pdf.body as Buffer));
+      if (outcome.status !== 'ready') throw new Error('expected a readable report PDF');
+      const printed = outcome.pages.map((page) => page.text).join(' ').replace(/\s+/gu, ' ');
+      expect({ lang, printed: count(printed, sentence) }).toEqual({ lang, printed: unsourced });
     }
   });
 
