@@ -725,6 +725,37 @@ describe('Case Review routes', () => {
     }
   });
 
+  it('prints in the PDF exactly the words shown in the approved preview, in both languages (CR-06 verification)', async () => {
+    const h = harness();
+    const { agent, token, ref } = await registerAndLogin(h, 'case-review-pdfwords@example.test');
+    const opened = await openCase(agent, token, ref);
+    const base = `/api/case-review/${opened.caseId}`;
+    const json = { 'Content-Type': 'application/json' };
+    const put = await mutation(agent, 'put', `${base}/events/ev-notice-hearing-date`, token, ref)
+      .set(json)
+      .send({ label: 'Audiencia aplazada ¿dónde?', note: 'Moved to 2026‑03‑02 – see “notice”.' });
+    expect(put.status).toBe(200);
+
+    for (const lang of ['en', 'es']) {
+      const preview = await mutation(agent, 'post', `${base}/report/preview?lang=${lang}`, token, ref);
+      const body = preview.body as { digest: string; sections: Array<{ title: string; lines: string[] }> };
+      await mutation(agent, 'post', `${base}/report/approve`, token, ref).set(json).send({ digest: body.digest });
+      const pdf = await read(agent, `${base}/report.pdf?lang=${lang}&digest=${body.digest}`);
+      expect(pdf.status).toBe(200);
+      const outcome = await extractPdf(new Uint8Array(pdf.body as Buffer));
+      if (outcome.status !== 'ready') throw new Error('expected a readable report PDF');
+      const printed = outcome.pages.map((page) => page.text).join(' ');
+      const printedWords = new Set(printed.split(/\s+/u).filter((word) => word.length > 0));
+      const shown = body.sections.flatMap((section) => [section.title, ...section.lines]).join(' ');
+      const missing = shown
+        .split(/\s+/u)
+        .filter((word) => word.length > 0 && !printedWords.has(word));
+      expect({ lang, missing: [...new Set(missing)].slice(0, 10) }).toEqual({ lang, missing: [] });
+      // Nothing may be replaced by a placeholder in the PDF that was not in the preview.
+      expect((printed.match(/\?/gu) ?? []).length).toBeLessThanOrEqual((shown.match(/\?/gu) ?? []).length);
+    }
+  });
+
   it('keeps report preview, approval and download account-scoped', async () => {
     const h = harness();
     const alice = await registerAndLogin(h, 'case-review-report-alice@example.test');

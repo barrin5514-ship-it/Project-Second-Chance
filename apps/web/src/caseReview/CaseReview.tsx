@@ -360,7 +360,7 @@ export default function CaseReview({ api: suppliedApi, saveFile = saveToDevice }
               {copy.sections.documents}
             </h3>
             <p>{copy.documentsIntro}</p>
-            <div className="cr-table-wrap">
+            <div className="cr-table-wrap" role="region" aria-label={copy.sections.documents} tabIndex={0}>
               <table>
                 <caption className="cr-sr-only">{copy.sections.documents}</caption>
                 <thead>

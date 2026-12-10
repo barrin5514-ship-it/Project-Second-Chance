@@ -65,6 +65,20 @@ describe('Case Review: opening the fictional case', () => {
     expect(screen.getByText(FIXTURE_CASE.overview.titleEn)).toBeInTheDocument();
   });
 
+  it('lets a keyboard user reach the documents table when it scrolls sideways on a narrow screen', async () => {
+    const user = setup();
+    await openCase(user);
+    const table = screen.getByRole('table', { name: en.sections.documents });
+    const scroller = table.closest('.cr-table-wrap') as HTMLElement;
+    expect(scroller).not.toBeNull();
+    // A region that can scroll must be focusable and named, or a keyboard user cannot read the hidden columns.
+    expect(scroller).toHaveAttribute('tabindex', '0');
+    expect(scroller).toHaveAttribute('role', 'region');
+    expect(scroller).toHaveAccessibleName(en.sections.documents);
+    scroller.focus();
+    expect(scroller).toHaveFocus();
+  });
+
   it('asks a signed-out person to sign in', async () => {
     api.failNext('open', 'signed-out');
     const user = setup();
