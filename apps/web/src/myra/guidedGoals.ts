@@ -327,13 +327,25 @@ const RECORD_AS_CAUSE = new RegExp(
     String.raw`|\b${RECORD}\b[^.?!,;]{0,20}?\b(?:keeps?|keeping|stops?|stopping|prevents?|preventing|no me (?:deja|permite)n?|me impiden?)\b`,
 );
 
+const RECORD_MENTIONS = new RegExp(String.raw`\b${RECORD}\b`, 'g');
+
+/** Talk of changing the record, or of what is written in it, wherever it falls. */
+const ASKS_MORE = new RegExp(
+  String.raw`\b(?:sealed|seal|expung\w*|cleared|clear|clean|erased?|removed?|deleted?|fix(?:ed)?|corrected|correct|dispute[d]?)\b` +
+    String.raw`|\b(?:borrar\w*|limpiar\w*|sellar\w*|eliminar\w*|corregir\w*|quitar\w*)\b` +
+    String.raw`|\bwhat(?:'s| is| does)? (?:on|in) (?:it|there)\b|\bwhat does it (?:say|show)\b` +
+    String.raw`|\bque (?:dice|dicen|aparece|sale|hay)\b`,
+);
+
 /**
  * Whether a record is only named as the reason work is hard to find, so the
- * work guide should answer rather than a list of places about records. In any
- * other case the places are listed, as before the guides existed.
+ * work guide should answer rather than a list of places about records. That is
+ * the narrow case: one mention, given as the cause, with nothing asked about
+ * it. In every other case the places are listed, as before the guides existed.
  */
 export function recordIsOnlyTheReason(text: string, topics: readonly string[]): boolean {
   const said = plain(text);
   if (topics.length !== 1 || topics[0] !== 'records' || !RECORD_AS_CAUSE.test(said)) return false;
-  return !ASKS_ABOUT_RECORD.test(said) && !ASKS_FOR_LEGAL_HELP.test(said);
+  if ((said.match(RECORD_MENTIONS) ?? []).length !== 1) return false;
+  return !ASKS_ABOUT_RECORD.test(said) && !ASKS_MORE.test(said) && !ASKS_FOR_LEGAL_HELP.test(said);
 }

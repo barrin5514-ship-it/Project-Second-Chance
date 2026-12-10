@@ -205,3 +205,22 @@ describe('a record as the cause, or as the request', () => {
     expect(screen.queryByRole('region', { name: /step by step|paso a paso/i })).toBeNull();
   });
 });
+
+// MYRA-01-C (Codex): a second mention, or any talk of changing the record, means it is asked about.
+describe('more than a cause', () => {
+  it.each([
+    ['en', "I can't find work because of my record. What is on my record?"],
+    ['en', "I can't find work because of my record. Can my record be sealed?"],
+    ['en', "I can't find work because of my record, can it be sealed?"],
+    ['en', "I can't find work because of my record. What does it say?"],
+    ['es', 'No consigo trabajo por mis antecedentes. ¿Qué dicen mis antecedentes?'],
+    ['es', 'No consigo trabajo por mis antecedentes. ¿Mis antecedentes se pueden borrar?'],
+    ['es', 'No consigo trabajo por mis antecedentes, ¿se pueden borrar?'],
+    ['es', 'No consigo trabajo por mis antecedentes, necesito saber qué aparece ahí'],
+  ] as const)('lists places (%s): %s', async (lang, text) => {
+    panel(lang);
+    await say(text, lang);
+    expect(await screen.findByText(/here are places|estos lugares/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /step by step|paso a paso/i })).toBeNull();
+  });
+});
