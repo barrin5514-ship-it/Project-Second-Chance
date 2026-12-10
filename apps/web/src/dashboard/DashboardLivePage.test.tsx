@@ -126,7 +126,8 @@ describe('DashboardLivePage (CP-P10 live local route)', () => {
     expect(await screen.findByRole('heading', { name: /your document review/i })).toBeInTheDocument();
     signedIn = false;
     window.dispatchEvent(new Event('focus'));
-    expect(await screen.findByRole('heading', { name: /sign in to open the live dashboard/i })).toBeInTheDocument();
+    // Timing only: under heavy machine load the default 1 s wait was seen to expire (2026-12-09); the assertion is unchanged.
+    expect(await screen.findByRole('heading', { name: /sign in to open the live dashboard/i }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /your document review/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^document$/i)).not.toBeInTheDocument();
   });

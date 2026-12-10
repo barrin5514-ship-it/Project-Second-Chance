@@ -741,6 +741,40 @@ Keep each call short (150 second cap). Note what Myra said as well as what the s
 
 Remove the seven new tools, restore the stage 1 `highlight_control` and `press_control` JSON, and delete the stage 2 prompt paragraphs. The application keeps working: new tool calls simply never arrive.
 
+---
+
+# Provider-side session limit of 270 seconds (owner decision OD-68, 2026-12-09)
+
+**Why.** The application already ends every live conversation at 270 seconds. The owner approved also setting the same limit at
+Anam, so the provider enforces it even if the app timer were bypassed. This does not raise any usage allowance or cost; it can
+only shorten sessions.
+
+**What Anam's documentation says (read 2026-12-09, anam.ai/docs/personas/session/duration and anam.ai/docs/changelog).**
+- A saved persona has a field named `maxSessionLengthSeconds`. The changelog entry of October 22, 2026 says it accepts whole
+  seconds from 60 to 7200 and that no value (null) removes the persona limit.
+- The countdown starts when the persona begins streaming. The changelog says a published persona's limit is set under
+  Build, then Advanced, and that it can shorten the plan's own allowance (a lower persona value wins).
+- Not stated by the documentation: the exact label of the control, whether a session started from a token with only the persona
+  id obeys the persona's value, and whether there is any warning before the cut-off. Treat all three as unverified until you try.
+- The older note in `FUTURE-ENHANCEMENT-BACKLOG.md` (2026-12-04) that a saved persona "does not accept the provider-enforced
+  150-second field" concerns a value sent at session-token time. That is a different thing from this persona-level setting.
+
+**Steps (owner, in the Anam dashboard; nothing here is done by the application).**
+1. Open the Anam dashboard, then Build, then the Myra persona, then Advanced.
+2. Find the maximum session length setting (the label may differ) and enter 270.
+3. Save or publish the persona as the dashboard requires. Change nothing else on the persona.
+4. Keep the application's own limit as it is. It stays at 270 seconds.
+
+**How to check that Anam, not only the app, enforces it (uses one authorized live session; allowances unchanged).**
+- Start a conversation **in Anam's own persona test page**, not in this app, and leave it running. It should end by itself at
+  about 4 minutes 30 seconds. If it keeps going, the setting did not take effect: set it again and tell the builder.
+- Afterwards open the session list in the Anam dashboard. A session ended by the provider limit shows a duration-limit end
+  reason; a session ended by the app shows a different reason. Either way every session must be at or under 270 seconds.
+- Remember the ledger reserves the full 270 seconds per start, so the daily limit of 600 seconds allows two starts a day.
+  Do not raise it without a separate decision.
+
+**Rollback.** Clear the field or enter a larger value in the same place. The app limit still applies.
+
 # Case Review addendum (2026-12-09): the practice case screen and five new tools
 
 This addendum is append-only. Where it repeats a tool from an earlier section, the JSON below is the CURRENT text and replaces the earlier copy.
