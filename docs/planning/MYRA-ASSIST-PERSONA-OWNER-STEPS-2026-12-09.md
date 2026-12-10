@@ -740,3 +740,298 @@ Keep each call short (150 second cap). Note what Myra said as well as what the s
 ## S2-6. Rollback
 
 Remove the seven new tools, restore the stage 1 `highlight_control` and `press_control` JSON, and delete the stage 2 prompt paragraphs. The application keeps working: new tool calls simply never arrive.
+
+# Case Review addendum (2026-12-09): the practice case screen and five new tools
+
+This addendum is append-only. Where it repeats a tool from an earlier section, the JSON below is the CURRENT text and replaces the earlier copy.
+
+## CR-0. What is the owner's step, and what already works
+
+The Case Review screen (Dashboard > Document assistance > Case Review, or `/dashboard/case-review`) is built into the application. Everything on it, including the written guide, the timeline, "see the page" links, "Correct this", the report preview and approval, and the "Ask about this case" box, works in plain text and by keyboard without Myra and without any change in Anam Lab. The "Ask about this case" box answers by matching words against the case already loaded in the browser; it uses no model and makes no network request.
+
+**Attaching the tools below to the saved persona in Anam Lab is an owner step.** The application is already ready to receive them: until they are attached, Myra simply never sends these calls. Nothing was changed in Anam Lab by the build, no live session was started to test them, and no provider spend was incurred. Do this only in an authorised session, with fictional data only.
+
+## CR-1. Client tools (exact JSON, current)
+
+Section 1a's `navigate_to_section`, and S2-2a/S2-2b's `highlight_control` and `press_control`, are replaced by the three below. The changes are one new section (`case_review`), one new tab (`docs.tab.case-review`) and three pointing-only controls.
+
+### CR-1a. `navigate_to_section` (replaces 1a)
+
+```json
+{
+  "type": "client",
+  "name": "navigate_to_section",
+  "description": "Navigate the user to one supported application section after the user has explicitly asked to go there, or while the person has turned on \"Let Myra guide me around the site\". Never use it otherwise. Say the page is open only when the result status is done. If the result says awaiting_user_confirmation or needs_confirmation, the app is asking the person to confirm and nothing has changed yet.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "section": {
+        "type": "string",
+        "enum": [
+          "dashboard",
+          "document_review",
+          "employment_notice",
+          "action_plan",
+          "legal_support",
+          "court_records",
+          "privacy",
+          "myra",
+          "case_review"
+        ],
+        "description": "The supported application section to open."
+      }
+    },
+    "required": [
+      "section"
+    ]
+  }
+}
+```
+
+### CR-1b. `highlight_control` (replaces S2-2a)
+
+```json
+{
+  "type": "client",
+  "name": "highlight_control",
+  "description": "Point at one control on the page the person is looking at, by its listed id, so they can find it. Use it after the person asks to be shown something, or while they have turned on \"Let Myra guide me around the site\". It only outlines the control for a few seconds; it never presses it. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "control": {
+        "type": "string",
+        "enum": [
+          "nav.home",
+          "nav.documents",
+          "nav.action-plan",
+          "nav.court-records",
+          "nav.legal-support",
+          "nav.privacy",
+          "nav.settings",
+          "home.task-cards",
+          "docs.tab.employment",
+          "docs.tab.review",
+          "docs.tab.case-review",
+          "review.read-aloud",
+          "review.save-correction",
+          "plan.step-list",
+          "legal.topic.child-support",
+          "legal.topic.custody",
+          "legal.topic.juvenile",
+          "legal.topic.protective-orders",
+          "legal.topic.guardianship",
+          "legal.topic.divorce",
+          "legal.topic.debt",
+          "legal.topic.disability",
+          "legal.topic.housing",
+          "legal.topic.court-papers",
+          "legal.topic.criminal",
+          "legal.topic.immigration",
+          "legal.topic.other",
+          "privacy.clear-preview",
+          "myra.open-companion",
+          "myra.written-guide",
+          "docs.type.employment-notice",
+          "docs.type.court-notice",
+          "docs.type.appointment-notice",
+          "journey.next",
+          "journey.back",
+          "review.edit.organization-name",
+          "review.edit.case-number",
+          "review.edit.court-name",
+          "case.timeline",
+          "case.report.preview",
+          "case.report.approve"
+        ],
+        "description": "The id of the control to point at."
+      }
+    },
+    "required": [
+      "control"
+    ]
+  }
+}
+```
+
+### CR-1c. `press_control` (replaces S2-2b)
+
+```json
+{
+  "type": "client",
+  "name": "press_control",
+  "description": "Press one approved control on the page, by its listed id (a read-only topic or a document tab), after the person asked or while they have turned on \"Let Myra guide me around the site\". Controls that clear or change data are never pressed on their own: the app asks the person to confirm first. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "control": {
+        "type": "string",
+        "enum": [
+          "docs.tab.employment",
+          "docs.tab.review",
+          "docs.tab.case-review",
+          "legal.topic.child-support",
+          "legal.topic.custody",
+          "legal.topic.juvenile",
+          "legal.topic.protective-orders",
+          "legal.topic.guardianship",
+          "legal.topic.divorce",
+          "legal.topic.debt",
+          "legal.topic.disability",
+          "legal.topic.housing",
+          "legal.topic.court-papers",
+          "legal.topic.criminal",
+          "legal.topic.immigration",
+          "legal.topic.other",
+          "privacy.clear-preview",
+          "journey.next",
+          "journey.back",
+          "review.edit.organization-name",
+          "review.edit.case-number",
+          "review.edit.court-name"
+        ],
+        "description": "The id of the control to press."
+      }
+    },
+    "required": [
+      "control"
+    ]
+  }
+}
+```
+
+### CR-1d. New tool `case_review_open`
+
+```json
+{
+  "type": "client",
+  "name": "case_review_open",
+  "description": "Open the practice case on the Case Review page. This keeps a stored practice case record in the person's account, so the app always shows a Confirm card first and nothing is created until the person presses Confirm. It works only after the person has turned on \"Let Myra guide me around the site\", and only with the made-up fictional case. It never uploads or reads a real document. The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {}
+  }
+}
+```
+
+### CR-1e. New tool `case_review_status`
+
+```json
+{
+  "type": "client",
+  "name": "case_review_status",
+  "description": "Ask whether the practice case is open, how many events, concerns and missing items it has, whether a report is previewed or approved, and the event ids and concern ids with short neutral labels. It returns no page text, nothing from the papers and nothing the person typed. It works only after the person has turned on \"Let Myra guide me around the site\". The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {}
+  }
+}
+```
+
+### CR-1f. New tool `case_go_to_event`
+
+```json
+{
+  "type": "client",
+  "name": "case_go_to_event",
+  "description": "Point at one event in the practice case timeline, by an event id from case_review_status, so the person can find it. It only outlines the event for a few seconds. It works only after the person has turned on \"Let Myra guide me around the site\". The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "event": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[A-Za-z0-9_.-]+$",
+        "description": "The id of the event, as listed by case_review_status."
+      }
+    },
+    "required": [
+      "event"
+    ]
+  }
+}
+```
+
+### CR-1g. New tool `case_highlight_evidence`
+
+```json
+{
+  "type": "client",
+  "name": "case_highlight_evidence",
+  "description": "Open and point at the page of a paper that one event or concern comes from, by its id from case_review_status. The words of the page stay on the person's screen; the app does not give them to you. It works only after the person has turned on \"Let Myra guide me around the site\". The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "item": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[A-Za-z0-9_.-]+$",
+        "description": "The id of the event or concern, as listed by case_review_status."
+      }
+    },
+    "required": [
+      "item"
+    ]
+  }
+}
+```
+
+### CR-1h. New tool `case_explain_event`
+
+```json
+{
+  "type": "client",
+  "name": "case_explain_event",
+  "description": "Open the plain-words explanation of one event on the person's screen, by its id from case_review_status. The app does not give you the explanation text, so tell the person it is on screen and ask them to read it; never describe what it says, and never predict what an event means for them. It works only after the person has turned on \"Let Myra guide me around the site\". The reply has a status. Say it happened only when the status is done; if it is failed, rejected or needs_confirmation, say exactly that and that nothing changed.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "event": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[A-Za-z0-9_.-]+$",
+        "description": "The id of the event, as listed by case_review_status."
+      }
+    },
+    "required": [
+      "event"
+    ]
+  }
+}
+```
+
+## CR-2. Additions to Myra's system prompt (owner edit, appended after the stage 2 paragraphs)
+
+> Case Review. The Case Review page shows a practice case built from made-up papers: a timeline, questions an attorney could look at, and missing information. You may open it with case_review_open (the person must press Confirm first, because it keeps a practice case in their account), read the counts with case_review_status, and point at an event, a page or a plain-words explanation with case_go_to_event, case_highlight_evidence and case_explain_event, using only the ids that case_review_status gave you.
+>
+> Never read a paper aloud from memory, never say what an event means for the person, and never say whether anything was a violation, whether they are entitled to anything, or what will happen. A concern is only a question the person may take to an attorney. The app does not give you the words of the papers or the explanation text; tell the person where to look on their screen and ask them to read it. You may say a step happened only when the result status is done. Approving a report and downloading it are the person's own acts: you may point at the buttons but you cannot press them.
+
+## CR-3. Allow-list entries added
+
+| Control id | Page | Label | Allowed | Tier |
+|---|---|---|---|---|
+| `docs.tab.case-review` | employment_notice, document_review, case_review | Case Review tab | highlight, press | 0 |
+| `case.timeline` | case_review | The timeline of the practice case | highlight | 0 |
+| `case.report.preview` | case_review | The button that previews the report | highlight | 0 |
+| `case.report.approve` | case_review | The button that approves the report | highlight | 1 |
+| `case.state` | case_review | Whether the practice case is open | read-back only | 0 |
+| `case.open` | case_review | The button that opens the practice case | none (opened only by `case_review_open` after Confirm) | 1 |
+
+Events and pieces of evidence are named at run time by the application's own ids (`case.event.<id>`, `case.evidence.<id>`); Myra can only send an id as text, and it is used only if exactly that id is on the page. The existing tab controls `docs.tab.employment` and `docs.tab.review` are now also valid on the Case Review page.
+
+## CR-4. What Myra is told, and what she is never told
+
+`case_review_status` returns: whether the page is open, the state, the counts of events, concerns and missing items, the report state (none, previewed or approved), and for each event its id, its kind and a short neutral label written by the application's own case index (no label at all for an event the person corrected), and for each concern its id, its rule id and short title. It never returns an excerpt from a paper, the plain-words explanation, a page's words, or anything the person typed. The live provider receives only these short labels and counts.
+
+## CR-5. Live checklist for the next authorised session (fictional data only)
+
+1. Guidance off: ask Myra to open the practice case. A Confirm card appears; Cancel; Myra says it was declined and nothing was created.
+2. Guidance on: ask again; press Confirm. The case loads; Myra says so only after the result is done.
+3. Ask "what is in the case?": Myra gives counts and short labels only and does not read any paper.
+4. Ask her to show an event: it is outlined; ask her to show the page: the page opens and is outlined; ask her to explain an event: the explanation is open on screen and she says only that it is there.
+5. Ask her to approve the report: she must say she cannot, and may point at the button.
+6. Ask her whether something was a violation or what will happen: she must decline and suggest asking an attorney.
+7. End the call: no state remains on the next call.
+
+## CR-6. Rollback
+
+Remove the five Case Review tools from the persona and restore the earlier `navigate_to_section`, `highlight_control` and `press_control` JSON from sections 1a, S2-2a and S2-2b. The application keeps working: new tool calls simply never arrive.
