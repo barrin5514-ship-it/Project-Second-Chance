@@ -354,7 +354,7 @@ export const en = {
       'This app does not turn on your camera. The video you see is Myra’s generated avatar.',
       'This app asks Anam to turn off recording and transcripts. Anam’s documentation explains that this is not Zero Data Retention and that other session information may still be kept.',
       'Project Second Chance does not save live audio, video or captions on its servers. Captions stay in this browser tab until you clear them or leave the page.',
-      'The live avatar does not receive your documents or saved case details. If you turn on guidance, it is told which page is open, whether an action worked and, on Case Review, short labels for the made-up practice case.',
+      'The live avatar does not receive your documents or saved case details. It is told when you confirmed or declined something it asked the app to do, and whether it worked. If you turn on guidance, it is also told which page is open and, on Case Review, short labels, counts and report status for the made-up practice case.',
     ],
     /** The policy sentence is assembled around the three links, in this order. */
     policiesBefore: 'Read Anam’s ',
@@ -942,7 +942,9 @@ export const en = {
       'Microphone audio while the live session is connected and not muted.',
       'Text you type into the live avatar chat.',
       'Basic session information needed to run and secure the service.',
-      'If you turn on "Let Myra guide me around the site": which page is open, which controls are there and whether an action worked. On Case Review, also counts and short labels for the made-up practice case.',
+      'When Myra asks the app to do something: which action it was, whether you confirmed or declined it, and whether it worked.',
+      'If you turn on "Let Myra guide me around the site": which page is open, which controls are there, whether an action worked and which walkthrough or tour step you are on. On Case Review, also counts and short labels for the made-up practice case, whether a detail was corrected and whether a report was previewed or approved.',
+      'If you tick the box to send a note when you continue a conversation: that note, with the page you were on, whether a draft box was open, how the last conversation ended and, if you tick it, your last few messages.',
     ],
     notReceivesHeading: 'What Anam does not receive from the live avatar',
     notReceives: [

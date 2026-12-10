@@ -232,7 +232,7 @@ describe('live Myra panel text in Spanish', () => {
       'Esta aplicación no enciende su cámara. El video que ve es el avatar generado de Myra.',
       'Esta aplicación le pide a Anam que desactive la grabación y las transcripciones. La documentación de Anam explica que esto no es Retención de Datos Cero (Zero Data Retention) y que es posible que se conserve otra información de la sesión.',
       'Project Second Chance no guarda en sus servidores el audio, el video ni los subtítulos en vivo. Los subtítulos permanecen en esta pestaña del navegador hasta que los borre o salga de la página.',
-      'El avatar en vivo no recibe sus documentos ni los detalles guardados de su caso. Si activa la guía, se le dice qué página está abierta, si una acción funcionó y, en Revisión del caso, etiquetas cortas del caso de práctica inventado.',
+      'El avatar en vivo no recibe sus documentos ni los detalles guardados de su caso. Se le informa cuando usted confirmó o rechazó algo que pidió a la aplicación, y si funcionó. Si activa la guía, también se le dice qué página está abierta y, en Revisión del caso, etiquetas cortas, cantidades y el estado del informe del caso de práctica inventado.',
     ]);
     for (const [name, href] of [
       ['Política de Privacidad', 'https://anam.ai/privacy-policy'],

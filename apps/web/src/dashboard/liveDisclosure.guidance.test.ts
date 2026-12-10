@@ -21,3 +21,19 @@ describe.each([
     expect(all).not.toMatch(outdated);
   });
 });
+
+// PRIVACY-01: everything the app tells the live avatar, whether or not guidance is on.
+describe.each([
+  ['English', en, [/confirmed or declined/i, /report/i, /corrected/i, /note/i, /last few messages/i], /if you turn on guidance, it is told which page is open, whether/i],
+  ['Spanish', es, [/confirmó o rechazó/i, /informe/i, /corrigió/i, /nota/i, /últimos mensajes/i], /si activa la guía, se le informa qué página está abierta, si/i],
+] as const)('%s inventory of what is sent', (_name, messages, wanted, resultsOnlyWithGuidance) => {
+  it('lists action results, case status and the continuation note', () => {
+    const sent = messages.privacy.receives.join(' ');
+    for (const rule of wanted) expect(sent).toMatch(rule);
+  });
+
+  it('does not make action results sound dependent on guidance', () => {
+    expect(JSON.stringify(messages.live)).not.toMatch(resultsOnlyWithGuidance);
+    expect(messages.live.detailsItems.at(-1)).toMatch(wanted[0]);
+  });
+});

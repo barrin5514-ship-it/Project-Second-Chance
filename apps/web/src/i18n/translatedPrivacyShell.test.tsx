@@ -69,7 +69,9 @@ describe('privacy page in Spanish', () => {
       'El audio del micrófono mientras la sesión en vivo está conectada y el micrófono no está silenciado.',
       'El texto que escriba en el chat del avatar en vivo.',
       'La información básica de la sesión necesaria para operar y proteger el servicio.',
-      'Si activa «Deje que Myra me guíe por el sitio»: qué página está abierta, qué controles hay y si una acción funcionó. En Revisión del caso, también cantidades y etiquetas cortas del caso de práctica inventado.',
+      'Cuando Myra le pide algo a la aplicación: qué acción era, si usted la confirmó o rechazó y si funcionó.',
+      'Si activa «Deje que Myra me guíe por el sitio»: qué página está abierta, qué controles hay, si una acción funcionó y en qué paso de un recorrido o de la visita está. En Revisión del caso, también cantidades y etiquetas cortas del caso de práctica inventado, si se corrigió un detalle y si se previsualizó o aprobó un informe.',
+      'Si marca la casilla para enviar una nota al continuar una conversación: esa nota, con la página en la que estaba, si había un borrador abierto, cómo terminó la conversación anterior y, si lo marca, sus últimos mensajes.',
     ]);
     const notReceives = within(live).getByRole('heading', { name: 'Lo que Anam no recibe del avatar en vivo' })
       .nextElementSibling!;
