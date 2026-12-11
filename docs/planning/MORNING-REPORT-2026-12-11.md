@@ -130,3 +130,8 @@ and the review find. Recording the fallback video and rehearsing is separate.
 
 Feature lock (December 13): ready to lock — nothing new is needed for the demo. MVP (December 14):
 not yet; it needs the review to pass, one live test and your privacy approval.
+
+## Addendum — preview restarted (about 10:55 AM)
+
+Item 8 above is out of date: `http://localhost:5273` is running again (web and API answered) on
+`00e03bb`. Live calls are refused until you start it with `-ConfirmNoOutsideUse` (item 13).
