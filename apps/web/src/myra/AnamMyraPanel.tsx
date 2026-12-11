@@ -255,6 +255,11 @@ export default function AnamMyraPanel({
     },
   });
   const videoId = `anam-myra-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  // The page must not move while a card asks about it: a running tour waits.
+  const cardWaiting = pendingAction !== null || outside !== null;
+  useEffect(() => {
+    if (cardWaiting && tourState.phase === 'running') tour.pause();
+  }, [cardWaiting, tourState.phase, tour]);
 
   const clearTimers = useCallback(() => {
     if (sessionTimerRef.current !== null) {

@@ -169,6 +169,14 @@ describe('the tour tool handlers', () => {
     expect(tour.start).not.toHaveBeenCalled();
   });
 
+  it('will not move the tour while a confirmation is waiting for the person', async () => {
+    const { call, tour } = harness({ waiting: true });
+    const reply = await call('tour_next');
+    expect(reply).toMatchObject({ status: 'rejected', action: 'tour_next' });
+    expect(String(reply['detail'])).toMatch(/confirmation is waiting/i);
+    expect(tour.next).not.toHaveBeenCalled();
+  });
+
   it('answers a failure from the controller as failed, never as done', async () => {
     const { call, tour } = harness();
     tour.start.mockResolvedValueOnce(notDone('failed', 'start_tour', 'The app could not confirm that Dashboard opened.'));

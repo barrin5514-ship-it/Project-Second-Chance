@@ -101,7 +101,14 @@ export function registerTourTools(client: ToolClient, context: TourToolContext):
           return context.tour.start(tour);
         }),
     }),
-    client.registerToolCallHandler('tour_next', { onStart: () => answer(context, 'tour_next', () => context.tour.next()) }),
+    client.registerToolCallHandler('tour_next', {
+      onStart: () =>
+        answer(context, 'tour_next', () =>
+          context.confirmationWaiting?.() === true
+            ? notDone('rejected', 'tour_next', 'A confirmation is waiting for the person to answer. Nothing changed. Do not say the tour moved on.')
+            : context.tour.next(),
+        ),
+    }),
     client.registerToolCallHandler('tour_stop', { onStart: () => answer(context, 'tour_stop', () => context.tour.stop('stopped')) }),
     client.registerToolCallHandler('tour_status', { onStart: () => answer(context, 'tour_status', () => context.tour.status()) }),
   ];

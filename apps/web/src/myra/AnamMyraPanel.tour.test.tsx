@@ -473,3 +473,20 @@ describe('the tour never outlives the session or the person’s safety', () => {
     expect((await tool('highlight_control', { control: 'home.task-cards' }))['status']).toBe('done');
   });
 });
+
+describe('a tour and a waiting confirmation', () => {
+  it('pauses the guided demo while a card waits, so the page does not move under it', async () => {
+    await goLive();
+    turnOn();
+    await tool('start_tour', { tour: 'guided_demo' });
+    expect(window.location.pathname).toBe('/dashboard');
+    // A correction always asks first, guidance or not.
+    await tool('propose_review_correction', { field: 'court-name', text: 'Fictional County Court' });
+    expect(screen.getByRole('button', { name: en.live.actionConfirm })).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(40_000);
+    });
+    expect(window.location.pathname).toBe('/dashboard');
+    expect(progress().textContent).toMatch(/^Paused/);
+  });
+});
