@@ -269,3 +269,26 @@ describe('only a work-trouble statement leads up to the record', () => {
     expect(screen.queryByRole('region', { name: /step by step|paso a paso/i })).toBeNull();
   });
 });
+
+// MYRA-01-C, fourth round: the rule holds even when no resource request is recognised.
+describe('a record question with no asking words', () => {
+  it.each([
+    ['en', 'I was turned down for a job because of my record. Can it be sealed?'],
+    ['en', 'I was rejected for work because of my record. Is it accurate?'],
+    ['en', "I can't find a job with my conviction. Can it be expunged?"],
+    ['en', "I can't find work because of my records. Are they public?"],
+    ['es', 'No me contratan por mis antecedentes. ¿Se pueden borrar?'],
+  ] as const)('lists places (%s): %s', async (lang, text) => {
+    panel(lang);
+    await say(text, lang);
+    expect(await screen.findByText(/here are places|estos lugares/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /step by step|paso a paso/i })).toBeNull();
+  });
+
+  it('keeps court records with the court records help', async () => {
+    panel();
+    await say("I can't find work and I need my court records");
+    expect(screen.queryByText(/here are places that may help/i)).toBeNull();
+    expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull();
+  });
+});

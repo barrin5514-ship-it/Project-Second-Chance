@@ -6,6 +6,7 @@
  */
 import type { Language } from '../i18n/languages';
 import type { LiveSection } from './liveJourneyActions';
+import type { ResourceTopic } from './myraResourceRequest';
 
 export type GoalId = 'employment' | 'document' | 'court';
 
@@ -323,12 +324,23 @@ const ONLY_WORK_TROUBLE = new RegExp(
     String.raw`(?:${GAP}(?:(?:and|so|y) )?${PLEA})*[\s.,;:!?-]*$`,
 );
 
+/** Talk of a record, or of clearing one. "Court records" keep their own help. */
+const SPEAKS_OF_RECORD =
+  /(?<!court )\brecords?\b|\b(?:background (?:check|report)s?|criminal history|rap sheet|antecedentes|expediente|expung\w*|seal(?:ed|ing)?|sellar\w*|borrar\w*)\b/;
+
 /**
- * Whether the work guide should answer although a record is mentioned. Listing
- * the places is the behaviour from before the guides existed, so it is what
- * happens to every sentence that is not exactly this.
+ * The places to list for a message, given the goal it states. Every work
+ * message that speaks of a record passes through here, whether or not a request
+ * for places was recognised: it reaches the guide only as the plain statement.
+ * Listing the places is what the app did before the guides existed.
  */
-export function recordIsOnlyTheReason(text: string, topics: readonly string[]): boolean {
+export function placesFor(
+  text: string,
+  goal: GoalId | null,
+  topics: readonly ResourceTopic[],
+): readonly ResourceTopic[] {
   const said = plain(text).replace(/’/g, "'").trim();
-  return topics.length === 1 && topics[0] === 'records' && ONLY_WORK_TROUBLE.test(said);
+  if (goal !== 'employment' || !SPEAKS_OF_RECORD.test(said)) return topics;
+  if (topics.some((topic) => topic !== 'records')) return topics;
+  return ONLY_WORK_TROUBLE.test(said) ? [] : ['records'];
 }

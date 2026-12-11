@@ -10,7 +10,7 @@ import { subscribeSessionChange } from '../session/sessionSignal';
 import type { Language } from '../i18n/languages';
 import { useI18n } from '../i18n/useI18n';
 import { clearGuidedGoal, startGuidedGoal } from '../myra/guidedGoalStore';
-import { detectGoal, GUIDED_COPY, recordIsOnlyTheReason } from '../myra/guidedGoals';
+import { detectGoal, GUIDED_COPY, placesFor } from '../myra/guidedGoals';
 import GuidedPlan from './GuidedPlan';
 import { detectOutsideStatement, type OutsideStep } from '../myra/myraOutsideActivity';
 import MyraResources from '../legal/MyraResources';
@@ -315,8 +315,8 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       return;
     }
     const goal = asksForDecision(question) ? null : detectGoal(question);
-    const topics = detectResourceTopics(question);
-    if (topics.length > 0 && !(goal === 'employment' && recordIsOnlyTheReason(question, topics))) {
+    const topics = placesFor(question, goal, detectResourceTopics(question));
+    if (topics.length > 0) {
       setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: copy.resourcesListed }]);
       setQuery('');
       setError(null);
