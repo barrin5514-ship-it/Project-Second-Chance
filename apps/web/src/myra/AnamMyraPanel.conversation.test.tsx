@@ -147,6 +147,15 @@ describe('greeting in the selected language', () => {
     expect(contexts()).toMatch(/reply in Spanish/i);
   });
 
+  it('marks Myra’s captions as Spanish when she was asked to answer in Spanish', async () => {
+    setLanguage('es');
+    await goLive(/Acepto una sesión con el avatar en vivo de Anam/, es.live.start);
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ id: 'p1', role: 'persona', content: 'Con mucho gusto le ayudo.' }]);
+    });
+    expect(screen.getByText('Con mucho gusto le ayudo.').closest('p')).toHaveAttribute('lang', 'es');
+  });
+
   it('tells Myra when the language changes during a call, without greeting again', async () => {
     await goLive();
 
@@ -417,6 +426,19 @@ describe('steps done outside the app', () => {
     act(async () => {
       sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, messages);
     });
+
+  it('offers no second card while one is waiting', async () => {
+    account();
+    await goLive();
+    type('I sent my reply');
+    await settle();
+    let reply = '';
+    await act(async () => {
+      reply = await sdk.client.tool('navigate_to_section', { section: 'privacy' });
+    });
+    expect(JSON.parse(reply)).toMatchObject({ status: 'rejected' });
+    expect(screen.getAllByRole('heading', { name: en.live.actionHeading })).toHaveLength(1);
+  });
 
   it('asks before recording, and records only on Confirm', async () => {
     const writes = account();

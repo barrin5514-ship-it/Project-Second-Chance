@@ -680,7 +680,9 @@ export default function AnamMyraPanel({
             toolGeneration !== toolActionGenerationRef.current ||
             generation !== generationRef.current ||
             !mountedRef.current ||
-            pendingActionRef.current !== null
+            pendingActionRef.current !== null ||
+            // One question at a time: a step done outside the app may be waiting.
+            outsideRef.current !== null
           ) {
             return false;
           }
@@ -1838,11 +1840,11 @@ export default function AnamMyraPanel({
         <>
           <div className="anam-live-captions" aria-live="polite" aria-label={t.live.captionsLabel} hidden={faceOnly && phase !== 'live'}>
             {captions.map((caption, index) => (
-              // Myra's live persona speaks English; what the user typed or said is shown as given.
+              // Myra is asked to answer in the app's language; what the user typed or said is shown as given.
               <p
                 key={`${caption.role}-${index}`}
                 className={caption.role === 'user' ? 'anam-live-caption-user' : 'anam-live-caption-myra'}
-                lang={caption.role === 'myra' ? 'en' : undefined}
+                lang={caption.role === 'myra' ? lang : undefined}
               >
                 <span className="visually-hidden" lang={lang}>
                   {caption.role === 'user' ? t.live.captionYou : t.live.captionMyra}
