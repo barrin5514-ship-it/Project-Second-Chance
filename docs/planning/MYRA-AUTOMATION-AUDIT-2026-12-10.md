@@ -92,3 +92,25 @@ Capability classes now:
 
 Risks for the first live session: 26 tools and a long prompt may make replies slower or tool choice
 less reliable on this model; test with the three scenarios before December 17.
+
+## Independent review outcome (December 10, night)
+
+Codex and Claude both returned **PASS** on `00e03bbc482732a3777b877c0fca6d914800db62`
+(`.bglad/runs/myra-automation-2026-12-10-r10-*`). Ten rounds; rounds 1 to 9 are CHANGES_REQUIRED and
+stay on record in `task-defs/myra-automation-run*.log`.
+
+Corrected during review: seven wording safety tests that the builder had overwritten (restored);
+Spanish employment sentence not guided; page-guide step carried to the next page; privacy inventory
+incomplete; two allowance gaps (see the allowance record); a third topic of places not shown;
+eligibility refusal replaced by the places list (older behaviour).
+
+**Design change.** Work trouble that speaks of a record, conviction, arrest, charges or background
+now gets the steps **and** the records places. Rounds 2 to 7 tried to choose one of the two from
+keywords and each round found a sentence it got wrong. This includes the Jordan sentence.
+
+Review scope in round 10: older behaviour was to be reported as a limitation unless high severity,
+privacy, safety or spending. Remaining limitation named by the reviewer: recognition in the written
+assistant is keyword-based and scripted (P2 is the way past it).
+
+Claude's review read the source and ran nothing; it did not re-check the allowance or privacy items,
+which rest on Codex's probes in earlier rounds.
