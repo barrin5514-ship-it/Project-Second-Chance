@@ -18,7 +18,8 @@ import {
   type LiveActionRequest,
 } from './liveJourneyActions';
 import { AssistToggle, PointingNotice } from './assist/AssistToggle';
-import { describeAssistAction, describeAssistCard } from './assist/describe';
+import { describeAssistAction, describeAssistCard, describeCorrectionCard } from './assist/describe';
+import { lookupField, validateFieldText } from './assist/forms';
 import { registerCaseTools } from './assist/registerCaseTools';
 import { declinedCardResult, registerStage2Tools, type Stage2ToolContext } from './assist/registerStage2Tools';
 import { serializeResult } from './assist/result';
@@ -735,7 +736,9 @@ export default function AnamMyraPanel({
           client.registerToolCallHandler('propose_draft_response', {
             onStart: async (payload) => {
               const text = payload.arguments?.text;
-              if (typeof text !== 'string' || text.trim().length === 0 || text.length > 4000) {
+              // The same screen as every other proposed field: no passwords, ID or card numbers.
+              const checked = validateFieldText(lookupField('employment.draft-response')!, text);
+              if (!checked.ok) {
                 return JSON.stringify({ status: 'rejected', reason: 'invalid_text' });
               }
               // The person's own words, already on offer, are not displaced.
@@ -745,7 +748,7 @@ export default function AnamMyraPanel({
               }
               const open = isDraftEditorOpen();
               const action = open
-                ? { type: 'add-to-draft' as const, text: text.trim() }
+                ? { type: 'add-to-draft' as const, text: checked.value }
                 : { type: 'navigate' as const, section: 'employment_notice' };
               const accepted = queueAction({
                 action,
@@ -764,18 +767,18 @@ export default function AnamMyraPanel({
             onStart: async (payload) => {
               const field = payload.arguments?.field;
               const text = payload.arguments?.text;
-              if (
-                !REVIEW_CORRECTION_FIELDS.includes(field as (typeof REVIEW_CORRECTION_FIELDS)[number]) ||
-                typeof text !== 'string' ||
-                text.trim().length === 0 ||
-                text.length > 2000
-              ) {
+              const spec = REVIEW_CORRECTION_FIELDS.includes(field as (typeof REVIEW_CORRECTION_FIELDS)[number])
+                ? lookupField(`review.${String(field)}`)
+                : undefined;
+              // The field's own limit and screen, so the box can hold and save what is offered.
+              const checked = spec === undefined ? null : validateFieldText(spec, text);
+              if (checked === null || !checked.ok) {
                 return JSON.stringify({ status: 'rejected', reason: 'invalid_correction' });
               }
               const action = {
                 type: 'prefill-review-correction' as const,
                 field: field as (typeof REVIEW_CORRECTION_FIELDS)[number],
-                text: text.trim(),
+                text: checked.value,
               };
               const accepted = queueAction({ action, description: describeLiveAction(action) });
               return accepted
@@ -1736,11 +1739,14 @@ export default function AnamMyraPanel({
           ) : lang === 'es' &&
             (pendingAction.action.type === 'highlight-control' || pendingAction.action.type === 'press-control') ? (
             <p>{describeAssistAction(pendingAction.action, 'es')}.</p>
+          ) : pendingAction.action.type === 'prefill-review-correction' ? (
+            <p lang={lang}>{describeCorrectionCard(pendingAction.action.field, lang)}.</p>
           ) : (
             <p lang="en">{pendingAction.description}.</p>
           )}
           {pendingAction.action.type === 'prefill-review-correction' ? (
-            <blockquote className="anam-live-action-preview" lang="en">
+            // The person's own words, not translated.
+            <blockquote className="anam-live-action-preview">
               {pendingAction.action.text}
             </blockquote>
           ) : null}

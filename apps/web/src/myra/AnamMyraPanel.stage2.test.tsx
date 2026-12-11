@@ -512,3 +512,36 @@ describe('walkthrough bar in Spanish, and withdrawn cards', () => {
     expect(courtInput()!.value).toBe('');
   });
 });
+
+describe('the two draft proposals the persona has had since the start', () => {
+  const card = () => screen.queryByRole('heading', { name: en.live.actionHeading });
+
+  it.each([
+    ['propose_review_correction', { field: 'court-name', text: 'my password is blue-horse' }],
+    ['propose_review_correction', { field: 'case-number', text: '123-45-6789' }],
+    ['propose_review_correction', { field: 'court-name', text: 'x'.repeat(201) }],
+    ['propose_draft_response', { text: 'My social security number is 123-45-6789.' }],
+    ['propose_draft_response', { text: 'The card is 4111 1111 1111 1111.' }],
+    ['propose_draft_response', { text: 'My passcode is 0000.' }],
+  ] as const)('%s offers no card for words it must not carry (%j)', async (name, args) => {
+    await goLive();
+    turnOn();
+    const reply = await tool(name, args);
+    expect(reply).toMatchObject({ status: 'rejected' });
+    expect(card()).toBeNull();
+  });
+
+  it('names the field on the correction card, in English', async () => {
+    await goLive();
+    await tool('propose_review_correction', { field: 'court-name', text: WORDS });
+    expect(screen.getByText('Open "Court name" with the words below (not saved).')).toBeInTheDocument();
+    expect(screen.getByText(WORDS)).toBeInTheDocument();
+  });
+
+  it('names the field on the correction card, in Spanish', async () => {
+    await goLive();
+    act(() => setLanguage('es'));
+    await tool('propose_review_correction', { field: 'court-name', text: WORDS });
+    expect(screen.getByText('Abrir «Nombre del tribunal» con las palabras de abajo (sin guardar).')).toBeInTheDocument();
+  });
+});

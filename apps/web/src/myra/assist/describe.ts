@@ -17,6 +17,13 @@ export function describeAssistAction(action: { type: string; control: string }, 
     : `${verb.en} "${spec.label.en}" on this page`;
 }
 
+/** The card for the earlier correction tool: it names the field it will open. */
+export function describeCorrectionCard(field: string, lang: AssistLanguage): string {
+  const spec = lookupField(`review.${field}`);
+  if (lang === 'es') return `Abrir «${spec?.label.es ?? field}» con las palabras de abajo (sin guardar)`;
+  return `Open "${spec?.label.en ?? field}" with the words below (not saved)`;
+}
+
 /**
  * One line saying what a stage 2 card will do. The English form is also what
  * Myra is told, so it never repeats the person's own words; the words are
