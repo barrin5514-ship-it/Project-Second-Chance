@@ -304,43 +304,20 @@ export function detectGoal(text: string): GoalId | null {
   return null;
 }
 
-/*
- * A record named as the reason work is hard to find. The whole sentence is
- * allow-listed: pleas for help around one recognised work-trouble statement and
- * its record. Anything else, however it is worded, lists the places.
- */
-const RECORD = String.raw`(?:(?:my|a|the|mi|mis|los) )?(?:(?:criminal|la revision de(?: mis)?) )?(?:record|background (?:check|report)|antecedentes|expediente)(?: penales)?`;
-const TROUBLE = String.raw`(?:i(?:'m| am) (?:having (?:trouble|a hard time)|struggling) (?:to find|finding|to get|getting) (?:a job|work|employment|hired)|i (?:can't|cannot) (?:find|get) (?:a job|work|employment|hired)|i (?:keep getting|was|got) (?:turned down|rejected)(?: (?:for|from) (?:a )?(?:job|jobs|work))?|(?:tengo problemas|me cuesta) (?:para )?(?:encontrar|conseguir) (?:trabajo|empleo)|no (?:consigo|encuentro) (?:trabajo|empleo)|no me contratan|me rechazaron(?: del (?:trabajo|empleo))?)`;
-const CAUSE = String.raw`(?:because of|due to|over|with|por|debido a|a causa de)`;
-/** "My record keeps me from getting a job" and its Spanish forms. */
-const KEPT_FROM = String.raw`(?:(?:keeps?|stops?|prevents?) me from (?:getting|finding) (?:a job|work|hired)|no me (?:deja|dejan|permite|permiten) (?:encontrar|conseguir) (?:trabajo|empleo))`;
-/** A plea for help, which asks nothing about the record. */
-const PLEA = String.raw`(?:myra|(?:can|could) you (?:please )?help(?: me)?|(?:please )?help me|i need (?:help|a job|work)|what (?:can|should) i do|(?:me )?(?:puede|puedes|podria|podrias) ayudar(?:me)?|ayud[ae]me|necesito (?:ayuda|trabajo|empleo)|que (?:puedo hacer|hago)|por favor)`;
-const GAP = String.raw`[\s,.;:!?¿¡-]+`;
-
-const ONLY_WORK_TROUBLE = new RegExp(
-  String.raw`^[\s¿¡]*(?:${PLEA}${GAP})*` +
-    String.raw`(?:${TROUBLE},? ${CAUSE} ${RECORD}|${RECORD} ${KEPT_FROM})` +
-    String.raw`(?:${GAP}(?:(?:and|so|y) )?${PLEA})*[\s.,;:!?-]*$`,
-);
-
-/** Talk of a record, or of clearing one. "Court records" keep their own help. */
+/** Talk of a record or a background. "Court records" keep their own help. */
 const SPEAKS_OF_RECORD =
-  /(?<!court )\brecords?\b|\b(?:background (?:check|report)s?|criminal history|rap sheet|antecedentes|expediente|expung\w*|seal(?:ed|ing)?|sellar\w*|borrar\w*)\b/;
+  /(?<!court )\brecords?\b|\b(?:background|conviction\w*|criminal history|rap sheet|antecedentes|historial|expediente|condena\w*|expung\w*)\b/;
 
 /**
- * The places to list for a message, given the goal it states. Every work
- * message that speaks of a record passes through here, whether or not a request
- * for places was recognised: it reaches the guide only as the plain statement.
- * Listing the places is what the app did before the guides existed.
+ * The places to list beside a goal. Work trouble that speaks of a record gets
+ * the records places as well as the steps, so that however a question about the
+ * record is worded, the places are there. Nothing is chosen for the person.
  */
 export function placesFor(
   text: string,
   goal: GoalId | null,
   topics: readonly ResourceTopic[],
 ): readonly ResourceTopic[] {
-  const said = plain(text).replace(/’/g, "'").trim();
-  if (goal !== 'employment' || !SPEAKS_OF_RECORD.test(said)) return topics;
-  if (topics.some((topic) => topic !== 'records')) return topics;
-  return ONLY_WORK_TROUBLE.test(said) ? [] : ['records'];
+  if (goal !== 'employment' || topics.includes('records') || !SPEAKS_OF_RECORD.test(plain(text))) return topics;
+  return [...topics, 'records'];
 }

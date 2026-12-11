@@ -316,8 +316,16 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
     }
     const goal = asksForDecision(question) ? null : detectGoal(question);
     const topics = placesFor(question, goal, detectResourceTopics(question));
+    // Work trouble gets the steps even when places are listed too.
+    const guided = goal === 'employment';
     if (topics.length > 0) {
-      setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: copy.resourcesListed }]);
+      const reply = guided ? `${GUIDED_COPY[lang].replied} ${copy.resourcesListed}` : copy.resourcesListed;
+      if (guided) {
+        replyGeneration.current += 1;
+        setBusy(false);
+        startGuidedGoal(goal);
+      }
+      setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: reply }]);
       setQuery('');
       setError(null);
       setResourceTopics(topics);
