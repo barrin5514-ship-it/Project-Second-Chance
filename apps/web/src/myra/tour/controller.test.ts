@@ -445,3 +445,48 @@ describe('starting a new session', () => {
     expect(tour.state().ended).toBeNull();
   });
 });
+
+describe('a confirmation card that appears while a stop is opening', () => {
+  function held(on: 'navigate' | 'highlight') {
+    let waiting = false;
+    let hits = 0;
+    const executor = vi.fn<Run>(async (request) => {
+      if (request.kind === on && (hits += 1) === 2) waiting = true;
+      return okFor(request);
+    });
+    tour.dispose();
+    const controller = createTourController({
+      executor: { run: executor },
+      auth,
+      highlight: { clear },
+      language: () => language,
+      mayMove: () => !waiting,
+    });
+    controller.onEvent((event) => events.push(event));
+    tour = controller;
+    return { executor, answer: () => (waiting = false) };
+  }
+
+  it('withholds the narration and the outline when the card arrives during the last step', async () => {
+    held('highlight');
+    await tour.start('site_tour');
+    const verifiedBefore = events.filter((event) => event.type === 'verified').length;
+    clear.mockClear();
+    const reply = await tour.next();
+    expect(reply.status).toBe('rejected');
+    expect(clear).toHaveBeenCalled();
+    expect(events.filter((event) => event.type === 'verified')).toHaveLength(verifiedBefore);
+    expect(tour.state()).toMatchObject({ phase: 'paused', verified: false, busy: false, index: 1 });
+  });
+
+  it('shows the held stop on Next, before anything after it', async () => {
+    const { answer } = held('navigate');
+    await tour.start('site_tour');
+    await tour.next();
+    expect(tour.state()).toMatchObject({ verified: false, index: 1 });
+    answer();
+    const reply = await tour.next();
+    expect(reply.status).toBe('done');
+    expect(tour.state()).toMatchObject({ verified: true, index: 1 });
+  });
+});

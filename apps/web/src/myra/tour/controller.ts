@@ -87,6 +87,8 @@ export interface TourEnv {
   readonly auth: Pick<AssistAuthorization, 'isGranted' | 'subscribe'>;
   readonly highlight: Pick<HighlightController, 'clear'>;
   language(): AssistLanguage;
+  /** False while a confirmation is on screen: the page must not move or be pointed at under it. */
+  mayMove?(): boolean;
 }
 
 const IDLE: TourState = { phase: 'idle', tour: null, index: -1, total: 0, stopId: null, verified: false, busy: false, ended: null };
@@ -95,6 +97,7 @@ const NOT_AUTHORISED =
   'The person has not turned on guidance ("Let Myra guide me around the site"), so the tour cannot start. Nothing changed. Do not turn it on for them.';
 const NO_TOUR = 'No tour is running. Nothing changed.';
 const STILL_CHECKING = 'The app is still checking the current stop. Wait for the result. Nothing changed.';
+const HELD = 'A confirmation is waiting for the person on screen, so this stop was not shown. The tour is paused on it. Do not say it is open.';
 const TOUR_ENDED = 'The tour ended before this stop could be confirmed. Nothing is confirmed. Do not say it happened.';
 
 const ENDED_DETAIL: Record<Exclude<TourEndReason, 'failed'>, string> = {
@@ -202,6 +205,14 @@ export function createTourController(env: TourEnv): TourController {
       return notDone('failed', action, `${detail} The tour has stopped at stop ${index + 1} of ${total}; no later stop was shown.`);
     };
 
+    // A card appeared while the stop was opening: nothing further is done to the page.
+    const held = (): ActionResult => {
+      env.highlight.clear();
+      change({ ...state, phase: 'paused', verified: false, busy: false });
+      return notDone('rejected', action, HELD);
+    };
+    const waiting = (): boolean => env.mayMove?.() === false;
+
     let proof: Exclude<VerifiedBy, 'none'> = 'tour-state';
     const steps: ('navigate' | 'highlight')[] = [];
     if (current.section !== null) steps.push('navigate');
@@ -212,6 +223,7 @@ export function createTourController(env: TourEnv): TourController {
         end('session-ended');
         return notDone('rejected', action, TOUR_ENDED);
       }
+      if (waiting()) return held();
       let result: ActionResult;
       try {
         result = guardResult(await env.executor.run(request(kind, current), { granted: true, confirmed: false }));
@@ -224,6 +236,7 @@ export function createTourController(env: TourEnv): TourController {
       proof = result.verifiedBy as Exclude<VerifiedBy, 'none'>;
     }
 
+    if (waiting()) return held();
     change({ ...state, verified: true, busy: false });
     const lang = env.language();
     const narration = narrationFor(current, lang);
@@ -275,6 +288,8 @@ export function createTourController(env: TourEnv): TourController {
     async next() {
       if (state.phase === 'idle') return notDone('rejected', 'tour_next', NO_TOUR);
       if (state.busy) return notDone('rejected', 'tour_next', STILL_CHECKING);
+      // A stop held back by a card is shown before anything after it.
+      if (!state.verified) return enter(state.index, 'tour_next');
       if (state.index >= state.total - 1) {
         end('completed');
         return doneResult('tour_next', ENDED_DETAIL.completed, evidence('tour-state'), dataFor());
@@ -299,7 +314,8 @@ export function createTourController(env: TourEnv): TourController {
     resume() {
       if (state.phase !== 'paused') return notDone('rejected', 'tour_status', state.phase === 'running' ? 'The tour is not paused. Nothing changed.' : NO_TOUR);
       change({ ...state, phase: 'running' });
-      arm();
+      if (!state.verified && !state.busy) void enter(state.index, 'tour_next');
+      else arm();
       return doneResult('tour_status', 'The tour is running again.', evidence('tour-state'), dataFor());
     },
 

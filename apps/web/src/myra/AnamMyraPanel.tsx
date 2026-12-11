@@ -249,6 +249,7 @@ export default function AnamMyraPanel({
   const [walkBusy, setWalkBusy] = useState(false);
   /** Phase 2 stage 3: the website tour. Myra is told only what the app verified; it ends with the assistance session. */
   const { tour, state: tourState } = useTour(assist, {
+    mayMove: () => pendingActionRef.current === null && outsideRef.current === null,
     onEvent: (event) => {
       const text = tourContext(event);
       if (text !== null) tellMyra(text);

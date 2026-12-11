@@ -255,7 +255,7 @@ describe('live Myra panel text in Spanish', () => {
     );
   });
 
-  it('translates the live session controls, the change prompt and the captions while keeping Myra’s output in English', async () => {
+  it('translates the live session controls, the change prompt and the captions, marking Myra’s lines with the language she is asked to speak', async () => {
     useLanguage('es');
     const user = userEvent.setup();
     render(<AnamMyraPanel />);
@@ -266,7 +266,7 @@ describe('live Myra panel text in Spanish', () => {
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
       sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
-        { id: 'm1', role: 'persona', content: 'Hello, I can help with the notice.' },
+        { id: 'm1', role: 'persona', content: 'Hola, puedo ayudarle con el aviso.' },
         { id: 'u1', role: 'user', content: 'Hola' },
       ]);
     });
@@ -275,8 +275,9 @@ describe('live Myra panel text in Spanish', () => {
       'Pregunte sobre un aviso o qué hacer después',
     );
     const captions = screen.getByLabelText('Subtítulos de Myra en vivo');
-    const myraLine = within(captions).getByText('Hello, I can help with the notice.').closest('p')!;
-    expect(myraLine).toHaveAttribute('lang', 'en');
+    const myraLine = within(captions).getByText('Hola, puedo ayudarle con el aviso.').closest('p')!;
+    // With Spanish chosen, the app greets in Spanish and asks Myra to reply in Spanish.
+    expect(myraLine).toHaveAttribute('lang', 'es');
     expect(myraLine).toHaveTextContent(/^Myra: /);
     const userLine = within(captions).getByText('Hola').closest('p')!;
     expect(userLine).not.toHaveAttribute('lang');

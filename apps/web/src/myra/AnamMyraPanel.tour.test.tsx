@@ -88,6 +88,8 @@ const CONTROLS: Record<string, string> = {
 let page: HTMLElement;
 let removeNavigator: () => void;
 let refuse: string | null;
+/** The last section whose page was held back while `refuse` applied. */
+let heldKey: string | null;
 
 function showSection(key: string): void {
   window.history.pushState(null, '', LIVE_SECTIONS[key]!.path);
@@ -100,12 +102,17 @@ beforeEach(() => {
   resetBrowserSpeechStateForTests();
   resetCallGuardForTests();
   refuse = null;
+  heldKey = null;
   page = document.createElement('main');
   document.body.appendChild(page);
   showSection('dashboard');
   removeNavigator = setAppNavigator((path) => {
     const key = Object.keys(LIVE_SECTIONS).find((name) => LIVE_SECTIONS[name]!.path === path)!;
-    if (key === refuse) return true; // the shell accepts it but the page never changes: the app must notice
+    // The shell accepts it but the page does not change (yet): the app must notice.
+    if (refuse === '*' || key === refuse) {
+      heldKey = key;
+      return true;
+    }
     showSection(key);
     return true;
   });
@@ -488,5 +495,38 @@ describe('a tour and a waiting confirmation', () => {
     });
     expect(window.location.pathname).toBe('/dashboard');
     expect(progress().textContent).toMatch(/^Paused/);
+  });
+
+  it('does not finish a stop that was still opening when a card appeared; Resume then shows it', async () => {
+    await goLive();
+    turnOn();
+    await tool('start_tour', { tour: 'site_tour' });
+    refuse = '*';
+    let pending!: Promise<string>;
+    await act(async () => {
+      pending = sdk.client.tools.get('tour_next')!.onStart({ arguments: {} });
+      await Promise.resolve();
+    });
+    expect(heldKey).not.toBeNull();
+    await tool('propose_review_correction', { field: 'court-name', text: 'Fictional County Court' });
+    const toldBefore = tourContexts().length;
+    let reply: Record<string, unknown> = {};
+    await act(async () => {
+      showSection(heldKey!);
+      await vi.advanceTimersByTimeAsync(2_000);
+      reply = JSON.parse(await pending) as Record<string, unknown>;
+    });
+    expect(reply['status']).toBe('rejected');
+    expect(outlined()).toBeNull();
+    expect(tourContexts()).toHaveLength(toldBefore);
+    expect(progress().textContent).toMatch(/^Paused/);
+
+    refuse = null;
+    fireEvent.click(screen.getByRole('button', { name: en.live.actionCancel }));
+    fireEvent.click(screen.getByRole('button', { name: en.tour.resume }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    expect(outlined()).not.toBeNull();
   });
 });

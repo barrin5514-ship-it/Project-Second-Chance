@@ -15,13 +15,15 @@ import { createTourController, type TourController, type TourEvent, type TourSta
  */
 export function useTour(
   assist: MyraAssist,
-  options: { onEvent?: (event: TourEvent) => void } = {},
+  options: { onEvent?: (event: TourEvent) => void; mayMove?: () => boolean } = {},
 ): { tour: TourController; state: TourState } {
   const { lang } = useI18n();
   const langRef = useRef(lang);
   langRef.current = lang;
   const onEventRef = useRef(options.onEvent);
   onEventRef.current = options.onEvent;
+  const mayMoveRef = useRef(options.mayMove);
+  mayMoveRef.current = options.mayMove;
 
   const ref = useRef<TourController | null>(null);
   if (ref.current === null) {
@@ -30,6 +32,7 @@ export function useTour(
       auth: assist.auth,
       highlight: assist.highlight,
       language: () => langRef.current,
+      mayMove: () => mayMoveRef.current?.() ?? true,
     });
   }
   const tour = ref.current;
