@@ -8,7 +8,7 @@ test.describe('Legal Support Center', () => {
     });
     await page.goto('/dashboard/legal-support', { waitUntil: 'networkidle' });
     await expect(page.getByRole('heading', { level: 1, name: /legal support center/i })).toBeVisible();
-    await expect(page.getByRole('heading', { name: /find qualified human support/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /find legal help/i })).toBeVisible();
     const links = page.getByRole('link', { name: /open the official directory/i });
     await expect(links).toHaveCount(6);
     for (let i = 0; i < 6; i += 1) {
@@ -24,7 +24,7 @@ test.describe('Legal Support Center', () => {
   test('is readable at 320px without horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('/dashboard/legal-support', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: /find qualified human support/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /find legal help/i })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     );

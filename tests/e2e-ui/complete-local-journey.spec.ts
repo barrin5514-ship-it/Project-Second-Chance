@@ -58,7 +58,7 @@ test.describe('complete local guided journey', () => {
     await expect(page.getByText(/possible steps, not legal advice/i)).toBeVisible();
 
     await page.getByRole('button', { name: 'Next step', exact: true }).click();
-    await expect(page.getByRole('heading', { name: /find qualified human support/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /find legal help/i })).toBeVisible();
     await page.getByRole('button', { name: /open legal support/i }).click();
     await expect(page).toHaveURL(/\/dashboard\/legal-support$/);
     await expect(page.getByRole('heading', { level: 1, name: /legal support center/i })).toBeVisible();
