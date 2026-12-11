@@ -67,3 +67,6 @@ holds the final verification results.
 Google Sign-In; multiple plans; live court retrieval; demo scenario D; multi-document extraction;
 reminders; reasoning over documents; before any real users: R13, PDF containment (rated high),
 EXP-05, encrypted backups, full WCAG and screen-reader audit.
+
+**Update, December 11 (about 12:25 PM).** The December 11 corrections passed independent review
+(Codex and Claude) at `1373781`, and the 5273 preview runs it. Live Myra is still untested.

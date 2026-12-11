@@ -135,3 +135,19 @@ not yet; it needs the review to pass, one live test and your privacy approval.
 
 Item 8 above is out of date: `http://localhost:5273` is running again (web and API answered) on
 `00e03bb`. Live calls are refused until you start it with `-ConfirmNoOutsideUse` (item 13).
+
+## Addendum — review passed, preview updated (about 12:25 PM)
+
+- **Independent review:** the run on `1617310` required two changes (medium): OVN-01, a tour stop
+  already opening still ran after a card appeared; OVN-02, one caption test still expected English,
+  so my earlier test figures had missed a failing folder. Both were corrected in `1373781`.
+  **Codex PASS and Claude PASS on `1373781`**, no findings. Claude read the code only; it could not
+  run tests.
+- **Tests on `1373781`:** Codex full suite 4,280 passed; builder web tests 3,015 passed; type check
+  pass; browser tour tests 12 passed. The full 265 + 79 browser run was on `e6362fd`, before the
+  correction.
+- **Preview:** `http://localhost:5273` now runs `1373781` and answers. Landing page loads with no
+  console errors. This replaces the warning in item 8 about the older version.
+- **Privacy wording:** you approved it (decision register).
+- **Items 14 and 15:** the review and preview are done. Remaining before MVP: your live test and
+  whatever it finds (about 4–8 hours of fixes at most), and the Anam spend cap decision.
