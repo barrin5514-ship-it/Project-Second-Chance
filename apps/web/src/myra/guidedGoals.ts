@@ -337,15 +337,35 @@ const ASKS_MORE = new RegExp(
     String.raw`|\bque (?:dice|dicen|aparece|sale|hay)\b`,
 );
 
+/** A plain plea for help, which asks nothing about the record. */
+const PLEA = String.raw`(?:(?:can|could|will) you (?:please )?help(?: me)?|(?:please )?help(?: me)?|i need (?:help|a job|work)|what (?:can|should) i do|how (?:do|can) i (?:find|get) help|please|(?:me )?(?:puede|puedes|podria|podrias) ayudar(?:me)?|ayud[ae]me|necesito (?:ayuda|trabajo|un trabajo|empleo)|que (?:puedo hacer|hago)|por favor)`;
+/** "My record keeps me from getting a job" and its Spanish forms. */
+const KEPT_FROM = String.raw`(?:(?:keeps?|keeping|stops?|stopping|prevents?|preventing) me from (?:getting|finding) (?:a job|work|hired)|no me (?:deja|dejan|permite|permiten) (?:encontrar|conseguir|tener) (?:un )?(?:trabajo|empleo)|me impiden? (?:encontrar|conseguir) (?:trabajo|empleo))`;
+const ONLY_PLEAS_FOLLOW = new RegExp(
+  String.raw`^(?: penales)?(?:\s+${KEPT_FROM})?(?:[\s,.;:!?¿¡-]+(?:(?:and|so|y|myra)\b[\s,]*)?${PLEA})*[\s.,;:!?-]*$`,
+);
+const PLEA_QUESTION = new RegExp(String.raw`\b${PLEA}\s*\?`, 'g');
+
 /**
  * Whether a record is only named as the reason work is hard to find, so the
- * work guide should answer rather than a list of places about records. That is
- * the narrow case: one mention, given as the cause, with nothing asked about
- * it. In every other case the places are listed, as before the guides existed.
+ * work guide should answer rather than a list of places about records. This is
+ * an allow-list: one mention, given as the cause, no other question before it
+ * and only pleas for help after it. Anything unrecognised lists the places, as
+ * before the guides existed, so a new way of asking cannot lose them.
  */
 export function recordIsOnlyTheReason(text: string, topics: readonly string[]): boolean {
   const said = plain(text);
   if (topics.length !== 1 || topics[0] !== 'records' || !RECORD_AS_CAUSE.test(said)) return false;
-  if ((said.match(RECORD_MENTIONS) ?? []).length !== 1) return false;
-  return !ASKS_ABOUT_RECORD.test(said) && !ASKS_MORE.test(said) && !ASKS_FOR_LEGAL_HELP.test(said);
+  const mentions = [...said.matchAll(RECORD_MENTIONS)];
+  const mention = mentions[0];
+  if (mentions.length !== 1 || mention === undefined) return false;
+  const before = said.slice(0, mention.index).replace(PLEA_QUESTION, '');
+  const after = said.slice((mention.index ?? 0) + mention[0].length);
+  return (
+    !before.includes('?') &&
+    ONLY_PLEAS_FOLLOW.test(after) &&
+    !ASKS_ABOUT_RECORD.test(said) &&
+    !ASKS_MORE.test(said) &&
+    !ASKS_FOR_LEGAL_HELP.test(said)
+  );
 }

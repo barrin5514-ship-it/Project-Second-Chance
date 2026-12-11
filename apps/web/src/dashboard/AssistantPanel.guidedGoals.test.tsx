@@ -224,3 +224,32 @@ describe('more than a cause', () => {
     expect(screen.queryByRole('region', { name: /step by step|paso a paso/i })).toBeNull();
   });
 });
+
+// MYRA-01-C, second round: only a plain plea may follow the record. Anything else lists places.
+describe('only a plea for help follows the record', () => {
+  it.each([
+    ['en', "I can't find work because of my record. Can it be changed?"],
+    ['en', "I can't find work because of my record. Is it even accurate?"],
+    ['en', "I can't find work because of my record. Can I appeal that?"],
+    ['en', "I can't find work because of my record from a case that was dismissed"],
+    ['es', 'No consigo trabajo por mis antecedentes. ¿Se pueden modificar?'],
+    ['es', 'No consigo trabajo por mis antecedentes. ¿Están correctos?'],
+    ['es', 'No consigo trabajo por mis antecedentes. ¿Puedo apelar?'],
+  ] as const)('lists places (%s): %s', async (lang, text) => {
+    panel(lang);
+    await say(text, lang);
+    expect(await screen.findByText(/here are places|estos lugares/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /step by step|paso a paso/i })).toBeNull();
+  });
+
+  it.each([
+    ['en', "Myra, can you help me? I can't find work because of my record."],
+    ['en', "I can't get a job because of my record. What can I do? Please help me"],
+    ['es', 'Tengo problemas para encontrar trabajo por mis antecedentes. ¿Me puede ayudar?'],
+    ['es', 'No consigo trabajo por mis antecedentes, ¿qué puedo hacer?'],
+  ] as const)('guides (%s): %s', async (lang, text) => {
+    panel(lang);
+    await say(text, lang);
+    expect(within(guide()).getByText(lang === 'es' ? /qué pasó más recientemente/i : /what happened most recently/i)).toBeInTheDocument();
+  });
+});
