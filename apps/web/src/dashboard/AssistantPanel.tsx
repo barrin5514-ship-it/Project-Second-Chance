@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, Fragment } from 'react';
 import {
   asksForDecision,
   createSimulatedConversationClient,
@@ -200,6 +200,8 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
   const [checkResult, setCheckResult] = useState<CheckInResult | null>(null);
   const [resourceTopics, setResourceTopics] = useState<readonly ResourceTopic[]>([]);
   const [courtAsked, setCourtAsked] = useState(false);
+  // The newest of the two is drawn first, so a question just asked is not below a long list.
+  const [guideFirst, setGuideFirst] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inputId = useId();
   const chatHintId = useId();
@@ -334,6 +336,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       setQuery('');
       setError(null);
       setResourceTopics(topics);
+      setGuideFirst(guided);
       return;
     }
     if (detectNavigationRequest(question) === 'court_records') {
@@ -351,6 +354,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       setError(null);
       setBusy(false);
       startGuidedGoal(goal);
+      setGuideFirst(true);
       return;
     }
     const generation = replyGeneration.current;
@@ -475,14 +479,22 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         {checkResult === null ? '' : resultText(checkResult)}
       </p>
 
-      {resourceTopics[0] !== undefined ? <MyraResources topic={resourceTopics[0]} also={resourceTopics.slice(1)} /> : null}
-      {courtAsked ? (
-        <p className="assistant-court-link">
-          <a href="/dashboard/court-records">{copy.courtLink}</a>
-        </p>
-      ) : null}
-
-      <GuidedPlan lang={lang} />
+      {(guideFirst ? (['guide', 'places'] as const) : (['places', 'guide'] as const)).map((part) =>
+        part === 'guide' ? (
+          <GuidedPlan key={part} lang={lang} />
+        ) : (
+          <Fragment key={part}>
+            {resourceTopics[0] !== undefined ? (
+              <MyraResources topic={resourceTopics[0]} also={resourceTopics.slice(1)} />
+            ) : null}
+            {courtAsked ? (
+              <p className="assistant-court-link">
+                <a href="/dashboard/court-records">{copy.courtLink}</a>
+              </p>
+            ) : null}
+          </Fragment>
+        ),
+      )}
       <form className="assistant-chat" aria-label={copy.formLabel} onSubmit={(event) => void submit(event)}>
         <label htmlFor={inputId}>{copy.inputLabel}</label>
         <div className="assistant-chat-row">

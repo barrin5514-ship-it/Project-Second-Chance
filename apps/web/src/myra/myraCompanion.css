@@ -817,6 +817,12 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   cursor: pointer;
 }
 
+/* The docked bar is dark navy, where the usual blue focus ring cannot be seen. */
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-toggle:focus-visible,
+.myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-type:focus-visible {
+  outline-color: #fff8e8;
+}
+
 @media (max-width: 47.99rem) {
   .myra-companion[data-layout='docked'][data-state='minimised'] .myra-companion-bar {
     border-radius: 0;

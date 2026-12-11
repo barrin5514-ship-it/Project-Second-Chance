@@ -230,3 +230,29 @@ describe('an eligibility question that also gets places', () => {
   });
 });
 
+
+describe('where the next question appears', () => {
+  const places = () => screen.getByRole('heading', { name: /places that may help/i });
+  const above = (first: Element, second: Element) =>
+    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('puts the guide’s question above the list of places', async () => {
+    panel();
+    await say(JORDAN);
+    expect(above(guide(), places())).toBe(true);
+  });
+
+  it('puts a guide started later above places listed earlier', async () => {
+    panel();
+    await say('Where can I find help with housing?');
+    await say(SOFIA);
+    expect(above(guide(), places())).toBe(true);
+  });
+
+  it('puts newly asked places above an older guide', async () => {
+    panel();
+    await say(JORDAN);
+    await say('Where can I find help with housing?');
+    expect(above(places(), guide())).toBe(true);
+  });
+});
