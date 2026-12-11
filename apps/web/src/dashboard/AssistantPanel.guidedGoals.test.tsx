@@ -253,3 +253,19 @@ describe('only a plea for help follows the record', () => {
     expect(within(guide()).getByText(lang === 'es' ? /qué pasó más recientemente/i : /what happened most recently/i)).toBeInTheDocument();
   });
 });
+
+// MYRA-01-C, third round: the words before the record are allow-listed too.
+describe('only a work-trouble statement leads up to the record', () => {
+  it.each([
+    ['en', 'I need legal advice about finding work because of my record.'],
+    ['en', 'Can I be refused work because of my record? I need help'],
+    ['en', 'Is it legal that I cannot find work because of my record?'],
+    ['es', 'Necesito asesoría legal para encontrar trabajo por mis antecedentes.'],
+    ['es', '¿Me pueden negar trabajo por mis antecedentes? Necesito ayuda.'],
+  ] as const)('lists places (%s): %s', async (lang, text) => {
+    panel(lang);
+    await say(text, lang);
+    expect(await screen.findByText(/here are places|estos lugares/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /step by step|paso a paso/i })).toBeNull();
+  });
+});

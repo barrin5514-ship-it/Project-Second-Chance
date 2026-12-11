@@ -303,69 +303,32 @@ export function detectGoal(text: string): GoalId | null {
   return null;
 }
 
-const RECORD = String.raw`(?:record|background (?:check|report)|rap sheet|criminal history|antecedentes|expediente)`;
-/** Up to a few words, never running on into the work part of the sentence. */
-const NEARBY = String.raw`(?:(?!\b(?:jobs?|work|employment|hired|because|due|trabajo|empleo|porque|por|debido)\b)[^.?!,;]){0,30}?`;
-
-/** Something is asked about the record itself: get it, see it, clear it, fix it. */
-const ASKS_ABOUT_RECORD = new RegExp(
-  String.raw`\bexpung\w*|\b(?:get|obtain|request|order|copy|copies|see|view|find|look up|check|review|seal|clear|clean|fix|correct|dispute|remove|erase|help (?:me )?with` +
-    String.raw`|obtener|obtengo|consigo|conseguir|pedir|pido|solicitar|solicito|ver|revisar|reviso|corregir|corrijo|disputar|borrar|borro|limpiar|limpio|sellar|sello|eliminar|elimino|quitar|quito|copia|ayuda con)\b` +
-    NEARBY +
-    String.raw`\b${RECORD}\b` +
-    // Said with a pronoun once the record is named: "how can I fix it", "corregirlos".
-    String.raw`|\b(?:get|obtain|see|view|check|seal|clear|clean|fix|correct|dispute|remove|erase) (?:a copy of )?(?:it|them)\b` +
-    String.raw`|\b(?:obtener|conseguir|pedir|solicitar|ver|revisar|corregir|disputar|borrar|limpiar|sellar|eliminar|quitar)l[oa]s?\b`,
-);
-
-/** Asking for a person: the places are listed, whatever else was said. */
-const ASKS_FOR_LEGAL_HELP = /\blawyers?\b|\battorneys?\b|\blegal (?:aid|help)\b|\babogad\w*|\b(?:ayuda|asistencia) legal\b/;
-
-/** The record is given as the reason: "because of my record", "my record keeps me from". */
-const RECORD_AS_CAUSE = new RegExp(
-  String.raw`\b(?:because of|due to|on account of|over|with|por(?! favor)|debido a|a causa de|con)\b[^.?!,;]{0,30}?\b${RECORD}\b` +
-    String.raw`|\b${RECORD}\b[^.?!,;]{0,20}?\b(?:keeps?|keeping|stops?|stopping|prevents?|preventing|no me (?:deja|permite)n?|me impiden?)\b`,
-);
-
-const RECORD_MENTIONS = new RegExp(String.raw`\b${RECORD}\b`, 'g');
-
-/** Talk of changing the record, or of what is written in it, wherever it falls. */
-const ASKS_MORE = new RegExp(
-  String.raw`\b(?:sealed|seal|expung\w*|cleared|clear|clean|erased?|removed?|deleted?|fix(?:ed)?|corrected|correct|dispute[d]?)\b` +
-    String.raw`|\b(?:borrar\w*|limpiar\w*|sellar\w*|eliminar\w*|corregir\w*|quitar\w*)\b` +
-    String.raw`|\bwhat(?:'s| is| does)? (?:on|in) (?:it|there)\b|\bwhat does it (?:say|show)\b` +
-    String.raw`|\bque (?:dice|dicen|aparece|sale|hay)\b`,
-);
-
-/** A plain plea for help, which asks nothing about the record. */
-const PLEA = String.raw`(?:(?:can|could|will) you (?:please )?help(?: me)?|(?:please )?help(?: me)?|i need (?:help|a job|work)|what (?:can|should) i do|how (?:do|can) i (?:find|get) help|please|(?:me )?(?:puede|puedes|podria|podrias) ayudar(?:me)?|ayud[ae]me|necesito (?:ayuda|trabajo|un trabajo|empleo)|que (?:puedo hacer|hago)|por favor)`;
+/*
+ * A record named as the reason work is hard to find. The whole sentence is
+ * allow-listed: pleas for help around one recognised work-trouble statement and
+ * its record. Anything else, however it is worded, lists the places.
+ */
+const RECORD = String.raw`(?:(?:my|a|the|mi|mis|los) )?(?:(?:criminal|la revision de(?: mis)?) )?(?:record|background (?:check|report)|antecedentes|expediente)(?: penales)?`;
+const TROUBLE = String.raw`(?:i(?:'m| am) (?:having (?:trouble|a hard time)|struggling) (?:to find|finding|to get|getting) (?:a job|work|employment|hired)|i (?:can't|cannot) (?:find|get) (?:a job|work|employment|hired)|i (?:keep getting|was|got) (?:turned down|rejected)(?: (?:for|from) (?:a )?(?:job|jobs|work))?|(?:tengo problemas|me cuesta) (?:para )?(?:encontrar|conseguir) (?:trabajo|empleo)|no (?:consigo|encuentro) (?:trabajo|empleo)|no me contratan|me rechazaron(?: del (?:trabajo|empleo))?)`;
+const CAUSE = String.raw`(?:because of|due to|over|with|por|debido a|a causa de)`;
 /** "My record keeps me from getting a job" and its Spanish forms. */
-const KEPT_FROM = String.raw`(?:(?:keeps?|keeping|stops?|stopping|prevents?|preventing) me from (?:getting|finding) (?:a job|work|hired)|no me (?:deja|dejan|permite|permiten) (?:encontrar|conseguir|tener) (?:un )?(?:trabajo|empleo)|me impiden? (?:encontrar|conseguir) (?:trabajo|empleo))`;
-const ONLY_PLEAS_FOLLOW = new RegExp(
-  String.raw`^(?: penales)?(?:\s+${KEPT_FROM})?(?:[\s,.;:!?¿¡-]+(?:(?:and|so|y|myra)\b[\s,]*)?${PLEA})*[\s.,;:!?-]*$`,
+const KEPT_FROM = String.raw`(?:(?:keeps?|stops?|prevents?) me from (?:getting|finding) (?:a job|work|hired)|no me (?:deja|dejan|permite|permiten) (?:encontrar|conseguir) (?:trabajo|empleo))`;
+/** A plea for help, which asks nothing about the record. */
+const PLEA = String.raw`(?:myra|(?:can|could) you (?:please )?help(?: me)?|(?:please )?help me|i need (?:help|a job|work)|what (?:can|should) i do|(?:me )?(?:puede|puedes|podria|podrias) ayudar(?:me)?|ayud[ae]me|necesito (?:ayuda|trabajo|empleo)|que (?:puedo hacer|hago)|por favor)`;
+const GAP = String.raw`[\s,.;:!?¿¡-]+`;
+
+const ONLY_WORK_TROUBLE = new RegExp(
+  String.raw`^[\s¿¡]*(?:${PLEA}${GAP})*` +
+    String.raw`(?:${TROUBLE},? ${CAUSE} ${RECORD}|${RECORD} ${KEPT_FROM})` +
+    String.raw`(?:${GAP}(?:(?:and|so|y) )?${PLEA})*[\s.,;:!?-]*$`,
 );
-const PLEA_QUESTION = new RegExp(String.raw`\b${PLEA}\s*\?`, 'g');
 
 /**
- * Whether a record is only named as the reason work is hard to find, so the
- * work guide should answer rather than a list of places about records. This is
- * an allow-list: one mention, given as the cause, no other question before it
- * and only pleas for help after it. Anything unrecognised lists the places, as
- * before the guides existed, so a new way of asking cannot lose them.
+ * Whether the work guide should answer although a record is mentioned. Listing
+ * the places is the behaviour from before the guides existed, so it is what
+ * happens to every sentence that is not exactly this.
  */
 export function recordIsOnlyTheReason(text: string, topics: readonly string[]): boolean {
-  const said = plain(text);
-  if (topics.length !== 1 || topics[0] !== 'records' || !RECORD_AS_CAUSE.test(said)) return false;
-  const mentions = [...said.matchAll(RECORD_MENTIONS)];
-  const mention = mentions[0];
-  if (mentions.length !== 1 || mention === undefined) return false;
-  const before = said.slice(0, mention.index).replace(PLEA_QUESTION, '');
-  const after = said.slice((mention.index ?? 0) + mention[0].length);
-  return (
-    !before.includes('?') &&
-    ONLY_PLEAS_FOLLOW.test(after) &&
-    !ASKS_ABOUT_RECORD.test(said) &&
-    !ASKS_MORE.test(said) &&
-    !ASKS_FOR_LEGAL_HELP.test(said)
-  );
+  const said = plain(text).replace(/’/g, "'").trim();
+  return topics.length === 1 && topics[0] === 'records' && ONLY_WORK_TROUBLE.test(said);
 }
