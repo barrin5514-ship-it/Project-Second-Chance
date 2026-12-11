@@ -1108,6 +1108,7 @@ export default function AnamMyraPanel({
   }
 
   function confirmOutsideStep(): void {
+    noteActivity();
     const ready = outsideRef.current;
     if (ready === null || ready === 'checking') return;
     outsideRef.current = null;
@@ -1125,6 +1126,7 @@ export default function AnamMyraPanel({
   }
 
   function cancelOutsideStep(): void {
+    noteActivity();
     forgetOutside();
     setVoiceNotice(null);
     tellMyra('The user declined to mark that step done. Nothing was changed.');
@@ -1329,6 +1331,7 @@ export default function AnamMyraPanel({
   const confirmPendingAction = () => {
     const request = pendingActionRef.current;
     if (request === null) return;
+    noteActivity();
     pendingActionRef.current = null;
     setPendingAction(null);
     if (request.action.type === 'highlight-control' || request.action.type === 'press-control') {
@@ -1482,6 +1485,7 @@ export default function AnamMyraPanel({
   /** The on-screen Next step button: the person's own click moves a walkthrough past a pause. */
   const nextWalkthroughStep = async (): Promise<void> => {
     if (walkBusy || pendingActionRef.current !== null || outsideRef.current !== null) return;
+    noteActivity();
     const generation = generationRef.current;
     setWalkBusy(true);
     try {
@@ -1498,6 +1502,7 @@ export default function AnamMyraPanel({
   };
 
   const cancelPendingAction = () => {
+    noteActivity();
     const request = pendingActionRef.current;
     pendingActionRef.current = null;
     setPendingAction(null);
