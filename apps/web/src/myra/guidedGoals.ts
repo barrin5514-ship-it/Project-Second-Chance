@@ -6,6 +6,7 @@
  */
 import type { Language } from '../i18n/languages';
 import type { LiveSection } from './liveJourneyActions';
+import { detectNavigationRequest } from './myraNavigationRequest';
 import type { ResourceTopic } from './myraResourceRequest';
 
 export type GoalId = 'employment' | 'document' | 'court';
@@ -304,9 +305,9 @@ export function detectGoal(text: string): GoalId | null {
   return null;
 }
 
-/** Talk of a record or a background. "Court records" keep their own help. */
+/** Talk of a record or what may be on one. Generous: extra places do no harm. */
 const SPEAKS_OF_RECORD =
-  /(?<!court )\brecords?\b|\b(?:background|conviction\w*|criminal history|rap sheet|antecedentes|historial|expediente|condena\w*|expung\w*)\b/;
+  /\b(?:records?|background|convict\w*|felon\w*|misdemeanou?rs?|criminal|arrest\w*|charges?|charged|probation|parole|expung\w*|seal(?:ed|ing)?|antecedentes|historial|expediente|condena\w*|delitos?|cargos|sellar\w*|borrar\w*)\b/;
 
 /**
  * The places to list beside a goal. Work trouble that speaks of a record gets
@@ -319,5 +320,7 @@ export function placesFor(
   topics: readonly ResourceTopic[],
 ): readonly ResourceTopic[] {
   if (goal !== 'employment' || topics.includes('records') || !SPEAKS_OF_RECORD.test(plain(text))) return topics;
+  // A request to find court records has its own help.
+  if (detectNavigationRequest(text) === 'court_records') return topics;
   return [...topics, 'records'];
 }

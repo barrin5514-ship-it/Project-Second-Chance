@@ -139,14 +139,16 @@ function cardsForAll(topics: readonly ResourceTopic[], lang: Language): Card[] {
   return cards.filter((card, index) => cards.findIndex((other) => other.sourceId === card.sourceId) === index);
 }
 
-const withAlso = (topic: ResourceTopic, also: ResourceTopic | undefined): ResourceTopic[] =>
-  also === undefined ? [topic] : [topic, also];
+type Also = ResourceTopic | readonly ResourceTopic[] | undefined;
+
+/** Every topic asked about: none of them is left off the list. */
+const withAlso = (topic: ResourceTopic, also: Also): ResourceTopic[] => [topic, ...(also === undefined ? [] : [also].flat())];
 
 /** The names on screen, so the conversation model can be told what the person sees. */
-export const resourceNames = (topic: ResourceTopic, also?: ResourceTopic): string[] =>
+export const resourceNames = (topic: ResourceTopic, also?: Also): string[] =>
   cardsForAll(withAlso(topic, also), 'en').map((card) => card.title);
 
-export default function MyraResources({ topic, also }: { topic: ResourceTopic; also?: ResourceTopic }): JSX.Element {
+export default function MyraResources({ topic, also }: { topic: ResourceTopic; also?: Also }): JSX.Element {
   const headingId = useId();
   const { lang } = useI18n();
   const copy = COPY[lang];

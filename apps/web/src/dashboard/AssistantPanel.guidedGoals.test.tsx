@@ -166,6 +166,14 @@ describe('work trouble that speaks of a record or background', () => {
     ['es', 'No consigo trabajo por mis antecedentes. ¿Se pueden modificar?'],
     ['es', 'No consigo trabajo por mi historial. Necesito asesoría legal.'],
     ['es', 'No me contratan por mis antecedentes. ¿Se pueden borrar?'],
+    // Other ways of naming the same thing.
+    ['en', "I can't find work because of my court record. Can it be sealed?"],
+    ['en', "I can't find work. I have a felony, can it be sealed?"],
+    ['en', "I can't get a job because I was arrested. Can that be removed?"],
+    ['en', "I can't find work because of old charges. Do they show up?"],
+    ['en', "I can't find work. Can I seal it?"],
+    ['es', 'No consigo trabajo por un delito. Se puede borrar?'],
+    ['es', 'No consigo trabajo porque tengo un arresto'],
   ] as const)('shows both (%s): %s', async (lang, text) => {
     panel(lang);
     await say(text, lang);
@@ -188,3 +196,20 @@ describe('work trouble that speaks of a record or background', () => {
     expect(screen.queryByRole('region', { name: /step by step/i })).toBeNull();
   });
 });
+
+// R8-01 (Codex): a third topic must not push the record places off the screen.
+describe('three things asked at once', () => {
+  it.each([
+    ['en', "I can't find work because of my record. Can it be sealed? I also need help with child support and custody."],
+    ['es', 'No consigo trabajo por mis antecedentes. Se pueden borrar? Necesito ayuda con manutencion y custodia.'],
+  ] as const)('lists every one of them (%s)', async (lang, text) => {
+    panel(lang);
+    await say(text, lang);
+    const places = await screen.findByRole('region', { name: /places that may help|lugares que podrían ayudar/i });
+    const links = within(places).getAllByRole('link').map((link) => link.getAttribute('href') ?? '');
+    for (const host of ['ftc.gov', 'eeoc.gov', 'cleanslate']) {
+      expect(links.some((href) => href.includes(host)), host).toBe(true);
+    }
+  });
+});
+

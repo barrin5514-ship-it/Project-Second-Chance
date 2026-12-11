@@ -469,7 +469,7 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
         {checkResult === null ? '' : resultText(checkResult)}
       </p>
 
-      {resourceTopics[0] !== undefined ? <MyraResources topic={resourceTopics[0]} also={resourceTopics[1]} /> : null}
+      {resourceTopics[0] !== undefined ? <MyraResources topic={resourceTopics[0]} also={resourceTopics.slice(1)} /> : null}
       {courtAsked ? (
         <p className="assistant-court-link">
           <a href="/dashboard/court-records">{copy.courtLink}</a>
