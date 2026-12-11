@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { REVEAL_NAV_EVENT } from '../myra/assist/dom';
 import ActionPlan from './ActionPlan';
 import { setCurrentPlan } from '../saveResume/currentPlan';
 import AssistantPanel from './AssistantPanel';
@@ -543,6 +545,14 @@ export default function DashboardApp({
     setMenuOpen(false);
   }, []);
 
+  // Pointing at a section link needs the menu on screen, which a phone keeps closed.
+  useEffect(() => {
+    // Drawn at once, so the link can be outlined in the same step.
+    const reveal = () => flushSync(() => setMenuOpen(true));
+    window.addEventListener(REVEAL_NAV_EVENT, reveal);
+    return () => window.removeEventListener(REVEAL_NAV_EVENT, reveal);
+  }, []);
+
   useEffect(
     () =>
       subscribeLiveAction((request) => {
@@ -590,14 +600,15 @@ export default function DashboardApp({
         >
           <span aria-hidden="true">☰</span> {t.dashboard.menu}
         </button>
-        <a className="dash-brand" href="/" aria-label={t.dashboardHome.homeLink}>
+        <a className="dash-brand" href="/">
           <span className="dash-brand-mark" aria-hidden="true">
             <DashIcon name="court" size={30} />
           </span>
           <span className="dash-brand-copy">
-            <span className="dash-brand-name">Project Second Chance</span>
+            <span className="dash-brand-name">Project Second Chance</span>{' '}
             <span className="dash-brand-tagline">{t.dashboard.tagline}</span>
           </span>
+          <span className="visually-hidden">, {t.dashboardHome.homeSuffix}</span>
         </a>
         {reviewClient.mode === 'api' ? <span className="dash-boundary">{t.dashboard.boundaryApi}</span> : null}
         <LanguageSelector className="dash-language" />

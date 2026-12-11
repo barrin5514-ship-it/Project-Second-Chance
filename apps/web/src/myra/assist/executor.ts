@@ -13,7 +13,7 @@
  */
 import { LIVE_SECTIONS, isAllowedSection, type LiveSection } from '../liveJourneyActions';
 import { lookupDocumentType } from './documents';
-import { findControl, isVisible, pageHeading, visibleControlIds, waitUntil } from './dom';
+import { findControl, isVisible, pageHeading, visibleControlIds, waitUntil, revealNav } from './dom';
 import type { HighlightController } from './highlight';
 import { decide, type AssistRequest } from './policy';
 import { currentSection, lookupControl, type ControlSpec } from './registry';
@@ -146,7 +146,11 @@ export function createAssistExecutor(env: AssistEnv): AssistExecutor {
         failure: notDone('failed', action, `"${labelOf(spec)}" is not on this page. Nothing changed. Do not describe it as if it were.`),
       };
     }
-    const found = findControl(env.doc, spec.id);
+    let found = findControl(env.doc, spec.id);
+    if (found.kind === 'hidden' && spec.id.startsWith('nav.')) {
+      revealNav(env.doc);
+      found = findControl(env.doc, spec.id);
+    }
     if (found.kind === 'found') return { element: found.element };
     const why =
       found.kind === 'ambiguous'

@@ -788,7 +788,7 @@ export const en = {
     walkthroughCta: 'Start the employment notice walkthrough',
     heading: 'Welcome back',
     welcomeNote: 'Let’s pick up where you left off.',
-    homeLink: 'Project Second Chance home page',
+    homeSuffix: 'home page',
     nextHeading: 'Your next steps',
     nextDocument: 'Continue a document',
     nextDocumentNote: 'Pick up where you left off',

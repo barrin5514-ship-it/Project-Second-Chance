@@ -789,7 +789,7 @@ export const es: Messages = {
     walkthroughCta: 'Comenzar el recorrido por el aviso de empleo',
     heading: 'Le damos la bienvenida de nuevo',
     welcomeNote: 'Sigamos donde lo dejó.',
-    homeLink: 'Página principal de Project Second Chance',
+    homeSuffix: 'página principal',
     nextHeading: 'Sus próximos pasos',
     nextDocument: 'Continuar con un documento',
     nextDocumentNote: 'Siga donde lo dejó',

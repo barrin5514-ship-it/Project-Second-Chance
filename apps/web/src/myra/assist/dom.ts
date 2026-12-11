@@ -45,6 +45,14 @@ export function findControl(doc: Document, id: string): Found {
   return { kind: 'found', element: visible[0]! };
 }
 
+/** Asks the page to show its section menu, which phones keep closed. */
+export const REVEAL_NAV_EVENT = 'psc:reveal-nav';
+
+export function revealNav(doc: Document): void {
+  const view = doc.defaultView;
+  if (view !== null) view.dispatchEvent(new view.Event(REVEAL_NAV_EVENT));
+}
+
 /** Registered ids of every visible control currently on the page. */
 export function visibleControlIds(doc: Document): string[] {
   const ids = new Set<string>();

@@ -201,6 +201,20 @@ describe('pointing at a control', () => {
     expect((await executor.run({ kind: 'highlight', control: 'nav.action-plan' }, GRANTED)).status).toBe('failed');
   });
 
+  it('opens the phone menu first when a section link is only out of sight inside it', async () => {
+    const menu = document.querySelector('nav')!;
+    menu.setAttribute('hidden', '');
+    const open = () => menu.removeAttribute('hidden');
+    window.addEventListener('psc:reveal-nav', open);
+    try {
+      const result = await executor.run({ kind: 'highlight', control: 'nav.action-plan' }, GRANTED);
+      expect(result).toMatchObject({ status: 'done' });
+      expect(highlight.current()?.id).toBe('nav.action-plan');
+    } finally {
+      window.removeEventListener('psc:reveal-nav', open);
+    }
+  });
+
   it('fails rather than guess when the same control appears twice', async () => {
     document.body.insertAdjacentHTML('beforeend', '<a href="#" data-myra-control="nav.action-plan">Again</a>');
     const result = await executor.run({ kind: 'highlight', control: 'nav.action-plan' }, GRANTED);

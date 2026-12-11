@@ -133,8 +133,10 @@ describe('approved dashboard layout', () => {
 
   it('links the name in the header back to the landing page', async () => {
     await openDashboard();
-    const home = screen.getByRole('link', { name: 'Project Second Chance home page' });
+    // The spoken name carries every visible word, so voice control can say what it sees.
+    const home = screen.getByRole('link', { name: /^Project Second Chance Legal information ?, home page$/ });
     expect(home).toHaveAttribute('href', '/');
+    expect(home.textContent).toBe('Project Second Chance Legal information, home page');
     await userEvent.setup().click(home);
     expect(
       await screen.findByRole('heading', { level: 1, name: /Navigate life/ }, { timeout: 5000 }),
