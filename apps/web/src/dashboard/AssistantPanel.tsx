@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import {
   asksForDecision,
   createSimulatedConversationClient,
+  decisionRefusal,
   SIMULATED_PROVIDER_ID,
   type MyraConversationClient,
   type MyraConversationTurn,
@@ -314,12 +315,16 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       await askAbout([step]);
       return;
     }
-    const goal = asksForDecision(question) ? null : detectGoal(question);
-    const topics = placesFor(question, goal, detectResourceTopics(question));
+    const stated = detectGoal(question);
+    // Places follow what was said; the steps are never offered in answer to a question Myra will not decide.
+    const goal = asksForDecision(question) ? null : stated;
+    const topics = placesFor(question, stated, detectResourceTopics(question));
     // Work trouble gets the steps even when places are listed too.
     const guided = goal === 'employment';
     if (topics.length > 0) {
-      const reply = guided ? `${GUIDED_COPY[lang].replied} ${copy.resourcesListed}` : copy.resourcesListed;
+      // Listing places never stands in for saying what Myra will not decide.
+      const lead = guided ? GUIDED_COPY[lang].replied : asksForDecision(question) ? decisionRefusal(lang) : null;
+      const reply = lead === null ? copy.resourcesListed : `${lead} ${copy.resourcesListed}`;
       if (guided) {
         replyGeneration.current += 1;
         setBusy(false);
@@ -332,7 +337,8 @@ export default function AssistantPanel({ compact = false, conversation }: Assist
       return;
     }
     if (detectNavigationRequest(question) === 'court_records') {
-      setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: copy.courtHelp }]);
+      const help = asksForDecision(question) ? `${decisionRefusal(lang)} ${copy.courtHelp}` : copy.courtHelp;
+      setChat((current) => [...current, { role: 'you', text: question }, { role: 'myra', text: help }]);
       setQuery('');
       setError(null);
       setCourtAsked(true);

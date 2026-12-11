@@ -144,6 +144,9 @@ const SPANISH_MATCHES: Record<'notice' | 'help' | 'next', RegExp> = {
 const DECISION_ES =
   /elegib|calific|tengo derecho|plazo|fecha l[ií]mite|cu[aá]nto tiempo|voy a ganar|ganar[eé]?\b|resultado|posibilidad|probabilidad|garant/i;
 
+/** The refusal on its own, for replies that also point somewhere. */
+export const decisionRefusal = (language: 'en' | 'es'): string => (language === 'es' ? SPANISH.refusal : FALLBACK_TEXT);
+
 /** A question that asks for a decision Myra never makes (eligibility, deadlines, outcomes). */
 export function asksForDecision(question: string): boolean {
   return DECISION.test(question) || DECISION_ES.test(question);

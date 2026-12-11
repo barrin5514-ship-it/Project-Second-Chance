@@ -307,7 +307,7 @@ export function detectGoal(text: string): GoalId | null {
 
 /** Talk of a record or what may be on one. Generous: extra places do no harm. */
 const SPEAKS_OF_RECORD =
-  /\b(?:records?|background|convict\w*|felon\w*|misdemeanou?rs?|criminal|arrest\w*|charges?|charged|probation|parole|expung\w*|seal(?:ed|ing)?|antecedentes|historial|expediente|condena\w*|delitos?|cargos|sellar\w*|borrar\w*)\b/;
+  /\b(?:records?|background|convict\w*|felon\w*|misdemeanou?rs?|criminal|rap sheets?|arrest\w*|charges?|charged|probation|parole|expung\w*|seal(?:ed|ing)?|antecedentes|historial|expediente|condena\w*|delitos?|cargos|sellar\w*|borrar\w*)\b/;
 
 /**
  * The places to list beside a goal. Work trouble that speaks of a record gets

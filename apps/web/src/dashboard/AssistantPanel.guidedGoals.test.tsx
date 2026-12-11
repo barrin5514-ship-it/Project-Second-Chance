@@ -174,6 +174,7 @@ describe('work trouble that speaks of a record or background', () => {
     ['en', "I can't find work. Can I seal it?"],
     ['es', 'No consigo trabajo por un delito. Se puede borrar?'],
     ['es', 'No consigo trabajo porque tengo un arresto'],
+    ['en', 'I cannot find work because of my rap sheet. What can I do?'],
   ] as const)('shows both (%s): %s', async (lang, text) => {
     panel(lang);
     await say(text, lang);
@@ -210,6 +211,22 @@ describe('three things asked at once', () => {
     for (const host of ['ftc.gov', 'eeoc.gov', 'cleanslate']) {
       expect(links.some((href) => href.includes(host)), host).toBe(true);
     }
+  });
+});
+
+// R9-02 (Codex): listing places must not swallow the refusal to decide eligibility.
+describe('an eligibility question that also gets places', () => {
+  it.each([
+    ['en', 'I cannot find work. Am I eligible to expunge my record?', /cannot decide eligibility/i],
+    ['en', 'Do I qualify for a lawyer who can help with my record?', /cannot decide eligibility/i],
+    ['es', 'No consigo trabajo. Soy elegible para borrar mis antecedentes?', /no puedo decidir si usted califica/i],
+    ['en', "I can't find work because of my conviction. Will I win an appeal? What are my chances?", /cannot decide eligibility/i],
+  ] as const)('says it cannot decide, and still lists places (%s): %s', async (lang, text, refusal) => {
+    panel(lang);
+    await say(text, lang);
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /places that may help|lugares que podrían ayudar/i })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /step by step|paso a paso/i })).toBeNull();
   });
 });
 
