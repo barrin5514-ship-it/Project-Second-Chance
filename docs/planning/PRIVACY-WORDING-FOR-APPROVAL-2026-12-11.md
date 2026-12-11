@@ -59,3 +59,8 @@ This app asks Anam to turn off session recording and transcripts. Anam’s docum
 ### Grabación y conservación de datos
 
 Esta aplicación le pide a Anam que desactive la grabación de la sesión y las transcripciones. La documentación de Anam indica que eso no es lo mismo que su función de Retención de Datos Cero (Zero Data Retention) y que Anam aún puede conservar el resto del informe de la sesión, los datos analíticos y los datos operativos. La Política de Privacidad de Anam rige durante cuánto tiempo conserva esa información.
+
+## Addendum — approved (December 11, about 11:30 AM)
+
+The owner approved this wording as shown above. A fluent Spanish reader has not been recorded as
+checking it.

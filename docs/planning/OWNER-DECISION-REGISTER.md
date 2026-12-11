@@ -1086,3 +1086,8 @@ started elsewhere.
 under the allowance are refused unless the owner states at server start that nothing outside the app
 has used minutes since the billing page was read. PENDING the owner. See the round 3 addendum in
 `docs/evidence/ANAM-TEMPORARY-ALLOWANCE-2026-12-10.md`.
+
+**Update, December 11 (about 11:30 AM).** Privacy wording: the owner answered "Approve wording" to the
+question "Do you approve the new privacy wording?". Scope: the live Myra privacy and consent wording,
+English and Spanish, as collected in `docs/planning/PRIVACY-WORDING-FOR-APPROVAL-2026-12-11.md`
+(commit `1617310`). It does not cover merge, push, deployment, spending settings or any other item.
