@@ -56,22 +56,6 @@ export function buildAnamSessionRequestBody(persona: AnamPersonaSettings): AnamS
 }
 
 /**
- * The provider's short error code, only when it is plain words: no digits, so a
- * key, token or account id can never come through. Its message is never read.
- */
-async function providerErrorCode(response: { text(): Promise<string> }): Promise<string | null> {
-  try {
-    const body = JSON.parse(await response.text()) as { code?: unknown; error?: unknown };
-    for (const value of [body.code, body.error]) {
-      if (typeof value === 'string' && value.length <= 60 && /^[A-Za-z]+(?:[ _-][A-Za-z]+)*$/.test(value)) return value;
-    }
-  } catch {
-    // Not JSON, or unreadable: the status alone is recorded.
-  }
-  return null;
-}
-
-/**
  * Server-side only. The API key is passed straight to fetch and is never
  * returned, logged, serialised or included in error text.
  */
@@ -80,7 +64,7 @@ export async function mintAnamSessionToken(options: {
   persona: AnamPersonaSettings;
   fetchImpl?: FetchLike;
   timeoutMs?: number;
-  /** Records why a session was refused: status and plain code only. */
+  /** Records that a session was refused: the HTTP status only. */
   log?: (line: string) => void;
 }): Promise<AnamMintResult> {
   const log = options.log ?? ((line: string) => console.log(line));
@@ -100,10 +84,9 @@ export async function mintAnamSessionToken(options: {
     });
 
     if (!response.ok) {
-      // Only a plain error code is taken from the body; nothing else is logged or returned.
-      const code = await providerErrorCode(response);
-      const why = code !== null && !code.includes(options.apiKey) ? ` (${code})` : '';
-      log(`[api] Anam refused the live session request: HTTP ${response.status}${why}`);
+      // Drain without reading content into any log or response; the status alone is recorded.
+      await response.text().catch(() => undefined);
+      log(`[api] Anam refused the live session request: HTTP ${response.status}`);
       return { ok: false, reason: 'provider-error', requestTimedOut: false };
     }
 

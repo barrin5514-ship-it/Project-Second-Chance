@@ -222,18 +222,31 @@ describe('recording why Anam refused a session', () => {
     return lines;
   };
 
-  it('records the status and a plain error code, and nothing else from the answer', async () => {
+  it('records the status, and nothing from the answer', async () => {
     const lines = await ask(async () => jsonResponse({ error: 'USAGE_LIMIT_REACHED', message: `details for ${KEY}` }, 429));
-    expect(lines).toEqual(['[api] Anam refused the live session request: HTTP 429 (USAGE_LIMIT_REACHED)']);
+    expect(lines).toEqual(['[api] Anam refused the live session request: HTTP 429']);
   });
 
   it.each([
     ['the key itself', KEY],
     ['something with digits', 'token st_12345abcde'],
     ['a very long text', 'word '.repeat(40).trim()],
-  ])('leaves the code out when it is %s', async (_name, code) => {
+  ])('records the status only when the answer carries %s', async (_name, code) => {
     const lines = await ask(async () => jsonResponse({ code, error: code }, 401));
     expect(lines).toEqual(['[api] Anam refused the live session request: HTTP 401']);
+  });
+
+  // Review finding F1: words alone do not make a value safe, so none of the body is logged.
+  it.each([
+    ['a message', 'secret provider detail'],
+    ['a letters-only token', 'abcdefghijklmnopqrstuvwx'],
+    ['a persona identifier', 'private-persona'],
+    ['an account identifier', 'private-account'],
+  ])('records nothing from the answer when its code field holds %s', async (_name, value) => {
+    for (const field of ['code', 'error']) {
+      const lines = await ask(async () => jsonResponse({ [field]: value }, 403));
+      expect(lines).toEqual(['[api] Anam refused the live session request: HTTP 403']);
+    }
   });
 
   it('records that there was no answer, without the error text', async () => {
