@@ -5,6 +5,13 @@ export type AnamMintResult =
   | { readonly ok: true; readonly token: string }
   | {
       readonly ok: false;
+      readonly reason: 'provider-refused';
+      /** The provider's HTTP status only; its body is never retained. */
+      readonly status: number;
+      readonly requestTimedOut: false;
+    }
+  | {
+      readonly ok: false;
       readonly reason: 'provider-unavailable' | 'provider-error' | 'provider-malformed';
       readonly requestTimedOut: boolean;
     };
@@ -37,7 +44,6 @@ export function buildAnamSessionRequestBody(persona: AnamPersonaSettings): AnamS
           voiceId: persona.voiceId,
           llmId: persona.llmId,
           systemPrompt: persona.systemPrompt,
-          maxSessionLengthSeconds: persona.maxSessionLengthSeconds,
           initialMessage: persona.initialMessage,
           skipGreeting: false,
         };
@@ -87,6 +93,11 @@ export async function mintAnamSessionToken(options: {
       // Drain without reading content into any log or response; the status alone is recorded.
       await response.text().catch(() => undefined);
       log(`[api] Anam refused the live session request: HTTP ${response.status}`);
+      if (response.status === 402 || response.status === 403 || response.status === 429) {
+        // The panel may say plainly that Anam refused, but never include the
+        // provider's raw body, token or key.
+        return { ok: false, reason: 'provider-refused', status: response.status, requestTimedOut: false };
+      }
       return { ok: false, reason: 'provider-error', requestTimedOut: false };
     }
 

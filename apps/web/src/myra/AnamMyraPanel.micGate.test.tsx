@@ -159,4 +159,57 @@ describe('live Myra needs a verified microphone first', () => {
     expect(sdk.createClient).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
+
+  // Review section 2.2, U1: the whole restart path with a microphone the SDK
+  // really stopped. This test passed the first time: it is a regression test
+  // written after the code (the parts were tested separately, not the whole
+  // sequence).
+  it('restarts after the ended call stopped the microphone, using a newly enabled one', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    anam.requestAnamToken.mockClear();
+    sdk.createClient.mockClear();
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+
+    // First call: enable, be heard, consent and Start.
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    level = 0.5;
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    await user.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.client.streamToVideoElement).toHaveBeenCalled());
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+    expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+    expect(sdk.createClient).toHaveBeenCalledTimes(1);
+
+    // Anam ends the call and the SDK stops the track without an "ended" event.
+    track.readyState = 'ended';
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION');
+      vi.advanceTimersByTime(300);
+    });
+    expect(screen.getByRole('button', { name: en.live.mic.enable })).toBeInTheDocument();
+
+    // Enable a fresh microphone, hear the voice again, tick consent and Start.
+    vi.mocked(deps.mediaDevices!.getUserMedia).mockImplementationOnce(async () => {
+      track.readyState = 'live';
+      return stream;
+    });
+    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    level = 0.5;
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    await user.click(screen.getByRole('checkbox'));
+    const startAgain = screen.getByRole('button', { name: /Start/ });
+    expect(startAgain).toBeEnabled();
+    await user.click(startAgain);
+
+    await waitFor(() => expect(anam.requestAnamToken).toHaveBeenCalledTimes(2));
+    expect(sdk.createClient).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
 });

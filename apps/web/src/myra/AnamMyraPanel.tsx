@@ -240,6 +240,8 @@ export default function AnamMyraPanel({
   const startupWatchdogRef = useRef<number | null>(null);
   const cancelPhaseRef = useRef<'stopped' | 'error'>('stopped');
   const stoppingRef = useRef(false);
+  /** A start that has not settled yet; a second click must not mint a second token. */
+  const startingRef = useRef(false);
   const lastActivityRef = useRef(0);
   const [quiet, setQuiet] = useState(false);
   const [endedBy, setEndedBy] = useState<'quiet' | 'hidden' | 'limit' | 'connection' | 'provider' | 'usage' | null>(null);
@@ -641,7 +643,7 @@ export default function AnamMyraPanel({
   }, [clearTimers, clearToolHandlers, speechSourceId, stopStreamingBounded]);
 
   const start = useCallback(async () => {
-    if (stoppingRef.current) return;
+    if (stoppingRef.current || startingRef.current) return;
     if (phase === 'connecting' || phase === 'live' || phase === 'stopping') return;
     if (!consented) return;
     // Only a microphone the person enabled and that heard their voice is used.
@@ -685,6 +687,7 @@ export default function AnamMyraPanel({
       void stopInternal('error', 'connectTimeout');
     }, STARTUP_TIMEOUT_MS);
 
+    startingRef.current = true;
     try {
       const grant = await requestAnamToken();
       if (generation !== generationRef.current || !mountedRef.current) {
@@ -905,18 +908,42 @@ export default function AnamMyraPanel({
         pendingActionRef.current = null;
         setPendingAction(null);
         startupPromiseRef.current = null;
+        // The SDK shuts itself down after a server-closed or WebRTC-failure
+        // close, but when its signalling client gives up it emits this event
+        // and expects the listener to release the microphone and peer
+        // connection. Stop it either way; never request a token or connect here.
         clientRef.current = null;
         attemptRef.current = null;
         const attempt = { id: grant.attemptId, csrf: grant.csrf };
-        void reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
         if (mountedRef.current) {
           setPhase('stopped');
           setMuted(false);
           setConsented(false);
-          setGuardHeld(false);
+          // As on the local stop path: the guard, and Start, stay held until
+          // teardown is positively confirmed.
+          setGuardHeld(true);
           historyRef.current = [];
           processedVoiceRef.current = new Map();
         }
+        void (async () => {
+          const cleaned = await stopStreamingBounded(client);
+          if (!cleaned) {
+            // The microphone may still be on. Keep the guard (only a reload
+            // clears it) and show the same warning as the local stop path.
+            teardownUnconfirmedRef.current = true;
+            markCallUnconfirmed();
+            if (!mountedRef.current) return;
+            setGuardHeld(true);
+            setError('closing');
+            setPhase('error');
+            return;
+          }
+          // Teardown is confirmed, so the attempt can be released exactly once.
+          await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
+          // Also releases browser speech if the panel went away while waiting.
+          setMyraSpeechActive(speechSourceId, false);
+          if (mountedRef.current) setGuardHeld(false);
+        })();
       });
       // The SDK reports every microphone failure with this event and passes the
       // browser's error text. Only a real refusal is called a permission denial.
@@ -1013,6 +1040,8 @@ export default function AnamMyraPanel({
         const limited = (caught as { name?: unknown } | null)?.name === 'AnamUsageLimitError';
         await stopInternal('error', limited ? 'usageLimit' : undefined);
       }
+    } finally {
+      startingRef.current = false;
     }
   }, [clearTimers, consented, continuity, guardHeld, noteActivity, phase, settleAfterStartup, stopInternal, videoId]);
 
