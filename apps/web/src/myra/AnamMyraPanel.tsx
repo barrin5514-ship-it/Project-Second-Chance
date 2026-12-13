@@ -61,6 +61,11 @@ const UNMOUNT_STARTUP_BOUND_MS = 30_000;
 // Provisional values (2026-12-07), chosen to protect the monthly minutes.
 const QUIET_WARN_MS = 45_000;
 
+/** A verified microphone that is still live; a stopped one cannot start a call. */
+function isLiveStream(stream: MediaStream | null): stream is MediaStream {
+  return stream !== null && stream.getAudioTracks().some((track) => track.readyState === 'live');
+}
+
 /** A time notice Myra says herself; if it cannot be said, the call and its clock carry on. */
 function sayNearEnd(client: AnamClient, text: string): void {
   try {
@@ -174,7 +179,7 @@ export default function AnamMyraPanel({
   // first; Myra then receives that same stream and never opens one herself.
   const mic = useMicrophoneCheck(microphoneDeps);
   const micStreamRef = useRef<MediaStream | null>(null);
-  micStreamRef.current = mic.heard ? mic.stream : null;
+  micStreamRef.current = mic.heard && isLiveStream(mic.stream) ? mic.stream : null;
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<LiveError | null>(null);
   /** The browser's own words for a microphone failure, shown beside micFailed. */
@@ -883,7 +888,7 @@ export default function AnamMyraPanel({
       // Only a close the app did not ask for reaches here (a local stop moves the generation on first).
       client.addListener(AnamEvent.CONNECTION_CLOSED, (code?: unknown, reason?: unknown) => {
         if (generation !== generationRef.current) return;
-        const said = typeof reason === 'string' ? reason.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+        const said = typeof reason === 'string' ? reason.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
         const why = String(code ?? '');
         console.warn('Live Myra connection closed:', why || '(no code)', said);
         if (mountedRef.current) {
@@ -1638,7 +1643,7 @@ export default function AnamMyraPanel({
             <button
               type="button"
               onClick={() => void start()}
-              disabled={!consented || !mic.heard || mic.stream === null || phase === 'connecting' || phase === 'stopping' || guardHeld}
+              disabled={!consented || !mic.heard || !isLiveStream(mic.stream) || phase === 'connecting' || phase === 'stopping' || guardHeld}
             >
               {phase === 'connecting'
                 ? t.live.connecting

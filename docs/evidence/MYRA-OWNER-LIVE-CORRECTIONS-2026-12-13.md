@@ -44,3 +44,21 @@ The commands, counts and RED/GREEN record are in the commit message of the check
 ## Blocker for the next live test
 
 The temporary allowance counts 300 s for each start since its count date, plus the sessions Anam reports. Five starts on December 13 alone count 1500 s. Another start would exceed the 1620 s budget (2220 verified minus the 600 s held for December 17), so the server will refuse it with the usage-limit message. Re-verifying the remaining minutes or releasing the reserve is the owner's decision.
+
+---
+
+## Addendum — Codex verification of 2a6a2fa and corrections (December 13, 2026)
+
+Append-only. The text above is unchanged.
+
+**Codex verdict on 2a6a2fa: CHANGES_REQUIRED.** Codex could not run the test suite in its sandbox: Vite's temporary config could not be written through the `node_modules` junction, and the alternate loaders were interrupted. Codex therefore did not independently confirm the test counts. Its typecheck and publication checks passed. Findings, and what was done:
+
+| # | Codex finding | Status |
+|---|---|---|
+| 1 | Suite not independently run | Open. Codex to re-run with the config loader that does not write through the junction, in the background with a longer time allowance |
+| 2 | A microphone stopped by the SDK (`track.stop()` fires no `ended` event) still counted as verified, so Start could be offered again and a token requested | Fixed test-first. RED: Start was enabled after the call ended; GREEN after the check also requires a live track (in the microphone check's poll and in the Start guard) |
+| 3 | `//settings`, `settings://` and `settings123` resolved to Settings | Fixed test-first. RED: 3 failing; GREEN: page names may contain only letters, spaces, hyphens, underscores, apostrophes and "&" |
+| 4 | Microphone disclosure (en.ts lines 272 and 981) contradicts Enable microphone | Open, owner decision: proposed wording is in `docs/planning/OWNER-REVIEW-MYRA-CAPSTONE-2026-12-13.md` section B |
+| 5 | Failure paths untested | Regression tests added after the code (not test-first): a notice that throws, rejects or never finishes; the 120-character limit; no new token after each unexpected ending. All passed against the existing code |
+| 6 | C1 control characters survived | Fixed test-first. RED: 1 failing; GREEN: removes U+0080–U+009F as well |
+| 7 | "No Settings control is registered" is inaccurate | Correction: `nav.settings` is registered as a point-only sidebar control (highlight, never press). No Settings control can be pressed |

@@ -94,7 +94,8 @@ describe('page names as people say them', () => {
     expect(resolveSection(name)).toBe(section);
   });
 
-  it.each(['account', 'external_url', 'https://example.test', '', 'delete my data', 'x'.repeat(80), 42, null])(
+  // Codex review of 2a6a2fa: punctuation and digits around a page name made it match.
+  it.each(['account', 'external_url', 'https://example.test', '', 'delete my data', 'x'.repeat(80), 42, null, '//settings', 'settings://', 'settings123', 'settings/../privacy', '__proto__', 'constructor', 'toString'])(
     '%s is not a page',
     (name) => {
       expect(resolveSection(name)).toBeNull();

@@ -189,6 +189,14 @@ export function useMicrophoneCheck(deps: MicrophoneCheckDeps = {}): MicrophoneCh
       const meter = (depsRef.current.createMeter ?? createAudioContextMeter)(opened);
       meterRef.current = meter;
       timerRef.current = window.setInterval(() => {
+        // track.stop() (used by the SDK when a call ends) fires no "ended" event:
+        // a microphone that is no longer live is not a verified microphone.
+        if (track !== undefined && track.readyState !== 'live') {
+          if (streamRef.current !== opened || !mountedRef.current) return;
+          requestRef.current += 1;
+          resetToIdle();
+          return;
+        }
         const value = meter.read();
         setLevel(value);
         if (value >= VOICE_THRESHOLD) setHeard(true);

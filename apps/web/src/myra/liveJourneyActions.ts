@@ -152,6 +152,8 @@ export function resolveSection(value: unknown): LiveSection | null {
   // LiveSection is a string type, so the guard is checked on a copy: `value` stays a string below.
   const exact: string = value;
   if (isAllowedSection(exact)) return exact;
+  // Words only: digits, slashes, colons and other punctuation never name a page.
+  if (!/^[\p{L}\s'’&_-]+$/u.test(value)) return null;
   const key = value
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')

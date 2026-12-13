@@ -142,4 +142,75 @@ describe('the end of a live conversation', () => {
     expect(screen.getByText(/because a usage limit was reached/)).toBeInTheDocument();
     expect(sdk.createClient).toHaveBeenCalledTimes(1);
   });
+
+  // Codex review of 2a6a2fa: C1 control characters were not removed.
+  it('removes every control character from Anam’s reason', async () => {
+    await goLive();
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION', 'closed\u009bby\u0085the\u0007server');
+    });
+    expect(screen.getByText(/Anam said: “closed by the server”\./)).toBeInTheDocument();
+  });
+});
+
+/**
+ * Codex review of 2a6a2fa asked for evidence on failure paths. These describe
+ * behaviour the checkpoint already had: they are regression tests written after
+ * the code, not test-first evidence.
+ */
+describe('failure paths near the end of a call (regression)', () => {
+  it('keeps the clock and the limit when Myra cannot speak a notice (throws at once)', async () => {
+    sdk.client.talk.mockImplementation(() => {
+      throw new Error('not ready');
+    });
+    await goLive();
+    await talkFor(275);
+    expect(screen.getByText(/reached its time limit \(4:30\)/)).toBeInTheDocument();
+    sdk.client.talk.mockReset();
+    sdk.client.talk.mockImplementation(async () => undefined);
+  });
+
+  it('keeps the clock and the limit when speaking a notice fails later', async () => {
+    sdk.client.talk.mockImplementation(() => Promise.reject(new Error('dropped')));
+    await goLive();
+    await talkFor(275);
+    expect(screen.getByText(/reached its time limit \(4:30\)/)).toBeInTheDocument();
+    sdk.client.talk.mockReset();
+    sdk.client.talk.mockImplementation(async () => undefined);
+  });
+
+  it('keeps the clock when speaking a notice never finishes', async () => {
+    sdk.client.talk.mockImplementation(() => new Promise<void>(() => undefined));
+    await goLive();
+    await talkFor(275);
+    expect(screen.getByText(/reached its time limit \(4:30\)/)).toBeInTheDocument();
+    sdk.client.talk.mockReset();
+    sdk.client.talk.mockImplementation(async () => undefined);
+  });
+
+  it('quotes at most 120 characters of Anam’s reason', async () => {
+    await goLive();
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION', 'b'.repeat(200));
+    });
+    expect(screen.getByText(new RegExp('“' + 'b'.repeat(120) + '”'))).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp('b'.repeat(121)))).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['CONNECTION_CLOSED_CODE_WEBRTC_FAILURE', 'ice failed'],
+    ['CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION', 'usage limit'],
+    ['CONNECTION_CLOSED_CODE_SIGNALLING_CLIENT_CONNECTION_FAILURE', ''],
+  ])('asks for no new token after an unexpected %s ending', async (code, reason) => {
+    anam.requestAnamToken.mockClear();
+    await goLive();
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, code, reason);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+    });
+    expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+    expect(sdk.createClient).toHaveBeenCalledTimes(1);
+  });
 });

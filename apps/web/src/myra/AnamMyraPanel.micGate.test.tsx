@@ -43,10 +43,11 @@ const sdk = vi.hoisted(() => {
 });
 
 vi.mock('@anam-ai/js-sdk', () => ({ createClient: sdk.createClient, AnamEvent: sdk.AnamEvent }));
-vi.mock('./anamClient', () => ({
+const anam = vi.hoisted(() => ({
   requestAnamToken: vi.fn(async () => ({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1' })),
   reportAnamAttempt: vi.fn(async () => true),
 }));
+vi.mock('./anamClient', () => anam);
 
 import AnamMyraPanel from './AnamMyraPanel';
 import type { MicrophoneCheckDeps } from './microphoneCheck';
@@ -66,6 +67,7 @@ const deps: MicrophoneCheckDeps = {
 beforeEach(() => {
   sdk.client.reset();
   level = 0;
+  track.readyState = 'live';
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
@@ -92,6 +94,44 @@ describe('live Myra needs a verified microphone first', () => {
     await user.click(start);
     await waitFor(() => expect(sdk.client.streamToVideoElement).toHaveBeenCalled());
     expect(sdk.client.streamToVideoElement.mock.calls[0]).toEqual([expect.any(String), stream]);
+    vi.useRealTimers();
+  });
+
+  // Codex review of 2a6a2fa: the SDK stops the microphone with track.stop(), which
+  // fires no "ended" event. A stopped microphone must not count as verified, or a
+  // second paid Start could be requested with no working microphone.
+  it('does not offer Start again with a microphone the ended call stopped', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    anam.requestAnamToken.mockClear();
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    level = 0.5;
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    await user.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await waitFor(() => expect(sdk.client.streamToVideoElement).toHaveBeenCalled());
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+
+    // The provider ends the call; the SDK stops the track without an event.
+    track.readyState = 'ended';
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION');
+      vi.advanceTimersByTime(300);
+    });
+
+    await user.click(screen.getByRole('checkbox'));
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    const again = screen.getByRole('button', { name: /Start/ });
+    expect(again).toBeDisabled();
+    await user.click(again);
+    expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: en.live.mic.enable })).toBeInTheDocument();
     vi.useRealTimers();
   });
 });
