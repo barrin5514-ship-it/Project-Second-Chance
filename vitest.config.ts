@@ -1,36 +1,9 @@
 import { configDefaults, defineConfig } from 'vitest/config';
-import ts from 'typescript';
+import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-
-/**
- * TypeScript transform for confined environments where the sandbox blocks the
- * esbuild helper process from opening pipes. `typescript.transpileModule` runs
- * in-process and performs the same per-file type erasure the test suite needs;
- * type checking remains the separate `npm run typecheck` gate.
- */
-const sandboxTypeScript = {
-  name: 'psc-sandbox-typescript',
-  enforce: 'pre',
-  transform(code, id) {
-    if (!/\.(ts|tsx)$/.test(id) || id.includes('?')) return null;
-    const result = ts.transpileModule(code, {
-      fileName: id,
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ESNext,
-        jsx: ts.JsxEmit.ReactJSX,
-        esModuleInterop: true,
-        isolatedModules: true,
-        verbatimModuleSyntax: false,
-        sourceMap: true,
-      },
-    });
-    return { code: result.outputText, map: result.sourceMapText ?? null };
-  },
-};
 
 // These files start the real PowerShell Job Object launcher and extraction
 // child, which must finish inside the approved 8,000 ms wall budget. Run
@@ -45,9 +18,7 @@ const NATIVE_EXTRACTION_TESTS = [
 ];
 
 export default defineConfig({
-  // The in-process TypeScript transform above replaces Vite's esbuild helper.
-  esbuild: false,
-  plugins: [sandboxTypeScript],
+  plugins: [react()],
   resolve: {
     alias: {
       '@server': resolve(here, 'apps/server/src'),
@@ -58,17 +29,15 @@ export default defineConfig({
     globals: true,
     restoreMocks: true,
     clearMocks: true,
-    // The default forks pool starts a child process with piped IPC, which a
-    // confined Windows sandbox can refuse. Threads keep the same per-file
-    // isolation with in-process workers. Files still run one at a time.
-    pool: 'threads',
+    // Extraction e2e tests enforce real 8s wall budgets and spawn contained
+    // child processes. Cross-file CPU contention made those budgets and route
+    // timeouts nondeterministic under parallel workers. Run files sequentially
+    // without weakening any assertion or timeout.
     maxWorkers: 1,
     fileParallelism: false,
     projects: [
       {
         extends: true,
-        esbuild: false,
-        plugins: [sandboxTypeScript],
         test: {
           name: 'server',
           include: ['apps/server/**/*.test.ts'],
@@ -87,8 +56,6 @@ export default defineConfig({
       },
       {
         extends: true,
-        esbuild: false,
-        plugins: [sandboxTypeScript],
         test: {
           name: 'server-native',
           include: NATIVE_EXTRACTION_TESTS,
@@ -100,8 +67,6 @@ export default defineConfig({
       },
       {
         extends: true,
-        esbuild: false,
-        plugins: [sandboxTypeScript],
         test: {
           name: 'web',
           include: ['apps/web/**/*.test.ts', 'apps/web/**/*.test.tsx'],

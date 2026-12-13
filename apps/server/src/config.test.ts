@@ -1,4 +1,4 @@
-import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
+import { describe, expect, it, afterEach, beforeEach } from 'vitest';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,14 +24,13 @@ function writeEnv(dir: string, body: string): void {
 describe('loadAvatarConfig', () => {
   it('loads a .env from an explicit root independent of the process CWD', () => {
     writeEnv(tmp, `NUANCE_API_KEY=${FAKE_KEY}\n`);
-    // The confined test runner uses worker threads, where process.chdir() is
-    // unavailable. Mocking cwd keeps the same intent: the explicit root wins.
-    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(tmpdir());
+    const originalCwd = process.cwd();
+    process.chdir(tmpdir());
     try {
       const cfg = loadAvatarConfig({ rootDir: tmp });
       expect(cfg.hasApiKey).toBe(true);
     } finally {
-      cwd.mockRestore();
+      process.chdir(originalCwd);
     }
   });
 
