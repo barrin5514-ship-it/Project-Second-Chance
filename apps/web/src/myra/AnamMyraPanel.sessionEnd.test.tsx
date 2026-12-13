@@ -154,6 +154,109 @@ describe('the end of a live conversation', () => {
 });
 
 /**
+ * Review B1: the SDK shuts itself down after a server-closed or WebRTC-failure
+ * close, but when its signalling client gives up it only emits the event and
+ * expects the listener to release the microphone and peer connection. The panel
+ * must stop the SDK on every remote close.
+ */
+describe('a remote close releases the SDK', () => {
+  it.each([
+    'CONNECTION_CLOSED_CODE_SIGNALLING_CLIENT_CONNECTION_FAILURE',
+    'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION',
+    'CONNECTION_CLOSED_CODE_WEBRTC_FAILURE',
+  ])('stops the SDK after %s', async (code) => {
+    await goLive();
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, code, '');
+    });
+    expect(sdk.client.stopStreaming).toHaveBeenCalled();
+  });
+
+  it('keeps the guard and warns when the remote teardown never confirms', async () => {
+    sdk.client.stopStreaming.mockImplementationOnce(() => new Promise<void>(() => undefined));
+    await goLive();
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SIGNALLING_CLIENT_CONNECTION_FAILURE', '');
+    });
+
+    // The teardown is still in flight: even with consent ticked, Start is held
+    // and nothing claims it is over.
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    // The bounded wait expires without confirmation: keep the guard and warn.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_001);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(en.live.errors.closing);
+    expect(screen.getByText(en.live.statusClosing)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
+    expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+    sdk.client.stopStreaming.mockImplementation(() => Promise.resolve());
+  });
+});
+
+/**
+ * Review section 2.2, U3: two quick Start clicks must not mint two tokens.
+ * This test failed first (two tokens were requested); the synchronous start
+ * guard in start() was added to make it pass.
+ */
+describe('a fast double Start', () => {
+  it('requests exactly one token', async () => {
+    let resolveToken: ((grant: { token: string; attemptId: string; csrf: string; maxSessionSeconds: number }) => void) | undefined;
+    anam.requestAnamToken.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveToken = resolve;
+      }),
+    );
+    render(<AnamMyraPanel />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    const start = screen.getByRole('button', { name: en.live.start });
+
+    await act(async () => {
+      fireEvent.click(start);
+      fireEvent.click(start);
+    });
+
+    expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolveToken?.({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', maxSessionSeconds: 270 });
+    });
+  });
+});
+
+/**
+ * Review section 2.2, U2: a stop while the token request is still in flight.
+ * The panel renders no End control while a start is connecting, so the
+ * person's available stop at that moment is the companion's text-only choice,
+ * which uses the same stopInternal path as End. This test passed the first
+ * time: it is a regression test written after the code, not TDD.
+ */
+describe('a stop while the start token is in flight', () => {
+  it('drops the late token, creates no client and reports the attempt stopped', async () => {
+    let resolveToken: ((grant: { token: string; attemptId: string; csrf: string; maxSessionSeconds: number }) => void) | undefined;
+    anam.requestAnamToken.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveToken = resolve;
+      }),
+    );
+    const view = render(<AnamMyraPanel />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    fireEvent.click(screen.getByRole('button', { name: en.live.start }));
+    expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+
+    view.rerender(<AnamMyraPanel lowData />);
+    await act(async () => {
+      resolveToken?.({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', maxSessionSeconds: 270 });
+    });
+
+    expect(sdk.createClient).not.toHaveBeenCalled();
+    expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: 'att_1', action: 'stop', csrf: 'csrf_1' });
+  });
+});
+
+/**
  * Codex review of 2a6a2fa asked for evidence on failure paths. These describe
  * behaviour the checkpoint already had: they are regression tests written after
  * the code, not test-first evidence.
