@@ -1091,3 +1091,12 @@ has used minutes since the billing page was read. PENDING the owner. See the rou
 question "Do you approve the new privacy wording?". Scope: the live Myra privacy and consent wording,
 English and Spanish, as collected in `docs/planning/PRIVACY-WORDING-FOR-APPROVAL-2026-12-11.md`
 (commit `1617310`). It does not cover merge, push, deployment, spending settings or any other item.
+
+**Update, December 13 (about 12:30 AM).** Dashboard layout: the owner stated, "The one shown in the
+Microsoft Edge browser is the approved dashboard layout. So that needs to be clear across all
+branches." Seen by view-only screenshot of the owner's Edge at `localhost:5273/dashboard`: the desktop
+layout of commit `3b82f06` (preview). Reference: `docs/design/approved-dashboard-2026-12-13.jpg`
+(fictional content only). This records the layout; it does not approve a merge, push or deployment.
+Of this repository's branches, only `fix/anam-temporary-allowance-2026-12-10` and the review branches
+cut from its current code contain these dashboard files unchanged. `origin/main` and the separate
+original folder have no dashboard.

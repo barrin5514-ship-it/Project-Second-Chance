@@ -107,3 +107,11 @@ The owner approved **OD-54 Option D**: **classroom MVP readiness is separate fro
 - **Production readiness is separate and undated; it is not canceled, waived or accepted by classroom MVP.** Mandatory production items remain OPEN, including EXP-05/key custody, encrypted recovery identity/control store, encrypted backups/no-resurrection, deletion/recovery safeguards, epoch/CAS/anti-enumeration, publication-history remediation, provider privacy/licensing/authorization and full independent security verification.
 - Trackers: `docs/planning/CLASSROOM-MVP-TRACKER-2026-12-03.md` and `docs/planning/PRODUCTION-READINESS-TRACKER-2026-12-03.md`; critical-path links `docs/planning/FEATURE-LOCK-CRITICAL-PATH-2026-12-03.md` and `docs/planning/CLASSROOM-MVP-CRITICAL-PATH-2026-12-03.md`.
 - Preserve `4c60089`/`4843b34`/`e6a4316`. Synthetic-only; no real records, live provider, spend, production keys, vendor contact, push, merge, deploy, publication, history rewrite, assertion weakening, silent deferral or misleading production/security claims. Nuance/avatar preserved with no permission assumed and no additional vendor contact.
+
+## Approved dashboard layout — December 13, 2026
+
+The owner stated that the dashboard layout shown in their Microsoft Edge window at `localhost:5273/dashboard` is the approved layout and that this must be clear on every branch: left sidebar, the "Welcome back" heading, the large "Hi, I'm Myra" card, and, when the panel is open, Myra's video beside the text. Reference picture: `docs/design/approved-dashboard-2026-12-13.jpg`. Its code is in commit `3b82f06` on `fix/anam-temporary-allowance-2026-12-10`.
+
+- Do not change this layout, or replace it with an older dashboard, without the owner's approval.
+- Before showing or judging the dashboard, check the branch contains it, and use a desktop-width window (about 1264 px or wider). A narrow browser pane shows the phone layout, which is not the reference.
+- Branches cut before this commit have an older dashboard or none. Bring the approved files forward before any user-interface work there; do not build on the older ones.
