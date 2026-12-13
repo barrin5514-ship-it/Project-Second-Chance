@@ -2,13 +2,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'dotenv';
 import { PROJECT_ROOT } from '../config';
-import { ANAM_MAX_SESSION_SECONDS, ANAM_MIN_SESSION_SECONDS } from './anamLimits';
 
 /** Fixed, non-secret Anam persona configuration for the classroom demo. */
 export interface AnamPersonaSettings {
   /**
    * A saved persona is the owner's configured Mina/Dana Myra. Ephemeral mode
-   * is the stock fallback and supports a provider-enforced session cap.
+   * is the stock fallback; Anam's own session length applies in both modes.
    */
   readonly mode: 'persona' | 'ephemeral';
   readonly personaId: string | null;
@@ -19,7 +18,6 @@ export interface AnamPersonaSettings {
   readonly llmId: string;
   readonly systemPrompt: string;
   readonly initialMessage: string;
-  readonly maxSessionLengthSeconds: number;
 }
 
 export interface AnamConfig {
@@ -61,8 +59,6 @@ const DEFAULTS = Object.freeze({
 });
 
 const KEY_NAME = 'ANAM_API_KEY';
-
-export { ANAM_MAX_SESSION_SECONDS, ANAM_MIN_SESSION_SECONDS };
 
 function nonEmpty(value: string | undefined, max = 500): string | null {
   if (typeof value !== 'string') return null;
@@ -139,14 +135,6 @@ export function loadAnamConfig(options: {
   const requiresSavedPersona = envValue(env, 'ANAM_ENV_PATH', 2048) !== null;
   const configurationError = requiresSavedPersona && personaId === null ? 'missing-saved-persona' : null;
 
-  const maxSessionRaw = Number.parseInt(
-    setting('ANAM_MAX_SESSION_SECONDS', 20) ?? String(ANAM_MAX_SESSION_SECONDS),
-    10,
-  );
-  const maxSessionLengthSeconds = Number.isSafeInteger(maxSessionRaw)
-    ? Math.min(ANAM_MAX_SESSION_SECONDS, Math.max(ANAM_MIN_SESSION_SECONDS, maxSessionRaw))
-    : ANAM_MAX_SESSION_SECONDS;
-
   return Object.freeze({
     hasApiKey: key !== null,
     requiresSavedPersona,
@@ -162,7 +150,6 @@ export function loadAnamConfig(options: {
       llmId: setting('ANAM_LLM_ID', 200) ?? DEFAULTS.llmId,
       systemPrompt: MYRA_ANAM_SYSTEM_PROMPT,
       initialMessage: MYRA_ANAM_INITIAL_MESSAGE,
-      maxSessionLengthSeconds,
     }),
   });
 }

@@ -5,11 +5,8 @@ import { loadAnamConfig, readAnamApiKey } from './anam/anamConfig';
 import { createAnamService } from './anam/anamService';
 import {
   createAnamUsageStore,
-  loadAnamUsageLimits,
-  type GuardedAnamUsageStore,
+  type AnamUsageStore,
 } from './anam/anamUsageStore';
-import { listAnamSessions } from './anam/anamSessionHistory';
-import { createTemporaryAllowance, loadTemporaryAllowance, loadVerifiedMinutes } from './anam/anamTemporaryAllowance';
 import { createApp, LOCAL_ORIGINS } from './app';
 import { AttemptRegistry } from './avatar/attemptRegistry';
 import { createAuth } from './auth/auth';
@@ -129,45 +126,21 @@ if (!hasNuanceApiKey) {
   console.warn('[api] No usable NUANCE_API_KEY. The historical avatar route will answer 503.');
 }
 
-// Durable live-Anam usage is independent of private-document storage: a ledger
-// failure disables live Anam only, while health/auth/private routes keep working.
-const anamUsageLimits = loadAnamUsageLimits();
-let anamUsage: GuardedAnamUsageStore | null = null;
+// Durable live-Anam usage is a record only; it never gates a start.
+let anamUsage: AnamUsageStore | null = null;
 try {
   const anamPaths = loadPrivatePaths();
   anamUsage = createAnamUsageStore({
     databasePath: join(anamPaths.dataDir, 'anam-usage.sqlite'),
-    dailyLimitSeconds: anamUsageLimits.dailyLimitSeconds,
-    monthlyLimitSeconds: anamUsageLimits.monthlyLimitSeconds,
-    sessionCapSeconds: anamConfig.persona.maxSessionLengthSeconds,
   });
 } catch {
-  console.error('[api] Anam usage ledger unavailable; live Anam will answer 503.');
+  console.error('[api] Anam usage ledger unavailable; the start will continue without a usage record.');
 }
 
-// The owner's temporary testing allowance. It is on only when the start script
-// supplies it, and its end date is fixed in the code. The account is not logged.
-const allowanceTerms = loadVerifiedMinutes(process.env, Date.now());
-const historyKey = allowanceTerms === null || e2eNoKey ? null : readAnamApiKey();
-const allowance =
-  allowanceTerms === null || historyKey === null || anamUsage === null
-    ? null
-    : createTemporaryAllowance({
-        store: anamUsage,
-        terms: allowanceTerms,
-        history: (since) => listAnamSessions({ apiKey: historyKey, since }),
-      });
-if (allowance === null) {
-  console.info('[api] Temporary owner allowance: off.');
-} else {
-  const state = loadTemporaryAllowance(process.env, Date.now()) === null
-    ? 'ended; the verified minutes still cap new sessions'
-    : 'on until the end of December 17';
-  const outside = allowanceTerms?.noOutsideUse
-    ? 'the owner stated nothing outside this app has used minutes'
-    : 'not confirmed, so starts are refused while the Anam session list cannot be read';
-  console.info(`[api] Temporary owner allowance: ${state}. Outside use: ${outside}.`);
-}
+// The owner directive of 2026-12-13: no application-imposed usage limits. Any
+// PSC_ANAM_TEMP_* / PSC_ANAM_DAILY_SECONDS / PSC_ANAM_MONTHLY_SECONDS values
+// left in a start script are ignored; Anam's provider limits apply.
+console.info('[api] App-side live-avatar usage limits are off; Anam provider limits apply.');
 
 const authSettings = loadAuthSettings();
 const e2eRelaxedLimits = process.env.PSC_E2E_AUTH_RELAXED === '1';
@@ -637,11 +610,8 @@ const app = createApp({
   clock: { now: () => Date.now() },
   anam: {
     available: anamService.available,
-    // The same value the usage ledger reserves per start (single source: config).
-    maxSessionSeconds: anamConfig.persona.maxSessionLengthSeconds,
     // A live conversation is for a signed-in account only.
     requireSignIn: true,
-    ...(allowance === null ? {} : { allowance }),
     mint: (endUserId) => anamService.mint(endUserId),
   },
   ...(anamUsage === null ? {} : { anamUsage }),
