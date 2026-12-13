@@ -212,3 +212,34 @@ describe('Anam session token gateway', () => {
     expect(result).toMatchObject({ ok: false, reason: 'provider-malformed' });
   });
 });
+
+describe('recording why Anam refused a session', () => {
+  const persona = loadAnamConfig({ env: {}, rootDir: NO_ENV_ROOT }).persona;
+  const ask = async (answer: () => Promise<Response>) => {
+    const lines: string[] = [];
+    const result = await mintAnamSessionToken({ apiKey: KEY, persona, fetchImpl: answer, log: (line) => lines.push(line) });
+    expect(result.ok).toBe(false);
+    return lines;
+  };
+
+  it('records the status and a plain error code, and nothing else from the answer', async () => {
+    const lines = await ask(async () => jsonResponse({ error: 'USAGE_LIMIT_REACHED', message: `details for ${KEY}` }, 429));
+    expect(lines).toEqual(['[api] Anam refused the live session request: HTTP 429 (USAGE_LIMIT_REACHED)']);
+  });
+
+  it.each([
+    ['the key itself', KEY],
+    ['something with digits', 'token st_12345abcde'],
+    ['a very long text', 'word '.repeat(40).trim()],
+  ])('leaves the code out when it is %s', async (_name, code) => {
+    const lines = await ask(async () => jsonResponse({ code, error: code }, 401));
+    expect(lines).toEqual(['[api] Anam refused the live session request: HTTP 401']);
+  });
+
+  it('records that there was no answer, without the error text', async () => {
+    const lines = await ask(async () => {
+      throw new Error(`socket failed for ${KEY}`);
+    });
+    expect(lines).toEqual(['[api] Anam live session request got no usable answer (network or timeout).']);
+  });
+});

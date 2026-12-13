@@ -56,6 +56,22 @@ export function buildAnamSessionRequestBody(persona: AnamPersonaSettings): AnamS
 }
 
 /**
+ * The provider's short error code, only when it is plain words: no digits, so a
+ * key, token or account id can never come through. Its message is never read.
+ */
+async function providerErrorCode(response: { text(): Promise<string> }): Promise<string | null> {
+  try {
+    const body = JSON.parse(await response.text()) as { code?: unknown; error?: unknown };
+    for (const value of [body.code, body.error]) {
+      if (typeof value === 'string' && value.length <= 60 && /^[A-Za-z]+(?:[ _-][A-Za-z]+)*$/.test(value)) return value;
+    }
+  } catch {
+    // Not JSON, or unreadable: the status alone is recorded.
+  }
+  return null;
+}
+
+/**
  * Server-side only. The API key is passed straight to fetch and is never
  * returned, logged, serialised or included in error text.
  */
@@ -64,7 +80,10 @@ export async function mintAnamSessionToken(options: {
   persona: AnamPersonaSettings;
   fetchImpl?: FetchLike;
   timeoutMs?: number;
+  /** Records why a session was refused: status and plain code only. */
+  log?: (line: string) => void;
 }): Promise<AnamMintResult> {
+  const log = options.log ?? ((line: string) => console.log(line));
   const fetchImpl = options.fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
   const timeoutMs = options.timeoutMs ?? 12_000;
   const controller = new AbortController();
@@ -81,8 +100,10 @@ export async function mintAnamSessionToken(options: {
     });
 
     if (!response.ok) {
-      // Drain without reading content into any log or response.
-      await response.text().catch(() => undefined);
+      // Only a plain error code is taken from the body; nothing else is logged or returned.
+      const code = await providerErrorCode(response);
+      const why = code !== null && !code.includes(options.apiKey) ? ` (${code})` : '';
+      log(`[api] Anam refused the live session request: HTTP ${response.status}${why}`);
       return { ok: false, reason: 'provider-error', requestTimedOut: false };
     }
 
@@ -98,6 +119,7 @@ export async function mintAnamSessionToken(options: {
     }
     return { ok: true, token };
   } catch {
+    log('[api] Anam live session request got no usable answer (network or timeout).');
     return {
       ok: false,
       reason: controller.signal.aborted ? 'provider-unavailable' : 'provider-error',
