@@ -349,6 +349,27 @@ describe('while assistance is on', () => {
     expect(await tool('navigate_to_section', { section: 'account' })).toEqual({ status: 'rejected', reason: 'unsupported_section' });
   });
 
+  // Owner live test, December 13: only Document assistance opened. Myra may name a
+  // page the way the person said it; each of the nine requested pages must open.
+  it.each([
+    ['dashboard', '/dashboard'],
+    ['Document Assistance', '/dashboard/employment-notice'],
+    ['upload a document', '/dashboard/employment-notice'],
+    ['Document Review', '/dashboard/review'],
+    ['Case Review', '/dashboard/case-review'],
+    ['Action Plan', '/dashboard/action-plan'],
+    ['my next steps', '/dashboard/action-plan'],
+    ['court records', '/dashboard/court-records'],
+    ['Legal Support', '/dashboard/legal-support'],
+    ['Privacy and Security', '/dashboard/privacy'],
+    ['settings', '/dashboard/settings'],
+  ])('opens the page Myra names as "%s" and reports done only after it opened', async (name, path) => {
+    showPage('/dashboard/assistant', '<h1>Myra, your guide</h1>');
+    const reply = await tool('navigate_to_section', { section: name });
+    expect(reply).toMatchObject({ status: 'done', verifiedBy: 'route-and-page' });
+    expect(window.location.pathname).toBe(path);
+  });
+
   it('presses an approved control and reads it back', async () => {
     showPage('/dashboard/legal-support', '<h1>Legal</h1><details><summary data-myra-control="legal.topic.housing">Housing</summary><p>x</p></details>');
     const reply = await tool('press_control', { control: 'legal.topic.housing' });

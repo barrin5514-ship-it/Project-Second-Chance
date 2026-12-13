@@ -1069,3 +1069,50 @@ Events and pieces of evidence are named at run time by the application's own ids
 ## CR-6. Rollback
 
 Remove the five Case Review tools from the persona and restore the earlier `navigate_to_section`, `highlight_control` and `press_control` JSON from sections 1a, S2-2a and S2-2b. The application keeps working: new tool calls simply never arrive.
+
+---
+
+# Addendum — December 13, 2026: Settings page and plain page names
+
+Append-only. The owner's live test on December 13 asked for voice navigation to nine pages, including Settings. The application now:
+
+- adds one section, `settings` (opening the page only; Myra still cannot press or change anything on it, and no Settings control is registered);
+- accepts the page as the person said it (for example "Action Plan", "court records", "Privacy and Security", "my next steps", "upload a document") and maps it to one listed page; any other name is still refused with `unsupported_section`.
+
+**Owner step (not done by the build):** in an authorised moment, replace the persona's `navigate_to_section` in Anam Lab with the JSON below and publish. Until then the published tool lists nine sections without `settings`, so Myra may not offer to open Settings, but if she asks for it by name the app now opens it. Nothing was changed in Anam Lab and no live session was used for this change.
+
+## A13-1. `navigate_to_section` (replaces CR-1a)
+
+```json
+{
+  "type": "client",
+  "name": "navigate_to_section",
+  "description": "Navigate the user to one supported application section after the user has explicitly asked to go there, or while the person has turned on \"Let Myra guide me around the site\". Never use it otherwise. Say the page is open only when the result status is done. If the result says awaiting_user_confirmation or needs_confirmation, the app is asking the person to confirm and nothing has changed yet.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "section": {
+        "type": "string",
+        "enum": [
+          "dashboard",
+          "document_review",
+          "employment_notice",
+          "action_plan",
+          "legal_support",
+          "court_records",
+          "privacy",
+          "myra",
+          "case_review",
+          "settings"
+        ],
+        "description": "The supported application section to open."
+      }
+    },
+    "required": [
+      "section"
+    ]
+  }
+}
+```
+
+Rollback: put CR-1a's JSON back. The app still accepts the nine earlier sections.

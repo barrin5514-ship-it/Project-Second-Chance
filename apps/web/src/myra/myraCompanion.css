@@ -841,3 +841,161 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
     display: none;
   }
 }
+
+/* ---------- Live call in the corner: a compact video-call window ----------
+   Owner live test, December 13: the tile had become a tall, narrow column with
+   her face cut off. During a call the corner window now shows her whole video
+   frame (3:2, as Anam sends it), with Mute and End over the bottom of the
+   video, the guide switch on one short line, and the latest caption below.
+   The dashboard's docked layout is not affected. */
+.myra-companion:not([data-layout='docked'])[data-state='minimised']:not([data-dismissed='true']):has(.anam-live[data-anam-phase='live']) {
+  width: min(19rem, calc(100vw - 2rem));
+  max-height: calc(100vh - var(--myra-headroom, 0px) - 2rem);
+  overflow-y: auto;
+
+  & .anam-live {
+    container-type: inline-size;
+    position: relative;
+  }
+
+  & .anam-live-stage {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  & .anam-live-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+
+  /* Mute and End sit over the bottom of the video, like a video call. */
+  & .anam-live-controls:not([hidden]) {
+    position: absolute;
+    z-index: 2;
+    top: calc(100cqw * 2 / 3 - 3rem);
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0 0.5rem;
+    background: transparent;
+  }
+
+  & .anam-live-controls button {
+    min-height: 2.25rem;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 999px;
+    background: rgba(15, 36, 64, 0.82);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  & .anam-live-controls button:last-child {
+    background: #a3261b;
+    border-color: #a3261b;
+  }
+
+  /* The guide switch on one short line under the video. */
+  & .anam-assist {
+    margin: 0;
+    padding: 0.35rem 0.6rem;
+    border: 0;
+    border-radius: 0;
+  }
+
+  & .anam-assist-row {
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  & .anam-assist-switch {
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+
+  & .anam-assist-badge {
+    font-size: 0.68rem;
+  }
+
+  & .anam-workflow,
+  & .anam-live-gate > :empty {
+    display: none;
+  }
+
+  & .anam-live-captions {
+    max-height: 3.2rem;
+    margin: 0.2rem 0.5rem;
+  }
+
+  & .anam-live-time-warning {
+    margin: 0.3rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  /* Time left, over the top right of the video. */
+  & .anam-live-clock {
+    position: absolute;
+    z-index: 3;
+    top: 0.45rem;
+    right: 0.45rem;
+    margin: 0;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(15, 36, 64, 0.82);
+    color: #fff;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Status over the top of the video; the open-conversation button stays small. */
+  & .myra-companion-bar {
+    position: static;
+    order: 1;
+    flex: none;
+    padding: 0.35rem 0.5rem 0.5rem;
+  }
+
+  & .myra-companion-bar .myra-companion-heading {
+    position: absolute;
+    z-index: 3;
+    top: 0.45rem;
+    left: 0.45rem;
+    bottom: auto;
+  }
+
+  & .myra-companion-toggle {
+    width: 100%;
+    min-height: 2.25rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* Phones: a smaller window that leaves the page usable. */
+@media (max-width: 39.99rem) {
+  .myra-companion:not([data-layout='docked'])[data-state='minimised']:not([data-dismissed='true']):has(.anam-live[data-anam-phase='live']) {
+    width: min(15rem, calc(100vw - 1.2rem));
+    max-height: 60vh;
+
+    /* Too narrow to sit over the video: the two buttons go just under it. */
+    & .anam-live-controls:not([hidden]) {
+      position: static;
+      padding: 0.35rem 0.3rem 0;
+      gap: 0.3rem;
+    }
+
+    & .anam-live-controls button {
+      padding: 0.25rem 0.5rem;
+      font-size: 0.68rem;
+    }
+  }
+}

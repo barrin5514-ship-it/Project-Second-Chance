@@ -101,11 +101,13 @@ describe('which page the person is on', () => {
     ['/dashboard/privacy', 'privacy'],
     ['/dashboard/assistant', 'myra'],
     ['/myra', 'myra'],
+    // Deliberate change (owner live test December 13): Settings can be opened; nothing on it can be pressed.
+    ['/dashboard/settings', 'settings'],
   ])('%s is %s', (path, section) => {
     expect(currentSection(path)).toBe(section);
   });
 
-  it.each(['/', '/account', '/cases', '/legal', '/dashboard/settings', '/dashboard/live', '/dashboard/review/x'])(
+  it.each(['/', '/account', '/cases', '/legal', '/dashboard/live', '/dashboard/review/x'])(
     '%s is not a page Myra can name',
     (path) => {
       expect(currentSection(path)).toBeNull();

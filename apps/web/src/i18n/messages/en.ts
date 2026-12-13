@@ -296,6 +296,22 @@ export const en = {
     keepTalking: 'Keep talking',
     endedQuiet: 'The call ended after a minute of quiet, to save minutes. The text guide below remains available.',
     endedHidden: 'The call ended because the page was left in the background. The text guide below remains available.',
+    /** The live connection to Anam dropped (network or browser), not a choice by anyone. */
+    endedConnection:
+      'The live conversation stopped because the connection to Anam was lost. This can happen when the network or browser connection drops. No new session was started. The text guide below remains available.',
+    /** Anam closed the session from its side; {reason} is Anam's own short text, or empty. */
+    endedProvider:
+      'Anam ended the live conversation from its side.{reason} No new session was started. The text guide below remains available.',
+    endedUsage:
+      'Anam ended the live conversation because a usage limit was reached.{reason} No new session was started. The text guide below remains available.',
+    providerSaid: ' Anam said: “{reason}”.',
+    /** Myra says these herself, once each, near the end of a live conversation. */
+    spoken: {
+      minuteLeft:
+        'Just so you know, we have about one minute left in this live conversation. If there is something important, now is a good time to ask.',
+      finalWarning:
+        'We have about fifteen seconds left, so I will wrap up here. Thank you for talking with me. You can keep going in the text guide on this page, and you can start a new live conversation whenever you choose.',
+    },
     statusStopped: 'Live session ended. The text guide below remains available.',
     statusClosing: 'Live session may still be closing. Reload before starting again. The text guide below remains available.',
     statusUnavailable: 'Live avatar unavailable. The text guide below remains available.',

@@ -296,6 +296,19 @@ export const es: Messages = {
     keepTalking: 'Seguir hablando',
     endedQuiet: 'La llamada terminó después de un minuto de silencio, para ahorrar minutos. La guía de texto de abajo sigue disponible.',
     endedHidden: 'La llamada terminó porque la página quedó en segundo plano. La guía de texto de abajo sigue disponible.',
+    endedConnection:
+      'La conversación en vivo se detuvo porque se perdió la conexión con Anam. Puede pasar cuando se cae la red o la conexión del navegador. No se inició otra sesión. La guía de texto de abajo sigue disponible.',
+    endedProvider:
+      'Anam terminó la conversación en vivo desde su lado.{reason} No se inició otra sesión. La guía de texto de abajo sigue disponible.',
+    endedUsage:
+      'Anam terminó la conversación en vivo porque se alcanzó un límite de uso.{reason} No se inició otra sesión. La guía de texto de abajo sigue disponible.',
+    providerSaid: ' Anam dijo: “{reason}”.',
+    spoken: {
+      minuteLeft:
+        'Para que lo sepa, nos queda más o menos un minuto en esta conversación en vivo. Si hay algo importante, ahora es un buen momento para preguntarlo.',
+      finalWarning:
+        'Nos quedan unos quince segundos, así que voy a terminar aquí. Gracias por hablar conmigo. Puede seguir en la guía de texto de esta página y empezar otra conversación en vivo cuando usted decida.',
+    },
     statusStopped: 'La sesión en vivo terminó. La guía de texto de abajo sigue disponible.',
     statusClosing: 'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra. La guía de texto de abajo sigue disponible.',
     statusUnavailable: 'El avatar en vivo no está disponible. La guía de texto de abajo sigue disponible.',

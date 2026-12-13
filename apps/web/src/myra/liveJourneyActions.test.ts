@@ -5,6 +5,7 @@ import {
   dispatchLiveAction,
   isAllowedSection,
   liveJourneyTools,
+  resolveSection,
   subscribeLiveAction,
 } from './liveJourneyActions';
 
@@ -21,6 +22,8 @@ describe('live guided actions', () => {
       'myra',
       // Case Review (deliberate change to this list): the practice case screen.
       'case_review',
+      // Settings (deliberate change, owner live test December 13): opening the page only.
+      'settings',
     ]);
     expect(isAllowedSection('document_review')).toBe(true);
     expect(isAllowedSection('external_url')).toBe(false);
@@ -74,4 +77,27 @@ describe('stage 2 card actions', () => {
   it('has a neutral description, because the card brings its own', () => {
     expect(describeLiveAction({ type: 'assist-card', card: { kind: 'workflow-advance' } })).toBe('Confirm an app action');
   });
+});
+
+describe('page names as people say them', () => {
+  it.each([
+    ['Action Plan', 'action_plan'],
+    ['my next steps', 'action_plan'],
+    ['the court records page', 'court_records'],
+    ['Privacy & Security', 'privacy'],
+    ['Document Assistance', 'employment_notice'],
+    ['upload a document', 'employment_notice'],
+    ['Settings', 'settings'],
+    ['Plan de acción', 'action_plan'],
+    ['Configuración', 'settings'],
+  ])('"%s" is %s', (name, section) => {
+    expect(resolveSection(name)).toBe(section);
+  });
+
+  it.each(['account', 'external_url', 'https://example.test', '', 'delete my data', 'x'.repeat(80), 42, null])(
+    '%s is not a page',
+    (name) => {
+      expect(resolveSection(name)).toBeNull();
+    },
+  );
 });

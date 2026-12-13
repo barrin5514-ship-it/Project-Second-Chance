@@ -9,7 +9,7 @@ const MAX_NOTE_CHARS = 1000;
 const MAX_WORDS_SHARED = 3;
 const MAX_WORDS_EACH = 200;
 
-export type ContinuityEnd = 'limit' | 'quiet' | 'hidden' | null;
+export type ContinuityEnd = 'limit' | 'quiet' | 'hidden' | 'connection' | 'provider' | 'usage' | null;
 
 export interface ContinuityInput {
   readonly pageName: string | null;
@@ -31,6 +31,9 @@ const ENDINGS: Record<Exclude<ContinuityEnd, null>, string> = {
   limit: 'ended at its time limit',
   quiet: 'ended after a quiet spell',
   hidden: 'ended while the page was in the background',
+  connection: 'ended when the connection was lost',
+  provider: 'was ended by the avatar provider',
+  usage: 'ended at a usage limit',
 };
 
 /** The person's last few own words that are safe to carry over. */

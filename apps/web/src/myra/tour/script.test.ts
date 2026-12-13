@@ -35,7 +35,10 @@ describe('the tour script', () => {
     ]);
     // The sections Myra may open, each visited once. Case Review is deliberately not a tour stop (a deliberate change to this test):
     // it needs a stored practice case, so the tour never opens it.
-    expect(TOURS.site_tour.stops.map((stop) => stop.section)).toEqual(Object.keys(LIVE_SECTIONS).filter((name) => name !== 'case_review'));
+    // Settings (deliberate change, December 13) is opened only when asked for, never as a tour stop.
+    expect(TOURS.site_tour.stops.map((stop) => stop.section)).toEqual(
+      Object.keys(LIVE_SECTIONS).filter((name) => name !== 'case_review' && name !== 'settings'),
+    );
   });
 
   it('gives every stop a unique id, in every tour', () => {

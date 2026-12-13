@@ -13,6 +13,8 @@ export const LIVE_SECTIONS: Record<string, { view: DashboardView; path: string; 
   privacy: { view: 'privacy', path: '/dashboard/privacy', label: 'Privacy and your data' },
   myra: { view: 'assistant', path: '/dashboard/assistant', label: 'Myra assistant' },
   case_review: { view: 'case-review', path: '/dashboard/case-review', label: 'Case Review' },
+  // Opening the page only: Myra still cannot change a setting.
+  settings: { view: 'settings', path: '/dashboard/settings', label: 'Settings' },
 };
 
 export type LiveSection = keyof typeof LIVE_SECTIONS;
@@ -92,6 +94,74 @@ export function isDraftEditorOpen(): boolean {
 
 export function isAllowedSection(value: unknown): value is LiveSection {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(LIVE_SECTIONS, value);
+}
+
+/**
+ * The words people (and Myra) use for each page, in English and Spanish, once
+ * lower-cased with accents, "the"/"my", "page" and "and" removed and spaces
+ * turned into underscores. Only these map to a page; anything else is refused.
+ */
+const SECTION_NAMES: Readonly<Record<string, LiveSection>> = {
+  home: 'dashboard',
+  main: 'dashboard',
+  home_page: 'dashboard',
+  inicio: 'dashboard',
+  panel: 'dashboard',
+  document_assistance: 'employment_notice',
+  documents: 'employment_notice',
+  document_help: 'employment_notice',
+  upload: 'employment_notice',
+  upload_a_document: 'employment_notice',
+  upload_document: 'employment_notice',
+  add_a_document: 'employment_notice',
+  asistencia_con_documentos: 'employment_notice',
+  asistencia_de_documentos: 'employment_notice',
+  documentos: 'employment_notice',
+  review: 'document_review',
+  revision_de_documentos: 'document_review',
+  case: 'case_review',
+  revision_del_caso: 'case_review',
+  plan: 'action_plan',
+  next_steps: 'action_plan',
+  plan_de_accion: 'action_plan',
+  proximos_pasos: 'action_plan',
+  court_record: 'court_records',
+  find_court_records: 'court_records',
+  court_records_help: 'court_records',
+  registros_judiciales: 'court_records',
+  legal_help: 'legal_support',
+  legal_aid: 'legal_support',
+  legal_support_center: 'legal_support',
+  apoyo_legal: 'legal_support',
+  privacy_security: 'privacy',
+  security: 'privacy',
+  privacy_your_data: 'privacy',
+  data: 'privacy',
+  privacidad: 'privacy',
+  privacidad_seguridad: 'privacy',
+  preferences: 'settings',
+  configuracion: 'settings',
+  ajustes: 'settings',
+  assistant: 'myra',
+  myra_assistant: 'myra',
+};
+
+/** The listed page a name refers to, or null when it is not one of them. */
+export function resolveSection(value: unknown): LiveSection | null {
+  if (typeof value !== 'string' || value.length > 60) return null;
+  // LiveSection is a string type, so the guard is checked on a copy: `value` stays a string below.
+  const exact: string = value;
+  if (isAllowedSection(exact)) return exact;
+  const key = value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .split(/[^a-z]+/)
+    .filter((word: string) => word.length > 0 && !['the', 'my', 'and', 'y', 'la', 'el', 'mi', 'mis', 'page', 'section', 'screen', 'pagina', 'seccion'].includes(word))
+    .join('_');
+  if (isAllowedSection(key)) return key;
+  return Object.prototype.hasOwnProperty.call(SECTION_NAMES, key) ? SECTION_NAMES[key]! : null;
 }
 
 /** Fresh copy of the client-tool definitions the Anam persona needs. */

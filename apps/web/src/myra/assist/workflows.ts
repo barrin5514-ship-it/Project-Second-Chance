@@ -107,6 +107,8 @@ const SECTION_ES: Record<string, string> = {
   court_records: 'Registros judiciales',
   privacy: 'Privacidad y sus datos',
   myra: 'Asistente Myra',
+  case_review: 'Revisión del caso',
+  settings: 'Configuración',
 };
 
 /** What a step does, in both languages, from existing labels only. */

@@ -14,6 +14,7 @@ import {
   describeLiveAction,
   dispatchLiveAction,
   isAllowedSection,
+  resolveSection,
   isDraftEditorOpen,
   REVIEW_CORRECTION_FIELDS,
   type LiveAction,
@@ -59,6 +60,15 @@ const STOP_TIMEOUT_MS = 10_000;
 const UNMOUNT_STARTUP_BOUND_MS = 30_000;
 // Provisional values (2026-12-07), chosen to protect the monthly minutes.
 const QUIET_WARN_MS = 45_000;
+
+/** A time notice Myra says herself; if it cannot be said, the call and its clock carry on. */
+function sayNearEnd(client: AnamClient, text: string): void {
+  try {
+    void Promise.resolve(client.talk(text)).catch(() => undefined);
+  } catch {
+    // The written notice and the clock still show the time.
+  }
+}
 const QUIET_END_MS = 60_000;
 const HIDDEN_END_MS = 30_000;
 /** Myra greets when the engine reports ready, or after this long if it never does. */
@@ -119,6 +129,7 @@ const PAGE_NAMES_ES: Record<string, string> = {
   privacy: 'Privacidad y sus datos',
   myra: 'Asistente Myra',
   case_review: 'Revisión del caso',
+  settings: 'Configuración',
 };
 
 /**
@@ -208,6 +219,10 @@ export default function AnamMyraPanel({
   const greetedRef = useRef(false);
   const greetingRef = useRef(t.live.greeting);
   greetingRef.current = t.live.greeting;
+  // What Myra says near the end, in the language chosen when she says it.
+  const spokenRef = useRef(t.live.spoken);
+  spokenRef.current = t.live.spoken;
+  const [providerReason, setProviderReason] = useState<string | null>(null);
   const [askForWords, setAskForWords] = useState(false);
   const clientRef = useRef<AnamClient | null>(null);
   const attemptRef = useRef<{ id: string; csrf: string } | null>(null);
@@ -222,7 +237,7 @@ export default function AnamMyraPanel({
   const stoppingRef = useRef(false);
   const lastActivityRef = useRef(0);
   const [quiet, setQuiet] = useState(false);
-  const [endedBy, setEndedBy] = useState<'quiet' | 'hidden' | 'limit' | null>(null);
+  const [endedBy, setEndedBy] = useState<'quiet' | 'hidden' | 'limit' | 'connection' | 'provider' | 'usage' | null>(null);
   const noteActivity = useCallback(() => {
     lastActivityRef.current = Date.now();
     setQuiet(false);
@@ -655,6 +670,7 @@ export default function AnamMyraPanel({
     setTimeWarning(false);
     setQuiet(false);
     setEndedBy(null);
+    setProviderReason(null);
     // A ticked note now waits for the new session to be ready; nothing is sent yet.
     continuity.takeForStart();
 
@@ -738,8 +754,10 @@ export default function AnamMyraPanel({
           ...registerCaseTools(client, assistContext),
           client.registerToolCallHandler('navigate_to_section', {
             onStart: async (payload) => {
-              const section = payload.arguments?.section;
-              if (!isAllowedSection(section)) {
+              // Myra may name the page as the person said it ("Action Plan", "settings").
+              const section = resolveSection(payload.arguments?.section);
+              if (section === null) {
+                console.warn('Myra asked for a page the app does not list:', String(payload.arguments?.section).slice(0, 60));
                 return JSON.stringify({ status: 'rejected', reason: 'unsupported_section' });
               }
               const assisted = await tryAssistedNavigation(assistContext, section);
@@ -827,6 +845,8 @@ export default function AnamMyraPanel({
         setPhase('live');
         void reportAnamAttempt({ attemptId: grant.attemptId, action: 'started', csrf: grant.csrf });
         const deadline = Date.now() + capSeconds * 1000;
+        let saidMinuteLeft = false;
+        let saidFinalWarning = false;
         lastActivityRef.current = Date.now();
         sessionTimerRef.current = window.setInterval(() => {
           const silence = Date.now() - lastActivityRef.current;
@@ -839,6 +859,15 @@ export default function AnamMyraPanel({
           const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
           if (mountedRef.current) setRemaining(seconds);
           if (mountedRef.current && seconds <= warnAtSeconds) setTimeWarning(true);
+          // Myra says it herself, once each: about a minute left, then about fifteen seconds.
+          if (!saidMinuteLeft && capSeconds > 90 && seconds <= 60 && seconds > 15) {
+            saidMinuteLeft = true;
+            sayNearEnd(client, spokenRef.current.minuteLeft);
+          }
+          if (!saidFinalWarning && capSeconds > 30 && seconds <= 15 && seconds > 0) {
+            saidFinalWarning = true;
+            sayNearEnd(client, spokenRef.current.finalWarning);
+          }
           if (seconds <= 0) {
             if (mountedRef.current) setEndedBy('limit');
             void stopInternal('stopped');
@@ -851,8 +880,17 @@ export default function AnamMyraPanel({
           setSessionReady(true);
         });
       }
-      client.addListener(AnamEvent.CONNECTION_CLOSED, () => {
+      // Only a close the app did not ask for reaches here (a local stop moves the generation on first).
+      client.addListener(AnamEvent.CONNECTION_CLOSED, (code?: unknown, reason?: unknown) => {
         if (generation !== generationRef.current) return;
+        const said = typeof reason === 'string' ? reason.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+        const why = String(code ?? '');
+        console.warn('Live Myra connection closed:', why || '(no code)', said);
+        if (mountedRef.current) {
+          setProviderReason(said.length > 0 ? said : null);
+          if (/WEBRTC_FAILURE|SIGNALLING_CLIENT_CONNECTION_FAILURE/.test(why)) setEndedBy('connection');
+          else if (/SERVER_CLOSED_CONNECTION/.test(why)) setEndedBy(/usage|quota|credit|minutes|billing|limit/i.test(said) ? 'usage' : 'provider');
+        }
         generationRef.current += 1;
         toolActionGenerationRef.current += 1;
         clearTimers();
@@ -1625,7 +1663,13 @@ export default function AnamMyraPanel({
                 ? t.live.endedHidden
                 : endedBy === 'limit'
                   ? format(t.live.endedLimit, { limit: formatClock(limitSeconds) })
-                  : t.live.statusStopped)}
+                  : endedBy === 'connection'
+                    ? t.live.endedConnection
+                    : endedBy === 'provider' || endedBy === 'usage'
+                      ? format(endedBy === 'usage' ? t.live.endedUsage : t.live.endedProvider, {
+                          reason: providerReason === null ? '' : format(t.live.providerSaid, { reason: providerReason }),
+                        })
+                      : t.live.statusStopped)}
           {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
         </p>
 
@@ -1656,7 +1700,7 @@ export default function AnamMyraPanel({
 
         {phase === 'live' ? (
           // A timer is not announced as it changes; the one notice below is.
-          <p className="anam-live-clock" role="timer" hidden={faceOnly}>
+          <p className="anam-live-clock" role="timer">
             {format(t.live.timeLeft, { time: formatClock(remaining) })}
           </p>
         ) : null}
