@@ -92,3 +92,20 @@ Append-only. After the owner refilled Codex credits, Codex re-verified 05349bb i
 |---|---|
 | (2) partly fixed: if the track stops and Start is pressed before the next render or meter poll, `start()` still requested a token | Fixed test-first. RED: one token request; GREEN after `start()` itself requires a live track |
 | New regression: names with accents typed as separate combining marks ("Configuracio" + U+0301, "Plan de accio" + U+0301) were refused | Fixed test-first. RED: 2 failing; GREEN after the word filter also accepts combining marks |
+
+## Addendum — Codex verdict on 58093f0 (December 13, 2026)
+
+Append-only. **Codex verdict on 58093f0: PASS.** Codex verified commit 58093f025725faa3621e20d681d76c694e80f4b3 in the clean detached worktree; `git status` was empty before and after.
+
+- `vitest run --no-cache --configLoader runner`: 291/291 files, 4351/4351 tests, exit 0 (1276.91 s).
+- Typecheck exit 0.
+- Codex's own probes outside the worktree: 17/17 passed. Run against the older source they reproduce 7 expected failures.
+- Both 05349bb findings are fixed. Findings 2, 3, 5, 6 and 7 did not regress.
+- Combining marks let no URL, digit, command or unlisted page resolve.
+
+Still open:
+- Finding 4, the microphone disclosure wording: owner decision.
+- Claude review of this commit: not separate from the builder. Claude built these commits, so no independent Claude review has occurred.
+- Owner acceptance in Edge with a real microphone.
+
+A Codex PASS is not owner approval, a merge, or a live test.
