@@ -62,3 +62,22 @@ Append-only. The text above is unchanged.
 | 5 | Failure paths untested | Regression tests added after the code (not test-first): a notice that throws, rejects or never finishes; the 120-character limit; no new token after each unexpected ending. All passed against the existing code |
 | 6 | C1 control characters survived | Fixed test-first. RED: 1 failing; GREEN: removes U+0080–U+009F as well |
 | 7 | "No Settings control is registered" is inaccurate | Correction: `nav.settings` is registered as a point-only sidebar control (highlight, never press). No Settings control can be pressed |
+
+## Addendum — clean-copy test runs and Codex re-verification status (December 13, 2026)
+
+Append-only. Builder runs (Claude) in a clean detached worktree with no local patches. Its `node_modules` junction was checked against each checkpoint's lockfile: 0 missing packages, 0 version differences. Node 26.13.0, Vitest 4.1.12.
+
+| Commit | `vitest run` (all projects) | tsc | secrets / publication tests / coordinator / publication check | `git status` after |
+|---|---|---|---|---|
+| 2a6a2fa | 291/291 files, 4332/4332 tests, exit 0 | 0 | 0 / 0 / 0 / 0 | clean |
+| 05349bb | 290/291 files, 4346/4348 tests, exit 1 | 0 | 0 / 0 / 0 / 0 | clean |
+
+The two failures on 05349bb are both in `apps/server/src/private/extractionEngine.test.ts`, a Windows PDF-child end-to-end test:
+- "standard Helvetica … within the 8,000 ms budget": measured 9019 ms;
+- "T-B4-1 50 pages → ready": status failed.
+
+No server file differs between 2a6a2fa and 05349bb. The same file passed 45/45 when run alone on the same clean copy immediately afterwards. During the full run, a separate one-file Vitest process was running alongside it. The failures are recorded as load-sensitive timing failures, not as a defect in this change. The Myra and shell tests on the working copy of 05349bb: 77/77 files, 1414/1414 tests.
+
+The earlier 8 `startFlow.integration` failures seen in the preview working copy do not occur in the clean copy. They come from the preview's uncommitted local origin patch (5273), not from committed code.
+
+**Codex re-verification of 05349bb: BLOCKED.** Codex started the suite in the background, then stopped with "Your workspace is out of credits." It returned no verdict. Refilling credits is a paid action that needs the owner's approval. 05349bb therefore has no independent verification yet, and the 2a6a2fa verdict (CHANGES_REQUIRED) remains the latest Codex result.
