@@ -153,3 +153,21 @@ No Playwright test was added. A real fake-issuer browser test would require a ne
 The provided worktree's `.git` file pointed to a git directory in a sibling workspace outside the sandbox-writable workspace (the absolute path is intentionally not reproduced here). Direct `git add` there failed with `Permission denied` while creating `index.lock`; the same external path also rejected a plain file-write probe. To create the required checkpoint without changing the original repository, a full-history copy of that git directory was made **inside this workspace** at `.git` (the original pointer is preserved at the ignored `test-results/original-git-pointer.txt`). The scoped commit was created on `feature/e1-s4-google-sign-in` in this local full-history repository, with parent `878b005`, and a complete bundle was written to the ignored `test-results/E1-S4-google-sign-in.bundle`.
 
 The original external repository was not modified or pushed. The exact commit hash is printed in the builder handoff after this file is committed; it is not written here because a commit cannot contain its own hash. To recover the checkpoint: `git fetch <workspace>/test-results/E1-S4-google-sign-in.bundle feature/e1-s4-google-sign-in`.
+
+## Addendum — December 13, 2026, about 6:55 PM (coordinator, Claude)
+
+Commit `3fe1783` removes the builder's sandbox test-runner workarounds listed above:
+- `vitest.config.mjs` (the original `vitest.config.ts` is restored);
+- `scripts/dsh-windows-vite-shim.mjs` and `scripts/dsh-windows-git-shim.mjs`;
+- the `process.cwd` mock in `apps/server/src/config.test.ts`, which goes back to the real `process.chdir`.
+
+No feature code changed. The ADR-0007 paragraph about those accommodations describes the builder's environment only. The project's test configuration is unchanged.
+
+Re-run outside the sandbox on `3fe1783`, with the project's own configuration:
+
+| Command | Result |
+|---|---|
+| `npx vitest run --no-cache --configLoader runner apps/server/src/auth apps/server/src/account apps/web/src/account apps/server/src/config.test.ts` | 31 files, 270/270 passed, exit 0 |
+| `npm run typecheck` | exit 0 |
+
+This is not independent verification; Codex verifies separately. The commit was made in a copied repository inside the builder's workspace and fetched into the shared repository by the coordinator.
