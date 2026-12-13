@@ -1100,3 +1100,26 @@ layout of commit `3b82f06` (preview). Reference: `docs/design/approved-dashboard
 Of this repository's branches, only `fix/anam-temporary-allowance-2026-12-10` and the review branches
 cut from its current code contain these dashboard files unchanged. `origin/main` and the separate
 original folder have no dashboard.
+
+## Update — December 13, 2026 (evening): final capstone directives
+
+Recorded by Claude (reviewer and coordinator) from the owner's messages in the coordination session. The owner's words are quoted where short. This update supersedes the conflicting earlier decisions named below; it does not rewrite them.
+
+| ID | Owner decision (December 13) | Supersedes | Status |
+|---|---|---|---|
+| CD-1 | Remove the yellow development preview banner from all user-facing pages; keep the fictional-data strip and the legal disclaimers; verification records stay in internal documents. The banner was a local preview launch patch only, never in committed code; it was removed from the 5273 preview, and the owner confirmed in Edge that it is gone. | — | DONE |
+| CD-2 | Approve the R1–R11 Myra panel simplification (`docs/stories/MYRA-PANEL-SIMPLIFY-2026-12-13.md`), including the shorter consent text in R6 (English and Spanish). | The December 11 consent sentence (in commit `1617310`) where R6 replaces it. The other approved privacy statements move into the details section and are not withdrawn. | APPROVED; building |
+| CD-3 | "Removal of application-imposed usage restrictions for all users. Anam's actual provider limits should determine session availability and duration." | TA-1 (270 s cap), the temporary allowance (TA-2…TA-7: verified-minutes budget, 10-minute demo reserve, owner's 30-minute daily cap, session-history check) and the app's daily and monthly limits | APPROVED; building |
+| CD-4 | "Remove silence and background-tab session termination limits for all users. Preserve microphone privacy, explicit consent and manual termination controls." | The quiet ending (60 s) and the hidden-tab ending (30 s) | APPROVED; building |
+| CD-5 | "Retain natural spoken warnings before provider session expiration." Implemented against the provider's session length (configurable, default 300 s, the Starter plan's limit); the app never ends the call itself. | The warnings tied to the app's 270 s cap | APPROVED; building |
+| CD-6 | Reliable sign-in detection and recovery "without unnecessarily interrupting active conversations". Root cause of the owner's 4:35 PM failure: the sign-in had expired (30 minutes idle or 8 hours absolute); the dashboard still looked signed in; the token route answered 401; the panel said "unavailable". | — | APPROVED; building |
+| CD-7 | Google sign-in is an active capstone requirement; implement it now, preserving email and password sign-in. The defaults from the E1-S4 handoff are adopted under the owner's instruction to continue without waiting: G-1 (store only `sub` and the verified email; Testing mode with listed test users); G-2 (no automatic linking); G-4 (loopback redirect URIs on ports 5273 and 5173). G-3 is moot after CD-3. | The December 13 directive deferring Google sign-in until after the capstone | APPROVED; building |
+| CD-8 | Provide an early usable checkpoint as soon as the connection and usage-limit corrections are ready. | — | IN PROGRESS |
+| CD-9 | Investigate every browser test failure; do not assume a failure is load-related without verification. | My earlier note calling three failures "load-related" (withdrawn: the measured request times disproved it) | IN PROGRESS |
+| CD-10 | Check the remaining Anam minutes and overage settings without purchasing anything. | — | Needs the owner's Anam sign-in |
+
+Unchanged:
+- No merge to `main`, no push to `main`, no deployment and no publication without separate owner approval.
+- Codex verifies independently.
+- Fictional data only. Google sign-in stores a real email address only for test users the owner lists (G-1).
+- Spending is bounded only by the owner's Anam plan once CD-3 lands.
