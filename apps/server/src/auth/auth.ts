@@ -13,6 +13,7 @@ import {
 } from '../avatar/sessionGuard';
 import { LOCAL_ORIGINS } from '../security/localOrigins';
 import { createAccountStore, normalizeEmail, type AccountStore } from './accountStore';
+import { createGoogleRouter, type GoogleAuthOptions } from './googleAuth';
 import { AuthValidationError, createAuthService } from './authService';
 import { SqliteSessionStore } from './sessionStore';
 import './sessionTypes';
@@ -41,6 +42,8 @@ export interface AuthOptions {
   };
   now?: () => number;
   cookieSecure?: boolean;
+  /** Google sign-in is off unless this is supplied with valid settings. */
+  google?: GoogleAuthOptions;
 }
 
 export interface AuthDependencies {
@@ -103,7 +106,11 @@ function asUser(value: unknown): Express.User | null {
   if (typeof value !== 'object' || value === null) return null;
   const record = value as Record<string, unknown>;
   if (typeof record['id'] !== 'string' || typeof record['email'] !== 'string') return null;
-  return { id: record['id'], email: record['email'] };
+  return {
+    id: record['id'],
+    email: record['email'],
+    ...(typeof record['passwordSet'] === 'boolean' ? { passwordSet: record['passwordSet'] } : {}),
+  };
 }
 
 export function createAuth(options: AuthOptions): AuthDependencies {
@@ -339,6 +346,32 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     handler: rateLimitedFor(registerWindowMs),
   });
 
+  /**
+   * Regenerates the session (fixation guard), records the absolute lifetime and
+   * issues a fresh CSRF token after that regeneration. Used by password sign-in
+   * and Google sign-in so both paths share one session-establishment rule.
+   */
+  async function establishSession(req: Request, user: Express.User): Promise<{ csrfToken: string }> {
+    return new Promise((resolve, reject) => {
+      req.login(user, (loginError) => {
+        if (loginError !== null && loginError !== undefined) {
+          reject(loginError);
+          return;
+        }
+        req.session.createdAt = now();
+        req.session.cookie.maxAge = idleTtlMs;
+        const csrfToken = generateToken(req, true);
+        req.session.save((saveError) => {
+          if (saveError !== null && saveError !== undefined) {
+            req.session.destroy(() => reject(saveError));
+            return;
+          }
+          resolve({ csrfToken });
+        });
+      });
+    });
+  }
+
   const router = Router();
   router.use('/api/auth', noStore);
 
@@ -400,25 +433,15 @@ export function createAuth(options: AuthOptions): AuthDependencies {
           return;
         }
 
-        // Passport regenerates the session as part of login (fixation guard).
-        // Record the absolute lifetime and issue a fresh CSRF token after that
-        // regeneration, then save before reporting success.
-        req.login(user, (loginError) => {
-          if (loginError !== null && loginError !== undefined) {
-            unavailable(res);
-            return;
-          }
-          req.session.createdAt = now();
-          req.session.cookie.maxAge = idleTtlMs;
-          const csrfToken = generateToken(req, true);
-          req.session.save((saveError) => {
-            if (saveError !== null && saveError !== undefined) {
-              req.session.destroy(() => unavailable(res));
-              return;
-            }
+        // Both password and Google sign-in use the same helper: Passport
+        // regenerates the session (fixation guard), then the absolute lifetime
+        // is recorded and a fresh CSRF token is issued before success.
+        void establishSession(req, user).then(
+          ({ csrfToken }) => {
             res.status(200).json({ user, csrfToken });
-          });
-        });
+          },
+          () => unavailable(res),
+        );
       })(req, res, next);
     },
   );
@@ -465,13 +488,38 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     },
   );
 
-  for (const [path, allow] of [
+  const googleOptions = options.google;
+  if (googleOptions !== undefined) {
+    router.use(
+      createGoogleRouter({
+        settings: googleOptions.settings,
+        accounts,
+        requireLoopbackHost,
+        rateLimit: loginIpLimiter,
+        establishSession: (req, user) => establishSession(req as Request, user),
+        now: googleOptions.now ?? now,
+        ...(googleOptions.issuer === undefined ? {} : { issuer: googleOptions.issuer }),
+        ...(googleOptions.fetchImpl === undefined ? {} : { fetchImpl: googleOptions.fetchImpl }),
+        ...(googleOptions.allowInsecureRequests === true ? { allowInsecureRequests: true } : {}),
+      }),
+    );
+  }
+
+  const methodNotAllowed: Array<readonly [string, string]> = [
     ['/api/auth/csrf', 'GET, HEAD'],
     ['/api/auth/register', 'POST'],
     ['/api/auth/login', 'POST'],
     ['/api/auth/me', 'GET, HEAD'],
     ['/api/auth/logout', 'POST'],
-  ] as const) {
+    ...(googleOptions === undefined
+      ? []
+      : [
+          ['/api/auth/google/status', 'GET, HEAD'],
+          ['/api/auth/google/start', 'GET'],
+          ['/api/auth/google/callback', 'GET'],
+        ] as const),
+  ];
+  for (const [path, allow] of methodNotAllowed) {
     router.all(path, (_req, res) => {
       res.setHeader('Allow', allow);
       res.status(405).json({ error: 'method-not-allowed' });
@@ -488,26 +536,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     rejectUnauthorized,
     sessionReference,
     csrfProtection: csrfSynchronisedProtection,
-    async establishSession(req: Request, user: Express.User) {
-      return new Promise((resolve, reject) => {
-        req.login(user, (loginError) => {
-          if (loginError !== null && loginError !== undefined) {
-            reject(loginError);
-            return;
-          }
-          req.session.createdAt = now();
-          req.session.cookie.maxAge = idleTtlMs;
-          const csrfToken = generateToken(req, true);
-          req.session.save((saveError) => {
-            if (saveError !== null && saveError !== undefined) {
-              req.session.destroy(() => reject(saveError));
-              return;
-            }
-            resolve({ csrfToken });
-          });
-        });
-      });
-    },
+    establishSession,
     requireLoopbackHost,
     requireExactOrigin,
     close() {

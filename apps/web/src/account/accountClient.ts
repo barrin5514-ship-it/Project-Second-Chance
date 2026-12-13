@@ -3,6 +3,8 @@ import { announceSessionChange } from '../session/sessionSignal';
 export interface AccountUser {
   readonly id: string;
   readonly email: string;
+  /** False for a Google-only account; absent means a password account. */
+  readonly passwordSet?: boolean;
 }
 
 export interface LoginResult {
@@ -13,6 +15,8 @@ export interface LoginResult {
 export interface AccountClient {
   csrf(): Promise<string>;
   me(): Promise<AccountUser | null>;
+  /** Boolean-only feature switch; absent or failed means the button stays hidden. */
+  googleStatus?(): Promise<boolean>;
   register(email: string, password: string, csrfToken: string): Promise<void>;
   login(email: string, password: string, csrfToken: string): Promise<LoginResult>;
   logout(csrfToken: string): Promise<void>;
@@ -122,10 +126,24 @@ async function getMe(): Promise<AccountUser | null> {
   ) {
     throw new AccountRequestError(response.status, 'invalid-user-response');
   }
+  const passwordSet = (user as Record<string, unknown>)['passwordSet'];
   return {
     id: String((user as Record<string, unknown>)['id']),
     email: String((user as Record<string, unknown>)['email']),
+    ...(typeof passwordSet === 'boolean' ? { passwordSet } : {}),
   };
+}
+
+/**
+ * Boolean-only feature switch. A missing, disabled or failed status hides the
+ * Google control; it never surfaces configuration details to the page.
+ */
+async function getGoogleStatus(): Promise<boolean> {
+  const { response, body } = await request('/api/auth/google/status', {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  return response.ok && body['enabled'] === true;
 }
 
 /** Same-origin JSON POST with the CSRF header; shared by the deletion client. */
@@ -176,10 +194,12 @@ async function login(email: string, password: string, csrfToken: string): Promis
   ) {
     throw new AccountRequestError(response.status, 'invalid-login-response');
   }
+  const passwordSet = (user as Record<string, unknown>)['passwordSet'];
   return {
     user: {
       id: String((user as Record<string, unknown>)['id']),
       email: String((user as Record<string, unknown>)['email']),
+      ...(typeof passwordSet === 'boolean' ? { passwordSet } : {}),
     },
     csrfToken: freshToken,
   };
@@ -198,6 +218,7 @@ async function logout(csrfToken: string): Promise<void> {
 export const accountClient: AccountClient = {
   csrf: getCsrf,
   me: getMe,
+  googleStatus: getGoogleStatus,
   register,
   login,
   logout,

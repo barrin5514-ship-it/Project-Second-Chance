@@ -40,3 +40,6 @@ Thumbs.db
 .idea/
 *.tsbuildinfo
 .bglad/
+
+# E1-S4 local RED/GREEN and command-output scratch (never published)
+.e1s4-*.txt

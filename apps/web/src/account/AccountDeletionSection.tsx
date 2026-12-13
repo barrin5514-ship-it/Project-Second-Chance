@@ -9,6 +9,9 @@ import type { AccountDeletionClient, DeletionLifecycle } from './accountDeletion
 interface AccountDeletionSectionProps {
   readonly client: AccountDeletionClient;
   readonly csrfToken: string | null;
+  /** False for a Google-only account: fresh Google reauthentication replaces the password. */
+  readonly passwordSet?: boolean;
+  readonly googleEnabled?: boolean;
   /** Called once the server has accepted the request; access is already gone. */
   readonly onRequested: (lifecycle: DeletionLifecycle) => void;
 }
@@ -21,9 +24,14 @@ type Stage = 'idle' | 'verifying' | 'sending';
  * selected language). The same sentences are what the browser voice reads
  * aloud, so the visual and spoken confirmations match.
  */
-function spokenConfirmation(copy: Messages['deletion'], uncertain: boolean): string {
+function spokenConfirmation(
+  copy: Messages['deletion'],
+  uncertain: boolean,
+  usesPassword: boolean,
+): string {
   const dismiss = uncertain ? copy.spokenDismissUncertain : copy.spokenDismiss;
-  return `${copy.dialogTitle} ${copy.consequences.join(' ')} ${copy.spokenInstructions} ${dismiss}`;
+  const instructions = usesPassword ? copy.spokenInstructions : copy.spokenInstructionsGoogle;
+  return `${copy.dialogTitle} ${copy.consequences.join(' ')} ${instructions} ${dismiss}`;
 }
 
 /** A deletion failure the server answered definitively; anything else may have been received. */
@@ -42,8 +50,15 @@ function failureMessage(
   step: Stage,
   error: unknown,
   uncertain: boolean,
+  usesPassword: boolean,
 ): string {
   const status = error instanceof AccountRequestError ? error.status : -1;
+  if (!usesPassword && !uncertain) {
+    if (status === 429) return copy.requestRateLimited;
+    if (status === 403) return copy.googleReauthNeeded;
+    if (status === 400) return copy.requestIncomplete;
+    return copy.unconfirmed;
+  }
   if (uncertain) {
     if (step === 'sending' && !isDefinitiveRefusal(status)) return copy.unconfirmed;
     if (status === 429) return `${copy.retryRateLimited} ${copy.stillUnconfirmed}`;
@@ -73,10 +88,13 @@ function failureMessage(
 export default function AccountDeletionSection({
   client,
   csrfToken,
+  passwordSet = true,
+  googleEnabled = false,
   onRequested,
 }: AccountDeletionSectionProps): JSX.Element {
   const { t } = useI18n();
   const copy = t.deletion;
+  const usesPassword = passwordSet;
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmText, setConfirmText] = useState('');
@@ -146,7 +164,7 @@ export default function AccountDeletionSection({
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (stage !== 'idle') return;
-    if (password.length === 0) {
+    if (usesPassword && password.length === 0) {
       setError({ field: 'password', text: copy.errorPassword });
       return;
     }
@@ -164,13 +182,19 @@ export default function AccountDeletionSection({
     }
     setError(null);
     const requestId = requestIdRef.current;
-    let step: Stage = 'verifying';
+    let step: Stage = usesPassword ? 'verifying' : 'sending';
     setStage(step);
     try {
-      await client.reauthenticate(password, csrfToken);
-      step = 'sending';
-      setStage(step);
-      const lifecycle = await client.requestDeletion(password, requestId, csrfToken);
+      if (usesPassword) {
+        await client.reauthenticate(password, csrfToken);
+        step = 'sending';
+        setStage(step);
+      }
+      const lifecycle = await client.requestDeletion(
+        usesPassword ? password : undefined,
+        requestId,
+        csrfToken,
+      );
       setPassword('');
       setStage('idle');
       setOpen(false);
@@ -182,7 +206,10 @@ export default function AccountDeletionSection({
       // The password is never kept after a failure and never shown in text.
       setPassword('');
       setStage('idle');
-      setError({ field: null, text: failureMessage(copy.failure, step, caught, nowUncertain) });
+      setError({
+        field: null,
+        text: failureMessage(copy.failure, step, caught, nowUncertain, usesPassword),
+      });
       passwordRef.current?.focus();
     }
   }
@@ -190,6 +217,7 @@ export default function AccountDeletionSection({
   const busy = stage !== 'idle';
   const progress =
     stage === 'verifying' ? copy.verifying : stage === 'sending' ? copy.sending : '';
+  const spoken = spokenConfirmation(copy, uncertain, usesPassword);
 
   return (
     <section className="account-delete" aria-labelledby="account-delete-heading">
@@ -223,7 +251,7 @@ export default function AccountDeletionSection({
               ) : (
                 <button
                   type="button"
-                  onClick={() => speech.speak(spokenConfirmation(copy, uncertain))}
+                  onClick={() => speech.speak(spoken)}
                   disabled={!speech.supported || speech.myraSpeaking}
                   aria-describedby={speechNoteId}
                 >
@@ -233,16 +261,30 @@ export default function AccountDeletionSection({
               <BrowserSpeechNote id={speechNoteId} className="account-read-note" myraSpeaking={speech.myraSpeaking} />
             </div>
             <form noValidate onSubmit={(event) => void handleSubmit(event)}>
-              <label htmlFor="delete-password">{copy.passwordLabel}</label>
-              <input
-                id="delete-password"
-                ref={passwordRef}
-                type="password"
-                autoComplete="current-password"
-                aria-invalid={error?.field === 'password' ? 'true' : undefined}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
+              {usesPassword ? (
+                <>
+                  <label htmlFor="delete-password">{copy.passwordLabel}</label>
+                  <input
+                    id="delete-password"
+                    ref={passwordRef}
+                    type="password"
+                    autoComplete="current-password"
+                    aria-invalid={error?.field === 'password' ? 'true' : undefined}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                </>
+              ) : (
+                <p className="account-delete-google">
+                  {copy.googleOnlyNote}
+                  {googleEnabled ? (
+                    <>
+                      {' '}
+                      <a href="/api/auth/google/start?purpose=reauth">{copy.googleReauthenticate}</a>
+                    </>
+                  ) : null}
+                </p>
+              )}
               <label htmlFor="delete-confirm-text">{copy.confirmLabel}</label>
               <input
                 id="delete-confirm-text"

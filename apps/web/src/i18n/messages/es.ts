@@ -493,6 +493,11 @@ export const es: Messages = {
     readAloud: 'Leer esta confirmación en voz alta con la voz del navegador',
     stopReading: 'Dejar de leer',
     passwordLabel: 'Contraseña',
+    googleOnlyNote:
+      'Esta cuenta inicia sesión con Google, así que aquí no se necesita contraseña. Si terminó el plazo de reautenticación de cinco minutos, vuelva a autenticarse con Google primero.',
+    googleReauthenticate: 'Vuelva a autenticarse con Google',
+    spokenInstructionsGoogle:
+      'Para continuar, escriba la palabra DELETE en mayúsculas, marque la casilla y seleccione Eliminar mi cuenta de forma permanente. Vuelva a autenticarse con Google primero si terminó el plazo de cinco minutos.',
     confirmLabel: 'Escriba DELETE para confirmar',
     acknowledge: 'Entiendo que esta eliminación es permanente.',
     confirm: 'Eliminar mi cuenta de forma permanente',
@@ -521,6 +526,8 @@ export const es: Messages = {
       requestRateLimited:
         'Demasiados intentos. La solicitud de eliminación se rechazó. Espere unos minutos y vuelva a intentarlo.',
       requestIncomplete: 'La solicitud de eliminación estaba incompleta y se rechazó.',
+      googleReauthNeeded:
+        'Vuelva a autenticarse con Google antes de eliminar esta cuenta. No se eliminó nada.',
       requestRejected:
         'La solicitud de eliminación se rechazó porque su contraseña no se aceptó o terminó el plazo de confirmación de cinco minutos. Vuelva a intentarlo.',
       requestConflict:
@@ -623,6 +630,13 @@ export const es: Messages = {
     signInHeading: 'Iniciar sesión',
     signIn: 'Iniciar sesión',
     signingIn: 'Iniciando sesión…',
+    googleSignIn: 'Continuar con Google',
+    googleIntro:
+      'Use una cuenta de Google que el propietario haya incluido como usuario de prueba. Solo se guardan su correo verificado y el identificador de su cuenta de Google; no se guardan su nombre, su foto ni sus tokens de Google.',
+    googleSignOutNote: 'Esto cierra su sesión de Project Second Chance, no su cuenta de Google.',
+    googleReauthenticate: 'Vuelva a autenticarse con Google',
+    googleReauthNote:
+      'Las cuentas que solo usan Google vuelven a autenticarse en Google antes de eliminar la cuenta.',
     footer: 'Sin registros reales, asesoría legal ni recuperación de contraseña.',
     messages: {
       timeout: 'La solicitud de la cuenta tardó demasiado o no llegó al servidor. Inténtelo de nuevo.',
@@ -649,6 +663,12 @@ export const es: Messages = {
       signOutUnconfirmed: 'No se pudo confirmar el cierre de sesión. Revise su conexión e inténtelo de nuevo.',
       sessionEnded: 'Su sesión terminó. Inicie sesión de nuevo.',
       signOutMaybe: 'No se pudo confirmar el cierre de sesión. Es posible que su sesión siga abierta; inténtelo de nuevo.',
+      googleFailed: 'El inicio de sesión con Google se canceló o falló. Inténtelo de nuevo.',
+      googlePasswordAccount:
+        'Una cuenta con este correo inicia sesión con contraseña. Use su contraseña.',
+      googleReauthenticated:
+        'Se completó la reautenticación con Google. Puede terminar de eliminar su cuenta.',
+      googleReauthRequired: 'Vuelva a autenticarse con Google antes de eliminar esta cuenta.',
     },
   },
   cases: {

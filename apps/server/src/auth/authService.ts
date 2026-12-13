@@ -5,6 +5,8 @@ import { hashPassword, needsRehash, validatePassword, verifyPassword } from './p
 export interface PublicUser {
   readonly id: string;
   readonly email: string;
+  /** False when the account has no password (identity-provider sign-in only). */
+  readonly passwordSet: boolean;
 }
 
 export class AuthValidationError extends Error {
@@ -21,7 +23,7 @@ export interface AuthService {
 }
 
 export function toPublicUser(account: Account): PublicUser {
-  return { id: account.id, email: account.email };
+  return { id: account.id, email: account.email, passwordSet: account.passwordSet };
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -69,13 +71,16 @@ export function createAuthService(options: {
       const normalized = normalizeEmail(email);
       const account = isValidEmail(email) ? accounts.findByEmail(normalized) : null;
       let target = '';
-      if (account === null || account.disabledAt !== null) {
+      if (account === null || account.disabledAt !== null || !account.passwordSet) {
+        // An identity-provider account has no password: use the fixed dummy
+        // target so it costs the same as any other invalid credential and can
+        // never authenticate with a password.
         target = await dummyHash;
       } else {
         target = account.passwordHash;
       }
       const valid = await verify(target, password);
-      if (account === null || account.disabledAt !== null || !valid) return null;
+      if (account === null || account.disabledAt !== null || !account.passwordSet || !valid) return null;
       if (needsRehash(account.passwordHash)) {
         try {
           accounts.updatePasswordHash(account.id, await hash(password));
