@@ -1123,3 +1123,5 @@ Unchanged:
 - Codex verifies independently.
 - Fictional data only. Google sign-in stores a real email address only for test users the owner lists (G-1).
 - Spending is bounded only by the owner's Anam plan once CD-3 lands.
+
+**Update, December 13, 2026 (about 5:30 PM): CD-10 resolved.** The owner checked Anam Lab and reported "18 of 50 included minutes", with "32 included minutes left". The owner stated that overage is on and approved. No purchase was made by any agent. Effect: once CD-3 lands, live sessions beyond the included minutes are billed as overage under the owner's approval. The app's own ledger counted every start as a full 270 s, which overstated real use: Anam's figure (18 minutes) is the authority.
