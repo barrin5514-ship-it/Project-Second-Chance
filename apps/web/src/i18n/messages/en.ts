@@ -413,6 +413,30 @@ export const en = {
     limitsLiveLead: 'Live avatar:',
     limitsLive:
       ' only starts if you tick the box and press Start. Ending the live session stops new audio and closes the connection, but it cannot erase information Anam already received. Do not share real personal information.',
+    /** Microphone setup before a live session (owner directive 2026-12-13). Nothing here contacts Anam. */
+    mic: {
+      heading: 'Microphone check',
+      intro:
+        'Check your microphone before talking to Myra. This check stays in your browser: nothing is sent to Anam until you start a live session.',
+      enable: 'Enable microphone',
+      retry: 'Try again',
+      off: 'Turn microphone off',
+      requesting: 'Waiting for your browser to allow the microphone. If Edge asks, choose Allow.',
+      choose: 'Microphone',
+      level: 'Microphone level',
+      speakPrompt: 'Say a few words. The bar moves when your voice is heard.',
+      heard: 'Your voice is being detected. You can start a live session.',
+      needed: 'Enable your microphone and say a few words before starting a live session.',
+      browserSaid: 'Browser said: {detail}',
+      errors: {
+        denied:
+          'The browser blocked the microphone. Click the icon at the left of the address bar, set Microphone to Allow, then press Try again.',
+        busy: 'The microphone is in use by another app or could not start. Close other apps that use it, then press Try again.',
+        notFound: 'No microphone was found. Connect one, then press Try again.',
+        unsupported: 'This browser cannot use a microphone on this page.',
+        other: 'The microphone could not start. Press Try again.',
+      },
+    },
     /** Live panel alerts. "closing" must keep its uncertainty and the reload instruction. */
     errors: {
       startFailed: 'The live avatar did not start. The text guide below still works.',
@@ -421,6 +445,8 @@ export const en = {
       previousClosing: 'The previous live session is still closing. Reload the page before starting another one.',
       connectTimeout: 'The live avatar did not connect in time. The text guide below still works.',
       micDenied: 'Microphone permission was denied. You can still use the text guide below.',
+      micFailed:
+        'Myra could not use your microphone, although your browser allows it. Close other apps that may be using the microphone, reload the page and start again. The text guide below still works.',
       usageLimit: 'The live minutes set for this app are used up for now. The text guide below still works.',
       sendFailed: 'That text could not be sent to the live avatar. Try again or use the text guide below.',
       actionUnavailable: 'That action was not available on this page. Nothing was changed.',

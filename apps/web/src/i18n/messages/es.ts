@@ -410,6 +410,30 @@ export const es: Messages = {
     limitsLiveLead: 'Avatar en vivo:',
     limitsLive:
       ' solo se inicia si marca la casilla y pulsa Iniciar. Terminar la sesión en vivo detiene el envío de audio nuevo y cierra la conexión, pero no puede borrar la información que Anam ya recibió. No comparta información personal real.',
+    /** Comprobación del micrófono antes de una sesión en vivo. Nada de esto contacta a Anam. */
+    mic: {
+      heading: 'Comprobación del micrófono',
+      intro:
+        'Compruebe su micrófono antes de hablar con Myra. Esta comprobación se queda en su navegador: no se envía nada a Anam hasta que inicie una sesión en vivo.',
+      enable: 'Activar el micrófono',
+      retry: 'Intentar de nuevo',
+      off: 'Apagar el micrófono',
+      requesting: 'Esperando a que su navegador permita el micrófono. Si Edge pregunta, elija Permitir.',
+      choose: 'Micrófono',
+      level: 'Nivel del micrófono',
+      speakPrompt: 'Diga unas palabras. La barra se mueve cuando se oye su voz.',
+      heard: 'Se está detectando su voz. Puede iniciar una sesión en vivo.',
+      needed: 'Active su micrófono y diga unas palabras antes de iniciar una sesión en vivo.',
+      browserSaid: 'El navegador dijo: {detail}',
+      errors: {
+        denied:
+          'El navegador bloqueó el micrófono. Haga clic en el icono a la izquierda de la barra de direcciones, ponga Micrófono en Permitir y pulse Intentar de nuevo.',
+        busy: 'Otra aplicación está usando el micrófono o no se pudo iniciar. Cierre las otras aplicaciones que lo usan y pulse Intentar de nuevo.',
+        notFound: 'No se encontró ningún micrófono. Conecte uno y pulse Intentar de nuevo.',
+        unsupported: 'Este navegador no puede usar un micrófono en esta página.',
+        other: 'No se pudo iniciar el micrófono. Pulse Intentar de nuevo.',
+      },
+    },
     errors: {
       startFailed: 'El avatar en vivo no se inició. La guía de texto de abajo sigue funcionando.',
       closing:
@@ -418,6 +442,8 @@ export const es: Messages = {
       previousClosing: 'La sesión en vivo anterior aún se está cerrando. Recargue la página antes de iniciar otra.',
       connectTimeout: 'El avatar en vivo no se conectó a tiempo. La guía de texto de abajo sigue funcionando.',
       micDenied: 'Se denegó el permiso para el micrófono. Aún puede usar la guía de texto de abajo.',
+      micFailed:
+        'Myra no pudo usar su micrófono, aunque su navegador lo permite. Cierre otras aplicaciones que puedan estar usando el micrófono, recargue la página e inicie de nuevo. La guía de texto de abajo sigue funcionando.',
       usageLimit: 'Los minutos en vivo asignados a esta aplicación se agotaron por ahora. La guía de texto de abajo sigue funcionando.',
       sendFailed: 'No se pudo enviar ese texto al avatar en vivo. Inténtelo de nuevo o use la guía de texto de abajo.',
       actionUnavailable: 'Esa acción no estaba disponible en esta página. No se cambió nada.',

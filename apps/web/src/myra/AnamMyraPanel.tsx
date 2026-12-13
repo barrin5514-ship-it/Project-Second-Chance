@@ -7,6 +7,8 @@ import MyraResources, { resourceNames } from '../legal/MyraResources';
 import { detectResourceTopics, mentionsHome, type ResourceTopic } from './myraResourceRequest';
 import { setMyraSpeechActive } from '../voice/browserSpeech';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
+import MicrophoneSetup from './MicrophoneSetup';
+import { useMicrophoneCheck, type MicrophoneCheckDeps } from './microphoneCheck';
 import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_PROVIDER_NAME, ANAM_TERMS_URL } from './anamDisclosure';
 import {
   describeLiveAction,
@@ -136,6 +138,7 @@ export default function AnamMyraPanel({
   onEndedFaceOnly,
   onLeftBehind,
   microphoneMayBeOpen = false,
+  microphoneDeps,
 }: {
   compact?: boolean;
   /** Show only Myra's video face, plus microphone controls while live. Nothing is unmounted. */
@@ -152,10 +155,19 @@ export default function AnamMyraPanel({
   onLeftBehind?: (left: boolean) => void;
   /** An earlier panel in this page could not confirm its call closed (the shell rebuilt this one). */
   microphoneMayBeOpen?: boolean;
+  /** Test seam for the microphone check; the browser's own devices are used otherwise. */
+  microphoneDeps?: MicrophoneCheckDeps;
 }): JSX.Element {
   const { lang, t } = useI18n();
+  // Owner directive 2026-12-13: the person enables and verifies the microphone
+  // first; Myra then receives that same stream and never opens one herself.
+  const mic = useMicrophoneCheck(microphoneDeps);
+  const micStreamRef = useRef<MediaStream | null>(null);
+  micStreamRef.current = mic.heard ? mic.stream : null;
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<LiveError | null>(null);
+  /** The browser's own words for a microphone failure, shown beside micFailed. */
+  const [micDetail, setMicDetail] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [remaining, setRemaining] = useState(DEFAULT_SESSION_SECONDS);
   /** This conversation's length, as the server granted it. */
@@ -612,6 +624,9 @@ export default function AnamMyraPanel({
     if (stoppingRef.current) return;
     if (phase === 'connecting' || phase === 'live' || phase === 'stopping') return;
     if (!consented) return;
+    // Only a microphone the person enabled and that heard their voice is used.
+    const verifiedMicrophone = micStreamRef.current;
+    if (verifiedMicrophone === null) return;
     if (attemptRef.current !== null || guardHeld) {
       setError('previousClosing');
       return;
@@ -621,6 +636,7 @@ export default function AnamMyraPanel({
     generationRef.current = generation;
     setPhase('connecting');
     setError(null);
+    setMicDetail(null);
     setMuted(false);
     setCaptions([]);
     historyRef.current = [];
@@ -858,9 +874,15 @@ export default function AnamMyraPanel({
           processedVoiceRef.current = new Map();
         }
       });
-      client.addListener(AnamEvent.MIC_PERMISSION_DENIED, () => {
+      // The SDK reports every microphone failure with this event and passes the
+      // browser's error text. Only a real refusal is called a permission denial.
+      client.addListener(AnamEvent.MIC_PERMISSION_DENIED, (detail?: unknown) => {
         if (generation !== generationRef.current) return;
-        void stopInternal('error', 'micDenied');
+        const text = typeof detail === 'string' ? detail.trim().slice(0, 200) : '';
+        console.warn('Live Myra microphone failure:', text || '(no detail)');
+        const refused = text === '' || /permission (denied|dismissed)/i.test(text);
+        if (mountedRef.current) setMicDetail(refused ? null : text);
+        void stopInternal('error', refused ? 'micDenied' : 'micFailed');
       });
       client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, (messages) => {
         if (generation !== generationRef.current || !mountedRef.current) return;
@@ -923,7 +945,7 @@ export default function AnamMyraPanel({
 
       // This only initiates the connection. The panel does not claim "live"
       // until CONNECTION_ESTABLISHED fires; the startup timer above bounds it.
-      const streamPromise = client.streamToVideoElement(videoId);
+      const streamPromise = client.streamToVideoElement(videoId, verifiedMicrophone);
       startupPromiseRef.current = streamPromise;
       let streamFailed = false;
       try {
@@ -1543,6 +1565,12 @@ export default function AnamMyraPanel({
         ) : null}
 
         {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
+          <div hidden={faceOnly || lowData}>
+            <MicrophoneSetup check={mic} />
+          </div>
+        ) : null}
+
+        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
           <div className="anam-live-consent" hidden={faceOnly || lowData}>
             <input
               id={`${videoId}-consent`}
@@ -1552,6 +1580,10 @@ export default function AnamMyraPanel({
             />
             <label htmlFor={`${videoId}-consent`}>{t.live.consent}</label>
           </div>
+        ) : null}
+
+        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' && consented && !mic.heard ? (
+          <p className="anam-mic-needed" hidden={faceOnly || lowData}>{t.live.mic.needed}</p>
         ) : null}
 
         <div className="anam-live-controls" hidden={lowData || (faceOnly && phase !== 'live')}>
@@ -1568,7 +1600,7 @@ export default function AnamMyraPanel({
             <button
               type="button"
               onClick={() => void start()}
-              disabled={!consented || phase === 'connecting' || phase === 'stopping' || guardHeld}
+              disabled={!consented || !mic.heard || mic.stream === null || phase === 'connecting' || phase === 'stopping' || guardHeld}
             >
               {phase === 'connecting'
                 ? t.live.connecting
@@ -1648,7 +1680,12 @@ export default function AnamMyraPanel({
           </div>
         ) : null}
 
-        {error !== null ? <p role="alert" className="anam-live-error">{t.live.errors[error]}</p> : null}
+        {error !== null ? (
+          <p role="alert" className="anam-live-error">
+            {t.live.errors[error]}
+            {error === 'micFailed' && micDetail !== null ? <> ({micDetail})</> : null}
+          </p>
+        ) : null}
       </div>
 
       <div className="anam-live-stage" hidden={lowData && !faceOnly}>
