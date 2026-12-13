@@ -102,7 +102,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function goLive(consent = /I agree to a live Anam avatar session/i, start = en.live.start): Promise<void> {
+async function goLive(consent = /I agree to a live video call/i, start = en.live.start): Promise<void> {
   render(<AnamMyraPanel />);
   fireEvent.click(screen.getByRole('checkbox', { name: consent }));
   fireEvent.click(screen.getByRole('button', { name: start }));
@@ -141,7 +141,7 @@ describe('greeting in the selected language', () => {
 
   it('greets in Spanish when the app is in Spanish', async () => {
     setLanguage('es');
-    await goLive(/Acepto una sesión con el avatar en vivo de Anam/, es.live.start);
+    await goLive(/Acepto una videollamada en vivo/, es.live.start);
 
     expect(sdk.client.talk.mock.calls).toEqual([[es.live.greeting]]);
     expect(contexts()).toMatch(/reply in Spanish/i);
@@ -149,7 +149,7 @@ describe('greeting in the selected language', () => {
 
   it('marks Myra’s captions as Spanish when she was asked to answer in Spanish', async () => {
     setLanguage('es');
-    await goLive(/Acepto una sesión con el avatar en vivo de Anam/, es.live.start);
+    await goLive(/Acepto una videollamada en vivo/, es.live.start);
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ id: 'p1', role: 'persona', content: 'Con mucho gusto le ayudo.' }]);
     });
@@ -342,7 +342,7 @@ describe('what Myra is told about the app', () => {
 
   it('asks for the formal form of address in Spanish', async () => {
     setLanguage('es');
-    await goLive(/Acepto una sesión con el avatar en vivo de Anam/, es.live.start);
+    await goLive(/Acepto una videollamada en vivo/, es.live.start);
 
     expect(contexts()).toMatch(/usted/);
     expect(contexts()).toMatch(/cannot send, file or email anything/i);
@@ -547,7 +547,7 @@ describe('steps done outside the app', () => {
   it('asks in Spanish', async () => {
     account();
     setLanguage('es');
-    await goLive(/Acepto una sesión con el avatar en vivo de Anam/, es.live.start);
+    await goLive(/Acepto una videollamada en vivo/, es.live.start);
 
     const box = screen.getByLabelText(es.live.textLabel);
     fireEvent.change(box, { target: { value: 'Ya envié mi respuesta' } });

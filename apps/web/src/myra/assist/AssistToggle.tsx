@@ -36,9 +36,12 @@ export function AssistToggle({
         {/* Outside the label so the switch keeps one name whether it is on or off. */}
         {granted ? <span className="anam-assist-badge">{t.live.assistOnBadge}</span> : null}
       </div>
-      <p id={noteId} className={brief ? 'anam-assist-note visually-hidden' : 'anam-assist-note'}>
-        {granted ? t.live.assistOnNote : t.live.assistOffNote}
-      </p>
+      <details className="anam-assist-help">
+        <summary aria-label={t.live.assistHelp}>?</summary>
+        <p id={noteId} className={brief ? 'anam-assist-note visually-hidden' : 'anam-assist-note'}>
+          {granted ? t.live.assistOnNote : t.live.assistOffNote}
+        </p>
+      </details>
     </div>
   );
 }

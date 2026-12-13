@@ -72,20 +72,43 @@ function Harness({ onCheck }: { onCheck?: (check: ReturnType<typeof useMicrophon
 }
 
 describe('microphone setup', () => {
-  it('shows a visible Enable microphone button and opens nothing before it is pressed', () => {
+  it('uses simple controls and one status line, with the device picker behind Change microphone', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<Harness />);
-    expect(screen.getByRole('button', { name: en.live.mic.enable })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Turn on microphone' }));
+    expect(screen.getByText('● Listening… say something')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change microphone' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Change microphone' }));
+    expect(await screen.findByRole('combobox', { name: 'Microphone' })).toBeInTheDocument();
+
+    level = 0.4;
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(screen.getByText('✓ We can hear you')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Turn microphone off' }));
+    expect(screen.getByRole('button', { name: 'Turn on microphone' })).toBeVisible();
+  });
+
+  it('shows a visible Turn on microphone button and opens nothing before it is pressed', () => {
+    render(<Harness />);
+    expect(screen.getByRole('button', { name: 'Turn on microphone' })).toBeVisible();
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 
-  it('asks the browser with echo cancellation, names the microphone in use and lists the others', async () => {
+  it('asks the browser with echo cancellation and names the microphone in use', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<Harness />);
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: 'Turn on microphone' }));
     expect(getUserMedia).toHaveBeenCalledWith({
       audio: expect.objectContaining({ echoCancellation: true, noiseSuppression: true, autoGainControl: true }),
     });
-    const select = await screen.findByRole('combobox', { name: en.live.mic.choose });
+    expect(screen.getByText('● Listening… say something')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Change microphone' }));
+    const select = await screen.findByRole('combobox', { name: 'Microphone' });
     expect(select).toHaveDisplayValue('Microphone (2.0 Camera)');
     expect(screen.getByRole('option', { name: 'USB Headset' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Speakers' })).not.toBeInTheDocument();
@@ -95,17 +118,17 @@ describe('microphone setup', () => {
     let latest: ReturnType<typeof useMicrophoneCheck> | null = null;
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<Harness onCheck={(check) => (latest = check)} />);
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: 'Turn on microphone' }));
     await act(async () => {
       vi.advanceTimersByTime(500);
     });
-    expect(screen.getByText(en.live.mic.speakPrompt)).toBeInTheDocument();
+    expect(screen.getByText('● Listening… say something')).toBeInTheDocument();
     expect(latest!.heard).toBe(false);
     level = 0.4;
     await act(async () => {
       vi.advanceTimersByTime(300);
     });
-    expect(screen.getByText(en.live.mic.heard)).toBeInTheDocument();
+    expect(screen.getByText('✓ We can hear you')).toBeInTheDocument();
     expect(latest!.heard).toBe(true);
     expect(screen.getByRole('meter', { name: en.live.mic.level })).toHaveAttribute('aria-valuenow');
   });
@@ -113,23 +136,26 @@ describe('microphone setup', () => {
   it('switches to the chosen microphone and stops the previous one', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<Harness />);
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: 'Turn on microphone' }));
     const first = (await getUserMedia.mock.results[0]!.value) as MediaStream;
-    await user.selectOptions(await screen.findByRole('combobox', { name: en.live.mic.choose }), 'usb');
+    await user.click(await screen.findByRole('button', { name: 'Change microphone' }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Microphone' }), 'usb');
     expect(getUserMedia).toHaveBeenLastCalledWith({ audio: expect.objectContaining({ deviceId: { exact: 'usb' } }) });
     expect(first.getAudioTracks()[0]!.stop).toHaveBeenCalled();
   });
 
-  it("shows the browser's real error with a next step, and can retry without a session", async () => {
+  it("shows the browser's real error behind How to allow it, and can retry without a session", async () => {
     getUserMedia.mockRejectedValueOnce(Object.assign(new Error('Could not start audio source'), { name: 'NotReadableError' }));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<Harness />);
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: 'Turn on microphone' }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(en.live.mic.errors.busy);
-    expect(alert).toHaveTextContent('NotReadableError: Could not start audio source');
+    expect(alert).toHaveTextContent('✕ Microphone blocked.');
+    await user.click(screen.getByRole('button', { name: 'How to allow it' }));
+    expect(screen.getByText(en.live.mic.errors.busy)).toBeInTheDocument();
+    expect(screen.getByText(/NotReadableError: Could not start audio source/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: en.live.mic.retry }));
-    expect(await screen.findByRole('combobox', { name: en.live.mic.choose })).toBeInTheDocument();
+    expect(await screen.findByText('● Listening… say something')).toBeInTheDocument();
     expect(getUserMedia).toHaveBeenCalledTimes(2);
   });
 
@@ -137,17 +163,19 @@ describe('microphone setup', () => {
     getUserMedia.mockRejectedValueOnce(Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' }));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<Harness />);
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(en.live.mic.errors.denied);
+    await user.click(screen.getByRole('button', { name: 'Turn on microphone' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('✕ Microphone blocked.');
+    await user.click(screen.getByRole('button', { name: 'How to allow it' }));
+    expect(screen.getByText(en.live.mic.errors.denied)).toBeInTheDocument();
   });
 
-  it('goes back to the Enable button when the microphone is turned off', async () => {
+  it('goes back to the Turn on microphone button when the microphone is turned off', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<Harness />);
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: 'Turn on microphone' }));
     const stream = (await getUserMedia.mock.results[0]!.value) as MediaStream;
     await user.click(await screen.findByRole('button', { name: en.live.mic.off }));
     expect(stream.getAudioTracks()[0]!.stop).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: en.live.mic.enable })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Turn on microphone' })).toBeVisible();
   });
 });

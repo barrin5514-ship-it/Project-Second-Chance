@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { announceSessionChange } from '../session/sessionSignal';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -74,6 +74,7 @@ vi.mock('./anamClient', () => ({
 
 import AnamMyraPanel from './AnamMyraPanel';
 import { accountClient } from '../account/accountClient';
+import { en } from '../i18n/messages/en';
 import { registerDraftEditor, subscribeLiveAction } from './liveJourneyActions';
 import { isMyraSpeechActive, resetBrowserSpeechStateForTests, speakInBrowser } from '../voice/browserSpeech';
 import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
@@ -81,11 +82,11 @@ import { installFakeSpeech } from '../voice/fakeSpeech.testutil';
 const GRANT = { token: 'st_' + 'a'.repeat(40), attemptId: 'att_live_1', csrf: 'csrf_live_1' };
 
 async function enableConsent(): Promise<void> {
-  await userEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+  await userEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
 }
 
 function enableConsentSync(): void {
-  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
 }
 
 beforeEach(() => {
@@ -104,7 +105,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
     const speech = installFakeSpeech();
     try {
       render(<AnamMyraPanel />);
-      expect(screen.getByRole('button', { name: 'Start live conversation' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Start conversation' })).toBeInTheDocument();
       expect(isMyraSpeechActive()).toBe(false);
       act(() => {
         speakInBrowser('Browser reading in progress');
@@ -113,7 +114,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
       speech.cancel.mockClear();
 
       await enableConsent();
-      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
       expect(speech.cancel).toHaveBeenCalled();
       expect(isMyraSpeechActive()).toBe(true);
@@ -146,7 +147,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
       );
       render(<AnamMyraPanel />);
       await enableConsent();
-      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
       await act(async () => {
         sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -171,7 +172,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
     sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'));
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -187,7 +188,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
       sdk.client.stopStreaming.mockImplementation(() => new Promise<void>(() => undefined));
       render(<AnamMyraPanel />);
       enableConsentSync();
-      fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await act(async () => {
         await Promise.resolve();
       });
@@ -215,7 +216,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
     );
     const { unmount } = render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -236,7 +237,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
     sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'));
     const { unmount } = render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -271,7 +272,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
       try {
         render(<AnamMyraPanel />);
         enableConsentSync();
-        fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
         await act(async () => {
           await Promise.resolve();
         });
@@ -323,7 +324,7 @@ describe('AnamMyraPanel browser speech coordination', () => {
 
             expect(screen.queryByText(/Live session ended/i)).not.toBeInTheDocument();
             expect(screen.getByRole('alert')).toHaveTextContent(/Reload the page before starting another live session/i);
-            expect(screen.getByRole('status')).toHaveTextContent(/may still be closing/i);
+            expect(screen.getByRole('status')).toBeEmptyDOMElement();
             expect(screen.getByRole('button', { name: 'Start a new live session' })).toBeDisabled();
             expect(anam.reportAnamAttempt).not.toHaveBeenCalledWith({
               attemptId: GRANT.attemptId,
@@ -353,6 +354,192 @@ describe('AnamMyraPanel browser speech coordination', () => {
   });
 });
 
+describe('UX-1 panel simplification', () => {
+  it('puts Myra first, then one introduction line and both primary actions, with a hint for the disabled Start', async () => {
+    render(<AnamMyraPanel />);
+    const stage = screen.getByLabelText('Myra, a live AI avatar').closest('.anam-live-stage') as HTMLElement;
+    const intro = screen.getByText('Talk with Myra, an AI guide. Legal information, not legal advice.');
+    const start = screen.getByRole('button', { name: 'Start conversation' });
+    const typeInstead = screen.getByRole('button', { name: 'Type instead' });
+    const consent = screen.getByRole('checkbox');
+
+    expect(stage.compareDocumentPosition(intro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(intro.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(consent.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(start).toBeDisabled();
+    expect(typeInstead).toBeEnabled();
+
+    const hintId = start.getAttribute('aria-describedby');
+    expect(hintId).toBeTruthy();
+    expect(document.getElementById(hintId!)).toHaveTextContent('First tick the box above.');
+
+    await userEvent.click(typeInstead);
+    expect(anam.requestAnamToken).not.toHaveBeenCalled();
+  });
+
+  it('reads the three short lines with the browser voice, stops on a second press, and never asks for a token', async () => {
+    const speech = installFakeSpeech();
+    try {
+      render(<AnamMyraPanel />);
+      await userEvent.click(screen.getByRole('button', { name: '🔊 Listen' }));
+      expect(speech.speak).toHaveBeenCalledTimes(1);
+      expect(speech.spoken()[0]).toContain('Talk with Myra, an AI guide. Legal information, not legal advice.');
+      expect(speech.spoken()[0]).toContain('Anam, an outside company, receives my voice and typed messages');
+      expect(speech.spoken()[0]).toContain('In danger, or about a child? Use Urgent help at the top instead.');
+      expect(anam.requestAnamToken).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole('button', { name: '🔊 Listen' }));
+      expect(speech.cancel).toHaveBeenCalled();
+    } finally {
+      speech.uninstall();
+    }
+  });
+
+  it('hides Listen when the browser has no speech, and blocks it during a live call', async () => {
+    expect(screen.queryByRole('button', { name: '🔊 Listen' })).not.toBeInTheDocument();
+
+    const speech = installFakeSpeech();
+    try {
+      render(<AnamMyraPanel />);
+      const listen = screen.getByRole('button', { name: '🔊 Listen' });
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
+      await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+      expect(listen).toBeDisabled();
+      await userEvent.click(listen);
+      expect(speech.speak).not.toHaveBeenCalled();
+
+      await act(async () => {
+        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      });
+      expect(screen.getByRole('button', { name: '🔊 Listen' })).toBeDisabled();
+      await userEvent.click(screen.getByRole('button', { name: '🔊 Listen' }));
+      expect(speech.speak).not.toHaveBeenCalled();
+      expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+    } finally {
+      speech.uninstall();
+    }
+  });
+
+  it('keeps privacy and details closed by default and says every required statement inside it', () => {
+    const { container } = render(<AnamMyraPanel />);
+    const details = container.querySelector('details.anam-live-details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    const inside = within(details);
+
+    expect(inside.getByText(/Myra is an AI guide\. This is legal information, not legal advice\./)).toBeInTheDocument();
+    expect(inside.getByText(/Anam receives your microphone audio/i)).toBeInTheDocument();
+    expect(inside.getByText(/camera stays off/i)).toBeInTheDocument();
+    expect(inside.getByText(/synthetic demonstration/i)).toBeInTheDocument();
+    expect(inside.getByRole('link', { name: 'Privacy Policy' })).toBeInTheDocument();
+    expect(inside.getByText('Your microphone turns on only when you press Turn on microphone; that check stays in your browser. Anam receives your audio only after you tick the box and press Start conversation.')).toBeInTheDocument();
+    expect(inside.getByText('Each live conversation lasts up to 4 minutes 30 seconds.')).toBeInTheDocument();
+    expect(screen.queryByText(/after 4:30/i)).not.toBeInTheDocument();
+  });
+
+  it('shows each live-call error once, with only its own actions', async () => {
+    const cases = [
+      {
+        name: 'AnamAuthError',
+        message: 'Your sign-in has ended. Sign in again to talk with Myra.',
+        actions: ['Sign in', 'Type instead'],
+      },
+      {
+        name: 'AnamBusyError',
+        message: 'A previous call is still closing. Wait a minute, then try again.',
+        actions: ['Try again', 'Type instead'],
+      },
+      {
+        name: 'AnamUsageLimitError',
+        message:
+          'Live calls are not available right now because the minutes for today are used up. You can type instead.',
+        actions: ['Type instead'],
+      },
+      {
+        name: 'AnamUnavailableError',
+        message: "Myra's live video is not available right now.",
+        actions: ['Try again', 'Type instead'],
+      },
+    ];
+
+    for (const item of cases) {
+      anam.requestAnamToken.mockRejectedValueOnce(Object.assign(new Error(item.name), { name: item.name }));
+      const view = render(<AnamMyraPanel />);
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
+      const alert = await screen.findByRole('alert');
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+      expect(alert).toHaveTextContent(item.message);
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      for (const action of item.actions) {
+        expect(within(alert).getByRole('button', { name: action })).toBeInTheDocument();
+      }
+      expect(within(alert).queryByRole('button', { name: 'Try again' })).toBe(
+        item.actions.includes('Try again') ? within(alert).getByRole('button', { name: 'Try again' }) : null,
+      );
+      view.unmount();
+    }
+  });
+
+  it('keeps one clipped caption on the video, expands a bounded conversation, and puts typing behind Type', async () => {
+    const { container } = render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [
+        { id: 'caption-0', role: 'persona', content: 'First caption' },
+        { id: 'caption-1', role: 'persona', content: 'Second caption' },
+        { id: 'caption-2', role: 'persona', content: 'Third caption' },
+        { id: 'caption-3', role: 'persona', content: 'Fourth caption' },
+        { id: 'caption-4', role: 'persona', content: 'Fifth caption' },
+        { id: 'caption-5', role: 'persona', content: 'Sixth caption' },
+        { id: 'caption-6', role: 'persona', content: 'Seventh caption' },
+        { id: 'caption-7', role: 'persona', content: 'Eighth caption' },
+        { id: 'caption-8', role: 'persona', content: 'Ninth caption' },
+        { id: 'caption-9', role: 'persona', content: 'Tenth caption' },
+      ]);
+    });
+
+    const stage = container.querySelector('.anam-live-stage') as HTMLElement;
+    const overlay = within(stage).getByLabelText('Live Myra captions');
+    expect(overlay).toHaveClass('anam-live-captions-overlay');
+    expect(overlay).toHaveTextContent('Tenth caption');
+
+    const box = screen.getByLabelText('Type to Myra instead of speaking');
+    expect(box).not.toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Type' }));
+    expect(box).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show conversation' }));
+    expect(within(stage).queryByLabelText('Live Myra captions')).not.toBeInTheDocument();
+    const conversation = screen.getByLabelText('Live Myra captions');
+    expect(conversation).toHaveClass('anam-live-conversation');
+    expect(conversation).toHaveTextContent('First caption');
+    expect(conversation).toHaveTextContent('Tenth caption');
+    expect(conversation).toHaveStyle({ maxHeight: '12rem', overflowY: 'auto' });
+    await userEvent.click(screen.getByRole('button', { name: 'Hide conversation' }));
+    expect(within(stage).getByLabelText('Live Myra captions')).toBeInTheDocument();
+  });
+
+  it('keeps the guidance consent visible on one line and its long description behind a small ?', async () => {
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
+    await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
+    });
+    const guide = screen.getByRole('switch', { name: 'Let Myra guide me around the site' });
+    expect(guide).toBeVisible();
+    const note = screen.getByText(en.live.assistOffNote);
+    const details = note.closest('details') as HTMLDetailsElement;
+    expect(details).not.toHaveAttribute('open');
+    expect(within(details).getByText('?')).toBeInTheDocument();
+  });
+});
+
 describe('AnamMyraPanel live lifecycle', () => {
   it('does not connect or request a token before the user presses Start', () => {
     render(<AnamMyraPanel />);
@@ -363,7 +550,7 @@ describe('AnamMyraPanel live lifecycle', () => {
 
   it('requires explicit consent before allowing a live start', async () => {
     render(<AnamMyraPanel />);
-    const start = screen.getByRole('button', { name: 'Start live conversation' });
+    const start = screen.getByRole('button', { name: 'Start conversation' });
     expect(start).toBeDisabled();
     await userEvent.click(start);
     expect(anam.requestAnamToken).not.toHaveBeenCalled();
@@ -372,28 +559,24 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(start).toBeEnabled();
   });
 
-  it('groups the consent gate and Start with the disclosure, ahead of the longer provider details', () => {
+  it('renders Myra before the consent gate, with Start before the closed details', () => {
     render(<AnamMyraPanel compact />);
-    const disclosure = screen.getByText(/Live Anam AI avatar/i).closest('p') as HTMLElement;
-    const consent = screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i });
-    const start = screen.getByRole('button', { name: 'Start live conversation' });
-    const details = screen.getByText('What Anam receives and keeps').closest('details') as HTMLElement;
-    const gate = disclosure.parentElement as HTMLElement;
-    expect(gate).toContainElement(consent);
-    expect(gate).toContainElement(start);
-    expect(gate).not.toContainElement(details);
-    expect(consent.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const stage = screen.getByLabelText('Myra, a live AI avatar').closest('.anam-live-stage') as HTMLElement;
+    const consent = screen.getByRole('checkbox', { name: /I agree to a live video call/i });
+    const start = screen.getByRole('button', { name: 'Start conversation' });
+    const details = screen.getByText('Privacy and details').closest('details') as HTMLElement;
+    expect(stage.compareDocumentPosition(consent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(consent.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(start.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The provider details stay available, open by default.
-    expect(details).toHaveAttribute('open');
+    expect(details).not.toHaveAttribute('open');
     expect(start).toBeDisabled();
   });
 
   it('names Anam, links its official policies and does not claim Zero Data Retention', () => {
     render(<AnamMyraPanel />);
-    expect(screen.getByText(/Live Anam AI avatar/i)).toBeInTheDocument();
-    expect(screen.getByText(/Anam receives my microphone audio/i)).toBeInTheDocument();
-    expect(screen.getByText(/my camera stays off/i)).toBeInTheDocument();
+    expect(screen.getByText('Privacy and details')).toBeInTheDocument();
+    expect(screen.getByText(/Anam receives your microphone audio/i)).toBeInTheDocument();
+    expect(screen.getByText(/camera stays off/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
       'href',
       'https://anam.ai/privacy-policy',
@@ -407,7 +590,7 @@ describe('AnamMyraPanel live lifecycle', () => {
       'https://anam.ai/data-processing',
     );
     expect(screen.getByText(/not Anam's Zero Data Retention/i)).toBeInTheDocument();
-    expect(screen.getByText(/Local text guide:/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not contact Anam/i)).toBeInTheDocument();
     expect(screen.queryByText(/no recordings or transcripts are requested by this app/i)).not.toBeInTheDocument();
   });
 
@@ -420,12 +603,12 @@ describe('AnamMyraPanel live lifecycle', () => {
     );
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
 
     act(() => announceSessionChange());
     await waitFor(() =>
-      expect(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeChecked(),
+      expect(screen.getByRole('checkbox', { name: /I agree to a live video call/i })).not.toBeChecked(),
     );
     await act(async () => {
       resolveToken?.(GRANT);
@@ -440,12 +623,12 @@ describe('AnamMyraPanel live lifecycle', () => {
     );
     expect(sdk.createClient).not.toHaveBeenCalled();
     expect(screen.getByText(/Live Myra is ready when you are/i)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /I agree to a live video call/i })).not.toBeChecked();
   });
 
   it('ends the live session and clears the transcript on a sign-in session change', async () => {    render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -465,13 +648,13 @@ describe('AnamMyraPanel live lifecycle', () => {
       csrf: GRANT.csrf,
     });
     expect(screen.queryByText('Session-private live transcript')).not.toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /I agree to a live video call/i })).not.toBeChecked();
   });
 
   it('stays connecting until the connection event, then shows live and releases on End', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
 
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     expect(sdk.createClient.mock.calls[0]?.[1]).toMatchObject({ api: { retry: { maxAttempts: 1 } } });
@@ -490,21 +673,22 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: GRANT.attemptId, action: 'stop', csrf: GRANT.csrf });
   });
 
-  it('folds the provider details during a call so the conversation stays in view', async () => {
+  it('keeps the provider details closed before, during and after a call', async () => {
     const { container } = render(<AnamMyraPanel />);
     const details = () => container.querySelector('details.anam-live-details') as HTMLDetailsElement;
-    expect(details().open).toBe(true);
+    expect(details().open).toBe(false);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
     });
-    await waitFor(() => expect(details().open).toBe(false));
-    expect(screen.getByText('What Anam receives and keeps')).toBeInTheDocument();
+    expect(details().open).toBe(false);
+    expect(screen.getByText('Privacy and details')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'End live conversation' }));
-    await waitFor(() => expect(details().open).toBe(true));
+    await waitFor(() => expect(screen.getByText(/Live session ended/i)).toBeInTheDocument());
+    expect(details().open).toBe(false);
   });
 
   it('cancels a late token when the panel unmounts before the client is created', async () => {
@@ -516,7 +700,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     );
     const { unmount } = render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
 
     unmount();
@@ -540,7 +724,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     );
     const { unmount } = render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
 
     unmount();
@@ -557,7 +741,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('does not claim Live before the SDK connection event', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
       await Promise.resolve();
@@ -569,7 +753,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('renders transcript messages from the live session', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -592,7 +776,7 @@ describe('AnamMyraPanel live lifecycle', () => {
       );
       render(<AnamMyraPanel />);
       enableConsentSync();
-      fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await act(async () => {
         await Promise.resolve();
       });
@@ -613,7 +797,7 @@ describe('AnamMyraPanel live lifecycle', () => {
         action: 'stop',
         csrf: GRANT.csrf,
       });
-      expect(screen.getByText(/did not start/i)).toBeInTheDocument();
+      expect(screen.getByText("Myra's live video is not available right now.")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -623,7 +807,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     sdk.client.stopStreaming.mockRejectedValueOnce(new Error('teardown-failed'));
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -644,7 +828,7 @@ describe('AnamMyraPanel live lifecycle', () => {
       sdk.client.stopStreaming.mockImplementation(() => new Promise<void>(() => undefined));
       render(<AnamMyraPanel />);
       enableConsentSync();
-      fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await act(async () => {
         await Promise.resolve();
       });
@@ -674,7 +858,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     try {
       render(<AnamMyraPanel />);
       enableConsentSync();
-      fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await act(async () => {
         await Promise.resolve();
       });
@@ -706,7 +890,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   async function goLive(): Promise<void> {
     render(<AnamMyraPanel />);
     enableConsentSync();
-    fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await act(async () => {
       await Promise.resolve();
     });
@@ -776,7 +960,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('ends a live call when low-data mode is chosen', async () => {
     const view = render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -790,7 +974,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('registers the allowlisted guided-action tools when a live session starts', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
     expect(sdk.client.hasTool('propose_draft_response')).toBe(true);
     expect(sdk.client.hasTool('propose_review_correction')).toBe(true);
@@ -805,7 +989,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     try {
       render(<AnamMyraPanel />);
       await enableConsent();
-      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
       await act(async () => {
         sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -831,7 +1015,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     try {
       render(<AnamMyraPanel />);
       await enableConsent();
-      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
       await act(async () => {
         sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -855,7 +1039,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     try {
       render(<AnamMyraPanel />);
       await enableConsent();
-      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
       await act(async () => {
         sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -875,7 +1059,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('removes tool handlers and queued actions when the live session ends', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -895,7 +1079,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('refuses blank or oversized draft proposals and refuses replacing a pending action', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.client.hasTool('propose_draft_response')).toBe(true));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -924,7 +1108,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     try {
       render(<AnamMyraPanel />);
       await enableConsent();
-      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
       await act(async () => {
         sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -952,7 +1136,7 @@ describe('AnamMyraPanel live lifecycle', () => {
     try {
       render(<AnamMyraPanel />);
       await enableConsent();
-      await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
       await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
       await act(async () => {
         sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -985,7 +1169,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('does not ignore a later spoken cancellation after confirmation or ambiguity', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -1019,7 +1203,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('processes a cancellation after the rolling caption window fills', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -1039,7 +1223,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('detects a revised caption and processes batched cancellation before ambiguity', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -1069,7 +1253,7 @@ describe('AnamMyraPanel live lifecycle', () => {
   it('detects a revised caption for the same message id', async () => {
     render(<AnamMyraPanel />);
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.client.hasTool('navigate_to_section')).toBe(true));
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -1094,9 +1278,11 @@ describe('AnamMyraPanel live minutes limit', () => {
     render(<AnamMyraPanel />);
 
     await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
 
-    expect(await screen.findByText(/live minutes set for this app are used up/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Live calls are not available right now because the minutes for today are used up/i),
+    ).toBeInTheDocument();
     expect(sdk.createClient).not.toHaveBeenCalled();
   });
 });

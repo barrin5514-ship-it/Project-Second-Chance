@@ -62,8 +62,8 @@ afterEach(() => {
 
 async function goLive(): Promise<void> {
   render(<AnamMyraPanel />);
-  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
-  fireEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
   await act(async () => {
     await Promise.resolve();
   });
@@ -113,6 +113,7 @@ describe('captions while Myra is speaking', () => {
 
   it('keeps the typed message in the transcript when the history arrives without it', async () => {
     await goLive();
+    fireEvent.click(screen.getByRole('button', { name: 'Type' }));
     const form = screen.getByRole('form', { name: /send a text message/i });
     fireEvent.change(form.querySelector('input')!, { target: { value: 'A made-up question' } });
     fireEvent.submit(form);

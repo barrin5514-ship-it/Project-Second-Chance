@@ -63,8 +63,8 @@ beforeEach(() => {
 
 async function goLive(): Promise<void> {
   render(<AnamMyraPanel />);
-  await userEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
-  await userEvent.click(screen.getByRole('button', { name: 'Start live conversation' }));
+  await userEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
+  await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
   await waitFor(() => expect(sdk.createClient).toHaveBeenCalled());
   await act(async () => {
     sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -72,6 +72,7 @@ async function goLive(): Promise<void> {
 }
 
 async function type(message: string): Promise<void> {
+  await userEvent.click(screen.getByRole('button', { name: 'Type' }));
   const form = screen.getByRole('form', { name: /send a text message/i });
   await userEvent.type(form.querySelector('input')!, message);
   await userEvent.click(screen.getByRole('button', { name: /^send$/i }));

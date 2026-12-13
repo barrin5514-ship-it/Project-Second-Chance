@@ -88,7 +88,7 @@ const settle = () =>
     await Promise.resolve();
   });
 
-async function openAndStart(start = en.live.start, consent = /I agree to a live Anam avatar session/i): Promise<void> {
+async function openAndStart(start = en.live.start, consent = /I agree to a live video call/i): Promise<void> {
   render(<MyraCompanionHost />);
   fireEvent.click(document.querySelector('.myra-companion-toggle')!);
   fireEvent.click(screen.getByRole('checkbox', { name: consent }));
@@ -137,7 +137,7 @@ describe('something urgent written in the guide during a live call', () => {
 
   it('does so in Spanish', async () => {
     act(() => setLanguage('es'));
-    await goLive(es.live.start, /Acepto una sesión/i);
+    await goLive(es.live.start, /Acepto una videollamada en vivo/i);
 
     await write('Mi esposo me esta estrangulando', 'Hacer una pregunta simulada a Myra');
 

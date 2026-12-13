@@ -95,9 +95,9 @@ describe('after sign-in, before the dashboard', () => {
     await waitFor(() => expect(companion()).toHaveAttribute('data-state', 'expanded'));
     expect(readMyraIntro('usr_new')).toBe('meet');
     // The real consent box is still unticked, and Start is still disabled.
-    const consent = screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i });
+    const consent = screen.getByRole('checkbox', { name: /I agree to a live video call/i });
     expect(consent).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Start live conversation' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Start conversation' })).toBeDisabled();
     expectNothingBillableStarted();
   });
 

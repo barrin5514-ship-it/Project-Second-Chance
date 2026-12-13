@@ -182,8 +182,8 @@ describe('the idle presence costs nothing', () => {
     const user = userEvent.setup();
     render(<AppShell renderPage={pages} />);
     await user.click(screen.getByRole('button', { name: 'Ask Myra' }));
-    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
-    await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }));
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
     await waitFor(() => expect(livePanel()).toHaveAttribute('data-anam-phase', 'live'));

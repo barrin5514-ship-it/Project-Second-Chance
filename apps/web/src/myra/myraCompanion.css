@@ -937,6 +937,20 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
     margin: 0.2rem 0.5rem;
   }
 
+  /* R10: one clipped caption line on the video; the full conversation scrolls inside the fixed tile. */
+  & .anam-live-captions-overlay {
+    left: 0.4rem;
+    right: 0.4rem;
+    bottom: 0;
+    max-height: 2.9rem;
+    overflow: hidden;
+  }
+
+  & .anam-live-conversation {
+    max-height: 8rem;
+    overflow-y: auto;
+  }
+
   & .anam-live-time-warning {
     margin: 0.3rem 0.5rem;
     font-size: 0.75rem;

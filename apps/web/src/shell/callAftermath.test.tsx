@@ -74,13 +74,14 @@ const page = (route: ShellRoute) => (
 );
 const companion = () => document.querySelector<HTMLElement>('[data-myra-companion]')!;
 const status = () => document.querySelector('.anam-live-status');
+const alertBox = () => document.querySelector('.anam-live-error');
 const housing = () => screen.queryByRole('heading', { name: 'Georgia Courts: landlord and tenant' });
 const words = 'I am in danger and need help with housing';
 
 async function goLive(): Promise<void> {
   render(<AppShell renderPage={page} />);
   fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
-  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
   fireEvent.click(screen.getByRole('button', { name: en.live.start }));
   await act(async () => {
     await Promise.resolve();
@@ -211,11 +212,11 @@ describe('a page restored from the back/forward cache while a call would not clo
     });
 
     expect(companion()).toBeVisible();
-    expect(status()).toHaveTextContent('Live session may still be closing. Reload before starting again.');
+    expect(alertBox()).toHaveTextContent(/may still be closing/i);
     expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
   });
 
-  const closing = 'Live session may still be closing. Reload before starting again.';
+  const closing = 'The live session may still be closing. Reload the page before starting another live session. The text guide below remains available.';
   const flush = () =>
     act(async () => {
       await Promise.resolve();
@@ -231,7 +232,7 @@ describe('a page restored from the back/forward cache while a call would not clo
     await flush();
 
     expect(companion()).toBeVisible();
-    expect(status()).toHaveTextContent(closing);
+    expect(alertBox()).toHaveTextContent(closing);
     expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
   });
 
@@ -240,7 +241,7 @@ describe('a page restored from the back/forward cache while a call would not clo
     try {
       render(<AppShell renderPage={page} />);
       fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
-      fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
       sdk.client.streamToVideoElement.mockImplementation(() => new Promise<void>(() => undefined));
       fireEvent.click(screen.getByRole('button', { name: en.live.start }));
       await flush();
@@ -248,14 +249,14 @@ describe('a page restored from the back/forward cache while a call would not clo
 
       restore();
       await flush();
-      expect(status()).toHaveTextContent(closing);
+      expect(alertBox()).toHaveTextContent(closing);
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(40_000);
       });
 
       expect(companion()).toBeVisible();
-      expect(status()).toHaveTextContent(closing);
+      expect(alertBox()).toHaveTextContent(closing);
       expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
     } finally {
       vi.useRealTimers();
@@ -273,7 +274,7 @@ describe('a page restored from the back/forward cache while a call would not clo
       try {
         render(<AppShell renderPage={page} />);
         fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
-        fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+        fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
         sdk.client.streamToVideoElement.mockImplementation(
           () =>
             new Promise<void>((resolve) => {
@@ -310,7 +311,7 @@ describe('a page restored from the back/forward cache while a call would not clo
     try {
       render(<AppShell renderPage={page} />);
       fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
-      fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
       sdk.client.streamToVideoElement.mockImplementation(
         () =>
           new Promise<void>((resolve) => {
@@ -325,7 +326,7 @@ describe('a page restored from the back/forward cache while a call would not clo
       await act(async () => {
         await vi.advanceTimersByTimeAsync(40_000);
       });
-      expect(status()).toHaveTextContent(closing);
+      expect(alertBox()).toHaveTextContent(closing);
 
       await act(async () => {
         settleStart();
@@ -346,12 +347,12 @@ describe('a page restored from the back/forward cache while a call would not clo
     sdk.client.stopStreaming.mockImplementation(() => Promise.reject(new Error('teardown-failed')));
     restore();
     await flush();
-    expect(status()).toHaveTextContent(closing);
+    expect(alertBox()).toHaveTextContent(closing);
 
     await act(async () => announceSessionChange());
 
     expect(companion()).toBeVisible();
-    expect(status()).toHaveTextContent(closing);
+    expect(alertBox()).toHaveTextContent(closing);
     expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
     expect(housing()).not.toBeInTheDocument();
     expect(screen.queryByText(en.live.endedTyped)).not.toBeInTheDocument();
@@ -370,7 +371,7 @@ describe('a page restored from the back/forward cache while a call would not clo
 
     restore();
     await flush();
-    expect(status()).toHaveTextContent(closing);
+    expect(alertBox()).toHaveTextContent(closing);
 
     await act(async () => {
       finish();

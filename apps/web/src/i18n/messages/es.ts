@@ -283,6 +283,15 @@ export const es: Messages = {
     addToDraftDescription: 'Agregar estas palabras a su borrador',
     openDraftDescription: 'Abrir Asistencia con documentos para empezar un borrador',
     statusIdle: 'Lista cuando usted quiera. Nada escucha hasta que pulse Iniciar.',
+    panelIntro: 'Hable con Myra, una guía de IA. Información legal, no asesoría legal.',
+    listen: '🔊 Escuchar',
+    typeInstead: 'Escribir en su lugar',
+    type: 'Escribir',
+    showConversation: 'Mostrar conversación',
+    hideConversation: 'Ocultar conversación',
+    assistHelp: 'Qué permite el interruptor de guía',
+    startHintMic: 'Primero encienda su micrófono.',
+    startHintConsent: 'Primero marque la casilla de arriba.',
     statusConnecting: 'Conectando el avatar en vivo y pidiendo permiso para el micrófono...',
     statusLive: 'En vivo. {mic}',
     timeLeft: 'Tiempo restante: {time}',
@@ -313,8 +322,8 @@ export const es: Messages = {
     statusClosing: 'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra. La guía de texto de abajo sigue disponible.',
     statusUnavailable: 'El avatar en vivo no está disponible. La guía de texto de abajo sigue disponible.',
     consent:
-      'Acepto una sesión con el avatar en vivo de Anam. Entiendo que Anam recibe el audio de mi micrófono y los mensajes que escribo para crear la voz y la cara animada de Myra; mi cámara permanece apagada; esto es una IA, no una persona; usaré solo información sintética y no ingresaré información personal ni legal real; y puedo terminar la sesión en cualquier momento.',
-    start: 'Iniciar la conversación en vivo',
+      'Acepto una videollamada en vivo. Anam, una empresa externa, recibe mi voz y mis mensajes escritos para crear a Myra. Myra es una IA, no una persona. Usaré solo información inventada y puedo terminar la llamada en cualquier momento.',
+    start: 'Iniciar conversación',
     startNew: 'Iniciar una nueva sesión en vivo',
     continueButton: 'Continuar con Myra',
     continueHeading: 'Continuar con Myra',
@@ -333,7 +342,7 @@ export const es: Messages = {
     mute: 'Silenciar el micrófono',
     unmute: 'Activar el micrófono',
     urgentBefore:
-      "Su voz se envía a Anam, una empresa externa. Ante un peligro, un maltrato o algo sobre un menor, use Ayuda urgente en la parte superior en vez de una llamada en vivo.",
+      '¿Está en peligro o se trata de un menor? Use Ayuda urgente arriba.',
     pausedSpoken:
       "Su micrófono está apagado. Lo que ya dijo se envió a Anam; apagar el micrófono no lo retira. Ayuda urgente está en la parte superior. Puede volver a encender el micrófono cuando quiera.",
     pausedTyped:
@@ -358,7 +367,16 @@ export const es: Messages = {
     placeholderConnecting: 'Conectando a Myra en vivo...',
     placeholderEnding: 'Terminando la conversación en vivo...',
     placeholderIdle: 'Myra en vivo está lista cuando usted quiera',
-    detailsHeading: 'Lo que Anam recibe y conserva',
+    detailsHeading: 'Privacidad y detalles',
+    detailsAiLegal: 'Myra es una guía de IA. Esta es información legal, no asesoría legal.',
+    detailsSynthetic: 'Esta es una demostración sintética. Use solo información inventada.',
+    detailsMic:
+      'Su micrófono se enciende solo cuando pulsa Encender el micrófono; esa prueba se queda en su navegador. Anam recibe su audio solo después de que marque la casilla y pulse Iniciar conversación.',
+    detailsSession: 'Cada conversación en vivo dura hasta 4 minutos y 30 segundos.',
+    detailsCompanion:
+      'El avatar en vivo es opcional. Sigue conectado mientras usted cambia de página; minimizarlo no lo termina. Use Terminar la conversación en vivo para detenerlo.',
+    detailsLocalGuide:
+      'La guía escrita de esta página es local: usa respuestas preescritas o simuladas, no puede ver su caso ni sus documentos y no se comunica con Anam.',
     detailsSummary:
       'Cuando inicia una conversación en vivo, Anam recibe el audio de su micrófono y los mensajes que escriba para crear la voz y la cara animada de Myra. Su cámara permanece apagada. Esta aplicación le pide a Anam que desactive la grabación de la sesión y las transcripciones, pero eso no es la Retención de Datos Cero (Zero Data Retention) de Anam. Anam indica que aún puede conservar el resto del informe de la sesión, los datos analíticos y los datos operativos. Se aplican la Política de Privacidad y los Términos de Servicio de Anam.',
     detailsItems: [
@@ -425,18 +443,18 @@ export const es: Messages = {
       ' solo se inicia si marca la casilla y pulsa Iniciar. Terminar la sesión en vivo detiene el envío de audio nuevo y cierra la conexión, pero no puede borrar la información que Anam ya recibió. No comparta información personal real.',
     /** Comprobación del micrófono antes de una sesión en vivo. Nada de esto contacta a Anam. */
     mic: {
-      heading: 'Comprobación del micrófono',
-      intro:
-        'Compruebe su micrófono antes de hablar con Myra. Esta comprobación se queda en su navegador: no se envía nada a Anam hasta que inicie una sesión en vivo.',
-      enable: 'Activar el micrófono',
+      heading: 'Micrófono',
+      turnOn: 'Encender el micrófono',
       retry: 'Intentar de nuevo',
       off: 'Apagar el micrófono',
+      change: 'Cambiar micrófono',
       requesting: 'Esperando a que su navegador permita el micrófono. Si Edge pregunta, elija Permitir.',
       choose: 'Micrófono',
       level: 'Nivel del micrófono',
-      speakPrompt: 'Diga unas palabras. La barra se mueve cuando se oye su voz.',
-      heard: 'Se está detectando su voz. Puede iniciar una sesión en vivo.',
-      needed: 'Active su micrófono y diga unas palabras antes de iniciar una sesión en vivo.',
+      listening: '● Escuchando… diga algo',
+      heard: '✓ Le escuchamos',
+      blocked: '✕ Micrófono bloqueado.',
+      howToAllow: 'Cómo permitirlo',
       browserSaid: 'El navegador dijo: {detail}',
       errors: {
         denied:
@@ -448,16 +466,19 @@ export const es: Messages = {
       },
     },
     errors: {
+      signIn: 'Su sesión terminó. Inicie sesión de nuevo para hablar con Myra.',
+      busy: 'Una llamada anterior aún se está cerrando. Espere un minuto y vuelva a intentarlo.',
+      signInAction: 'Iniciar sesión',
       startFailed: 'El avatar en vivo no se inició. La guía de texto de abajo sigue funcionando.',
       closing:
-        'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra sesión en vivo.',
-      unavailable: 'El avatar en vivo no está disponible en este momento. La guía de texto de abajo sigue funcionando.',
+        'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra sesión en vivo. La guía de texto de abajo sigue disponible.',
+      unavailable: 'El video en vivo de Myra no está disponible ahora.',
       previousClosing: 'La sesión en vivo anterior aún se está cerrando. Recargue la página antes de iniciar otra.',
       connectTimeout: 'El avatar en vivo no se conectó a tiempo. La guía de texto de abajo sigue funcionando.',
-      micDenied: 'Se denegó el permiso para el micrófono. Aún puede usar la guía de texto de abajo.',
-      micFailed:
-        'Myra no pudo usar su micrófono, aunque su navegador lo permite. Cierre otras aplicaciones que puedan estar usando el micrófono, recargue la página e inicie de nuevo. La guía de texto de abajo sigue funcionando.',
-      usageLimit: 'Los minutos en vivo asignados a esta aplicación se agotaron por ahora. La guía de texto de abajo sigue funcionando.',
+      micDenied: 'El micrófono está bloqueado, así que el video en vivo no puede iniciarse.',
+      micFailed: 'Myra no pudo usar su micrófono.',
+      usageLimit:
+        'Las llamadas en vivo no están disponibles ahora porque se usaron los minutos de hoy. Puede escribir en su lugar.',
       sendFailed: 'No se pudo enviar ese texto al avatar en vivo. Inténtelo de nuevo o use la guía de texto de abajo.',
       actionUnavailable: 'Esa acción no estaba disponible en esta página. No se cambió nada.',
     },

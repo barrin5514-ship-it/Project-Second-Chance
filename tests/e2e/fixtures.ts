@@ -1,6 +1,20 @@
-import { test as base } from '@playwright/test';
+import { test as base, expect, type Locator } from '@playwright/test';
 
 export * from '@playwright/test';
+
+/**
+ * UX-1 start sequence: turn on the microphone, wait until the app can hear the
+ * fake device, tick consent, then start. No provider is contacted here.
+ */
+export async function startLiveAttempt(container: Locator): Promise<void> {
+  const turnOn = container.getByRole('button', { name: 'Turn on microphone' });
+  if ((await turnOn.count()) > 0) {
+    await turnOn.first().click();
+    await expect(container.getByText('✓ We can hear you')).toBeVisible({ timeout: 15_000 });
+  }
+  await container.getByRole('checkbox').check();
+  await container.getByRole('button', { name: 'Start conversation' }).click();
+}
 
 /**
  * A signed-in account that has not yet chosen sees the one-time Myra

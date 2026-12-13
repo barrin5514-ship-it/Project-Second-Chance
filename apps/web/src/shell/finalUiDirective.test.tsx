@@ -209,9 +209,9 @@ describe('no companion size controls', () => {
     expect(window.localStorage.getItem('psc.myraCompanion.size')).toBeNull();
 
     expect(within(host).getByRole('button', { name: /minimi[sz]e myra/i })).toBeInTheDocument();
-    const consent = within(host).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i });
+    const consent = within(host).getByRole('checkbox', { name: /I agree to a live video call/i });
     expect(consent).not.toBeChecked();
-    expect(within(host).getByRole('button', { name: 'Start live conversation' })).toBeDisabled();
+    expect(within(host).getByRole('button', { name: 'Start conversation' })).toBeDisabled();
   });
 });
 

@@ -166,7 +166,7 @@ describe('live Myra panel', () => {
     render(<AnamMyraPanel />);
     const start = screen.getByRole('button', { name: es.live.start });
     expect(start).toBeDisabled();
-    await user.click(screen.getByRole('checkbox', { name: /Acepto una sesión con el avatar en vivo de Anam/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Acepto una videollamada en vivo/ }));
     expect(start).toBeEnabled();
     expect(screen.getByRole('status')).toHaveTextContent(es.live.statusIdle);
   });
@@ -181,7 +181,7 @@ describe('live Myra panel', () => {
 
   it('shows no voice-language note in English', () => {
     render(<AnamMyraPanel />);
-    expect(screen.getByRole('button', { name: 'Start live conversation' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Start conversation' })).toBeDisabled();
     expect(screen.queryByText(es.live.voiceLanguageNote)).not.toBeInTheDocument();
   });
 });

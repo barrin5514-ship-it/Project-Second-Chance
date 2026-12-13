@@ -93,8 +93,8 @@ describe('approved dashboard layout', () => {
     await userEvent.setup().click(within(host).getByRole('button', { name: 'Talk with Myra' }));
     expect(host).toHaveAttribute('data-state', 'expanded');
     expect(within(host).getByRole('radio', { name: 'Video call' })).toBeChecked();
-    expect(within(host).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeChecked();
-    expect(within(host).getByRole('button', { name: 'Start live conversation' })).toBeDisabled();
+    expect(within(host).getByRole('checkbox', { name: /I agree to a live video call/i })).not.toBeChecked();
+    expect(within(host).getByRole('button', { name: 'Start conversation' })).toBeDisabled();
     expect(minted()).toBe(0);
   });
 

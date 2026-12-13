@@ -55,7 +55,7 @@ vi.mock('@anam-ai/js-sdk', () => ({ createClient: sdk.createClient, AnamEvent: s
 import AppShell, { type ShellRoute } from './AppShell';
 import { useCompanion } from './companionContext';
 
-const CONSENT = /I agree to a live Anam avatar session/i;
+const CONSENT = /I agree to a live video call/i;
 
 function installNetwork(): { mint: () => number; fetch: ReturnType<typeof vi.fn> } {
   const urls: string[] = [];
@@ -120,7 +120,7 @@ const video = () => companion().querySelector('video');
 async function startLive(user: ReturnType<typeof userEvent.setup>): Promise<void> {
   await user.click(within(companion()).getByRole('button', { name: 'Talk with Myra' }));
   await user.click(within(companion()).getByRole('checkbox', { name: CONSENT }));
-  await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+  await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
   await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
   act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
   await within(companion()).findByRole('button', { name: 'End live conversation' });
@@ -168,7 +168,7 @@ describe('dashboard: Myra is an integrated face, not a settings form', () => {
     ).toBeVisible();
     expect(within(companion()).getByText('AI guide · Legal information, not legal advice.')).toBeVisible();
     expect(within(companion()).queryByRole('checkbox', { name: CONSENT })).not.toBeInTheDocument();
-    expect(within(companion()).queryByRole('button', { name: 'Start live conversation' })).not.toBeInTheDocument();
+    expect(within(companion()).queryByRole('button', { name: 'Start conversation' })).not.toBeInTheDocument();
     expect(network.fetch).not.toHaveBeenCalled();
   });
 
@@ -183,7 +183,7 @@ describe('dashboard: Myra is an integrated face, not a settings form', () => {
 
     expect(companion()).toHaveAttribute('data-state', 'expanded');
     expect(within(companion()).getByRole('checkbox', { name: CONSENT })).not.toBeChecked();
-    expect(within(companion()).getByRole('button', { name: 'Start live conversation' })).toBeDisabled();
+    expect(within(companion()).getByRole('button', { name: 'Start conversation' })).toBeDisabled();
     expect(video()).toBe(face);
     expect(network.fetch).not.toHaveBeenCalled();
   });

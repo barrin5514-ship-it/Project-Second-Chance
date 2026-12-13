@@ -78,7 +78,7 @@ import { en } from '../i18n/messages/en';
 import { es } from '../i18n/messages/es';
 import { subscribeUrgentHelp } from '../safety/urgentSignal';
 
-const CONSENT_EN = /I agree to a live Anam avatar session/i;
+const CONSENT_EN = /I agree to a live video call/i;
 let helpShown: (string | null)[] = [];
 let unsubscribe: () => void;
 
@@ -258,7 +258,7 @@ describe('the 4:30 limit and the 4:00 warning', () => {
   it('speaks the same warning and ending in Spanish', async () => {
     act(() => setLanguage('es'));
     render(<AnamMyraPanel />);
-    await startFromIdle(es.live.start, /Acepto una sesión/i);
+    await startFromIdle(es.live.start, /Acepto una videollamada en vivo/i);
     await connect();
     await advance(240);
     expect(screen.getByText(/unos 30 segundos/i)).toHaveAttribute('role', 'status');
@@ -488,7 +488,7 @@ describe('the optional note for Myra', () => {
   it('is explained in Spanish, with the note itself shown as it would be sent', async () => {
     act(() => setLanguage('es'));
     render(<AnamMyraPanel />);
-    await startFromIdle(es.live.start, /Acepto una sesión/i);
+    await startFromIdle(es.live.start, /Acepto una videollamada en vivo/i);
     await connect();
     await advance(270);
     fireEvent.click(screen.getByRole('button', { name: es.live.continueButton }));

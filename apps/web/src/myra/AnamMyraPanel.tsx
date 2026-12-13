@@ -5,11 +5,11 @@ import { prepareOutsideStep, recordOutsideStep, type ReadyStep } from '../saveRe
 import { detectOutsideQuestion, detectOutsideStatement, isPlainYes, type OutsideStep } from './myraOutsideActivity';
 import MyraResources, { resourceNames } from '../legal/MyraResources';
 import { detectResourceTopics, mentionsHome, type ResourceTopic } from './myraResourceRequest';
-import { setMyraSpeechActive } from '../voice/browserSpeech';
+import { setMyraSpeechActive, useBrowserSpeech } from '../voice/browserSpeech';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
 import MicrophoneSetup from './MicrophoneSetup';
 import { useMicrophoneCheck, type MicrophoneCheckDeps } from './microphoneCheck';
-import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_PROVIDER_NAME, ANAM_TERMS_URL } from './anamDisclosure';
+import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_TERMS_URL } from './anamDisclosure';
 import {
   describeLiveAction,
   dispatchLiveAction,
@@ -155,6 +155,7 @@ export default function AnamMyraPanel({
   onLeftBehind,
   microphoneMayBeOpen = false,
   microphoneDeps,
+  onTypeInstead,
 }: {
   compact?: boolean;
   /** Show only Myra's video face, plus microphone controls while live. Nothing is unmounted. */
@@ -173,8 +174,13 @@ export default function AnamMyraPanel({
   microphoneMayBeOpen?: boolean;
   /** Test seam for the microphone check; the browser's own devices are used otherwise. */
   microphoneDeps?: MicrophoneCheckDeps;
+  /** "Type instead" opens the local text guide that belongs to this page or companion. */
+  onTypeInstead?: () => void;
 }): JSX.Element {
   const { lang, t } = useI18n();
+  // The owner asked for a read-aloud line. It is the browser's own voice,
+  // never Myra, and it never asks for a token or opens the microphone.
+  const speech = useBrowserSpeech();
   // Owner directive 2026-12-13: the person enables and verifies the microphone
   // first; Myra then receives that same stream and never opens one herself.
   const mic = useMicrophoneCheck(microphoneDeps);
@@ -184,6 +190,8 @@ export default function AnamMyraPanel({
   const [error, setError] = useState<LiveError | null>(null);
   /** The browser's own words for a microphone failure, shown beside micFailed. */
   const [micDetail, setMicDetail] = useState<string | null>(null);
+  /** The microphone help under a blocked error is opened only on request. */
+  const [micHelpOpen, setMicHelpOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const [remaining, setRemaining] = useState(DEFAULT_SESSION_SECONDS);
   /** This conversation's length, as the server granted it. */
@@ -193,6 +201,10 @@ export default function AnamMyraPanel({
   const [text, setText] = useState('');
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [consented, setConsented] = useState(false);
+  /** The live transcript opens only on request; the video keeps one clipped line. */
+  const [showConversation, setShowConversation] = useState(false);
+  /** Live typing sits behind the Type button. */
+  const [showTyping, setShowTyping] = useState(false);
   const [guardHeld, setGuardHeld] = useState(false);
   const [pendingAction, setPendingAction] = useState<LiveActionRequest | null>(null);
   const pendingActionRef = useRef<LiveActionRequest | null>(null);
@@ -662,6 +674,8 @@ export default function AnamMyraPanel({
     setMicDetail(null);
     setMuted(false);
     setCaptions([]);
+    setShowConversation(false);
+    setShowTyping(false);
     historyRef.current = [];
     processedVoiceRef.current = new Map();
     offeredMessagesRef.current = new Set();
@@ -1037,8 +1051,16 @@ export default function AnamMyraPanel({
       if (streamFailed) await stopInternal('error');
     } catch (caught) {
       if (generation === generationRef.current) {
-        const limited = (caught as { name?: unknown } | null)?.name === 'AnamUsageLimitError';
-        await stopInternal('error', limited ? 'usageLimit' : undefined);
+        const name = (caught as { name?: unknown } | null)?.name;
+        const failure: LiveError =
+          name === 'AnamAuthError'
+            ? 'signIn'
+            : name === 'AnamBusyError'
+              ? 'busy'
+              : name === 'AnamUsageLimitError'
+                ? 'usageLimit'
+                : 'unavailable';
+        await stopInternal('error', failure);
       }
     } finally {
       startingRef.current = false;
@@ -1617,74 +1639,214 @@ export default function AnamMyraPanel({
     }
   };
 
+  /** The one local guide for this page: the companion's written guide or the Myra page form. */
+  const openTextGuide = (): void => {
+    if (onTypeInstead !== undefined) {
+      onTypeInstead();
+      return;
+    }
+    const guide =
+      document.querySelector<HTMLElement>('[data-myra-text-guide]') ??
+      document.querySelector<HTMLElement>('.assistant-chat input') ??
+      document.querySelector<HTMLElement>('.myra-page textarea');
+    guide?.focus();
+  };
+
+  const micMissing = !mic.heard || !isLiveStream(mic.stream);
+  const startHint =
+    phase === 'live' || phase === 'connecting' || phase === 'stopping' || phase === 'error' || guardHeld
+      ? null
+      : micMissing
+        ? t.live.startHintMic
+        : !consented
+          ? t.live.startHintConsent
+          : null;
+  const startHintId = `${videoId}-start-hint`;
+  const listenText = [t.live.panelIntro, t.live.consent, t.live.urgentBefore].join(' ');
+  const listenBlocked = phase === 'connecting' || phase === 'live' || phase === 'stopping' || guardHeld;
+
+  const errorKind: 'signIn' | 'busy' | 'usage' | 'mic' | 'closing' | 'other' | 'unavailable' | null =
+    error === null
+      ? null
+      : error === 'signIn'
+        ? 'signIn'
+        : error === 'busy'
+          ? 'busy'
+          : error === 'usageLimit'
+            ? 'usage'
+            : error === 'micDenied' || error === 'micFailed'
+              ? 'mic'
+              : guardHeld || error === 'closing' || error === 'previousClosing'
+                ? 'closing'
+                : error === 'sendFailed' || error === 'actionUnavailable'
+                  ? 'other'
+                  : 'unavailable';
+  const errorMessage =
+    error === null || errorKind === null
+      ? ''
+      : errorKind === 'usage'
+        ? t.live.errors.usageLimit
+        : errorKind === 'signIn'
+          ? t.live.errors.signIn
+          : errorKind === 'busy'
+            ? t.live.errors.busy
+            : errorKind === 'unavailable'
+              ? t.live.errors.unavailable
+              : t.live.errors[error];
+
   return (
     <section className="anam-live" aria-label={t.live.regionLabel} data-anam-phase={phase}>
+      {/* Myra comes first: her approved portrait or live video is the welcome. */}
+      <div className="anam-live-stage" hidden={lowData && !faceOnly}>
+        <video
+          className="anam-live-video"
+          id={videoId}
+          autoPlay
+          playsInline
+          aria-label={t.live.videoLabel}
+        />
+        {phase !== 'live' ? (
+          <div className="anam-live-placeholder">
+            <img className="anam-live-placeholder-portrait" src="/myra-avatar.png" alt={t.companion.portraitLabel} />
+            <span aria-hidden="true" hidden={faceOnly}>
+              {phase === 'connecting' && t.live.placeholderConnecting}
+              {phase === 'stopping' && t.live.placeholderEnding}
+              {(phase === 'idle' || phase === 'stopped' || phase === 'error') && t.live.placeholderIdle}
+            </span>
+          </div>
+        ) : null}
+        {phase === 'live' && !showConversation && captions.length > 0 ? (
+          <div
+            className="anam-live-captions anam-live-captions-overlay"
+            aria-live="polite"
+            aria-label={t.live.captionsLabel}
+          >
+            {captions.map((caption, index) => (
+              <p
+                key={`${caption.role}-${index}`}
+                className={caption.role === 'user' ? 'anam-live-caption-user' : 'anam-live-caption-myra'}
+                lang={caption.role === 'myra' ? lang : undefined}
+              >
+                <span className="visually-hidden" lang={lang}>
+                  {caption.role === 'user' ? t.live.captionYou : t.live.captionMyra}
+                </span>
+                {caption.text}
+              </p>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      {!faceOnly && !lowData ? (
+        <div className="anam-live-intro-row">
+          <p className="anam-live-intro">{t.live.panelIntro}</p>
+          {speech.supported ? (
+            <button
+              type="button"
+              className="anam-live-listen"
+              disabled={listenBlocked}
+              onClick={() => {
+                if (speech.speaking) speech.stop();
+                else speech.speak(listenText);
+              }}
+            >
+              {t.live.listen}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Consent sits with the disclosure it answers, so the gate and Start are in
           view before the longer provider details; nothing starts without both. */}
       <div className="anam-live-gate">
-        <p className="anam-live-disclosure" hidden={faceOnly || lowData}>
-          <strong>{t.live.disclosureLead}</strong>
-          {format(t.live.disclosure, { provider: ANAM_PROVIDER_NAME })}
-        </p>
-        {t.live.voiceLanguageNote.length > 0 ? (
-          // The live persona (Dana voice) speaks English only; never imply otherwise.
-          <p className="anam-live-language-note" hidden={faceOnly || lowData}>{t.live.voiceLanguageNote}</p>
-        ) : null}
-
-        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
-          <p className="anam-live-urgent-before" hidden={faceOnly || lowData}>
-            {t.live.urgentBefore}
-          </p>
-        ) : null}
-
-        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
+        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' && phase !== 'error' ? (
           <div hidden={faceOnly || lowData}>
             <MicrophoneSetup check={mic} />
           </div>
         ) : null}
 
         {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
-          <div className="anam-live-consent" hidden={faceOnly || lowData}>
-            <input
-              id={`${videoId}-consent`}
-              type="checkbox"
-              checked={consented}
-              onChange={(event) => setConsented(event.target.checked)}
-            />
-            <label htmlFor={`${videoId}-consent`}>{t.live.consent}</label>
+          <div className="anam-live-consent-block" hidden={faceOnly || lowData}>
+            <div className="anam-live-consent">
+              <input
+                id={`${videoId}-consent`}
+                type="checkbox"
+                checked={consented}
+                onChange={(event) => setConsented(event.target.checked)}
+              />
+              <label htmlFor={`${videoId}-consent`}>{t.live.consent}</label>
+            </div>
+            <p className="anam-live-urgent-before">{t.live.urgentBefore}</p>
           </div>
         ) : null}
 
-        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' && consented && !mic.heard ? (
-          <p className="anam-mic-needed" hidden={faceOnly || lowData}>{t.live.mic.needed}</p>
-        ) : null}
-
-        <div className="anam-live-controls" hidden={lowData || (faceOnly && phase !== 'live')}>
-          {phase === 'live' ? (
-            <>
-              <button type="button" className="button-secondary" onClick={toggleMute}>
-                {muted ? t.live.unmute : t.live.mute}
-              </button>
-              <button type="button" onClick={() => void stopInternal('stopped')}>
-                {t.live.end}
-              </button>
-            </>
-          ) : (
+        {phase === 'live' ? (
+          <div className="anam-live-call-actions" hidden={faceOnly || lowData}>
             <button
               type="button"
-              onClick={() => void start()}
-              disabled={!consented || !mic.heard || !isLiveStream(mic.stream) || phase === 'connecting' || phase === 'stopping' || guardHeld}
+              className="button-secondary"
+              aria-expanded={showConversation}
+              onClick={() => setShowConversation((shown) => !shown)}
             >
-              {phase === 'connecting'
-                ? t.live.connecting
-                : phase === 'stopping'
-                  ? t.live.ending
-                  : phase === 'error' || phase === 'stopped'
-                    ? t.live.startNew
-                    : t.live.start}
+              {showConversation ? t.live.hideConversation : t.live.showConversation}
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              className="button-secondary"
+              aria-expanded={showTyping}
+              onClick={() => setShowTyping((shown) => !shown)}
+            >
+              {t.live.type}
+            </button>
+          </div>
+        ) : null}
+
+        {phase === 'live' ? (
+          <div className="anam-live-controls" hidden={lowData}>
+            <button type="button" className="button-secondary" onClick={toggleMute}>
+              {muted ? t.live.unmute : t.live.mute}
+            </button>
+            <button type="button" onClick={() => void stopInternal('stopped')}>
+              {t.live.end}
+            </button>
+          </div>
+        ) : (
+          <div className="anam-live-primary-actions" hidden={faceOnly || lowData}>
+            <div className="anam-live-start-wrap">
+              <button
+                type="button"
+                className="anam-live-start"
+                onClick={() => void start()}
+                aria-describedby={startHint === null ? undefined : startHintId}
+                disabled={
+                  !consented ||
+                  !mic.heard ||
+                  !isLiveStream(mic.stream) ||
+                  phase === 'connecting' ||
+                  phase === 'stopping' ||
+                  phase === 'error' ||
+                  guardHeld
+                }
+              >
+                {phase === 'connecting'
+                  ? t.live.connecting
+                  : phase === 'stopping'
+                    ? t.live.ending
+                    : phase === 'error' || phase === 'stopped'
+                      ? t.live.startNew
+                      : t.live.start}
+              </button>
+              {startHint !== null ? (
+                <p id={startHintId} className="anam-live-start-hint">
+                  {startHint}
+                </p>
+              ) : null}
+            </div>
+            <button type="button" className="button-secondary anam-live-type-instead" onClick={openTextGuide}>
+              {t.live.typeInstead}
+            </button>
+          </div>
+        )}
 
         <p className="anam-live-status" role="status" aria-live="polite" hidden={faceOnly || (lowData && phase === 'idle')}>
           {phase === 'idle' && t.live.statusIdle}
@@ -1705,7 +1867,6 @@ export default function AnamMyraPanel({
                           reason: providerReason === null ? '' : format(t.live.providerSaid, { reason: providerReason }),
                         })
                       : t.live.statusStopped)}
-          {phase === 'error' && (guardHeld ? t.live.statusClosing : t.live.statusUnavailable)}
         </p>
 
         {phase === 'live' ? (
@@ -1760,41 +1921,63 @@ export default function AnamMyraPanel({
         ) : null}
 
         {error !== null ? (
-          <p role="alert" className="anam-live-error">
-            {t.live.errors[error]}
-            {error === 'micFailed' && micDetail !== null ? <> ({micDetail})</> : null}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="anam-live-stage" hidden={lowData && !faceOnly}>
-        <video
-          className="anam-live-video"
-          id={videoId}
-          autoPlay
-          playsInline
-          aria-label={t.live.videoLabel}
-        />
-        {phase !== 'live' ? (
-          <div className="anam-live-placeholder">
-            <img className="anam-live-placeholder-portrait" src="/myra-avatar.png" alt={t.companion.portraitLabel} />
-            <span aria-hidden="true" hidden={faceOnly}>
-              {phase === 'connecting' && t.live.placeholderConnecting}
-              {phase === 'stopping' && t.live.placeholderEnding}
-              {(phase === 'idle' || phase === 'stopped' || phase === 'error') && t.live.placeholderIdle}
-            </span>
+          <div role="alert" className="anam-live-error" data-error-kind={errorKind ?? 'unavailable'}>
+            <p>
+              {errorMessage}
+              {error === 'micFailed' && micDetail !== null ? ` (${micDetail})` : null}
+            </p>
+            <div className="anam-live-error-actions">
+              {errorKind === 'signIn' ? (
+                <button type="button" onClick={() => window.location.assign('/account')}>
+                  {t.live.errors.signInAction}
+                </button>
+              ) : null}
+              {errorKind === 'busy' || errorKind === 'unavailable' ? (
+                <button type="button" onClick={() => void start()}>
+                  {t.live.mic.retry}
+                </button>
+              ) : null}
+              {errorKind === 'mic' ? (
+                <button
+                  type="button"
+                  className="anam-mic-link"
+                  aria-expanded={micHelpOpen}
+                  onClick={() => setMicHelpOpen((open) => !open)}
+                >
+                  {t.live.mic.howToAllow}
+                </button>
+              ) : null}
+              {errorKind !== 'other' ? (
+                <button type="button" className="button-secondary" onClick={openTextGuide}>
+                  {t.live.typeInstead}
+                </button>
+              ) : null}
+            </div>
+            {errorKind === 'mic' && micHelpOpen ? (
+              <p className="anam-live-error-help">{t.live.mic.errors.denied}</p>
+            ) : null}
           </div>
         ) : null}
       </div>
 
-      <details className="anam-live-details" open={phase !== 'live'} hidden={faceOnly || lowData}>
+      <details className="anam-live-details" hidden={faceOnly || lowData}>
         <summary>{t.live.detailsHeading}</summary>
+        <p>{t.live.detailsAiLegal}</p>
         <p>{t.live.detailsSummary}</p>
         <ul>
           {t.live.detailsItems.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
+        <p>{t.live.detailsMic}</p>
+        <p>{t.live.detailsSession}</p>
+        <p>{t.live.detailsSynthetic}</p>
+        <p>{t.live.detailsCompanion}</p>
+        <p>{t.live.detailsLocalGuide}</p>
+        {t.live.voiceLanguageNote.length > 0 ? (
+          // The live persona (Dana voice) speaks English only; never imply otherwise.
+          <p className="anam-live-language-note">{t.live.voiceLanguageNote}</p>
+        ) : null}
         {/* Anam's policies are published in English; hrefLang says so. */}
         <p>
           {t.live.policiesBefore}
@@ -1814,7 +1997,7 @@ export default function AnamMyraPanel({
       </details>
 
       {phase === 'live' ? (
-        <form className="anam-live-text" aria-label={t.live.textFormLabel} onSubmit={sendText} hidden={faceOnly}>
+        <form className="anam-live-text" aria-label={t.live.textFormLabel} onSubmit={sendText} hidden={faceOnly || !showTyping}>
           <label htmlFor={`${videoId}-text`}>{t.live.textLabel}</label>
           <div className="anam-live-text-row">
             <input
@@ -1958,9 +2141,15 @@ export default function AnamMyraPanel({
         </p>
       ) : null}
 
-      {captions.length > 0 ? (
+      {captions.length > 0 && !(phase === 'live' && !showConversation) ? (
         <>
-          <div className="anam-live-captions" aria-live="polite" aria-label={t.live.captionsLabel} hidden={faceOnly && phase !== 'live'}>
+          <div
+            className={`anam-live-captions${phase === 'live' ? ' anam-live-conversation' : ''}`}
+            aria-live="polite"
+            aria-label={t.live.captionsLabel}
+            hidden={faceOnly && phase !== 'live'}
+            style={phase === 'live' ? { maxHeight: '12rem', overflowY: 'auto' } : undefined}
+          >
             {captions.map((caption, index) => (
               // Myra is asked to answer in the app's language; what the user typed or said is shown as given.
               <p
@@ -1982,13 +2171,6 @@ export default function AnamMyraPanel({
           ) : null}
         </>
       ) : null}
-
-      <p className="anam-live-limits" hidden={faceOnly || lowData}>
-        <strong>{t.live.limitsTextLead}</strong>
-        {t.live.limitsText}
-        <strong>{t.live.limitsLiveLead}</strong>
-        {t.live.limitsLive}
-      </p>
     </section>
   );
 }

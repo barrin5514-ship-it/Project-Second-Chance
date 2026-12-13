@@ -59,7 +59,7 @@ async function startAndFailMicrophone(browserMessage: string): Promise<void> {
   const user = userEvent.setup();
   render(<AnamMyraPanel />);
   await user.click(screen.getByRole('checkbox'));
-  await user.click(screen.getByRole('button', { name: 'Start live conversation' }));
+  await user.click(screen.getByRole('button', { name: 'Start conversation' }));
   await waitFor(() => expect(sdk.client.streamToVideoElement).toHaveBeenCalled());
   await act(async () => {
     sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -80,8 +80,8 @@ describe('live Myra microphone failures', () => {
 
   it('keeps the approved wording for a real permission refusal', async () => {
     await startAndFailMicrophone('Permission denied');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Microphone permission was denied. You can still use the text guide below.',
-    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(en.live.errors.micDenied);
+    expect(alert).toHaveTextContent(en.live.mic.howToAllow);
   });
 });

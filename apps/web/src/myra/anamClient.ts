@@ -28,6 +28,22 @@ export class AnamUsageLimitError extends Error {
   }
 }
 
+/** The sign-in has ended (401/403), or the bootstrap that proves it failed. */
+export class AnamAuthError extends Error {
+  constructor() {
+    super('Live avatar sign-in required');
+    this.name = 'AnamAuthError';
+  }
+}
+
+/** A previous live call is still closing (409); waiting and trying again can help. */
+export class AnamBusyError extends Error {
+  constructor() {
+    super('Previous live call still closing');
+    this.name = 'AnamBusyError';
+  }
+}
+
 async function readJson(response: Response): Promise<Record<string, unknown> | null> {
   try {
     const value: unknown = await response.json();
@@ -50,7 +66,7 @@ export async function requestAnamToken(fetchImpl: typeof fetch = fetch): Promise
   });
   const bootstrapBody = await readJson(bootstrap);
   const csrf = typeof bootstrapBody?.['csrfToken'] === 'string' ? bootstrapBody['csrfToken'] : '';
-  if (!bootstrap.ok || csrf.length === 0) throw new AnamUnavailableError();
+  if (!bootstrap.ok || csrf.length === 0) throw new AnamAuthError();
 
   const minted = await fetchImpl(TOKEN_PATH, {
     method: 'POST',
@@ -64,6 +80,8 @@ export async function requestAnamToken(fetchImpl: typeof fetch = fetch): Promise
     body: JSON.stringify({}),
   });
   const mintedBody = await readJson(minted);
+  if (minted.status === 401 || minted.status === 403) throw new AnamAuthError();
+  if (minted.status === 409) throw new AnamBusyError();
   if (minted.status === 429 && mintedBody?.['error'] === 'usage-limit') throw new AnamUsageLimitError();
   const token = typeof mintedBody?.['token'] === 'string' ? mintedBody['token'] : '';
   const attemptId = typeof mintedBody?.['attemptId'] === 'string' ? mintedBody['attemptId'] : '';

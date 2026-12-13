@@ -52,6 +52,31 @@
   color: var(--psc-muted, #4b5a6e);
 }
 
+/* R10: the switch is one line; its long description is behind a small "?". */
+.anam-assist-help {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.anam-assist-help summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1px solid #b8893f;
+  border-radius: 50%;
+  background: #fffdf8;
+  color: #27364a;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.anam-assist-help summary::-webkit-details-marker {
+  display: none;
+}
+
 .anam-assist-pointing {
   margin: 0;
   font-size: 0.85rem;

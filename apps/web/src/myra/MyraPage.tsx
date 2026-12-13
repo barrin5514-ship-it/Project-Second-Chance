@@ -546,7 +546,12 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
             </div>
           </>
         ) : (
-          <AnamMyraPanel />
+          <AnamMyraPanel
+            onTypeInstead={() => {
+              chooseMode('guidance');
+              queryRef.current?.focus();
+            }}
+          />
         )}
         <p className="dash-sidebar-note">{copy.anamNote}</p>
         {conversation !== undefined ? (

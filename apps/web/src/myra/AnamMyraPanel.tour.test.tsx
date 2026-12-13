@@ -132,7 +132,7 @@ afterEach(() => {
 
 async function goLive(): Promise<ReturnType<typeof render>> {
   const view = render(<AnamMyraPanel />);
-  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
   fireEvent.click(screen.getByRole('button', { name: en.live.start }));
   await act(async () => {
     await Promise.resolve();
@@ -421,7 +421,7 @@ describe('the tour never outlives the session or the person’s safety', () => {
       fireEvent.click(screen.getByRole('button', { name: en.live.end }));
     });
     sdk.client.reset();
-    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
     fireEvent.click(screen.getByRole('button', { name: en.live.startNew }));
     await act(async () => {
       await Promise.resolve();

@@ -81,6 +81,228 @@
   line-height: 1.45;
 }
 
+/* The short line under her face, and the browser read-aloud beside it. */
+.anam-live-intro-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.anam-live-intro {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #27364a;
+}
+
+.anam-live-listen {
+  flex: none;
+  min-height: 2.4rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #b8893f;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #27364a;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.anam-live-listen:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Start and Type instead, with the missing-step hint beside Start. */
+.anam-live-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.anam-live-start-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.anam-live-start {
+  min-height: 2.9rem;
+  padding: 0.6rem 1.2rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.anam-live-start-hint {
+  margin: 0;
+  color: #5a4315;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.anam-live-type-instead {
+  min-height: 2.9rem;
+  padding: 0.55rem 1rem;
+}
+
+.anam-live-consent-block {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.anam-live-urgent-before {
+  margin: 0;
+  color: #7a1515;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.anam-live-call-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* R10: one clipped caption line on the video; the full conversation opens on request. */
+.anam-live-captions-overlay {
+  position: absolute;
+  left: 0.4rem;
+  right: 0.4rem;
+  bottom: 0;
+  z-index: 2;
+  max-height: 2.9rem;
+  overflow: hidden;
+  padding: 0.25rem 0.45rem;
+  border: 0;
+  border-radius: 0.35rem 0.35rem 0 0;
+  background: rgba(15, 36, 64, 0.86);
+  color: #fff;
+}
+
+.anam-live-captions-overlay p {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.anam-live-captions-overlay p:not(:last-child) {
+  display: none;
+}
+
+.anam-live-conversation {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.anam-live-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
+.anam-live-error-help {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Simple microphone controls (R5): one status line, icon plus words. */
+.anam-mic-setup {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.anam-mic-ready {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.anam-mic-status {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #27364a;
+}
+
+.anam-mic-meter {
+  width: 100%;
+  max-width: 320px;
+  height: 12px;
+  margin: 0.1rem 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e5e7eb;
+}
+
+.anam-mic-meter-fill {
+  height: 100%;
+  background: #b45309;
+  transition: width 80ms linear;
+}
+
+.anam-mic-meter-fill[data-heard='true'] {
+  background: #15803d;
+}
+
+.anam-mic-link {
+  min-height: 2rem;
+  padding: 0.1rem 0;
+  border: 0;
+  background: transparent;
+  color: #1f5d7a;
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.anam-mic-error {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.anam-mic-error p[role='alert'] {
+  margin: 0;
+  color: #7a1515;
+  font-weight: 600;
+}
+
+.anam-mic-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.anam-mic-help {
+  color: #4b5a6e;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.anam-mic-help p {
+  margin: 0.2rem 0;
+}
+
+.anam-mic-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .anam-live-details summary {
   cursor: pointer;
   font-weight: 700;

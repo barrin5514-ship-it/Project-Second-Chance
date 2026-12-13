@@ -90,7 +90,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function goLive(consent = /I agree to a live Anam avatar session/i, start = en.live.start): Promise<void> {
+async function goLive(consent = /I agree to a live video call/i, start = en.live.start): Promise<void> {
   render(<AnamMyraPanel />);
   fireEvent.click(screen.getByRole('checkbox', { name: consent }));
   fireEvent.click(screen.getByRole('button', { name: start }));
@@ -121,8 +121,8 @@ describe('before a live call', () => {
     render(<AnamMyraPanel />);
 
     expect(screen.getByText(en.live.urgentBefore)).toBeInTheDocument();
-    expect(en.live.urgentBefore).toMatch(/sent to Anam/);
     expect(en.live.urgentBefore).toMatch(/Urgent help/);
+    expect(en.live.consent).toMatch(/Anam, an outside company, receives my voice/);
   });
 
   it('tells Myra, not only the phrase check, to ask for no details', async () => {
@@ -183,13 +183,14 @@ describe('something urgent said aloud', () => {
 
   it('speaks Spanish when Spanish is chosen', async () => {
     act(() => setLanguage('es'));
-    await goLive(/Acepto una sesión/i, es.live.start);
+    await goLive(/Acepto una videollamada en vivo/i, es.live.start);
 
     await say('u1', 'Mi esposo me pega');
 
     expect(screen.getByText(es.live.pausedSpoken)).toBeInTheDocument();
     expect(es.live.pausedSpoken).toMatch(/no lo retira/);
-    expect(es.live.urgentBefore).toMatch(/Anam/);
+    expect(es.live.urgentBefore).toMatch(/Ayuda urgente/);
+    expect(es.live.consent).toMatch(/Anam, una empresa externa, recibe mi voz/);
   });
 });
 
@@ -247,7 +248,7 @@ describe('the urgent notice stays true', () => {
 
   it('in Spanish too', async () => {
     act(() => setLanguage('es'));
-    await goLive(/Acepto una sesión/i, es.live.start);
+    await goLive(/Acepto una videollamada en vivo/i, es.live.start);
     await say('u1', 'Mi esposo me pega');
 
     fireEvent.click(screen.getByRole('button', { name: es.live.unmute }));
@@ -446,9 +447,9 @@ describe('every end of a call points to the text guide', () => {
     });
     await pass(11);
 
-    const status = document.querySelector('.anam-live-status');
-    expect(status).toHaveTextContent('Live session may still be closing. Reload before starting again.');
-    expect(status).toHaveTextContent('The text guide below remains available.');
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(/may still be closing/i);
+    expect(alert).toHaveTextContent(/Reload the page before starting another live session/);
   });
 
   it('in Spanish too', () => {
@@ -477,7 +478,7 @@ describe('a call ended while Myra is minimised', () => {
   async function goLiveThenMinimise(): Promise<void> {
     render(<MyraCompanionHost />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
     fireEvent.click(screen.getByRole('button', { name: en.live.start }));
     await act(async () => {
       await Promise.resolve();
@@ -557,7 +558,7 @@ describe('when the microphone cannot be paused', () => {
 
   it('says the same in Spanish', async () => {
     act(() => setLanguage('es'));
-    await goLive(/Acepto una sesión/i, es.live.start);
+    await goLive(/Acepto una videollamada en vivo/i, es.live.start);
     cannotMute();
 
     await say('u1', 'Mi esposo me pega');
@@ -618,7 +619,7 @@ describe('a call ended by choosing text only', () => {
   async function goLiveInCompanion(): Promise<void> {
     render(<MyraCompanionHost />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
     fireEvent.click(screen.getByRole('button', { name: en.live.start }));
     await act(async () => {
       await Promise.resolve();

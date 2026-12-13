@@ -49,10 +49,10 @@ test.describe('Myra introduction after sign-up', () => {
     const live = watchLiveRequests(page);
     await createAccount(page, uniqueEmail('intro-meet'));
     await page.getByRole('button', { name: 'Meet Myra' }).click();
-    const consent = page.getByRole('checkbox', { name: /i agree to a live anam avatar session/i });
+    const consent = page.getByRole('checkbox', { name: /i agree to a live video call/i });
     await expect(consent).toBeVisible();
     await expect(consent).not.toBeChecked();
-    await expect(page.getByRole('button', { name: 'Start live conversation' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Start conversation' })).toBeDisabled();
     expect(live).toEqual([]);
   });
 

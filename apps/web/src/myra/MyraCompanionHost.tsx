@@ -464,10 +464,13 @@ const MyraCompanionHost = forwardRef<
                 onEndedFaceOnly={showEnding}
                 onLeftBehind={onLeftBehind}
                 microphoneMayBeOpen={microphoneMayBeOpen}
+                onTypeInstead={() => {
+                  setExpanded(true);
+                  setTyping(true);
+                }}
               />
             </div>
             <div className="myra-companion-extra" hidden={!expanded}>
-              <p className="myra-site-dock-note">{t.companion.note}</p>
               <p className="myra-companion-replay">
                 <a href="/dashboard?welcome=1">{t.myraIntro.replay}</a>
               </p>

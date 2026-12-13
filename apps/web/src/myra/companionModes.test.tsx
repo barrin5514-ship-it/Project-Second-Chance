@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 const open = () => userEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
-const startButton = () => screen.queryByRole('button', { name: 'Start live conversation' });
+const startButton = () => screen.queryByRole('button', { name: 'Start conversation' });
 
 describe('Myra companion states', () => {
   it('stands by without contacting the avatar service', async () => {

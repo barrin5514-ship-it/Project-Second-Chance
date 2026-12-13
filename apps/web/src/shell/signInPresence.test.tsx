@@ -69,8 +69,8 @@ describe('before sign-in', () => {
     window.history.replaceState(null, '', '/account');
     render(<AppShell renderPage={pages} />);
     await waitFor(() => expect(companion()).not.toBeVisible());
-    expect(screen.queryByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Start live conversation' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /I agree to a live video call/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start conversation' })).not.toBeInTheDocument();
     nothingBillable();
   });
 
@@ -80,7 +80,7 @@ describe('before sign-in', () => {
       window.history.replaceState(null, '', '/');
       const { unmount } = render(<AppShell renderPage={pages} />);
       expect(companion()).not.toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Start live conversation' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Start conversation' })).not.toBeInTheDocument();
       unmount();
     }
     nothingBillable();

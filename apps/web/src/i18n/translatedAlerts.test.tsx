@@ -91,18 +91,21 @@ afterEach(() => {
 });
 
 const ES = {
+  signIn: 'Su sesión terminó. Inicie sesión de nuevo para hablar con Myra.',
+  busy: 'Una llamada anterior aún se está cerrando. Espere un minuto y vuelva a intentarlo.',
+  signInAction: 'Iniciar sesión',
   startFailed: 'El avatar en vivo no se inició. La guía de texto de abajo sigue funcionando.',
   closing:
-    'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra sesión en vivo.',
-  unavailable: 'El avatar en vivo no está disponible en este momento. La guía de texto de abajo sigue funcionando.',
+    'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra sesión en vivo. La guía de texto de abajo sigue disponible.',
+  unavailable: 'El video en vivo de Myra no está disponible ahora.',
   previousClosing: 'La sesión en vivo anterior aún se está cerrando. Recargue la página antes de iniciar otra.',
   connectTimeout: 'El avatar en vivo no se conectó a tiempo. La guía de texto de abajo sigue funcionando.',
-  micDenied: 'Se denegó el permiso para el micrófono. Aún puede usar la guía de texto de abajo.',
-  micFailed:
-    'Myra no pudo usar su micrófono, aunque su navegador lo permite. Cierre otras aplicaciones que puedan estar usando el micrófono, recargue la página e inicie de nuevo. La guía de texto de abajo sigue funcionando.',
+  micDenied: 'El micrófono está bloqueado, así que el video en vivo no puede iniciarse.',
+  micFailed: 'Myra no pudo usar su micrófono.',
   sendFailed: 'No se pudo enviar ese texto al avatar en vivo. Inténtelo de nuevo o use la guía de texto de abajo.',
   actionUnavailable: 'Esa acción no estaba disponible en esta página. No se cambió nada.',
-  usageLimit: 'Los minutos en vivo asignados a esta aplicación se agotaron por ahora. La guía de texto de abajo sigue funcionando.',
+  usageLimit:
+    'Las llamadas en vivo no están disponibles ahora porque se usaron los minutos de hoy. Puede escribir en su lugar.',
 };
 
 async function startLive(startLabel: string, established = true): Promise<ReturnType<typeof userEvent.setup>> {
@@ -122,21 +125,25 @@ async function startLive(startLabel: string, established = true): Promise<Return
   return user;
 }
 
-const START_ES = 'Iniciar la conversación en vivo';
+const START_ES = 'Iniciar conversación';
 
 describe('live Myra panel alerts in Spanish', () => {
   it('has a Spanish message for every live alert, and the English ones are unchanged', () => {
     expect(es.live.errors).toEqual(ES);
     expect(en.live.errors).toEqual({
+      signIn: 'Your sign-in has ended. Sign in again to talk with Myra.',
+      busy: 'A previous call is still closing. Wait a minute, then try again.',
+      signInAction: 'Sign in',
       startFailed: 'The live avatar did not start. The text guide below still works.',
-      closing: 'The live session may still be closing. Reload the page before starting another live session.',
-      unavailable: 'The live avatar is unavailable right now. The text guide below still works.',
+      closing:
+        'The live session may still be closing. Reload the page before starting another live session. The text guide below remains available.',
+      unavailable: "Myra's live video is not available right now.",
       previousClosing: 'The previous live session is still closing. Reload the page before starting another one.',
       connectTimeout: 'The live avatar did not connect in time. The text guide below still works.',
-      micDenied: 'Microphone permission was denied. You can still use the text guide below.',
-      micFailed:
-        'Myra could not use your microphone, although your browser allows it. Close other apps that may be using the microphone, reload the page and start again. The text guide below still works.',
-      usageLimit: 'The live minutes set for this app are used up for now. The text guide below still works.',
+      micDenied: 'The microphone is blocked, so the live video cannot start.',
+      micFailed: 'Myra could not use your microphone.',
+      usageLimit:
+        'Live calls are not available right now because the minutes for today are used up. You can type instead.',
       sendFailed: 'That text could not be sent to the live avatar. Try again or use the text guide below.',
       actionUnavailable: 'That action was not available on this page. Nothing was changed.',
     });
@@ -177,7 +184,7 @@ describe('live Myra panel alerts in Spanish', () => {
     await act(async () => {
       vi.advanceTimersByTime(25_000);
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(ES.connectTimeout);
+    expect(await screen.findByRole('alert')).toHaveTextContent(ES.unavailable);
   });
 
   it('says the live avatar did not start when a timed-out startup settles, in Spanish', async () => {
@@ -196,7 +203,7 @@ describe('live Myra panel alerts in Spanish', () => {
     await act(async () => {
       finishStart();
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(ES.startFailed);
+    expect(await screen.findByRole('alert')).toHaveTextContent(ES.unavailable);
   });
 
   it('says typed text could not be sent, in Spanish', async () => {
@@ -205,6 +212,7 @@ describe('live Myra panel alerts in Spanish', () => {
     sdk.client.sendUserMessage.mockImplementation(() => {
       throw new Error('send failed');
     });
+    await user.click(screen.getByRole('button', { name: 'Escribir' }));
     await user.type(screen.getByLabelText('Escríbale a Myra en lugar de hablar'), 'Hola');
     await user.click(screen.getByRole('button', { name: 'Enviar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(ES.sendFailed);
@@ -250,17 +258,17 @@ describe('live Myra panel alerts in Spanish', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(ES.micDenied);
     act(() => setLanguage('en'));
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Microphone permission was denied. You can still use the text guide below.',
+      'The microphone is blocked, so the live video cannot start.',
     );
   });
 
   it('keeps the approved English alert by default', async () => {
-    await startLive('Start live conversation');
+    await startLive('Start conversation');
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.MIC_PERMISSION_DENIED);
     });
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Microphone permission was denied. You can still use the text guide below.',
+      'The microphone is blocked, so the live video cannot start.',
     );
   });
 });

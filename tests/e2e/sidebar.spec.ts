@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from './fixtures';
+import { test, expect, startLiveAttempt, type Locator, type Page } from './fixtures';
 
 /**
  * The desktop navigation column on the dashboard: navy to the bottom of the
@@ -188,8 +188,7 @@ test.describe('when the Myra tile grows to show a failed call', () => {
     // The suite runs with no provider key, so starting a call fails locally.
     await open(page, '/dashboard/privacy');
     await page.getByRole('button', { name: 'Ask Myra' }).click();
-    await page.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }).check();
-    await page.getByRole('button', { name: 'Start live conversation' }).click();
+    await startLiveAttempt(page.locator('[data-myra-companion]'));
     await expect(page.locator('.anam-live-error')).toBeVisible({ timeout: 20_000 });
     await page.getByRole('button', { name: 'Minimise Myra' }).click();
     await expectColumnToTheBottom(page, 700);

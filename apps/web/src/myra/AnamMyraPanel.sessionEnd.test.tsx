@@ -71,7 +71,7 @@ afterEach(() => {
 async function goLive(faceOnly = false): Promise<ReturnType<typeof render>> {
   const view = render(<AnamMyraPanel faceOnly={faceOnly} />);
   if (faceOnly) view.rerender(<AnamMyraPanel faceOnly={false} />);
-  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
   fireEvent.click(screen.getByRole('button', { name: en.live.start }));
   await act(async () => {
     await Promise.resolve();
@@ -181,7 +181,7 @@ describe('a remote close releases the SDK', () => {
 
     // The teardown is still in flight: even with consent ticked, Start is held
     // and nothing claims it is over.
-    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
     expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
     expect(screen.queryByRole('alert')).toBeNull();
 
@@ -190,7 +190,7 @@ describe('a remote close releases the SDK', () => {
       await vi.advanceTimersByTimeAsync(10_001);
     });
     expect(screen.getByRole('alert')).toHaveTextContent(en.live.errors.closing);
-    expect(screen.getByText(en.live.statusClosing)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
     sdk.client.stopStreaming.mockImplementation(() => Promise.resolve());
@@ -211,7 +211,7 @@ describe('a fast double Start', () => {
       }),
     );
     render(<AnamMyraPanel />);
-    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
     const start = screen.getByRole('button', { name: en.live.start });
 
     await act(async () => {
@@ -242,7 +242,7 @@ describe('a stop while the start token is in flight', () => {
       }),
     );
     const view = render(<AnamMyraPanel />);
-    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
     fireEvent.click(screen.getByRole('button', { name: en.live.start }));
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
 

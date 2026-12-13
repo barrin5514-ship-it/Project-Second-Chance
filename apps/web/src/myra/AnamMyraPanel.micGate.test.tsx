@@ -75,11 +75,12 @@ describe('live Myra needs a verified microphone first', () => {
   it('keeps Start unavailable until the voice is heard and consent is given, then hands Myra that microphone', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<AnamMyraPanel microphoneDeps={deps} />);
-    const start = screen.getByRole('button', { name: 'Start live conversation' });
+    const start = screen.getByRole('button', { name: 'Start conversation' });
+    expect(start).toHaveAccessibleDescription('First turn on your microphone.');
     await user.click(screen.getByRole('checkbox'));
     expect(start).toBeDisabled();
 
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
     await act(async () => {
       vi.advanceTimersByTime(300);
     });
@@ -105,12 +106,12 @@ describe('live Myra needs a verified microphone first', () => {
     anam.requestAnamToken.mockClear();
     render(<AnamMyraPanel microphoneDeps={deps} />);
     await user.click(screen.getByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
     level = 0.5;
     await act(async () => {
       vi.advanceTimersByTime(300);
     });
-    await user.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await user.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.client.streamToVideoElement).toHaveBeenCalled());
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -131,7 +132,7 @@ describe('live Myra needs a verified microphone first', () => {
     expect(again).toBeDisabled();
     await user.click(again);
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: en.live.mic.enable })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.live.mic.turnOn })).toBeInTheDocument();
     vi.useRealTimers();
   });
 
@@ -143,12 +144,12 @@ describe('live Myra needs a verified microphone first', () => {
     sdk.createClient.mockClear();
     render(<AnamMyraPanel microphoneDeps={deps} />);
     await user.click(screen.getByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
     level = 0.5;
     await act(async () => {
       vi.advanceTimersByTime(300);
     });
-    const startButton = screen.getByRole('button', { name: 'Start live conversation' });
+    const startButton = screen.getByRole('button', { name: 'Start conversation' });
     expect(startButton).toBeEnabled();
 
     track.readyState = 'ended';
@@ -172,12 +173,12 @@ describe('live Myra needs a verified microphone first', () => {
 
     // First call: enable, be heard, consent and Start.
     await user.click(screen.getByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
     level = 0.5;
     await act(async () => {
       vi.advanceTimersByTime(300);
     });
-    await user.click(screen.getByRole('button', { name: 'Start live conversation' }));
+    await user.click(screen.getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.client.streamToVideoElement).toHaveBeenCalled());
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
@@ -191,14 +192,14 @@ describe('live Myra needs a verified microphone first', () => {
       sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION');
       vi.advanceTimersByTime(300);
     });
-    expect(screen.getByRole('button', { name: en.live.mic.enable })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.live.mic.turnOn })).toBeInTheDocument();
 
     // Enable a fresh microphone, hear the voice again, tick consent and Start.
     vi.mocked(deps.mediaDevices!.getUserMedia).mockImplementationOnce(async () => {
       track.readyState = 'live';
       return stream;
     });
-    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
     level = 0.5;
     await act(async () => {
       vi.advanceTimersByTime(300);

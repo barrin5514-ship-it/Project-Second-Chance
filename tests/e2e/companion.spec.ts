@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from './fixtures';
+import { test, expect, startLiveAttempt, type Locator, type Page } from './fixtures';
 
 /**
  * Myra video companion layout and focus in a real browser. No provider is
@@ -246,8 +246,7 @@ test.describe('Myra tile carrying a warning or live controls', () => {
       // She docks once the dashboard has registered its place for her.
       if (path === '/dashboard') await expect(host).toHaveAttribute('data-layout', 'docked');
       await toggle.click();
-      await host.getByRole('checkbox').check();
-      await host.locator('.anam-live-controls button').click();
+      await startLiveAttempt(host);
       const warning = host.getByRole('alert');
       await expect(warning).toBeVisible();
       await toggle.click();

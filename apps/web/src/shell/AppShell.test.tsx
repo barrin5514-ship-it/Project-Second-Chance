@@ -139,8 +139,8 @@ async function expand(user = userEvent.setup()): Promise<void> {
 
 async function startLiveSession(user = userEvent.setup()): Promise<void> {
   await expand(user);
-  await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
-  await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+  await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }));
+  await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
   await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
   act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
   await waitFor(() => expect(livePanel()).toHaveAttribute('data-anam-phase', 'live'));
@@ -474,8 +474,8 @@ describe('the /myra page inside the shell', () => {
     expect(companion()).toHaveAttribute('data-state', 'expanded');
     expect(companion().contains(document.activeElement)).toBe(true);
 
-    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
-    await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }));
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
     await waitFor(() => expect(livePanel()).toHaveAttribute('data-anam-phase', 'live'));
@@ -540,7 +540,7 @@ describe('Myra video companion presentation', () => {
     render(<AppShell renderPage={testPages} />);
     await expand(user);
     const panel = livePanel();
-    const consent = within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i });
+    const consent = within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i });
     await user.click(consent);
     expect(consent).toBeChecked();
 
@@ -550,7 +550,7 @@ describe('Myra video companion presentation', () => {
 
     expect(companion()).toHaveAttribute('data-state', 'expanded');
     expect(livePanel()).toBe(panel);
-    expect(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i })).toBe(consent);
+    expect(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i })).toBe(consent);
     expect(consent).toBeChecked();
   });
 
@@ -632,8 +632,8 @@ describe('Myra video companion presentation', () => {
     const user = userEvent.setup();
     render(<AppShell renderPage={pagesWithDock} />);
     await expand(user);
-    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
-    await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }));
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
     await waitFor(() => expect(livePanel()).toHaveAttribute('data-anam-phase', 'live'));
@@ -667,14 +667,14 @@ describe('Myra video companion presentation', () => {
     expect(toggle).toHaveAccessibleName(/minimi[sz]e myra/i);
 
     // Escape minimises from inside the companion and returns focus to the toggle.
-    within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }).focus();
+    within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }).focus();
     await user.keyboard('{Escape}');
     expect(companion()).toHaveAttribute('data-state', 'minimised');
     expect(toggle).toHaveFocus();
 
     await user.keyboard('{Enter}');
-    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live Anam avatar session/i }));
-    await user.click(within(companion()).getByRole('button', { name: 'Start live conversation' }));
+    await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }));
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
     act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
     act(() =>

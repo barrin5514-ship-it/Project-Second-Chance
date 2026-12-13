@@ -281,6 +281,15 @@ export const en = {
     addToDraftDescription: 'Add these words to your draft',
     openDraftDescription: 'Open Document assistance to start a draft',
     statusIdle: 'Ready when you are. Nothing is listening until you press Start.',
+    panelIntro: 'Talk with Myra, an AI guide. Legal information, not legal advice.',
+    listen: '🔊 Listen',
+    typeInstead: 'Type instead',
+    type: 'Type',
+    showConversation: 'Show conversation',
+    hideConversation: 'Hide conversation',
+    assistHelp: 'What the guidance switch allows',
+    startHintMic: 'First turn on your microphone.',
+    startHintConsent: 'First tick the box above.',
     statusConnecting: 'Connecting the live avatar and requesting microphone permission...',
     statusLive: 'Live. {mic}',
     /** Read by a timer, which screen readers do not announce every second. */
@@ -316,8 +325,8 @@ export const en = {
     statusClosing: 'Live session may still be closing. Reload before starting again. The text guide below remains available.',
     statusUnavailable: 'Live avatar unavailable. The text guide below remains available.',
     consent:
-      'I agree to a live Anam avatar session. I understand that Anam receives my microphone audio and typed messages to create Myra’s voice and animated face; my camera stays off; this is an AI, not a person; I will use synthetic information only and will not enter real personal or legal information; and I can end the session at any time.',
-    start: 'Start live conversation',
+      'I agree to a live video call. Anam, an outside company, receives my voice and typed messages to create Myra. Myra is an AI, not a person. I will use made-up information only, and I can end the call at any time.',
+    start: 'Start conversation',
     startNew: 'Start a new live session',
     continueButton: 'Continue with Myra',
     continueHeading: 'Continue with Myra',
@@ -336,7 +345,7 @@ export const en = {
     mute: 'Mute microphone',
     unmute: 'Unmute microphone',
     urgentBefore:
-      "Your speech is sent to Anam, an outside company. For danger, abuse or anything about a child, use Urgent help at the top of the screen instead of a live call.",
+      'In danger, or about a child? Use Urgent help at the top instead.',
     pausedSpoken:
       "Your microphone is off. What you already said was sent to Anam; turning the microphone off does not take it back. Urgent help is at the top of the screen. You can turn the microphone back on when you choose.",
     pausedTyped:
@@ -361,7 +370,16 @@ export const en = {
     placeholderConnecting: 'Connecting live Myra...',
     placeholderEnding: 'Ending live conversation...',
     placeholderIdle: 'Live Myra is ready when you are',
-    detailsHeading: 'What Anam receives and keeps',
+    detailsHeading: 'Privacy and details',
+    detailsAiLegal: 'Myra is an AI guide. This is legal information, not legal advice.',
+    detailsSynthetic: 'This is a synthetic demonstration. Use made-up information only.',
+    detailsMic:
+      'Your microphone turns on only when you press Turn on microphone; that check stays in your browser. Anam receives your audio only after you tick the box and press Start conversation.',
+    detailsSession: 'Each live conversation lasts up to 4 minutes 30 seconds.',
+    detailsCompanion:
+      'The live avatar is optional. It stays connected while you move between pages; minimising does not end it. Use End live conversation to stop it.',
+    detailsLocalGuide:
+      'The written guide on this page is local: it uses pre-written or simulated answers, cannot see your case or documents, and does not contact Anam.',
     /** Must match ANAM_PLAIN_LANGUAGE_SUMMARY in myra/anamDisclosure.ts. */
     detailsSummary:
       "When you start a live conversation, Anam receives your microphone audio and any typed messages so it can create Myra's voice and animated face. Your camera stays off. This app asks Anam to turn off session recording and transcripts, but that is not Anam's Zero Data Retention. Anam says it may still keep the rest of the session report, analytics and operational data. Anam's Privacy Policy and Terms of Service apply.",
@@ -431,18 +449,18 @@ export const en = {
       ' only starts if you tick the box and press Start. Ending the live session stops new audio and closes the connection, but it cannot erase information Anam already received. Do not share real personal information.',
     /** Microphone setup before a live session (owner directive 2026-12-13). Nothing here contacts Anam. */
     mic: {
-      heading: 'Microphone check',
-      intro:
-        'Check your microphone before talking to Myra. This check stays in your browser: nothing is sent to Anam until you start a live session.',
-      enable: 'Enable microphone',
+      heading: 'Microphone',
+      turnOn: 'Turn on microphone',
       retry: 'Try again',
       off: 'Turn microphone off',
+      change: 'Change microphone',
       requesting: 'Waiting for your browser to allow the microphone. If Edge asks, choose Allow.',
       choose: 'Microphone',
       level: 'Microphone level',
-      speakPrompt: 'Say a few words. The bar moves when your voice is heard.',
-      heard: 'Your voice is being detected. You can start a live session.',
-      needed: 'Enable your microphone and say a few words before starting a live session.',
+      listening: '● Listening… say something',
+      heard: '✓ We can hear you',
+      blocked: '✕ Microphone blocked.',
+      howToAllow: 'How to allow it',
       browserSaid: 'Browser said: {detail}',
       errors: {
         denied:
@@ -455,15 +473,18 @@ export const en = {
     },
     /** Live panel alerts. "closing" must keep its uncertainty and the reload instruction. */
     errors: {
+      signIn: 'Your sign-in has ended. Sign in again to talk with Myra.',
+      busy: 'A previous call is still closing. Wait a minute, then try again.',
+      signInAction: 'Sign in',
       startFailed: 'The live avatar did not start. The text guide below still works.',
-      closing: 'The live session may still be closing. Reload the page before starting another live session.',
-      unavailable: 'The live avatar is unavailable right now. The text guide below still works.',
+      closing: 'The live session may still be closing. Reload the page before starting another live session. The text guide below remains available.',
+      unavailable: "Myra's live video is not available right now.",
       previousClosing: 'The previous live session is still closing. Reload the page before starting another one.',
       connectTimeout: 'The live avatar did not connect in time. The text guide below still works.',
-      micDenied: 'Microphone permission was denied. You can still use the text guide below.',
-      micFailed:
-        'Myra could not use your microphone, although your browser allows it. Close other apps that may be using the microphone, reload the page and start again. The text guide below still works.',
-      usageLimit: 'The live minutes set for this app are used up for now. The text guide below still works.',
+      micDenied: 'The microphone is blocked, so the live video cannot start.',
+      micFailed: 'Myra could not use your microphone.',
+      usageLimit:
+        'Live calls are not available right now because the minutes for today are used up. You can type instead.',
       sendFailed: 'That text could not be sent to the live avatar. Try again or use the text guide below.',
       actionUnavailable: 'That action was not available on this page. Nothing was changed.',
     },
