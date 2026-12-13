@@ -1125,3 +1125,11 @@ Unchanged:
 - Spending is bounded only by the owner's Anam plan once CD-3 lands.
 
 **Update, December 13, 2026 (about 5:30 PM): CD-10 resolved.** The owner checked Anam Lab and reported "18 of 50 included minutes", with "32 included minutes left". The owner stated that overage is on and approved. No purchase was made by any agent. Effect: once CD-3 lands, live sessions beyond the included minutes are billed as overage under the owner's approval. The app's own ledger counted every start as a full 270 s, which overstated real use: Anam's figure (18 minutes) is the authority.
+
+**Update, December 13, 2026 (about 6:15 PM): floating window and pre-call card.**
+
+- **CD-11.** The owner approved "FW-1 requirements W1–W10": a compact, FaceTime-style floating call window, bottom-right, showing Myra's whole face at natural proportions, with compact controls and the tour in one small menu. Captions show one line, the window never grows, minimise, expand and move are available, Urgent help and Leave quickly stay clear, and the call continues throughout. During live calls it should "closely resemble" the owner's floating-window mockup.
+- **CD-12.** The pre-call dashboard hero follows the owner's "Meet Myra" mockup for layout only (W11): Myra prominent, one short welcome line, Start conversation and Type instead, a simple microphone status line, plain-language consent shown in place, expandable privacy details and a Listen option. No repeated paragraphs.
+- **Both.** The mockups are layout references only. The person in them is not Myra, and their dashboard is not the approved one. Myra's appearance and voice and the approved dashboard design are unchanged. "Do not introduce unrelated design changes or features."
+
+Spec: `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md` (committed with FW-1).
