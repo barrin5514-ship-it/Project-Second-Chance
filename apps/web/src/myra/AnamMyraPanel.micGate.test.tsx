@@ -3,7 +3,7 @@
  * enabled their microphone and the app has heard their voice, and Myra then
  * uses that same verified microphone instead of opening one on her own.
  */
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -132,6 +132,31 @@ describe('live Myra needs a verified microphone first', () => {
     await user.click(again);
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: en.live.mic.enable })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  // Codex review of 05349bb: the track stopped, but Start was pressed before
+  // the next render or meter poll, and a token was still requested.
+  it('asks for no token when the microphone stopped just before Start', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    anam.requestAnamToken.mockClear();
+    sdk.createClient.mockClear();
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: en.live.mic.enable }));
+    level = 0.5;
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    const startButton = screen.getByRole('button', { name: 'Start live conversation' });
+    expect(startButton).toBeEnabled();
+
+    track.readyState = 'ended';
+    await act(async () => {
+      fireEvent.click(startButton);
+    });
+    expect(anam.requestAnamToken).not.toHaveBeenCalled();
+    expect(sdk.createClient).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
 });

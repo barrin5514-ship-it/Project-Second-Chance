@@ -90,6 +90,9 @@ describe('page names as people say them', () => {
     ['Settings', 'settings'],
     ['Plan de acción', 'action_plan'],
     ['Configuración', 'settings'],
+    // Codex review of 05349bb: the same names with accents as separate combining marks.
+    ['Configuracio\u0301n', 'settings'],
+    ['Plan de accio\u0301n', 'action_plan'],
   ])('"%s" is %s', (name, section) => {
     expect(resolveSection(name)).toBe(section);
   });

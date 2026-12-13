@@ -646,7 +646,8 @@ export default function AnamMyraPanel({
     if (!consented) return;
     // Only a microphone the person enabled and that heard their voice is used.
     const verifiedMicrophone = micStreamRef.current;
-    if (verifiedMicrophone === null) return;
+    // Checked again here: the SDK can stop a track without an "ended" event.
+    if (!isLiveStream(verifiedMicrophone)) return;
     if (attemptRef.current !== null || guardHeld) {
       setError('previousClosing');
       return;

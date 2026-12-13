@@ -81,3 +81,14 @@ No server file differs between 2a6a2fa and 05349bb. The same file passed 45/45 w
 The earlier 8 `startFlow.integration` failures seen in the preview working copy do not occur in the clean copy. They come from the preview's uncommitted local origin patch (5273), not from committed code.
 
 **Codex re-verification of 05349bb: BLOCKED.** Codex started the suite in the background, then stopped with "Your workspace is out of credits." It returned no verdict. Refilling credits is a paid action that needs the owner's approval. 05349bb therefore has no independent verification yet, and the 2a6a2fa verdict (CHANGES_REQUIRED) remains the latest Codex result.
+
+## Addendum — Codex re-verification of 05349bb and corrections (December 13, 2026)
+
+Append-only. After the owner refilled Codex credits, Codex re-verified 05349bb in the clean worktree. Its full suite run (`vitest run --no-cache --configLoader runner`) passed 291 files and 4348/4348 tests, exit 0, in 1278 s. Typecheck exit 0. This closes finding 1 for 05349bb. The two load-sensitive extraction timing failures in the builder's run did not recur. Findings 3, 5, 6 and 7 were confirmed fixed; finding 4 is still open for the owner.
+
+**Codex verdict on 05349bb: CHANGES_REQUIRED.**
+
+| Codex finding | Status |
+|---|---|
+| (2) partly fixed: if the track stops and Start is pressed before the next render or meter poll, `start()` still requested a token | Fixed test-first. RED: one token request; GREEN after `start()` itself requires a live track |
+| New regression: names with accents typed as separate combining marks ("Configuracio" + U+0301, "Plan de accio" + U+0301) were refused | Fixed test-first. RED: 2 failing; GREEN after the word filter also accepts combining marks |
