@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -157,23 +157,31 @@ describe('hosted mode startup — listening posture', () => {
     expect(JSON.parse(readFileSync(listenRecord, 'utf8'))).toEqual({ port, host: '127.0.0.1' });
   }, 90_000);
 
-  it('binds 0.0.0.0 on PORT when PSC_HOSTED=1', async () => {
+  it('binds 0.0.0.0 on PORT when PSC_HOSTED=1 and creates fresh key/storage directories', async () => {
     const root = mkdtempSync(join(tmpdir(), 'psc-hosted-listen-'));
     roots.push(root);
     const port = await freePort();
+    const dataDir = join(root, 'hosted-data');
     const { listenRecord } = startServer(
       {
         ...baseIsolatedEnv(port, root),
         PSC_HOSTED: '1',
         PSC_PUBLIC_ORIGIN: 'https://psc-demo.onrender.com',
         PSC_SESSION_SECRET: 'synthetic-hosted-session-secret-32-bytes-minimum',
-        PSC_DATA_DIR: join(root, 'hosted-data'),
+        PSC_DATA_DIR: dataDir,
         PSC_ALLOWED_EMAILS: 'owner@example.test',
       },
       root,
     );
     await waitForHealth(port);
     expect(JSON.parse(readFileSync(listenRecord, 'utf8'))).toEqual({ port, host: '0.0.0.0' });
+    expect(existsSync(join(dataDir, 'private'))).toBe(true);
+    expect(existsSync(join(dataDir, 'keys'))).toBe(true);
+    expect(existsSync(join(dataDir, 'psc-auth.sqlite'))).toBe(true);
+    expect(existsSync(join(dataDir, 'private', 'extraction.lock.sqlite'))).toBe(true);
+    expect(existsSync(join(dataDir, 'keys', 'master-key.json'))).toBe(true);
+    expect(existsSync(join(dataDir, 'keys', 'deletion-ledger-key.json'))).toBe(true);
+    expect(existsSync(join(root, 'runtime'))).toBe(false);
   }, 90_000);
 });
 
@@ -201,5 +209,25 @@ describe('hosted mode startup — public origin validation', () => {
     expect(log).toMatch(/invalid-public-origin/i);
     expect(log).not.toContain(invalidOrigin);
     expect(log).not.toContain('insecure-hosted-value');
+  }, 90_000);
+
+  it('refuses a missing hosted session secret with a category-only log', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'psc-hosted-secret-'));
+    roots.push(root);
+    const port = await freePort();
+    const { child, logPath } = startServer(
+      {
+        ...baseIsolatedEnv(port, root),
+        PSC_HOSTED: '1',
+        PSC_PUBLIC_ORIGIN: 'https://psc-demo.onrender.com',
+        PSC_DATA_DIR: join(root, 'hosted-data'),
+        PSC_ALLOWED_EMAILS: 'owner@example.test',
+      },
+      root,
+    );
+    const exitCode = await waitForExit(child, 30_000);
+    expect(exitCode, 'missing session secret must fail closed').not.toBeNull();
+    expect(exitCode).not.toBe(0);
+    expect(readFileSync(logPath, 'utf8')).toMatch(/hosted-session-secret-missing/i);
   }, 90_000);
 });

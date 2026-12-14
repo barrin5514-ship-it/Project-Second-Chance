@@ -99,7 +99,8 @@ if (hosted !== null) {
 }
 const accessPolicy = hosted === null ? null : createHostedAccessPolicy(hosted.publicOrigin);
 
-const config = loadAvatarConfig();
+// Hosted mode never reads the owner's local .env file.
+const config = hosted === null ? loadAvatarConfig() : { hasApiKey: false };
 // E2E runs against the real HTTP server but must never contact the provider or
 // spend a credit. Compute this before any provider credential/config is read.
 const e2eNoKey = process.env.PSC_E2E_NO_KEY === '1';
@@ -134,7 +135,7 @@ if (!e2eNoKey) {
   }
 }
 
-const hasNuanceApiKey = e2eNoKey ? false : config.hasApiKey;
+const hasNuanceApiKey = e2eNoKey || hosted !== null ? false : config.hasApiKey;
 if (!e2eNoKey && !anamConfig.hasApiKey) {
   console.warn('[api] No usable ANAM_API_KEY. Live Myra will answer 503 until configured.');
 }
@@ -158,11 +159,29 @@ try {
 // left in a start script are ignored; Anam's provider limits apply.
 console.info('[api] App-side live-avatar usage limits are off; Anam provider limits apply.');
 
-const authSettings = loadAuthSettings();
-// Google is off unless all three environment values are present and the
-// callback is one of the two approved loopback URIs. Only a reason category is
-// logged; no configured value is ever printed.
-const googleOAuth = loadGoogleOAuthSettings(readGoogleOAuthEnvironment());
+let authSettings: ReturnType<typeof loadAuthSettings>;
+try {
+  authSettings = loadAuthSettings();
+} catch (error) {
+  if (hosted !== null) {
+    const category =
+      error instanceof Error && /^hosted-session-secret-[a-z-]+$/.test(error.message)
+        ? error.message
+        : 'auth-configuration-unavailable';
+    console.error(`[api] Hosted mode startup refused: ${category}.`);
+    process.exit(1);
+  }
+  throw error;
+}
+// Google is off unless the required environment values are present and the
+// callback is one of the approved loopback URIs (local) or exactly the public
+// origin callback (hosted). Only a reason category is logged; no configured
+// value is ever printed.
+const googleOAuth = loadGoogleOAuthSettings(
+  readGoogleOAuthEnvironment(),
+  undefined,
+  hosted === null ? {} : { hostedOrigin: hosted.publicOrigin },
+);
 const e2eRelaxedLimits = process.env.PSC_E2E_AUTH_RELAXED === '1';
 const auth = createAuth({
   ...authSettings,
@@ -626,7 +645,7 @@ const recoveryExpiry =
 const app = createApp({
   ...(accessPolicy === null ? {} : { accessPolicy, webRoot: hosted?.webRoot }),
   hasApiKey: hasNuanceApiKey,
-  readApiKey: () => (e2eNoKey ? null : readApiKey()),
+  readApiKey: () => (hosted !== null || e2eNoKey ? null : readApiKey()),
   fetchImpl: globalThis.fetch,
   // Token-start ownership must outlive the issued session token's validity.
   // Anam tokens are valid for up to 300 seconds, so keep the one-attempt slot

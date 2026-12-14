@@ -2,6 +2,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { assertE2EIsolation } from '../testIsolation';
+import { isHostedMode, resolveHostedDataDir } from '../security/hostedConfig';
 import type Database from 'better-sqlite3';
 import { loadPrivateKeys, type PrivateKeys } from './crypto';
 import { createPrivateStore, PrivateStorageError, type PrivateExtractionPurge, type PrivateStore } from './privateStore';
@@ -42,6 +43,13 @@ export function loadPrivatePaths(root = PROJECT_ROOT, env = process.env): Privat
     throw new Error('E2E mode requires PSC_RUNTIME_DIR');
   }
   assertE2EIsolation(root, env);
+  if (isHostedMode(env)) {
+    const hostedDataDir = resolveHostedDataDir(env);
+    return {
+      dataDir: join(hostedDataDir, 'private'),
+      keyDir: join(hostedDataDir, 'keys'),
+    };
+  }
   const runtimeRoot = env['PSC_RUNTIME_DIR']
     ? resolve(env['PSC_RUNTIME_DIR'])
     : join(root, 'runtime');

@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { assertE2EIsolation } from '../testIsolation';
+import { isHostedMode, PSC_SESSION_SECRET_ENV, resolveHostedDataDir } from '../security/hostedConfig';
 
 export interface AuthRuntimeSettings {
   databasePath: string;
@@ -56,6 +57,24 @@ export function loadAuthSettings(
   assertE2EIsolation(root, env);
   const idleTtlMs = e2eLifetimeMs(env, IDLE_OVERRIDE);
   const absoluteTtlMs = e2eLifetimeMs(env, ABSOLUTE_OVERRIDE);
+  if (isHostedMode(env)) {
+    const dataDir = resolveHostedDataDir(env);
+    mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+    const rawSecret = env[PSC_SESSION_SECRET_ENV];
+    if (typeof rawSecret !== 'string' || rawSecret.trim().length === 0) {
+      throw new Error('hosted-session-secret-missing');
+    }
+    const sessionSecret = rawSecret.trim();
+    if (sessionSecret.length < 32) {
+      throw new Error('hosted-session-secret-too-short');
+    }
+    return {
+      databasePath: join(dataDir, 'psc-auth.sqlite'),
+      sessionSecret,
+      ...(idleTtlMs === undefined ? {} : { idleTtlMs }),
+      ...(absoluteTtlMs === undefined ? {} : { absoluteTtlMs }),
+    };
+  }
   const runtimeDir = env['PSC_RUNTIME_DIR']
     ? resolve(env['PSC_RUNTIME_DIR'])
     : join(root, 'runtime');
