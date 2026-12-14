@@ -1220,18 +1220,18 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   justify-content: flex-start;
 }
 
-.myra-call-above > .myra-call-popover,
-.myra-call-above > .myra-call-notices {
+.myra-companion:not([data-call-place='hero']) .myra-call-above > .myra-call-popover,
+.myra-companion:not([data-call-place='hero']) .myra-call-above > .myra-call-notices {
   position: static;
   min-height: 0;
 }
 
-.myra-call-above > .myra-call-popover {
+.myra-companion:not([data-call-place='hero']) .myra-call-above > .myra-call-popover {
   flex: 0 1 auto;
   max-height: min(50vh, 360px);
 }
 
-.myra-call-above > .myra-call-notices {
+.myra-companion:not([data-call-place='hero']) .myra-call-above > .myra-call-notices {
   flex: 0 0 auto;
   max-height: none;
   overflow: visible;

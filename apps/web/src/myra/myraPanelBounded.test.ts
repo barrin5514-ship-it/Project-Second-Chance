@@ -58,3 +58,19 @@ describe('approved dashboard card corners (design freeze, owner directive 2026-1
   });
 });
 
+
+describe('stack above the floating window (owner directive 2026-12-14)', () => {
+  it('flows menus inside the stack only for the floating window, so the welcome-area call keeps its in-panel menu', () => {
+    // A bare `.myra-call-above > .myra-call-popover { position: static }` also
+    // matched the welcome-area call and dropped its menu below the panel
+    // (Codex browser probe of 7cbdbec). Every flow rule must exclude it.
+    const rules = [...css.matchAll(/([^{}]*\.myra-call-above[^{}]*)\{([^}]*)\}/g)];
+    const flowing = rules.filter(([, , body]) => /position:\s*static/.test(body));
+    expect(flowing.length).toBeGreaterThan(0);
+    for (const [, selector] of flowing) {
+      for (const part of selector.split(',')) {
+        expect(part).toMatch(/:not\(\[data-call-place='hero'\]\)/);
+      }
+    }
+  });
+});
