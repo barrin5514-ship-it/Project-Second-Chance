@@ -30,3 +30,11 @@ describe('bounded live corner window', () => {
     expect(css).toMatch(/\.anam-live-conversation\s*\{[^}]*max-height:[^}]*overflow-y:\s*auto/s);
   });
 });
+
+describe('pre-call privacy details (owner review 2026-12-13)', () => {
+  it('draws nothing while closed, so no empty bar sits under the links', () => {
+    // The "Privacy and details" link opens it; its summary is hidden, so a closed
+    // box would render as an empty white strip at the bottom of the hero.
+    expect(css).toMatch(/\.myra-precall-details:not\(\[open\]\)\s*\{[^}]*display:\s*none/);
+  });
+});

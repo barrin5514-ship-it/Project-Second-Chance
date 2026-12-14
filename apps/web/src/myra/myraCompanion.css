@@ -1641,6 +1641,11 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   text-align: left;
 }
 
+/* Opened by the "Privacy and details" link; nothing is drawn while closed. */
+.myra-precall-details:not([open]) {
+  display: none;
+}
+
 .myra-precall-details a {
   color: #1f5d7a;
 }
