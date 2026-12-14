@@ -73,4 +73,15 @@ describe('stack above the floating window (owner directive 2026-12-14)', () => {
       }
     }
   });
+
+  it('lets long notices scroll inside the stack instead of growing past the top bar', () => {
+    // Codex browser probe of 7cbdbec: urgent help resources made the notices
+    // 1,660 px tall, above the pinned Urgent help bar.
+    const notices = [...css.matchAll(/([^{}]*\.myra-call-above > \.myra-call-notices[^{}]*)\{([^}]*)\}/g)]
+      .map(([, , body]) => body)
+      .join('\n');
+    expect(notices).toMatch(/overflow-y:\s*auto/);
+    expect(notices).toMatch(/flex:\s*0 1 auto/);
+    expect(notices).not.toMatch(/overflow:\s*visible/);
+  });
 });

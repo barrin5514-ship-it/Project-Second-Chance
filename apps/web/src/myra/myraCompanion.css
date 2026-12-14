@@ -1232,9 +1232,10 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
 }
 
 .myra-companion:not([data-call-place='hero']) .myra-call-above > .myra-call-notices {
-  flex: 0 0 auto;
+  /* Notices and menus share the room; each scrolls inside itself when long. */
+  flex: 0 1 auto;
   max-height: none;
-  overflow: visible;
+  overflow-y: auto;
 }
 
 .myra-call-above > .myra-call-notices:empty {
