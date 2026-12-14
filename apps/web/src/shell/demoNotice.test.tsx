@@ -39,6 +39,14 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
+/**
+ * These pages are lazy-loaded routes. Under a loaded machine (Codex verification
+ * of e9719bf, CPU ~70%) their first import took longer than Testing Library's
+ * 1 s default, so the page was still "Loading page". The assertions are unchanged;
+ * only the wait for the route to load is longer.
+ */
+const LAZY_PAGE = { timeout: 10_000 };
+
 function open(path: string): void {
   window.history.replaceState(null, '', path);
   render(<AppShell />);
@@ -66,7 +74,7 @@ describe('one demonstration notice', () => {
 describe('plain names in place of demonstration labels', () => {
   it('calls the court page Court Records and keeps it clearly simulated', async () => {
     open('/dashboard/court-records');
-    expect(await screen.findByRole('heading', { name: 'Court Records' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Court Records' }, LAZY_PAGE)).toBeInTheDocument();
     const main = screen.getByRole('main');
     expect(within(main).getByText(/Simulated search\. These are not live court records/)).toBeInTheDocument();
     expect(main).not.toHaveTextContent(/fictional court search|\(fictional demo\)/i);
@@ -74,23 +82,23 @@ describe('plain names in place of demonstration labels', () => {
 
   it('names the action plan examples without preview jargon', async () => {
     open('/dashboard/action-plan');
-    expect(await screen.findByRole('group', { name: 'Your Action Plan' })).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Your Action Plan' }, LAZY_PAGE)).toBeInTheDocument();
     // Wait for the step itself: the introduction check adds one async step before the page draws.
-    expect(await screen.findByText('Review your sample notice')).toBeInTheDocument();
+    expect(await screen.findByText('Review your sample notice', {}, LAZY_PAGE)).toBeInTheDocument();
     expect(screen.getByRole('main')).not.toHaveTextContent(/fictional preview state|fictional sample notice/i);
   });
 
   it('keeps the upload limit in Document Assistance in one short line', async () => {
     open('/dashboard/employment-notice');
     // Wait for the drawn page, not the loading placeholder that is also a <main>.
-    const main = (await screen.findByText(/Real documents cannot be added here/)).closest('main')!;
+    const main = (await screen.findByText(/Real documents cannot be added here/, {}, LAZY_PAGE)).closest('main')!;
     expect(within(main).getByText(/Real documents cannot be added here/)).toBeInTheDocument();
     expect(main).not.toHaveTextContent(/Fictional sample only|uses an invented notice/);
   });
 
   it('marks each sample case without repeating the long warning', async () => {
     open('/dashboard');
-    expect(await screen.findByRole('heading', { name: 'Sample cases' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sample cases' }, LAZY_PAGE)).toBeInTheDocument();
     expect(screen.getByText('Sample record')).toBeInTheDocument();
     expect(screen.getByRole('main')).not.toHaveTextContent(/classroom testing|synthetic cases|preview progress/i);
   });
