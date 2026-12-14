@@ -322,7 +322,7 @@ describe('live Myra panel text in Spanish', () => {
     expect(await screen.findByText('Se canceló por voz. No se cambió nada.')).toBeInTheDocument();
     closeDraftBox();
 
-    await user.click(screen.getByRole('button', { name: 'Terminar la conversación en vivo' }));
+    await user.click(screen.getByRole('button', { name: 'Terminar llamada' }));
     await user.click(await screen.findByRole('button', { name: 'Borrar la transcripción en vivo' }));
     expect(screen.queryByLabelText('Subtítulos de Myra en vivo')).not.toBeInTheDocument();
   });

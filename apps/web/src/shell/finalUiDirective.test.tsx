@@ -123,7 +123,7 @@ describe('single Myra presence on /dashboard', () => {
     expect(document.querySelectorAll('[data-myra-companion]')).toHaveLength(1);
     expect(companion()).toHaveAttribute('data-layout', 'docked');
     expect(document.querySelectorAll('section[aria-label="Live Myra avatar"]')).toHaveLength(1);
-    expect(screen.queryByRole('heading', { name: /hi, i.m myra/i })).not.toBeInTheDocument();
+    expect(within(companion()).getByRole('heading', { name: /hi, i.m myra/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^ask myra$/i })).not.toBeInTheDocument();
     // Every Myra likeness on the page belongs to the one companion card.
     const portraits = Array.from(document.querySelectorAll('img[src="/myra-avatar.png"]'));
@@ -153,7 +153,9 @@ describe('single Myra presence on /dashboard', () => {
     await screen.findByRole('heading', { level: 1, name: 'Welcome back' }, { timeout: 5000 });
     const card = companion();
     expect(within(card).getByRole('img', { name: /myra, an ai guide/i })).toBeInTheDocument();
-    expect(within(card).getByText(/help you understand your options, work through documents/i)).toBeInTheDocument();
+    expect(
+      within(card).getByText(/help you understand your options and plan your next steps/i),
+    ).toBeInTheDocument();
     expect(within(card).getByText('AI guide · Legal information, not legal advice.')).toBeInTheDocument();
     expect(screen.getByText('No legal advice, eligibility decisions or deadlines')).toBeInTheDocument();
   });
@@ -198,8 +200,8 @@ describe('no companion size controls', () => {
     window.history.replaceState(null, '', '/dashboard');
     render(<AppShell renderPage={pagesWithDock} />);
     const host = companion();
-    await userEvent.setup().click(within(host).getByRole('button', { name: 'Talk with Myra' }));
-    expect(host).toHaveAttribute('data-state', 'expanded');
+    await userEvent.setup().click(within(host).getByRole('button', { name: 'Start conversation' }));
+    expect(host).toHaveAttribute('data-state', 'minimised');
     expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
     for (const name of ['Small', 'Medium', 'Large']) {
       expect(within(host).queryByRole('button', { name })).not.toBeInTheDocument();
@@ -208,7 +210,6 @@ describe('no companion size controls', () => {
     expect(Array.from(document.body.classList).some((name) => name.startsWith('myra-companion-size-'))).toBe(false);
     expect(window.localStorage.getItem('psc.myraCompanion.size')).toBeNull();
 
-    expect(within(host).getByRole('button', { name: /minimi[sz]e myra/i })).toBeInTheDocument();
     const consent = within(host).getByRole('checkbox', { name: /I agree to a live video call/i });
     expect(consent).not.toBeChecked();
     expect(within(host).getByRole('button', { name: 'Start conversation' })).toBeDisabled();

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
 import { AnamEvent, createClient, type AnamClient } from '@anam-ai/js-sdk';
 import { subscribeSessionChange } from '../session/sessionSignal';
 import { prepareOutsideStep, recordOutsideStep, type ReadyStep } from '../saveResume/outsideStep';
@@ -48,6 +56,7 @@ import type { Messages } from '../i18n/messages/en';
 import { DEFAULT_SESSION_SECONDS, formatClock, normalizeSessionSeconds, warningLeadSeconds } from './sessionLimit';
 import { useContinuity } from './useContinuity';
 import ContinueWithMyra from './ContinueWithMyra';
+import { videoAspectRatio } from './floatingWindowPosition';
 import './anamTheme.css';
 
 type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
@@ -124,6 +133,25 @@ function myraSaidBefore(history: readonly { id: string; role: string; text: stri
 /** Cues the speech model has left at the start of a reply. Other bracketed words are what was said. */
 const withoutCue = (text: string): string => text.replace(/^(?:\s*\[(?:tí|ti|laughter)\])+\s*/i, '');
 
+const CONVERSATION_OPEN_KEY = 'psc.myra.conversationOpen';
+
+/** W5: the conversation choice lasts for this browser session. */
+function readConversationChoice(): boolean {
+  try {
+    return window.sessionStorage.getItem(CONVERSATION_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberConversationChoice(open: boolean): void {
+  try {
+    window.sessionStorage.setItem(CONVERSATION_OPEN_KEY, open ? '1' : '0');
+  } catch {
+    // The choice still lasts while this panel stays mounted.
+  }
+}
+
 const PAGE_NAMES_ES: Record<string, string> = {
   dashboard: 'Panel',
   document_review: 'Revisión de documentos',
@@ -156,8 +184,24 @@ export default function AnamMyraPanel({
   microphoneMayBeOpen = false,
   microphoneDeps,
   onTypeInstead,
+  precallCard = false,
+  callState,
+  onMutedChange,
+  signedOut = false,
+  corner = 'bottom-right',
+  onCycleCorner,
 }: {
   compact?: boolean;
+  /** W11: the dashboard's whole pre-call card, in place of the usual start gate. */
+  precallCard?: boolean;
+  /** FW-1: the frame the host is drawing for a live call. */
+  callState?: 'compact' | 'expanded' | 'pill';
+  onMutedChange?: (muted: boolean) => void;
+  /** AUTH-1 supplies this state; this panel only places the signed-out card. */
+  signedOut?: boolean;
+  /** W8: which corner the call window is in, for the menu's Move label. */
+  corner?: 'bottom-right' | 'bottom-left' | 'top-left' | 'top-right';
+  onCycleCorner?: () => void;
   /** Show only Myra's video face, plus microphone controls while live. Nothing is unmounted. */
   faceOnly?: boolean;
   /** Text-only mode: any call is ended and none can be started here. */
@@ -202,7 +246,15 @@ export default function AnamMyraPanel({
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [consented, setConsented] = useState(false);
   /** The live transcript opens only on request; the video keeps one clipped line. */
-  const [showConversation, setShowConversation] = useState(false);
+  const [showConversation, setShowConversation] = useState(readConversationChoice);
+  // W11: the pre-call card reveals consent in place after Start conversation.
+  const [precallStarted, setPrecallStarted] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [micPickerOpen, setMicPickerOpen] = useState(false);
+  // W6: the Tour popover; it never adds a row to the call window.
+  const [tourMenuOpen, setTourMenuOpen] = useState(false);
+  const [videoRatio, setVideoRatio] = useState('3 / 2');
+  const confirmRef = useRef<HTMLDivElement | null>(null);
   /** Live typing sits behind the Type button. */
   const [showTyping, setShowTyping] = useState(false);
   const [guardHeld, setGuardHeld] = useState(false);
@@ -570,6 +622,57 @@ export default function AnamMyraPanel({
   useEffect(() => {
     onActiveChange?.(active);
   }, [active, onActiveChange]);
+
+  // FW-1 W8: the pill's microphone indicator must show the real state.
+  useEffect(() => {
+    onMutedChange?.(muted);
+  }, [muted, onMutedChange]);
+
+  const toggleConversation = (): void => {
+    setShowConversation((shown) => {
+      rememberConversationChoice(!shown);
+      return !shown;
+    });
+  };
+
+  const closePopovers = (): boolean => {
+    if (tourMenuOpen) {
+      setTourMenuOpen(false);
+      return true;
+    }
+    if (showConversation) {
+      setShowConversation(false);
+      rememberConversationChoice(false);
+      return true;
+    }
+    return false;
+  };
+
+  // W10: focus goes into the confirmation popover, and Tab stays there until
+  // the person confirms or cancels. No other popover traps focus.
+  const confirmationOpen = pendingAction !== null || outside !== null;
+  useEffect(() => {
+    if (!confirmationOpen) return;
+    const first = confirmRef.current?.querySelector<HTMLElement>('button, a[href], input, [tabindex]:not([tabindex="-1"])');
+    first?.focus();
+  }, [confirmationOpen]);
+
+  // Escape closes an attached popover before anything else handles the key.
+  useEffect(() => {
+    if ((!showConversation && !tourMenuOpen) || confirmationOpen) return undefined;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (tourMenuOpen) setTourMenuOpen(false);
+      else {
+        setShowConversation(false);
+        rememberConversationChoice(false);
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [showConversation, tourMenuOpen, confirmationOpen]);
 
   useEffect(() => {
     onNeedsAttention?.(pendingAction !== null || error !== null);
@@ -1694,7 +1797,676 @@ export default function AnamMyraPanel({
               ? t.live.errors.unavailable
               : t.live.errors[error];
 
-  return (
+  const inCall = phase === 'live' || phase === 'connecting' || phase === 'stopping';
+  const pill = callState === 'pill';
+  const startDisabled =
+    !consented ||
+    !mic.heard ||
+    !isLiveStream(mic.stream) ||
+    phase === 'connecting' ||
+    phase === 'stopping' ||
+    phase === 'error' ||
+    guardHeld;
+  const cornerName = {
+    'bottom-right': t.live.callCornerBottomRight,
+    'bottom-left': t.live.callCornerBottomLeft,
+    'top-left': t.live.callCornerTopLeft,
+    'top-right': t.live.callCornerTopRight,
+  }[corner];
+
+  const providerDetails = (
+    <>
+      <p>{t.live.detailsAiLegal}</p>
+      <p>{t.live.detailsSummary}</p>
+      <ul>
+        {t.live.detailsItems.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+      <p>{t.live.detailsMic}</p>
+      <p>{t.live.detailsSession}</p>
+      <p>{t.live.detailsSynthetic}</p>
+      <p>{t.live.detailsCompanion}</p>
+      <p>{t.live.detailsLocalGuide}</p>
+      {t.live.voiceLanguageNote.length > 0 ? (
+        // The live persona (Dana voice) speaks English only; never imply otherwise.
+        <p className="anam-live-language-note">{t.live.voiceLanguageNote}</p>
+      ) : null}
+      {/* Anam's policies are published in English; hrefLang says so. */}
+      <p>
+        {t.live.policiesBefore}
+        <a href={ANAM_PRIVACY_URL} hrefLang="en" rel="noreferrer noopener" target="_blank">
+          {t.live.privacyPolicy}
+        </a>
+        {t.live.policiesBetweenFirst}
+        <a href={ANAM_TERMS_URL} hrefLang="en" rel="noreferrer noopener" target="_blank">
+          {t.live.terms}
+        </a>
+        {t.live.policiesBetweenSecond}
+        <a href={ANAM_DPA_URL} hrefLang="en" rel="noreferrer noopener" target="_blank">
+          {t.live.dpa}
+        </a>
+        {t.live.policiesAfter}
+      </p>
+    </>
+  );
+
+  const liveStage = (
+    <div
+      className={`anam-live-stage${inCall ? ' myra-call-stage' : ''}${precallCard ? ' myra-precall-portrait' : ''}`}
+      hidden={lowData && !faceOnly}
+      style={{ '--myra-video-ratio': videoRatio } as CSSProperties}
+    >
+      <video
+        className="anam-live-video"
+        id={videoId}
+        autoPlay
+        playsInline
+        aria-label={t.live.videoLabel}
+        style={{ aspectRatio: videoRatio }}
+        onLoadedMetadata={(event) => {
+          // W2: the stream's own ratio, read once metadata loads; 3:2 before.
+          setVideoRatio(videoAspectRatio(event.currentTarget.videoWidth, event.currentTarget.videoHeight));
+        }}
+      />
+      {phase !== 'live' ? (
+        <div className="anam-live-placeholder">
+          <img className="anam-live-placeholder-portrait" src="/myra-avatar.png" alt={t.companion.portraitLabel} />
+          <span aria-hidden="true" hidden={faceOnly || precallCard}>
+            {phase === 'connecting' && t.live.placeholderConnecting}
+            {phase === 'stopping' && t.live.placeholderEnding}
+            {(phase === 'idle' || phase === 'stopped' || phase === 'error') && t.live.placeholderIdle}
+          </span>
+        </div>
+      ) : null}
+      {phase === 'live' && !showConversation && captions.length > 0 ? (
+        <div className="anam-live-captions anam-live-captions-overlay" aria-live="polite" aria-label={t.live.captionsLabel}>
+          {captions.map((caption, index) => (
+            <p
+              key={`${caption.role}-${index}`}
+              className={caption.role === 'user' ? 'anam-live-caption-user' : 'anam-live-caption-myra'}
+              lang={caption.role === 'myra' ? lang : undefined}
+            >
+              <span className="visually-hidden" lang={lang}>
+                {caption.role === 'user' ? t.live.captionYou : t.live.captionMyra}
+              </span>
+              {caption.text}
+            </p>
+          ))}
+        </div>
+      ) : null}
+      {inCall && phase === 'live' ? (
+        <p className="anam-live-clock" role="timer">
+          {format(t.live.timeLeft, { time: formatClock(remaining) })}
+        </p>
+      ) : null}
+      {pill ? (
+        <div className="myra-call-pill-meta">
+          <span>{t.live.callHeader}</span>
+          <span>{muted ? t.live.callMicrophoneOff : t.live.callMicrophoneOn}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  const callStatus = (
+    <p
+      className="anam-live-status visually-hidden"
+      role="status"
+      aria-live="polite"
+      hidden={pill}
+    >
+      {phase === 'connecting' && t.live.statusConnecting}
+      {phase === 'stopping' && t.live.statusStopping}
+      {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn })}
+    </p>
+  );
+
+  const errorNotice =
+    error !== null ? (
+      <div role="alert" className="anam-live-error" data-error-kind={errorKind ?? 'unavailable'}>
+        <p>
+          {errorMessage}
+          {error === 'micFailed' && micDetail !== null ? ` (${micDetail})` : null}
+        </p>
+        <div className="anam-live-error-actions">
+          {errorKind === 'signIn' ? (
+            <button type="button" onClick={() => window.location.assign('/account')}>
+              {t.live.errors.signInAction}
+            </button>
+          ) : null}
+          {errorKind === 'busy' || errorKind === 'unavailable' ? (
+            <button type="button" onClick={() => void start()}>
+              {t.live.mic.retry}
+            </button>
+          ) : null}
+          {errorKind === 'mic' ? (
+            <button
+              type="button"
+              className="anam-mic-link"
+              aria-expanded={micHelpOpen}
+              onClick={() => setMicHelpOpen((open) => !open)}
+            >
+              {t.live.mic.howToAllow}
+            </button>
+          ) : null}
+          {errorKind !== 'other' ? (
+            <button type="button" className="button-secondary" onClick={openTextGuide}>
+              {t.live.typeInstead}
+            </button>
+          ) : null}
+        </div>
+        {errorKind === 'mic' && micHelpOpen ? <p className="anam-live-error-help">{t.live.mic.errors.denied}</p> : null}
+      </div>
+    ) : null;
+
+  if (precallCard && phase === 'idle' && !guardHeld) {
+    return (
+      <section className="anam-live myra-precall" aria-label={t.live.regionLabel} data-anam-phase={phase}>
+        {liveStage}
+        <div className="myra-precall-copy">
+          <h2 className="myra-precall-title">{t.companion.greeting}</h2>
+          <p className="myra-precall-welcome">{t.companion.precallWelcome}</p>
+          <p className="myra-precall-disclosure">{t.companion.disclosure}</p>
+
+          {signedOut ? (
+            <>
+              <p className="myra-precall-signedout">{t.companion.precallSignedOut}</p>
+              <div className="myra-precall-actions">
+                <a className="myra-precall-primary" href="/account">
+                  {t.companion.precallSignIn}
+                </a>
+                <button type="button" className="myra-precall-secondary" onClick={openTextGuide}>
+                  {t.live.typeInstead}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="myra-precall-actions">
+                <button
+                  type="button"
+                  className="myra-precall-primary"
+                  onClick={() => {
+                    if (!precallStarted) {
+                      setPrecallStarted(true);
+                      return;
+                    }
+                    if (!startDisabled) void start();
+                  }}
+                  disabled={precallStarted && startDisabled}
+                  aria-describedby={precallStarted && startHint !== null ? startHintId : undefined}
+                >
+                  {t.live.start}
+                </button>
+                <button type="button" className="myra-precall-secondary" onClick={openTextGuide}>
+                  {t.live.typeInstead}
+                </button>
+              </div>
+
+              <div className="myra-precall-mic" role="status" aria-live="polite">
+                {mic.status === 'idle' ? (
+                  <button type="button" className="myra-mic-link" onClick={() => void mic.enable()}>
+                    {t.companion.precallMicOff}
+                  </button>
+                ) : null}
+                {mic.status === 'requesting' ? <span>{t.live.mic.requesting}</span> : null}
+                {mic.status === 'error' && mic.error !== null ? (
+                  <span className="myra-precall-blocked">
+                    {t.companion.precallMicBlocked}{' '}
+                    <button type="button" className="myra-mic-link" aria-expanded={micHelpOpen} onClick={() => setMicHelpOpen((open) => !open)}>
+                      {t.live.mic.howToAllow}
+                    </button>{' '}
+                    <button type="button" className="myra-mic-link" onClick={() => void mic.enable()}>
+                      {t.live.mic.retry}
+                    </button>
+                  </span>
+                ) : null}
+                {mic.status === 'ready' ? (
+                  <>
+                    <span>{mic.heard ? t.companion.precallMicReady : t.companion.precallListening}</span>
+                    {mic.devices.length > 1 ? (
+                      <button
+                        type="button"
+                        className="myra-mic-link"
+                        aria-expanded={micPickerOpen}
+                        onClick={() => setMicPickerOpen((open) => !open)}
+                      >
+                        {t.live.mic.change}
+                      </button>
+                    ) : null}
+                    {mic.devices.length > 1 && micPickerOpen ? (
+                      <span className="myra-precall-picker">
+                        <label htmlFor={`${videoId}-mic`}>{t.live.mic.choose}</label>{' '}
+                        <select
+                          id={`${videoId}-mic`}
+                          value={mic.deviceId ?? ''}
+                          onChange={(event) => void mic.select(event.target.value)}
+                        >
+                          {mic.devices.map((device) => (
+                            <option key={device.id} value={device.id}>
+                              {device.label}
+                            </option>
+                          ))}
+                        </select>
+                      </span>
+                    ) : null}
+                  </>
+                ) : null}
+                {mic.status === 'error' && micHelpOpen && mic.error !== null ? (
+                  <span className="myra-precall-help">{t.live.mic.errors[mic.error.kind]}</span>
+                ) : null}
+              </div>
+
+              {precallStarted ? (
+                <div className="myra-precall-consent">
+                  <div className="anam-live-consent">
+                    <input
+                      id={`${videoId}-precall-consent`}
+                      type="checkbox"
+                      checked={consented}
+                      onChange={(event) => setConsented(event.target.checked)}
+                    />
+                    <label htmlFor={`${videoId}-precall-consent`}>{t.live.consent}</label>
+                  </div>
+                  <p className="anam-live-urgent-before">{t.live.urgentBefore}</p>
+                  {startHint !== null && !startDisabled ? null : null}
+                  {startHint !== null ? <p className="anam-live-start-hint">{startHint}</p> : null}
+                </div>
+              ) : null}
+            </>
+          )}
+
+          <div className="myra-precall-links">
+            <button
+              type="button"
+              className="myra-precall-link"
+              disabled={!speech.supported || listenBlocked}
+              onClick={() => {
+                if (speech.speaking) speech.stop();
+                else speech.speak(listenText);
+              }}
+            >
+              {t.companion.precallListen}
+            </button>
+            <button
+              type="button"
+              className="myra-precall-link"
+              aria-expanded={privacyOpen}
+              onClick={() => setPrivacyOpen((open) => !open)}
+            >
+              {t.companion.precallPrivacy}
+            </button>
+          </div>
+          <details className="anam-live-details" open={privacyOpen}>
+            <summary className="visually-hidden">{t.live.detailsHeading}</summary>
+            {providerDetails}
+          </details>
+        </div>
+      </section>
+    );
+  }
+
+  if (inCall) {
+    const confirm = (pendingAction !== null || outside !== null) && (
+      <div className="myra-call-notices" aria-label={t.live.callNoticesLabel}>
+        <div
+          className="myra-call-confirm"
+          data-myra-popover="confirm"
+          ref={confirmRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.live.callConfirmLabel}
+          onKeyDown={(event) => {
+            if (event.key !== 'Tab') return;
+            const focusable = Array.from(
+              event.currentTarget.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+            ).filter((element) => !element.hasAttribute('disabled'));
+            if (focusable.length === 0) return;
+            const first = focusable[0]!;
+            const last = focusable[focusable.length - 1]!;
+            if (event.shiftKey && document.activeElement === first) {
+              event.preventDefault();
+              last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+              event.preventDefault();
+              first.focus();
+            }
+          }}
+        >
+          {pendingAction !== null ? (
+            <section className="anam-live-action" aria-labelledby="anam-live-action-heading">
+              <h3 id="anam-live-action-heading">{t.live.actionHeading}</h3>
+              {pendingAction.forDraft ? (
+                <>
+                  <p>{t.live.openDraftDescription}.</p>
+                  <p>{t.live.draftNotOpenNote}</p>
+                </>
+              ) : pendingAction.action.type === 'add-to-draft' ? (
+                <>
+                  <p>{t.live.addToDraftDescription}:</p>
+                  <blockquote className="anam-live-action-preview">{pendingAction.action.text}</blockquote>
+                </>
+              ) : pendingAction.action.type === 'assist-card' ? (
+                <>
+                  <p lang={lang}>{describeAssistCard(pendingAction.action.card, lang)}.</p>
+                  {pendingAction.action.card.kind === 'propose-field' || pendingAction.action.card.kind === 'save-field' ? (
+                    <blockquote className="anam-live-action-preview">{pendingAction.action.card.text}</blockquote>
+                  ) : null}
+                  <p className="anam-live-action-note">
+                    {pendingAction.action.card.kind === 'propose-field'
+                      ? t.live.assistFieldNote
+                      : pendingAction.action.card.kind === 'save-field'
+                        ? t.live.assistSaveNote
+                        : pendingAction.action.card.kind === 'workflow-advance'
+                          ? t.live.assistNextNote
+                          : pendingAction.action.card.kind === 'case-review-open'
+                            ? t.live.assistCaseOpenNote
+                            : null}
+                  </p>
+                </>
+              ) : lang === 'es' && pendingAction.action.type === 'navigate' ? (
+                <p>{`Abrir: ${PAGE_NAMES_ES[pendingAction.action.section]}`}</p>
+              ) : lang === 'es' &&
+                (pendingAction.action.type === 'highlight-control' || pendingAction.action.type === 'press-control') ? (
+                <p>{describeAssistAction(pendingAction.action, 'es')}.</p>
+              ) : pendingAction.action.type === 'prefill-review-correction' ? (
+                <p lang={lang}>{describeCorrectionCard(pendingAction.action.field, lang)}.</p>
+              ) : (
+                <p lang="en">{pendingAction.description}.</p>
+              )}
+              {pendingAction.action.type === 'prefill-review-correction' ? (
+                <blockquote className="anam-live-action-preview">{pendingAction.action.text}</blockquote>
+              ) : null}
+              <p className="anam-live-action-note">{t.live.actionNote}</p>
+              <div className="anam-live-action-buttons">
+                <button type="button" className="button-secondary" onClick={cancelPendingAction}>
+                  {t.live.actionCancel}
+                </button>
+                <button type="button" onClick={confirmPendingAction}>
+                  {t.live.actionConfirm}
+                </button>
+              </div>
+            </section>
+          ) : null}
+          {outside !== null ? (
+            <section className="anam-live-action" aria-labelledby="anam-live-outside-heading">
+              <h3 id="anam-live-outside-heading">{t.live.actionHeading}</h3>
+              <p>{t.live.outsideDescription}:</p>
+              <blockquote className="anam-live-action-preview">{outside.title[lang]}</blockquote>
+              <p className="anam-live-action-note">{t.live.outsideNote}</p>
+              <div className="anam-live-action-buttons">
+                <button type="button" className="button-secondary" onClick={cancelOutsideStep}>
+                  {t.live.actionCancel}
+                </button>
+                <button type="button" onClick={confirmOutsideStep}>
+                  {t.live.actionConfirm}
+                </button>
+              </div>
+            </section>
+          ) : null}
+        </div>
+      </div>
+    );
+
+    return (
+      <section
+        className={`anam-live myra-call${pill ? ' is-pill' : ''}`}
+        aria-label={t.live.regionLabel}
+        data-anam-phase={phase}
+        data-myra-call=""
+        data-call-state={callState}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && closePopovers()) {
+            event.stopPropagation();
+            event.preventDefault();
+          }
+        }}
+      >
+        {liveStage}
+        {callStatus}
+
+        {!pill ? (
+          <div className="myra-call-controls" role="group" aria-label={t.live.callControlLabel}>
+            <button
+              type="button"
+              className="myra-call-button"
+              aria-label={muted ? t.live.callMicrophoneOff : t.live.callMicrophoneOn}
+              aria-pressed={muted}
+              title={muted ? t.live.unmute : t.live.mute}
+              onClick={toggleMute}
+            >
+              <span aria-hidden="true">{muted ? '🔇' : '🎙'}</span>
+            </button>
+            <button
+              type="button"
+              className="myra-call-button myra-call-end"
+              aria-label={t.live.end}
+              title={t.live.end}
+              onClick={() => void stopInternal('stopped')}
+            >
+              <span aria-hidden="true">☎</span>
+            </button>
+            <button
+              type="button"
+              className={`myra-call-button${tourMenuOpen ? ' is-open' : ''}`}
+              aria-label={
+                tourState.phase !== 'idle' && tourState.tour !== null
+                  ? `${t.live.callTour} · ${format(t.live.callTourProgress, { current: tourState.index + 1, total: tourState.total })}`
+                  : assistGranted
+                    ? `${t.live.callTour} · ${t.live.callGuideOn}`
+                    : t.live.callTour
+              }
+              aria-expanded={tourMenuOpen}
+              title={t.live.callTour}
+              onClick={() => setTourMenuOpen((open) => !open)}
+            >
+              <span aria-hidden="true">🧭</span>
+              {tourState.phase !== 'idle' || assistGranted ? (
+                <span className="myra-call-chip">
+                  {tourState.phase !== 'idle' && tourState.tour !== null
+                    ? format(t.live.callTourProgress, { current: tourState.index + 1, total: tourState.total })
+                    : t.live.callGuideOn}
+                </span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              className={`myra-call-button${showConversation ? ' is-open' : ''}`}
+              aria-label={t.live.callConversation}
+              aria-expanded={showConversation}
+              title={t.live.callConversation}
+              onClick={toggleConversation}
+            >
+              <span aria-hidden="true">💬</span>
+            </button>
+          </div>
+        ) : (
+          <div className="myra-call-pill-actions">
+            <button
+              type="button"
+              className="myra-call-button"
+              aria-label={muted ? t.live.callMicrophoneOff : t.live.callMicrophoneOn}
+              aria-pressed={muted}
+              title={muted ? t.live.unmute : t.live.mute}
+              onClick={toggleMute}
+            >
+              <span aria-hidden="true">{muted ? '🔇' : '🎙'}</span>
+            </button>
+            <button
+              type="button"
+              className="myra-call-button myra-call-end"
+              aria-label={t.live.end}
+              title={t.live.end}
+              onClick={() => void stopInternal('stopped')}
+            >
+              <span aria-hidden="true">☎</span>
+            </button>
+          </div>
+        )}
+
+        {!pill ? (
+          <div
+            className="myra-call-popover myra-conversation-panel"
+            data-myra-popover={showConversation || callState === 'expanded' ? 'conversation' : undefined}
+            role="region"
+            aria-label={t.live.callConversationLabel}
+            style={{ display: showConversation || callState === 'expanded' ? undefined : 'none' }}
+          >
+            {showConversation || callState === 'expanded' ? (
+              <div
+                className="anam-live-captions anam-live-conversation"
+                aria-live="polite"
+                aria-label={t.live.captionsLabel}
+              >
+                {captions.map((caption, index) => (
+                  <p
+                    key={`${caption.role}-${index}`}
+                    className={caption.role === 'user' ? 'anam-live-caption-user' : 'anam-live-caption-myra'}
+                    lang={caption.role === 'myra' ? lang : undefined}
+                  >
+                    <span className="visually-hidden" lang={lang}>
+                      {caption.role === 'user' ? t.live.captionYou : t.live.captionMyra}
+                    </span>
+                    {caption.text}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+            {phase === 'live' ? (
+              <form className="anam-live-text" aria-label={t.live.textFormLabel} onSubmit={sendText}>
+                <label htmlFor={`${videoId}-text`}>{t.live.textLabel}</label>
+                <div className="anam-live-text-row">
+                  <input
+                    id={`${videoId}-text`}
+                    value={text}
+                    maxLength={500}
+                    autoComplete="off"
+                    placeholder={t.live.textPlaceholder}
+                    onChange={(event) => setText(event.target.value)}
+                  />
+                  <button type="submit" disabled={text.trim().length === 0}>
+                    {t.live.send}
+                  </button>
+                </div>
+              </form>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!pill ? (
+          <div
+            className={`myra-call-popover myra-tour-menu${tourMenuOpen ? '' : ' is-closed'}`}
+            data-myra-popover={tourMenuOpen ? 'tour' : undefined}
+            role="region"
+            aria-label={t.live.callTourMenuLabel}
+          >
+            <AssistToggle
+              brief={false}
+              granted={assistGranted}
+              onChange={(next) => {
+                if (next) assist.auth.grant();
+                else assist.auth.revoke('user');
+              }}
+            />
+            {tourMenuOpen || pointing !== null ? <PointingNotice pointing={pointing} /> : null}
+            {assistGranted || tourState.ended !== null ? (
+              <TourPanel tour={tour} state={tourState} brief={false} />
+            ) : null}
+            {workflow.status !== 'idle' || workflowEnded !== null ? (
+              <WorkflowBar
+                state={workflow}
+                ended={workflowEnded}
+                onNext={() => void nextWalkthroughStep()}
+                onStop={stopWalkthrough}
+                nextDisabled={walkBusy || pendingAction !== null || outside !== null}
+              />
+            ) : null}
+            <button
+              type="button"
+              className="myra-call-move"
+              onClick={onCycleCorner}
+              aria-label={format(t.live.callMoveTo, { corner: cornerName })}
+            >
+              {t.live.callMove} · {cornerName}
+            </button>
+          </div>
+        ) : null}
+
+        <div className="myra-call-notices" aria-label={t.live.callNoticesLabel}>
+          {phase === 'live' && timeWarning ? (
+            <p className="anam-live-time-warning" role="status" aria-live="polite">
+              {format(t.live.timeWarning, { seconds: warningLeadSeconds(limitSeconds), limit: formatClock(limitSeconds) })}
+            </p>
+          ) : null}
+          {phase === 'live' && quiet ? (
+            <div className="anam-live-quiet" role="alert">
+              <p>{t.live.quietWarning}</p>
+              <button type="button" onClick={noteActivity}>
+                {t.live.keepTalking}
+              </button>
+            </div>
+          ) : null}
+          {errorNotice}
+          {outsideNotice !== null ? (
+            <p className="anam-live-action-note myra-call-transient" role="status">
+              {t.live[OUTSIDE_MESSAGES[outsideNotice]]}
+            </p>
+          ) : null}
+          {phase === 'live' && askForWords ? (
+            <p className="anam-live-action-note" role="status">
+              {t.live.draftAskWords}
+            </p>
+          ) : null}
+          {(phase === 'live' || urgent !== null) && resourceTopics[0] !== undefined ? (
+            <MyraResources topic={resourceTopics[0]} also={resourceTopics[1]} />
+          ) : null}
+          {urgent !== null ? (
+            <div className="anam-live-urgent" role="status">
+              <p>
+                {phase !== 'live'
+                  ? urgent.how === 'spoken'
+                    ? t.live.endedSpoken
+                    : t.live.endedTyped
+                  : muted
+                    ? urgent.how === 'spoken'
+                      ? t.live.pausedSpoken
+                      : t.live.pausedTyped
+                    : urgent.how === 'spoken'
+                      ? t.live.resumedSpoken
+                      : t.live.resumedTyped}
+              </p>
+              <button type="button" onClick={() => showUrgentHelp(urgent.concern)}>
+                {t.live.showUrgent}
+              </button>
+            </div>
+          ) : null}
+          {phase === 'live' && voiceNotice !== null ? (
+            <p className="anam-live-voice-notice myra-call-transient" role="status" aria-live="polite">
+              {voiceNotice === 'confirm'
+                ? t.live.voiceConfirm
+                : voiceNotice === 'cancel'
+                  ? t.live.voiceCancel
+                  : t.live.voiceCorrection}
+            </p>
+          ) : null}
+          {confirm}
+        </div>
+
+        {/* Her face is the only part in the pill; the call keeps running. */}
+        {pill ? null : (
+          <details className="anam-live-details" hidden>
+            <summary>{t.live.detailsHeading}</summary>
+            {providerDetails}
+          </details>
+        )}
+      </section>
+    );
+  }
+
+  // The call and pre-call branches above have returned. Taking the phase as a
+  // parameter keeps the established non-call markup and its tests unchanged.
+  const renderRest = (phase: Phase) => (
     <section className="anam-live" aria-label={t.live.regionLabel} data-anam-phase={phase}>
       {/* Myra comes first: her approved portrait or live video is the welcome. */}
       <div className="anam-live-stage" hidden={lowData && !faceOnly}>
@@ -2173,4 +2945,5 @@ export default function AnamMyraPanel({
       ) : null}
     </section>
   );
+  return renderRest(phase as Phase);
 }

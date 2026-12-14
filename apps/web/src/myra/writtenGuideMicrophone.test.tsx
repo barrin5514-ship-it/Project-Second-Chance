@@ -129,8 +129,8 @@ describe('something urgent written in the guide during a live call', () => {
     expect(sdk.client.muteInputAudio).toHaveBeenCalledTimes(1);
     expect(sdk.client.sendUserMessage).not.toHaveBeenCalled();
     expect(status()).toHaveTextContent(en.live.micMuted);
-    expect(screen.getByRole('button', { name: en.live.unmute })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: en.live.mute })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.live.callMicrophoneOff })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en.live.callMicrophoneOn })).not.toBeInTheDocument();
     expect(notice()).toHaveTextContent(en.live.pausedTyped);
     expect(shown).toContain('partner-abuse');
   });
@@ -149,7 +149,7 @@ describe('something urgent written in the guide during a live call', () => {
     await goLive();
     await write('My husband hits me');
 
-    fireEvent.click(screen.getByRole('button', { name: en.live.unmute }));
+    fireEvent.click(screen.getByRole('button', { name: en.live.callMicrophoneOff }));
 
     expect(status()).toHaveTextContent(en.live.micOn);
     expect(notice()).toHaveTextContent(en.live.resumedTyped);
@@ -158,7 +158,7 @@ describe('something urgent written in the guide during a live call', () => {
   it('stops it again for the next urgent message', async () => {
     await goLive();
     await write('My husband hits me');
-    fireEvent.click(screen.getByRole('button', { name: en.live.unmute }));
+    fireEvent.click(screen.getByRole('button', { name: en.live.callMicrophoneOff }));
 
     await write('I am in danger');
 
@@ -177,7 +177,7 @@ describe('something urgent written in the guide during a live call', () => {
     });
 
     expect(sdk.client.muteInputAudio).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: en.live.unmute })).toBeVisible();
+    expect(screen.getByRole('button', { name: en.live.callMicrophoneOff })).toBeVisible();
     expect(notice()).toBeVisible();
   });
 
@@ -199,7 +199,7 @@ describe('something urgent written in the guide during a live call', () => {
     await act(async () => {
       sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ id: 'u1', role: 'user', content: 'My husband hits me' }]);
     });
-    fireEvent.click(screen.getByRole('button', { name: en.live.unmute }));
+    fireEvent.click(screen.getByRole('button', { name: en.live.callMicrophoneOff }));
 
     await write('I am in danger');
 

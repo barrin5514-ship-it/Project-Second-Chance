@@ -842,174 +842,794 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   }
 }
 
-/* ---------- Live call in the corner: a compact video-call window ----------
-   Owner live test, December 13: the tile had become a tall, narrow column with
-   her face cut off. During a call the corner window now shows her whole video
-   frame (3:2, as Anam sends it), with Mute and End over the bottom of the
-   video, the guide switch on one short line, and the latest caption below.
-   The dashboard's docked layout is not affected. */
-.myra-companion:not([data-layout='docked'])[data-state='minimised']:not([data-dismissed='true']):has(.anam-live[data-anam-phase='live']) {
-  width: min(19rem, calc(100vw - 2rem));
-  max-height: calc(100vh - var(--myra-headroom, 0px) - 2rem);
+
+/* ==========================================================================
+   FW-1 (owner directive 2026-12-13): the compact floating call window and the
+   dashboard pre-call card. Presentation only; the live panel is never
+   unmounted and the video element is never recreated.
+   ========================================================================== */
+
+.myra-companion[data-live='true'] {
+  --myra-call-top: 5.5rem;
+  position: fixed;
+  z-index: 45;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: auto;
+  top: auto;
+  width: min(92vw, 320px);
+  max-height: calc(100vh - 32px);
+  border-radius: 1rem;
+  overflow: visible;
+  background: #0f2440;
+  box-shadow: 0 24px 54px -20px rgba(15, 36, 64, 0.68);
+}
+
+.myra-companion[data-live='true'][data-call-state='expanded'] {
+  width: min(92vw, 480px);
+}
+
+.myra-companion[data-live='true'][data-corner='bottom-right'] {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: auto;
+  top: auto;
+}
+
+.myra-companion[data-live='true'][data-corner='bottom-left'] {
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: auto;
+  top: auto;
+}
+
+.myra-companion[data-live='true'][data-corner='top-left'] {
+  left: max(16px, env(safe-area-inset-left));
+  top: var(--myra-call-top);
+  right: auto;
+  bottom: auto;
+}
+
+.myra-companion[data-live='true'][data-corner='top-right'] {
+  right: max(16px, env(safe-area-inset-right));
+  top: var(--myra-call-top);
+  left: auto;
+  bottom: auto;
+}
+
+.myra-companion[data-live='true'] .myra-companion-body {
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.myra-companion[data-live='true'] .anam-live {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-width: 0;
+}
+
+.myra-companion[data-live='true'] .myra-call-header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 0.3rem 0 0.65rem;
+  border: 0;
+  border-radius: 1rem 1rem 0 0;
+  background: #0f2440;
+  color: #fffdf8;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.myra-companion[data-live='true'] .myra-call-header:active {
+  cursor: grabbing;
+}
+
+.myra-call-dot {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #39d98a;
+  box-shadow: 0 0 0 2px rgba(57, 217, 138, 0.24);
+}
+
+.myra-call-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.myra-call-mic {
+  display: none;
+  flex: none;
+  max-width: 8.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.66rem;
+  color: #dbe6f3;
+}
+
+.myra-call-window-actions {
+  display: flex;
+  flex: none;
+  gap: 0.1rem;
+}
+
+.myra-companion button.myra-call-window-button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fffdf8;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.myra-companion button.myra-call-window-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.myra-companion button.myra-call-window-button:focus-visible {
+  outline: 3px solid #9cc7ff;
+  outline-offset: 1px;
+}
+
+.myra-companion[data-live='true'] .myra-call-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 180px;
+  max-height: 180px;
+  aspect-ratio: auto;
+  border-radius: 0;
+  overflow: hidden;
+  background: #102946;
+}
+
+.myra-companion[data-live='true'][data-call-state='expanded'] .myra-call-stage {
+  height: 270px;
+  max-height: 270px;
+}
+
+.myra-companion[data-live='true'] .myra-call-stage .anam-live-video {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center;
+  background: #102946;
+}
+
+.myra-companion[data-live='true'] .myra-call-stage .anam-live-placeholder {
+  inset: 0;
+}
+
+.myra-companion[data-live='true'] .myra-call-stage .anam-live-placeholder-portrait {
+  object-fit: contain;
+  object-position: center;
+}
+
+.myra-companion[data-live='true'] .anam-live-captions-overlay {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 2.9rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(15, 36, 64, 0) 0%, rgba(15, 36, 64, 0.92) 58%);
+}
+
+.myra-companion[data-live='true'] .anam-live-captions-overlay p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+.myra-companion[data-live='true'] .anam-live-clock {
+  position: absolute;
+  z-index: 3;
+  top: 0.35rem;
+  right: 0.45rem;
+  margin: 0;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(15, 36, 64, 0.84);
+  color: #fff;
+  font-size: 0.66rem;
+}
+
+.myra-companion[data-live='true'] .myra-call-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 0.35rem;
+  border-radius: 0 0 1rem 1rem;
+  background: #0f2440;
+}
+
+.myra-companion button.myra-call-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 253, 248, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.08);
+  color: #fffdf8;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.myra-companion button.myra-call-button:hover {
+  background: rgba(255, 253, 248, 0.18);
+}
+
+.myra-companion button.myra-call-button.is-open {
+  border-color: #e3bd78;
+  background: rgba(227, 189, 120, 0.2);
+}
+
+.myra-companion button.myra-call-button:focus-visible {
+  outline: 3px solid #9cc7ff;
+  outline-offset: 2px;
+}
+
+.myra-companion button.myra-call-end {
+  border-color: #c5392b;
+  background: #b3261e;
+  color: #fff;
+}
+
+.myra-companion button.myra-call-end:hover {
+  background: #c5392b;
+}
+
+.myra-call-chip {
+  position: absolute;
+  top: -0.35rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 4.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.05rem 0.32rem;
+  border-radius: 999px;
+  background: #e3bd78;
+  color: #0f2440;
+  font-size: 0.55rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.myra-call-popover {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  max-height: min(50vh, 360px);
   overflow-y: auto;
+  padding: 0.7rem;
+  border: 1px solid #ddd3c2;
+  border-radius: 0.85rem;
+  background: #fffdf8;
+  color: #14243b;
+  box-shadow: 0 22px 48px -24px rgba(15, 36, 64, 0.6);
+}
 
-  & .anam-live {
-    container-type: inline-size;
-    position: relative;
+.myra-tour-menu {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.myra-tour-menu .anam-assist,
+.myra-tour-menu .tour-panel {
+  margin: 0;
+}
+
+.myra-companion button.myra-call-move {
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #b8893f;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #0f2440;
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.myra-call-notices {
+  position: absolute;
+  z-index: 9;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: grid;
+  gap: 0.4rem;
+  max-height: min(58vh, 26rem);
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.myra-call-notices > * {
+  pointer-events: auto;
+}
+
+.myra-call-notices .anam-live-error,
+.myra-call-notices .anam-live-quiet,
+.myra-call-notices .anam-live-time-warning,
+.myra-call-notices .anam-live-action-note,
+.myra-call-notices .anam-live-voice-notice,
+.myra-call-notices .anam-live-urgent,
+.myra-call-notices .anam-live-limits {
+  margin: 0;
+  background-color: #fffdf8;
+  box-shadow: 0 16px 34px -24px rgba(15, 36, 64, 0.55);
+}
+
+.myra-call-confirm {
+  padding: 0.75rem;
+  border: 1px solid #d8b46a;
+  border-radius: 0.85rem;
+  background: #fff8e8;
+  max-height: min(58vh, 26rem);
+  overflow-y: auto;
+}
+
+.myra-call-confirm .anam-live-action {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* The pill: the same video node at 56 px, with the call still running. */
+.myra-companion[data-live='true'][data-call-state='pill'] {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: 56px;
+  width: 15rem;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #0f2440;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'][data-corner='bottom-left'] {
+  left: max(16px, env(safe-area-inset-left));
+  right: auto;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'][data-corner='top-left'] {
+  left: max(16px, env(safe-area-inset-left));
+  top: var(--myra-call-top);
+  right: auto;
+  bottom: auto;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'][data-corner='top-right'] {
+  right: max(16px, env(safe-area-inset-right));
+  top: var(--myra-call-top);
+  left: auto;
+  bottom: auto;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .myra-call-header {
+  grid-column: 2;
+  grid-row: 1;
+  height: 56px;
+  min-height: 56px;
+  padding: 0 0.25rem 0 0.5rem;
+  border-radius: 0;
+  gap: 0.3rem;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .myra-call-mic {
+  display: none;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .myra-call-title {
+  font-size: 0.72rem;
+  white-space: normal;
+  line-height: 1.15;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .myra-companion-body {
+  grid-column: 1;
+  grid-row: 1;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .anam-live {
+  position: relative;
+  width: 56px;
+  height: 56px;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .myra-call-stage {
+  width: 56px;
+  height: 56px;
+  max-height: 56px;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .myra-call-stage .anam-live-video {
+  width: 56px;
+  height: 56px;
+  max-width: 56px;
+  object-fit: cover;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .myra-call-pill-actions {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .myra-call-pill-actions .myra-call-button {
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  font-size: 0.7rem;
+}
+
+.myra-companion[data-live='true'][data-call-state='pill'] .myra-call-pill-meta,
+.myra-companion[data-live='true'][data-call-state='pill'] .anam-live-clock {
+  display: none;
+}
+
+/* ---------- W11: the dashboard hero is the whole pre-call experience ---------- */
+.myra-companion[data-precall='true'][data-layout='docked'] {
+  display: block;
+  background: linear-gradient(165deg, #f6f1e8 0%, #fbeed2 48%, #f3cf9b 100%);
+  overflow: hidden;
+}
+
+.myra-companion[data-precall='true'] .myra-companion-body {
+  min-height: 19.5rem;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.myra-companion[data-precall='true'] .anam-live {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.myra-precall {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.9rem, 2.1vw, 1.5rem);
+  min-height: 19.5rem;
+  padding: 0.85rem clamp(1rem, 2.4vw, 1.5rem);
+}
+
+.myra-precall > .anam-live-stage.myra-precall-portrait {
+  width: 100%;
+  height: 100%;
+  min-height: 16.5rem;
+  aspect-ratio: auto;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #102946;
+}
+
+.myra-precall > .myra-precall-portrait .anam-live-placeholder-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.myra-precall-copy {
+  display: grid;
+  gap: 0.3rem;
+  align-content: center;
+  min-width: 0;
+}
+
+.myra-precall-title {
+  margin: 0;
+  font-family: var(--myra-serif);
+  font-size: clamp(1.4rem, 1.9vw, 1.8rem);
+  line-height: 1.15;
+  color: var(--myra-navy);
+}
+
+.myra-precall-welcome {
+  margin: 0;
+  max-width: 42ch;
+  color: #33475e;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.myra-precall-disclosure {
+  margin: 0;
+  color: #43556c;
+  font-size: 0.74rem;
+}
+
+.myra-precall-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.15rem;
+}
+
+.myra-companion a.myra-precall-primary,
+.myra-companion button.myra-precall-primary,
+.myra-companion button.myra-precall-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.myra-companion button.myra-precall-primary,
+.myra-companion a.myra-precall-primary {
+  border: 1px solid #d9a94a;
+  background: linear-gradient(135deg, #f4d98f 0%, #d9a94a 100%);
+  color: #0f2440;
+}
+
+.myra-companion button.myra-precall-primary::before {
+  content: "?";
+  font-size: 0.8rem;
+}
+
+.myra-companion button.myra-precall-secondary {
+  border: 1px solid rgba(15, 36, 64, 0.4);
+  background: transparent;
+  color: #0f2440;
+}
+
+.myra-companion button.myra-precall-secondary::before {
+  content: "?";
+  font-size: 0.9rem;
+}
+
+.myra-companion button.myra-precall-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.myra-companion button.myra-precall-primary:focus-visible,
+.myra-companion button.myra-precall-secondary:focus-visible,
+.myra-companion a.myra-precall-primary:focus-visible,
+.myra-companion button.myra-precall-link:focus-visible {
+  outline: 3px solid #1b5fd1;
+  outline-offset: 2px;
+}
+
+.myra-precall-mic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  min-height: 1.7rem;
+  color: #33475e;
+  font-size: 0.82rem;
+}
+
+.myra-precall-blocked {
+  color: #7a1515;
+  font-weight: 700;
+}
+
+.myra-precall-help {
+  flex-basis: 100%;
+  color: #4b5a6e;
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.myra-precall-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+}
+
+.myra-precall-consent {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.myra-precall-consent .anam-live-consent {
+  font-size: 0.76rem;
+}
+
+.myra-precall-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.15rem;
+}
+
+.myra-companion button.myra-precall-link {
+  min-height: 2rem;
+  padding: 0.1rem 0;
+  border: 0;
+  background: transparent;
+  color: #1f5d7a;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.myra-precall .anam-live-details {
+  margin-top: 0.2rem;
+  max-height: 9rem;
+  overflow-y: auto;
+  background: rgba(255, 253, 248, 0.72);
+}
+
+@media (max-width: 63.99rem) {
+  .myra-precall {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.8rem 1rem 1rem;
   }
 
-  & .anam-live-stage {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 2;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  & .anam-live-video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 30%;
-  }
-
-  /* Mute and End sit over the bottom of the video, like a video call. */
-  & .anam-live-controls:not([hidden]) {
-    position: absolute;
-    z-index: 2;
-    top: calc(100cqw * 2 / 3 - 3rem);
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: center;
-    gap: 0.4rem;
-    padding: 0 0.5rem;
-    background: transparent;
-  }
-
-  & .anam-live-controls button {
-    min-height: 2.25rem;
-    padding: 0.3rem 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.55);
-    border-radius: 999px;
-    background: rgba(15, 36, 64, 0.82);
-    color: #fff;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
-  & .anam-live-controls button:last-child {
-    background: #a3261b;
-    border-color: #a3261b;
-  }
-
-  /* The guide switch on one short line under the video. */
-  & .anam-assist {
-    margin: 0;
-    padding: 0.35rem 0.6rem;
-    border: 0;
-    border-radius: 0;
-  }
-
-  & .anam-assist-row {
-    gap: 0.4rem;
-    align-items: center;
-  }
-
-  & .anam-assist-switch {
-    font-size: 0.78rem;
-    line-height: 1.25;
-  }
-
-  & .anam-assist-badge {
-    font-size: 0.68rem;
-  }
-
-  & .anam-workflow,
-  & .anam-live-gate > :empty {
-    display: none;
-  }
-
-  & .anam-live-captions {
-    max-height: 3.2rem;
-    margin: 0.2rem 0.5rem;
-  }
-
-  /* R10: one clipped caption line on the video; the full conversation scrolls inside the fixed tile. */
-  & .anam-live-captions-overlay {
-    left: 0.4rem;
-    right: 0.4rem;
-    bottom: 0;
-    max-height: 2.9rem;
-    overflow: hidden;
-  }
-
-  & .anam-live-conversation {
-    max-height: 8rem;
-    overflow-y: auto;
-  }
-
-  & .anam-live-time-warning {
-    margin: 0.3rem 0.5rem;
-    font-size: 0.75rem;
-  }
-
-  /* Time left, over the top right of the video. */
-  & .anam-live-clock {
-    position: absolute;
-    z-index: 3;
-    top: 0.45rem;
-    right: 0.45rem;
-    margin: 0;
-    padding: 0.1rem 0.5rem;
-    border-radius: 999px;
-    background: rgba(15, 36, 64, 0.82);
-    color: #fff;
-    font-size: 0.72rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Status over the top of the video; the open-conversation button stays small. */
-  & .myra-companion-bar {
-    position: static;
-    order: 1;
-    flex: none;
-    padding: 0.35rem 0.5rem 0.5rem;
-  }
-
-  & .myra-companion-bar .myra-companion-heading {
-    position: absolute;
-    z-index: 3;
-    top: 0.45rem;
-    left: 0.45rem;
-    bottom: auto;
-  }
-
-  & .myra-companion-toggle {
-    width: 100%;
-    min-height: 2.25rem;
-    font-size: 0.8rem;
+  .myra-precall > .anam-live-stage.myra-precall-portrait {
+    height: 12rem;
+    min-height: 12rem;
   }
 }
 
-/* Phones: a smaller window that leaves the page usable. */
-@media (max-width: 39.99rem) {
-  .myra-companion:not([data-layout='docked'])[data-state='minimised']:not([data-dismissed='true']):has(.anam-live[data-anam-phase='live']) {
-    width: min(15rem, calc(100vw - 1.2rem));
-    max-height: 60vh;
-
-    /* Too narrow to sit over the video: the two buttons go just under it. */
-    & .anam-live-controls:not([hidden]) {
-      position: static;
-      padding: 0.35rem 0.3rem 0;
-      gap: 0.3rem;
-    }
-
-    & .anam-live-controls button {
-      padding: 0.25rem 0.5rem;
-      font-size: 0.68rem;
-    }
+@media (max-width: 47.99rem) {
+  .myra-companion[data-live='true'] {
+    width: min(92vw, 320px);
   }
+
+  .myra-companion[data-live='true'][data-call-state='pill'] {
+    width: min(15rem, calc(100vw - 2rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .myra-companion[data-live='true'],
+  .myra-companion[data-live='true'] *,
+  .myra-precall,
+  .myra-precall * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.myra-tour-menu.is-closed {
+  display: none;
+}
+
+.myra-companion[data-live='true'] .myra-companion-extra.myra-call-hidden {
+  display: none !important;
+}
+
+/* The approved dashboard's docked portrait was absolutely placed and masked;
+   the W11 card puts the same portrait in its own grid column instead. */
+.myra-companion[data-precall='true'][data-layout='docked'][data-state='minimised'] .anam-live-stage.myra-precall-portrait {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+@media (max-width: 47.99rem) {
+  .myra-companion[data-precall='true'][data-layout='docked'][data-state='minimised'] .anam-live-stage.myra-precall-portrait {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* W7: short notices above the window fade away by themselves. Errors that
+   need an answer do not use this class. */
+@media (prefers-reduced-motion: no-preference) {
+  .myra-call-transient {
+    animation: fw1-toast-away 9s ease forwards;
+  }
+}
+
+@keyframes fw1-toast-away {
+  0%,
+  86% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* A phone turned down, so the end control reads as a call-ending action. */
+.myra-companion button.myra-call-end [aria-hidden='true'] {
+  display: inline-block;
+  transform: rotate(135deg);
+}
+
+/* The dashboard's old docked-card rules are more specific than the generic
+   call-window rules. A live call always uses the compact fixed frame, even on
+   the dashboard, so these overrides win there too. */
+.myra-companion[data-live='true'][data-layout='docked'][data-state='minimised'] .anam-live-stage,
+.myra-companion[data-live='true'][data-layout='docked'][data-state='expanded'] .anam-live-stage {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.myra-companion[data-live='true'][data-layout='docked'][data-state='expanded'] .anam-live {
+  display: block;
+  grid-template-columns: none;
+}
+
+.myra-companion[data-live='true'][data-layout='docked'][data-state='expanded'] .anam-live > * {
+  grid-column: auto;
+  grid-row: auto;
 }

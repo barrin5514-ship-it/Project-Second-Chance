@@ -72,7 +72,7 @@ async function goLive(): Promise<void> {
 }
 
 async function type(message: string): Promise<void> {
-  await userEvent.click(screen.getByRole('button', { name: 'Type' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Conversation' }));
   const form = screen.getByRole('form', { name: /send a text message/i });
   await userEvent.type(form.querySelector('input')!, message);
   await userEvent.click(screen.getByRole('button', { name: /^send$/i }));

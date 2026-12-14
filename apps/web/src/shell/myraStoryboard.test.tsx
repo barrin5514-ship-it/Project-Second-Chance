@@ -118,12 +118,12 @@ function companion(): HTMLElement {
 const video = () => companion().querySelector('video');
 
 async function startLive(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  await user.click(within(companion()).getByRole('button', { name: 'Talk with Myra' }));
+  await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
   await user.click(within(companion()).getByRole('checkbox', { name: CONSENT }));
   await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
   await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
   act(() => sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED));
-  await within(companion()).findByRole('button', { name: 'End live conversation' });
+  await within(companion()).findByRole('button', { name: 'End call' });
 }
 
 beforeEach(() => {
@@ -156,32 +156,26 @@ describe('dashboard: Myra is an integrated face, not a settings form', () => {
     expect(companion()).toHaveAttribute('data-layout', 'docked');
     expect(companion()).toHaveAttribute('data-state', 'minimised');
     expect(video()).toBeVisible();
-    expect(within(companion()).getByRole('button', { name: 'Talk with Myra' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    // Owner walkthrough wording (2026-12-07): a warm line plus a short disclosure.
+    expect(within(companion()).getByRole('button', { name: 'Start conversation' })).toBeInTheDocument();
+    // FW-1 W11: one warm line plus the short disclosure; consent waits inside.
     expect(
-      within(companion()).getByText(
-        'I’m here to help you understand your options, work through documents and plan your next steps. How would you like to get started today?',
-      ),
+      within(companion()).getByText('I’m here to help you understand your options and plan your next steps.'),
     ).toBeVisible();
     expect(within(companion()).getByText('AI guide · Legal information, not legal advice.')).toBeVisible();
     expect(within(companion()).queryByRole('checkbox', { name: CONSENT })).not.toBeInTheDocument();
-    expect(within(companion()).queryByRole('button', { name: 'Start conversation' })).not.toBeInTheDocument();
     expect(network.fetch).not.toHaveBeenCalled();
   });
 
-  it('opens the conversation beside her face only when invited, still unconsented', async () => {
+  it('reveals consent in place only when invited, still unconsented', async () => {
     const network = installNetwork();
     mockMedia();
     const user = userEvent.setup();
     render(<AppShell renderPage={pages} />);
     const face = video();
 
-    await user.click(within(companion()).getByRole('button', { name: 'Talk with Myra' }));
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
 
-    expect(companion()).toHaveAttribute('data-state', 'expanded');
+    expect(companion()).toHaveAttribute('data-state', 'minimised');
     expect(within(companion()).getByRole('checkbox', { name: CONSENT })).not.toBeChecked();
     expect(within(companion()).getByRole('button', { name: 'Start conversation' })).toBeDisabled();
     expect(video()).toBe(face);
@@ -252,8 +246,8 @@ describe('other pages: a small video tile', () => {
 
     expect(companion()).toHaveAttribute('data-state', 'minimised');
     expect(video()).toBe(face);
-    expect(within(companion()).getByRole('button', { name: 'Mute microphone' })).toBeInTheDocument();
-    expect(within(companion()).getByRole('button', { name: 'End live conversation' })).toBeInTheDocument();
+    expect(within(companion()).getByRole('button', { name: 'Microphone on' })).toBeInTheDocument();
+    expect(within(companion()).getByRole('button', { name: 'End call' })).toBeInTheDocument();
     expect(within(companion()).queryByRole('button', { name: 'Close Myra' })).not.toBeInTheDocument();
     expect(network.mint()).toBe(1);
     expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
@@ -266,7 +260,7 @@ describe('other pages: a small video tile', () => {
     render(<AppShell renderPage={pages} />);
     await startLive(user);
     sdk.client.stopStreaming.mockImplementationOnce(() => Promise.reject(new Error('stop failed')));
-    await user.click(within(companion()).getByRole('button', { name: 'End live conversation' }));
+    await user.click(within(companion()).getByRole('button', { name: 'End call' }));
     const warning = await within(companion()).findByRole('alert');
 
     await user.click(screen.getByRole('link', { name: 'Legal' }));

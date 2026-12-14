@@ -144,14 +144,14 @@ describe('something urgent said aloud', () => {
     expect(screen.getByText(en.live.pausedSpoken)).toBeInTheDocument();
     expect(en.live.pausedSpoken).toMatch(/already said was sent to Anam/);
     expect(en.live.pausedSpoken).toMatch(/does not take it back/);
-    expect(screen.getByRole('button', { name: en.live.unmute })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.live.callMicrophoneOff })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: en.live.actionHeading })).not.toBeInTheDocument();
   });
 
   it('does not pause again for the same words, so the person stays in charge', async () => {
     await goLive();
     await say('u1', 'My husband hits me');
-    fireEvent.click(screen.getByRole('button', { name: en.live.unmute }));
+    fireEvent.click(screen.getByRole('button', { name: en.live.callMicrophoneOff }));
 
     await say('u1', 'My husband hits me');
 
@@ -196,7 +196,7 @@ describe('something urgent said aloud', () => {
 
 // Codex finding A-01: the notice kept saying the microphone was off.
 describe('the urgent notice stays true', () => {
-  const turnOn = () => fireEvent.click(screen.getByRole('button', { name: en.live.unmute }));
+  const turnOn = () => fireEvent.click(screen.getByRole('button', { name: en.live.callMicrophoneOff }));
 
   it('after the microphone is turned on again', async () => {
     await goLive();
@@ -210,7 +210,7 @@ describe('the urgent notice stays true', () => {
     expect(en.live.resumedSpoken).toMatch(/cannot be taken back/i);
     expect(en.live.resumedSpoken).not.toMatch(/microphone is off/i);
 
-    fireEvent.click(screen.getByRole('button', { name: en.live.mute }));
+    fireEvent.click(screen.getByRole('button', { name: en.live.callMicrophoneOn }));
 
     expect(screen.getByText(en.live.pausedSpoken)).toBeInTheDocument();
   });
@@ -251,7 +251,7 @@ describe('the urgent notice stays true', () => {
     await goLive(/Acepto una videollamada en vivo/i, es.live.start);
     await say('u1', 'Mi esposo me pega');
 
-    fireEvent.click(screen.getByRole('button', { name: es.live.unmute }));
+    fireEvent.click(screen.getByRole('button', { name: es.live.callMicrophoneOff }));
 
     expect(screen.queryByText(es.live.pausedSpoken)).not.toBeInTheDocument();
     expect(screen.getByText(es.live.resumedSpoken)).toBeInTheDocument();

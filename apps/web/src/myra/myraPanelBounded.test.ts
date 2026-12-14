@@ -11,11 +11,13 @@ const css = [
 ].join('\n');
 
 describe('bounded live corner window', () => {
-  it('keeps the 304 px-wide, 3:2 tile and a fixed maximum height while it scrolls', () => {
-    expect(css).toMatch(/width:\s*min\(19rem,\s*calc\(100vw - 2rem\)\)/);
-    expect(css).toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
-    expect(css).toMatch(/max-height:\s*calc\(100vh - var\(--myra-headroom, 0px\) - 2rem\)/);
-    expect(css).toMatch(/overflow-y:\s*auto/);
+  it('keeps the 320 px-wide compact window and its fixed header, video and control heights', () => {
+    // FW-1 changed the corner tile from 304 px/3:2 to the owner's 320 px call
+    // window. The 180 px video row keeps the whole window at 260 px.
+    expect(css).toMatch(/width:\s*min\(92vw,\s*320px\)/);
+    expect(css).toMatch(/height:\s*180px/);
+    expect(css).toMatch(/height:\s*48px/);
+    expect(css).toMatch(/max-height:\s*calc\(100vh - 32px\)/);
   });
 
   it('clips the one caption line and gives the opened conversation its own bounded scroll box', () => {
