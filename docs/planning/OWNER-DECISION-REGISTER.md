@@ -1164,3 +1164,13 @@ Spec: `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md` (committed with FW-1).
   - **Mapping:** `docs/evidence/HISTORY-SANITIZATION-COMMIT-MAP-2026-12-13.md` maps old to new for every changed commit. Historical evidence text is not edited.
   - **Still excluded:** commit `19c3e8a` (`.probe-a7/out.txt`, session-cookie marker), the branch `wip/a7-claude-unverified` and three `a7-*-unverified` tags are never published.
 - **Earlier condition, superseded.** The earlier Option 1 condition ("repository remains private") was not met: GitHub reports the repository PUBLIC. Nothing was pushed under Option 1.
+
+**Update, December 13, 2026 (about 9:55 PM): Anam usage for tonight.**
+
+- **CD-16.** The owner authorized Anam overage for the necessary genuine live testing and the commercial recording tonight. Do not delay for repeated balance checks.
+- **Conditions:** prevent unnecessary background usage, duplicate sessions and automatic paid restarts.
+- **How agents apply it:**
+  - Live sessions are started only deliberately, one at a time, by the coordinator for a specific acceptance check or by the owner. Each is ended explicitly.
+  - After each one, a read-only provider check confirms zero active sessions where available.
+  - No automated suite, loop or agent starts a live session.
+  - The app's single-attempt registry, cooldown and no-auto-restart behaviour stay in force.
