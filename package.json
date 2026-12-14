@@ -19,6 +19,7 @@
     "build": "vite build",
     "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "tsx watch apps/server/src/main.ts",
+    "start:hosted": "tsx apps/server/src/main.ts",
     "dev:web": "vite",
     "verify:secrets": "node scripts/verify-secrets.mjs",
     "test:secrets": "node --test scripts/verify-secrets.test.mjs",
