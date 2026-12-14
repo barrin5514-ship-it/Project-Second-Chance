@@ -125,6 +125,8 @@ export type ExtractionLoad =
   | { kind: 'stale' }
   | { kind: 'deleted' }
   | { kind: 'unavailable' }
+  /** Extraction is disabled or unsupported on this server (fail-closed). */
+  | { kind: 'not-available-on-server' }
   /** The upgrade acknowledgement deleted the earlier review; the current state could not be read. */
   | { kind: 'acknowledged-unrefreshed' }
   | { kind: 'upgrade-invalidated'; notice: UpgradeInvalidationNotice }

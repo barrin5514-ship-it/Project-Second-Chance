@@ -35,6 +35,8 @@ const en = {
     continueSaved: 'Continue where you stopped',
     reading: 'Myra is reading the sample notice on this device…',
     readProblem: 'The sample notice could not be read right now. Nothing was saved.',
+    notAvailableOnServer:
+      'Document review is not available on this server. The original document is unchanged.',
     tryAgain: 'Try again',
     back: 'Back',
     pagesLabel: 'Pages in this document',
@@ -97,6 +99,8 @@ const en = {
       stale: 'The saved review no longer matches the document, so it is not shown. Please run the review again.',
       deleted: 'This document is no longer available. Nothing from it is shown.',
       unavailable: 'The results cannot be shown right now. The original document is unchanged.',
+      'not-available-on-server':
+        'Document review is not available on this server. The original document is unchanged.',
       'acknowledged-unrefreshed':
         'The earlier review was deleted as you asked, but Myra could not load the current state just now. Reload the page to see it.',
       'upgrade-invalidated':
@@ -196,6 +200,8 @@ const es: JourneyCopy = {
     continueSaved: 'Continuar donde se quedó',
     reading: 'Myra está leyendo el aviso de ejemplo en este dispositivo…',
     readProblem: 'No se pudo leer el aviso de ejemplo en este momento. No se guardó nada.',
+    notAvailableOnServer:
+      'La revisión de documentos no está disponible en este servidor. El documento original no cambió.',
     tryAgain: 'Intentar de nuevo',
     back: 'Atrás',
     pagesLabel: 'Páginas de este documento',
@@ -260,6 +266,8 @@ const es: JourneyCopy = {
       stale: 'La revisión guardada ya no coincide con el documento, por eso no se muestra. Vuelva a hacer la revisión.',
       deleted: 'Este documento ya no está disponible. No se muestra nada del documento.',
       unavailable: 'No se pueden mostrar los resultados en este momento. El documento original no cambió.',
+      'not-available-on-server':
+        'La revisión de documentos no está disponible en este servidor. El documento original no cambió.',
       'acknowledged-unrefreshed':
         'La revisión anterior se eliminó como usted pidió, pero Myra no pudo cargar el estado actual. Vuelva a cargar la página para verlo.',
       'upgrade-invalidated':

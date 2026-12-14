@@ -792,6 +792,8 @@ export function asReviewClient(
       case 'conflict':
       case 'version-conflict':
         return { kind: 'stale' };
+      case 'inactive':
+        return { kind: 'not-available-on-server' };
       default:
         return { kind: 'unavailable' };
     }
@@ -891,7 +893,9 @@ export function asReviewClient(
       const load = toLoad(result);
       // A successful acknowledgement followed by a state the screen cannot show
       // (an in-progress read) is still a completed deletion, not a retryable failure.
-      return result.ok && load.kind === 'unavailable' ? { kind: 'acknowledged-unrefreshed' } : load;
+      return result.ok && (load.kind === 'unavailable' || load.kind === 'not-available-on-server')
+        ? { kind: 'acknowledged-unrefreshed' }
+        : load;
     },
   };
 }

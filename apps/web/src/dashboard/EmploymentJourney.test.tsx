@@ -92,6 +92,24 @@ describe('EmploymentJourney', () => {
     expect(screen.queryByRole('heading', { name: /step 3 of 5/i })).not.toBeInTheDocument();
   });
 
+  it('shows a clear not-available-on-server state instead of a retry loop', async () => {
+    const calls = vi.fn();
+    const unsupported: ExtractionReviewClient = {
+      ...createSyntheticExtractionClient(),
+      requestExtraction: async () => {
+        calls();
+        return { kind: 'not-available-on-server' } as unknown as Awaited<
+          ReturnType<ExtractionReviewClient['requestExtraction']>
+        >;
+      },
+    };
+    render(<EmploymentJourney client={unsupported} />);
+    await userEvent.click(screen.getByRole('button', { name: /use the sample notice/i }));
+    expect(await screen.findByText(/not available on this server/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
+    expect(calls).toHaveBeenCalledTimes(1);
+  });
+
   it('carries corrections into a summary that makes no legal decision', async () => {
     render(<EmploymentJourney client={createSyntheticExtractionClient()} />);
     await goToEvidence();

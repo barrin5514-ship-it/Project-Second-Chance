@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'dotenv';
 import { PROJECT_ROOT } from '../config';
+import { isHostedMode, PSC_PUBLIC_ORIGIN_ENV } from '../security/hostedConfig';
 
 /**
  * Google OAuth configuration (E1-S4). Values are read programmatically from
@@ -23,6 +24,8 @@ export interface GoogleOAuthConfiguration {
 export type GoogleConfigLogger = (message: string) => void;
 
 const REQUIRED = ['GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_OAUTH_REDIRECT_URI'] as const;
+const HOSTED_CLIENT_ID = 'GOOGLE_CLIENT_ID';
+const HOSTED_CLIENT_SECRET = 'GOOGLE_CLIENT_SECRET';
 
 /**
  * The one accepted local callback shape (G-4): loopback HTTP on one of the two
@@ -48,6 +51,14 @@ export function isAllowedGoogleRedirectUri(value: string): boolean {
   );
 }
 
+/** Hosted callback: exactly the configured public origin plus the callback path. */
+export function isAllowedHostedGoogleRedirectUri(value: string, publicOrigin: string): boolean {
+  return (
+    publicOrigin.length > 0 &&
+    value === `${publicOrigin}/api/auth/google/callback`
+  );
+}
+
 /**
  * Reads the three Google values from the real environment, falling back to the
  * ignored project `.env` file that the owner edits. Real environment values win.
@@ -58,6 +69,23 @@ export function readGoogleOAuthEnvironment(
   env: NodeJS.ProcessEnv = process.env,
 ): NodeJS.ProcessEnv {
   const values: NodeJS.ProcessEnv = {};
+  if (isHostedMode(env)) {
+    // Hosted mode reads only the protected process environment. The redirect
+    // URI is derived from the validated public origin, never from a file.
+    const publicOrigin = env[PSC_PUBLIC_ORIGIN_ENV];
+    if (typeof publicOrigin === 'string' && publicOrigin.length > 0) {
+      values['GOOGLE_OAUTH_REDIRECT_URI'] = `${publicOrigin}/api/auth/google/callback`;
+    }
+    const clientId = env[HOSTED_CLIENT_ID];
+    if (typeof clientId === 'string' && clientId.trim().length > 0) {
+      values['GOOGLE_OAUTH_CLIENT_ID'] = clientId;
+    }
+    const clientSecret = env[HOSTED_CLIENT_SECRET];
+    if (typeof clientSecret === 'string' && clientSecret.trim().length > 0) {
+      values['GOOGLE_OAUTH_CLIENT_SECRET'] = clientSecret;
+    }
+    return values;
+  }
   const envPath = join(rootDir, '.env');
   if (existsSync(envPath)) {
     try {
@@ -86,7 +114,30 @@ export function readGoogleOAuthEnvironment(
 export function loadGoogleOAuthSettings(
   env: NodeJS.ProcessEnv = process.env,
   log: GoogleConfigLogger = (message) => console.warn(message),
+  options: { readonly hostedOrigin?: string } = {},
 ): GoogleOAuthConfiguration {
+  if (options.hostedOrigin !== undefined || isHostedMode(env)) {
+    const hostedOrigin = (options.hostedOrigin ?? env[PSC_PUBLIC_ORIGIN_ENV] ?? '').trim();
+    const clientId = (env[HOSTED_CLIENT_ID] ?? env['GOOGLE_OAUTH_CLIENT_ID'] ?? '').trim();
+    const clientSecret = (
+      env[HOSTED_CLIENT_SECRET] ?? env['GOOGLE_OAUTH_CLIENT_SECRET'] ?? ''
+    ).trim();
+    if (hostedOrigin.length === 0 || clientId.length === 0 || clientSecret.length === 0) {
+      log('[api] Google sign-in disabled: missing-configuration.');
+      return { enabled: false, settings: null };
+    }
+    const redirectUri = `${hostedOrigin}/api/auth/google/callback`;
+    const suppliedRedirect = env['GOOGLE_OAUTH_REDIRECT_URI'];
+    if (
+      typeof suppliedRedirect === 'string' &&
+      suppliedRedirect.trim().length > 0 &&
+      !isAllowedHostedGoogleRedirectUri(suppliedRedirect.trim(), hostedOrigin)
+    ) {
+      log('[api] Google sign-in disabled: invalid-redirect-uri.');
+      return { enabled: false, settings: null };
+    }
+    return { enabled: true, settings: { clientId, clientSecret, redirectUri } };
+  }
   const values = REQUIRED.map((name) => (env[name] ?? '').trim());
   if (values.some((value) => value.length === 0)) {
     log('[api] Google sign-in disabled: missing-configuration.');

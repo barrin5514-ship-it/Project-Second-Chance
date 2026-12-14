@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'dotenv';
 import { PROJECT_ROOT } from '../config';
+import { isHostedMode } from '../security/hostedConfig';
 
 /** Fixed, non-secret Anam persona configuration for the classroom demo. */
 export interface AnamPersonaSettings {
@@ -128,6 +129,8 @@ export function readAnamApiKey(options: {
   const env = options.env ?? process.env;
   const fromEnv = nonEmpty(env[KEY_NAME], 4096);
   if (fromEnv !== null) return fromEnv;
+  // Hosted mode reads process.env only and never touches a local env file.
+  if (isHostedMode(env)) return null;
 
   const envPath = envValue(env, 'ANAM_ENV_PATH', 2048);
   const candidate = envPath ?? join(options.rootDir ?? PROJECT_ROOT, '.env');
@@ -149,13 +152,14 @@ export function loadAnamConfig(options: {
   const env = options.env ?? process.env;
   const rootDir = options.rootDir ?? PROJECT_ROOT;
   const allowKeyRead = options.allowKeyRead ?? true;
-  const fileSettings = readAnamEnvSettings(env, rootDir, allowKeyRead);
+  const hosted = isHostedMode(env);
+  const fileSettings = hosted ? {} : readAnamEnvSettings(env, rootDir, allowKeyRead);
   const setting = (name: string, max: number): string | null =>
     envValue(env, name, max) ?? nonEmpty(fileSettings[name], max);
   const personaId = setting('ANAM_PERSONA_ID', 200);
   const keyFromEnvironment = allowKeyRead && nonEmpty(env[KEY_NAME], 4096) !== null;
   const key = allowKeyRead ? readAnamApiKey({ env, rootDir }) : null;
-  const requiresSavedPersona = envValue(env, 'ANAM_ENV_PATH', 2048) !== null;
+  const requiresSavedPersona = !hosted && envValue(env, 'ANAM_ENV_PATH', 2048) !== null;
   const configurationError = requiresSavedPersona && personaId === null ? 'missing-saved-persona' : null;
 
   return Object.freeze({

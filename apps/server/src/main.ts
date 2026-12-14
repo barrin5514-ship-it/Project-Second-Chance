@@ -80,11 +80,32 @@ import { createSyntheticClaimSupportEvaluator } from './legal/syntheticClaims';
 import { SYNTHETIC_LEGAL_SOURCES } from './legal/syntheticCorpus';
 import { createE2EClaimSupportEvaluator, E2E_LEGAL_SOURCES, e2eLegalFixturesEnabled } from './legal/e2eLegalFixtures';
 import type { RequestHandler } from 'express';
+import {
+  isEmailAllowed,
+  loadHostedRuntime,
+  prepareHostedDataDirs,
+  resolveListenTarget,
+} from './security/hostedConfig';
+import { createHostedAccessPolicy } from './security/accessPolicy';
 
-const LOOPBACK_HOST = '127.0.0.1';
-const PORT = Number(process.env.PORT ?? 3001);
+const hostedRuntime = loadHostedRuntime(process.env);
+if (hostedRuntime.kind === 'invalid') {
+  console.error(`[api] Hosted mode startup refused: ${hostedRuntime.reason}.`);
+  process.exit(1);
+}
+const hosted = hostedRuntime.kind === 'hosted' ? hostedRuntime.config : null;
+if (hosted !== null) {
+  try {
+    prepareHostedDataDirs(hosted.dataDir);
+  } catch {
+    console.error('[api] Hosted mode startup refused: data-directory-unavailable.');
+    process.exit(1);
+  }
+}
+const accessPolicy = hosted === null ? null : createHostedAccessPolicy(hosted.publicOrigin);
 
-const config = loadAvatarConfig();
+// Hosted mode never reads the owner's local .env file.
+const config = hosted === null ? loadAvatarConfig() : { hasApiKey: false };
 // E2E runs against the real HTTP server but must never contact the provider or
 // spend a credit. Compute this before any provider credential/config is read.
 const e2eNoKey = process.env.PSC_E2E_NO_KEY === '1';
@@ -119,7 +140,7 @@ if (!e2eNoKey) {
   }
 }
 
-const hasNuanceApiKey = e2eNoKey ? false : config.hasApiKey;
+const hasNuanceApiKey = e2eNoKey || hosted !== null ? false : config.hasApiKey;
 if (!e2eNoKey && !anamConfig.hasApiKey) {
   console.warn('[api] No usable ANAM_API_KEY. Live Myra will answer 503 until configured.');
 }
@@ -143,16 +164,40 @@ try {
 // left in a start script are ignored; Anam's provider limits apply.
 console.info('[api] App-side live-avatar usage limits are off; Anam provider limits apply.');
 
-const authSettings = loadAuthSettings();
-// Google is off unless all three environment values are present and the
-// callback is one of the two approved loopback URIs. Only a reason category is
-// logged; no configured value is ever printed.
-const googleOAuth = loadGoogleOAuthSettings(readGoogleOAuthEnvironment());
+let authSettings: ReturnType<typeof loadAuthSettings>;
+try {
+  authSettings = loadAuthSettings();
+} catch (error) {
+  if (hosted !== null) {
+    const category =
+      error instanceof Error && /^hosted-session-secret-[a-z-]+$/.test(error.message)
+        ? error.message
+        : 'auth-configuration-unavailable';
+    console.error(`[api] Hosted mode startup refused: ${category}.`);
+    process.exit(1);
+  }
+  throw error;
+}
+// Google is off unless the required environment values are present and the
+// callback is one of the approved loopback URIs (local) or exactly the public
+// origin callback (hosted). Only a reason category is logged; no configured
+// value is ever printed.
+const googleOAuth = loadGoogleOAuthSettings(
+  readGoogleOAuthEnvironment(),
+  undefined,
+  hosted === null ? {} : { hostedOrigin: hosted.publicOrigin },
+);
 const e2eRelaxedLimits = process.env.PSC_E2E_AUTH_RELAXED === '1';
 const auth = createAuth({
   ...authSettings,
+  ...(accessPolicy === null ? {} : { accessPolicy }),
   ...(googleOAuth.enabled && googleOAuth.settings !== null
-    ? { google: { settings: googleOAuth.settings } }
+    ? {
+        google: {
+          settings: googleOAuth.settings,
+          ...(hosted === null ? {} : { allowedEmails: hosted.allowedEmails }),
+        },
+      }
     : {}),
   ...(e2eRelaxedLimits
     ? {
@@ -383,7 +428,9 @@ try {
     retentionDegraded: () => startupDegraded || scheduler.state().degraded,
     onInvalidationChanged: () => scheduler.reschedule(),
   });
-  demoDocumentsReadable = extractionSettings.enabled;
+  // Hosted mode offers the fixed fictional demo documents on a fresh boot even
+  // though extraction itself stays fail-closed (disabled / platform-unsupported).
+  demoDocumentsReadable = extractionSettings.enabled || hosted !== null;
 } catch (error) {
   // Do not expose key/path/database details. Health/auth/Mira stay live;
   // private/extraction endpoints fail closed with 503.
@@ -608,8 +655,9 @@ const recoveryExpiry =
     : null;
 
 const app = createApp({
+  ...(accessPolicy === null ? {} : { accessPolicy, webRoot: hosted?.webRoot }),
   hasApiKey: hasNuanceApiKey,
-  readApiKey: () => (e2eNoKey ? null : readApiKey()),
+  readApiKey: () => (hosted !== null || e2eNoKey ? null : readApiKey()),
   fetchImpl: globalThis.fetch,
   // Token-start ownership must outlive the issued session token's validity.
   // Anam tokens are valid for up to 300 seconds, so keep the one-attempt slot
@@ -621,6 +669,12 @@ const app = createApp({
     available: anamService.available,
     // A live conversation is for a signed-in account only.
     requireSignIn: true,
+    ...(hosted === null
+      ? {}
+      : {
+          isAccountAllowed: (user: Express.User) =>
+            isEmailAllowed(user.email, hosted.allowedEmails),
+        }),
     providerSessionSeconds: anamService.providerSessionSeconds,
     mint: (endUserId) => anamService.mint(endUserId),
   },
@@ -642,10 +696,15 @@ const app = createApp({
   privateReady: () => privateStore !== null,
 });
 
-// Bind loopback only: this prototype is never reachable from another machine.
-const server = createServer(app).listen(PORT, LOOPBACK_HOST, () => {
-  console.log(`[api] listening on http://${LOOPBACK_HOST}:${PORT}`);
-  console.log(`[api] allowed origins: ${LOCAL_ORIGINS.join(', ')}`);
+// Loopback only in local mode; hosted mode binds 0.0.0.0 on $PORT for Render.
+const listenTarget = resolveListenTarget(process.env);
+const server = createServer(app).listen(listenTarget.port, listenTarget.host, () => {
+  console.log(`[api] listening on http://${listenTarget.host}:${listenTarget.port}`);
+  if (hosted !== null) {
+    console.log('[api] hosted mode enabled (public origin configured).');
+  } else {
+    console.log(`[api] allowed origins: ${LOCAL_ORIGINS.join(', ')}`);
+  }
 });
 let recoveryExpiryTimer: NodeJS.Timeout | null = null;
 if (recoveryExpiry !== null) {

@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import express, {
   type Express,
   type NextFunction,
@@ -16,12 +17,11 @@ import type { AnamUsageStore } from './anam/anamUsageStore';
 import {
   CSRF_HEADER,
   SESSION_COOKIE,
-  isLoopbackHost,
   issueSession,
-  originAllowedForBootstrap,
-  originAllowedForPost,
   safeEqual,
 } from './avatar/sessionGuard';
+import { LOCAL_ACCESS_POLICY, type AccessPolicy } from './security/accessPolicy';
+import { resolveWebRoot } from './security/hostedConfig';
 
 /**
  * The only origins the browser may use. Both loopback, both the Vite dev port,
@@ -76,10 +76,16 @@ export interface AppDependencies {
     readonly requireSignIn?: boolean;
     /** The provider's session length, for the browser's spoken warnings only. */
     readonly providerSessionSeconds?: number;
+    /** Hosted mode only: a signed-in account must also be allow-listed. */
+    readonly isAccountAllowed?: (user: Express.User) => boolean;
     mint(endUserId: string): Promise<AnamMintResult>;
   };
   /** Durable live-Anam usage ledger. Record only: missing or failing never blocks a start. */
   anamUsage?: AnamUsageStore;
+  /** Request-boundary policy; absent means the unchanged local loopback mode. */
+  accessPolicy?: AccessPolicy;
+  /** Vite build directory; only served when the policy enables the web app. */
+  webRoot?: string;
 }
 
 interface SessionRecord {
@@ -103,9 +109,16 @@ export function createApp(deps: AppDependencies): Express {
   // Only these attempt ids have an Anam ledger record to settle. Nuance attempts
   // must not depend on the Anam ledger to stop.
   const anamAttempts = new Set<string>();
-  const allowedOrigins: readonly string[] = LOCAL_ORIGINS;
+  const access = deps.accessPolicy ?? LOCAL_ACCESS_POLICY;
 
   app.disable('x-powered-by');
+  if (access.trustProxy !== false) app.set('trust proxy', access.trustProxy);
+  if (access.hsts) {
+    app.use((_req: Request, res: Response, next: NextFunction) => {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+      next();
+    });
+  }
 
   app.use(cookieParser());
   const defaultJsonParser = express.json({ limit: '1kb' });
@@ -207,7 +220,7 @@ export function createApp(deps: AppDependencies): Express {
   const anamUsageGuards: RequestHandler[] = [
     (req: Request, res: Response, next: NextFunction): void => {
       res.setHeader('Cache-Control', 'no-store');
-      if (!isLoopbackHost(req.headers.host)) {
+      if (!access.isAllowedHost(req.headers.host)) {
         res.status(403).json(GENERIC.forbidden);
         return;
       }
@@ -279,11 +292,11 @@ export function createApp(deps: AppDependencies): Express {
 
   app.get('/api/avatar/bootstrap', (req: Request, res: Response) => {
     const host = req.headers.host;
-    if (!isLoopbackHost(host)) {
+    if (!access.isAllowedHost(host)) {
       res.status(403).json(GENERIC.forbidden);
       return;
     }
-    if (!originAllowedForBootstrap(req.headers.origin, allowedOrigins)) {
+    if (!access.isAllowedOriginForBootstrap(req.headers.origin)) {
       res.status(403).json(GENERIC.forbidden);
       return;
     }
@@ -295,9 +308,9 @@ export function createApp(deps: AppDependencies): Express {
       httpOnly: true,
       sameSite: 'strict',
       // Loopback is treated as a secure context by browsers; secure would break
-      // plain-http localhost in some configurations, so it is left off with the
-      // HttpOnly + SameSite=Strict pair carrying the protection.
-      secure: false,
+      // plain-http localhost in some configurations. Hosted mode is served
+      // behind TLS and marks this cookie Secure.
+      secure: access.cookieSecure,
       path: '/',
       maxAge: 30 * 60 * 1000,
     });
@@ -308,13 +321,12 @@ export function createApp(deps: AppDependencies): Express {
 
   /** Origin, session cookie and double-submit CSRF, in one place for both POST routes. */
   function authorizePost(req: Request, res: Response): { sessionId: string } | null {
-    // The server binds loopback, but still reject a forged Host header before
-    // any billable provider route can be reached.
-    if (!isLoopbackHost(req.headers.host)) {
+    // Reject a forged Host or foreign Origin before any billable provider route.
+    if (!access.isAllowedHost(req.headers.host)) {
       res.status(403).json(GENERIC.forbidden);
       return null;
     }
-    if (!originAllowedForPost(req.headers.origin, allowedOrigins)) {
+    if (!access.isAllowedOriginForPost(req.headers.origin)) {
       res.status(403).json(GENERIC.forbidden);
       return null;
     }
@@ -386,7 +398,18 @@ export function createApp(deps: AppDependencies): Express {
     // A signed-in account is checked first, before anything is reserved or any
     // provider is contacted. requireAuth answers 401 itself when nobody is signed in.
     if (deps.anam?.requireSignIn === true && deps.auth !== undefined) {
-      deps.auth.requireAuth(req, res, proceed);
+      deps.auth.requireAuth(req, res, () => {
+        const user = req.user;
+        if (
+          deps.anam?.isAccountAllowed !== undefined &&
+          (user === undefined || !deps.anam.isAccountAllowed(user))
+        ) {
+          res.setHeader('Cache-Control', 'no-store');
+          res.status(403).json(GENERIC.forbidden);
+          return;
+        }
+        proceed();
+      });
       return;
     }
     proceed();
@@ -409,7 +432,7 @@ export function createApp(deps: AppDependencies): Express {
 
     if (req.method === 'GET') {
       const host = req.headers.host;
-      if (!isLoopbackHost(host)) {
+      if (!access.isAllowedHost(host)) {
         res.status(403).json(GENERIC.forbidden);
         return;
       }
@@ -468,6 +491,44 @@ export function createApp(deps: AppDependencies): Express {
   });
 
   // Generic JSON 404: the Express default is HTML and echoes the request path.
+  // In hosted mode the built Vite app is served first for non-/api GET routes,
+  // with an SPA fallback to index.html; /api routes keep their JSON responses.
+  if (access.serveWebApp) {
+    const webRoot = deps.webRoot ?? resolveWebRoot();
+    const indexFile = join(webRoot, 'index.html');
+    const isApiPath = (value: string): boolean => {
+      const normalized = value.toLowerCase();
+      return normalized === '/api' || normalized.startsWith('/api/');
+    };
+    const staticFiles = express.static(webRoot, {
+      index: false,
+      redirect: false,
+      fallthrough: true,
+    });
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (isApiPath(req.path)) {
+        next();
+        return;
+      }
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      next();
+    });
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (isApiPath(req.path) || (req.method !== 'GET' && req.method !== 'HEAD')) {
+        next();
+        return;
+      }
+      staticFiles(req, res, next);
+    });
+    app.get(/^(?!\/api(?:\/|$))/i, (_req: Request, res: Response, next: NextFunction) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.sendFile(indexFile, (error) => {
+        if (error) next();
+      });
+    });
+  }
   app.use((_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     res.status(404).json({ error: 'not-found' });
