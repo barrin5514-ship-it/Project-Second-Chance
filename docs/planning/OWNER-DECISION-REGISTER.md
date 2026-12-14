@@ -1133,3 +1133,16 @@ Unchanged:
 - **Both.** The mockups are layout references only. The person in them is not Myra, and their dashboard is not the approved one. Myra's appearance and voice and the approved dashboard design are unchanged. "Do not introduce unrelated design changes or features."
 
 Spec: `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md` (committed with FW-1).
+
+**Update, December 13, 2026 (about 7:40 PM): the whole pre-call experience.**
+
+- **CD-13.** From the 7:28 PM recording, the owner directed that checkpoint B cover the entire pre-call dashboard experience, not only the microphone and consent sections. The default Myra interface closely follows the "Meet Myra" mockup:
+  - Myra prominent, one welcome line, and Start conversation / Type instead;
+  - microphone controls only when needed, and concise consent before connecting;
+  - Anam details under Privacy and details, closed, with the full information on Privacy and security;
+  - the local text guide hidden until Type instead;
+  - Voice help as a small, accessible control;
+  - no repeated text or outdated time-limit wording, and no unnecessary scrolling.
+- Essential disclosures, privacy protections and accessibility are kept.
+- Spec: W12 in `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md`.
+- **Screenshots of the pre-call dashboard and the active floating window must be given to the owner before another owner live test is requested.**
