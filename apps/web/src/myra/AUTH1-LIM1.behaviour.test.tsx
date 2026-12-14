@@ -244,6 +244,25 @@ describe('AUTH-1 sign-in detection and recovery', () => {
     expect(screen.queryByRole('button', { name: en.live.start })).toBeNull();
   });
 
+  it('clears the startup timer after a token-route 401, so no late timeout error appears', async () => {
+    anam.requestAnamToken.mockRejectedValueOnce(Object.assign(new Error('expired'), { name: 'AnamAuthError' }));
+    render(<AnamMyraPanel />);
+    await settleAuth();
+    fireEvent.click(screen.getByRole('checkbox', { name: CONSENT }));
+    fireEvent.click(screen.getByRole('button', { name: en.live.start }));
+    await act(async () => {
+      for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
+    });
+    expect(screen.getByText(SIGNED_OUT_EN)).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(25_000);
+    });
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(SIGNED_OUT_EN)).toBeInTheDocument();
+  });
+
   it('sends a non-passive sign-in check every five minutes during a call, and stops when the call ends', async () => {
     await goLive();
     const before = authCallsMade().length;

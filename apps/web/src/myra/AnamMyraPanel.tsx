@@ -1381,7 +1381,10 @@ export default function AnamMyraPanel({
         const name = (caught as { name?: unknown } | null)?.name;
         if (name === 'AnamAuthError') {
           // A 401 from the token route is the same signed-out state, never a
-          // generic error and never a token retry loop.
+          // generic error and never a token retry loop. Nothing will connect,
+          // so clear the startup timer; otherwise it would turn the signed-out
+          // panel into a late timeout error 25 seconds later.
+          clearTimers();
           setSignIn('signed-out');
           setError(null);
           setConsented(false);
@@ -2003,16 +2006,9 @@ export default function AnamMyraPanel({
               : error === 'sendFailed' || error === 'actionUnavailable'
                 ? 'other'
                 : 'unavailable';
-  const errorMessage =
-    error === null || errorKind === null
-      ? ''
-      : errorKind === 'providerRefused'
-        ? t.live.errors.providerRefused
-        : errorKind === 'busy'
-          ? t.live.errors.busy
-          : errorKind === 'unavailable'
-            ? t.live.errors.unavailable
-            : t.live.errors[error];
+  // Every live error is a catalog key, so show its own message (for example
+  // the startup timeout); errorKind still decides which recovery actions appear.
+  const errorMessage = error === null ? '' : t.live.errors[error];
 
   const inCall = phase === 'live' || phase === 'connecting' || phase === 'stopping';
   const pill = callState === 'pill';
@@ -2815,6 +2811,11 @@ export default function AnamMyraPanel({
   if (precallGuideOpen) {
     return (
       <section className="anam-live myra-precall-guide-only" aria-label={t.live.regionLabel} data-anam-phase={phase}>
+        {/* Kept first, as in the other branches, so opening the written guide
+            never detaches the video element the SDK attached its stream to. */}
+        <div className="anam-live-stage myra-precall-video-anchor" hidden aria-hidden="true" style={{ display: 'none' }}>
+          <video className="anam-live-video" id={videoId} autoPlay playsInline />
+        </div>
         <button type="button" className="myra-precall-back" onClick={() => setPrecallGuideOpen(false)}>
           {t.companion.precallBack}
         </button>

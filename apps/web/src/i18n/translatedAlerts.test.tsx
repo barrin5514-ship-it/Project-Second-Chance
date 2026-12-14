@@ -180,10 +180,10 @@ describe('live Myra panel alerts in Spanish', () => {
     await act(async () => {
       vi.advanceTimersByTime(25_000);
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(ES.unavailable);
+    expect(await screen.findByRole('alert')).toHaveTextContent(ES.connectTimeout);
   });
 
-  it('says the live avatar did not start when a timed-out startup settles, in Spanish', async () => {
+  it('says the live avatar did not connect in time when a timed-out startup settles, in Spanish', async () => {
     useLanguage('es');
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let finishStart: () => void = () => undefined;
@@ -199,7 +199,7 @@ describe('live Myra panel alerts in Spanish', () => {
     await act(async () => {
       finishStart();
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(ES.unavailable);
+    expect(await screen.findByRole('alert')).toHaveTextContent(ES.connectTimeout);
   });
 
   it('says typed text could not be sent, in Spanish', async () => {
