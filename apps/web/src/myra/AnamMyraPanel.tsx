@@ -348,6 +348,10 @@ export default function AnamMyraPanel({
       return;
     }
     microphoneAskedRef.current = false;
+    // A start still waiting for its sign-in check is cancelled for good, so
+    // ticking consent again cannot revive it (Codex, 577d2f2). The consent box
+    // is hidden once a call is connecting, so no live call is affected.
+    if (startingRef.current) generationRef.current += 1;
     // Every stop also releases it (see stop); this covers unticking before a call.
     releaseMicrophoneRef.current();
   }, [consented]);
@@ -987,7 +991,8 @@ export default function AnamMyraPanel({
       // Consent withdrawn while the sign-in check was pending cancels the start
       // before any token or session (Codex, a5962dc). Unticking already closed
       // the microphone.
-      if (!consentedRef.current) {
+      // The microphone checked before the wait must still be the live one.
+      if (!consentedRef.current || micStreamRef.current !== verifiedMicrophone || !isLiveStream(verifiedMicrophone)) {
         setPhase('idle');
         return;
       }

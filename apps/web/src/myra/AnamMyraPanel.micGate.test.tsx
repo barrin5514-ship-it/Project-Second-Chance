@@ -200,7 +200,12 @@ describe('live Myra needs a verified microphone first', () => {
 
   // Codex check of a5962dc (2026-12-14): withdrawing consent while a start is
   // waiting cancels it; no session is created.
-  it('cancels the start when consent is unticked during the sign-in check', async () => {
+  // Codex check of 577d2f2: ticking it again before the check answers must not
+  // revive the cancelled start (its microphone was already closed).
+  it.each([
+    ['unticked', false],
+    ['unticked and ticked again', true],
+  ])('cancels the start when consent is %s during the sign-in check', async (_label, retick) => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     anam.requestAnamToken.mockClear();
     sdk.createClient.mockClear();
@@ -229,6 +234,7 @@ describe('live Myra needs a verified microphone first', () => {
     held = true;
     await user.click(screen.getByRole('button', { name: 'Start conversation' }));
     await user.click(screen.getByRole('checkbox'));
+    if (retick) await user.click(screen.getByRole('checkbox'));
     await act(async () => {
       answer(new Response(JSON.stringify({ user: { id: 'u1' } }), { status: 200 }));
     });
