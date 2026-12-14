@@ -547,7 +547,7 @@ const MyraCompanionHost = forwardRef<
         </h2>
       ) : inCall ? (
         <div
-          className="myra-companion-bar myra-call-header"
+          className="myra-call-header"
           hidden={dismissed}
           onPointerDown={startDrag}
           onPointerMove={moveDrag}

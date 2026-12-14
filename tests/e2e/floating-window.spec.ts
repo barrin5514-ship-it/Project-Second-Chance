@@ -96,6 +96,65 @@ async function box(page: Page) {
   return rect;
 }
 
+/**
+ * FW-1b: the live call is one frame on every page: a full-width header inside
+ * the window, the video filling the width at its own ratio, then the control
+ * bar. The stream ratio decides the video height (3:2 for a 576x384 stream).
+ */
+async function callGeometry(page: Page) {
+  return page.evaluate(() => {
+    const pick = (selector: string) => {
+      const element = document.querySelector<HTMLElement>(selector);
+      if (element === null) throw new Error(`missing ${selector}`);
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    };
+    const video = document.querySelector<HTMLVideoElement>('[data-myra-companion] video');
+    if (video === null) throw new Error('video missing');
+    const frame = video.getBoundingClientRect();
+    const host = document.querySelector<HTMLElement>('[data-myra-companion]');
+    if (host === null) throw new Error('companion host missing');
+    return {
+      window: pick('[data-myra-companion]'),
+      header: pick('[data-myra-companion] .myra-call-header'),
+      stage: pick('[data-myra-companion] .myra-call-stage'),
+      controls: pick('[data-myra-companion] .myra-call-controls'),
+      video: { x: frame.x, y: frame.y, width: frame.width, height: frame.height },
+      streamRatio: video.videoWidth / video.videoHeight,
+      headerText: document.querySelector('[data-myra-companion] .myra-call-title')?.textContent ?? '',
+      className: host.className,
+      hasDot: document.querySelector('[data-myra-companion] .myra-call-dot') !== null,
+    };
+  });
+}
+
+function expectCallFrame(
+  frame: Awaited<ReturnType<typeof callGeometry>>,
+  viewport: { width: number; height: number } = { width: 1400, height: 860 },
+): void {
+  expect(Math.abs(frame.window.width - COMPACT_WIDTH)).toBeLessThanOrEqual(2);
+  expect(Math.abs(frame.window.x + frame.window.width - (viewport.width - GAP))).toBeLessThanOrEqual(2);
+  expect(Math.abs(frame.window.y + frame.window.height - (viewport.height - GAP))).toBeLessThanOrEqual(2);
+
+  // Header: inside the window, its top bar, full window width.
+  expect(frame.headerText).toContain('Myra · Live');
+  expect(frame.hasDot).toBe(true);
+  expect(Math.abs(frame.header.x - frame.window.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(frame.header.y - frame.window.y)).toBeLessThanOrEqual(2);
+  expect(Math.abs(frame.header.width - frame.window.width)).toBeLessThanOrEqual(2);
+
+  // Video: full window width at the stream's own ratio, directly under the header.
+  expect(Math.abs(frame.video.width - frame.window.width)).toBeLessThanOrEqual(2);
+  expect(Math.abs(frame.video.width / frame.video.height - frame.streamRatio)).toBeLessThanOrEqual(0.03);
+  expect(Math.abs(frame.stage.y - (frame.header.y + frame.header.height))).toBeLessThanOrEqual(2);
+
+  // Control bar: directly under the video, ending the window (no empty row).
+  expect(Math.abs(frame.controls.y - (frame.stage.y + frame.stage.height))).toBeLessThanOrEqual(2);
+  expect(
+    Math.abs(frame.controls.y + frame.controls.height - (frame.window.y + frame.window.height)),
+  ).toBeLessThanOrEqual(2);
+}
+
 async function urgentBottom(page: Page): Promise<number> {
   const urgent = page.locator('.urgent-bar');
   const rect = await urgent.boundingBox();
@@ -142,7 +201,7 @@ test.describe('W11 dashboard pre-call card', () => {
 test.describe('FW-1 live call window', () => {
   test.use({ viewport: { width: 1400, height: 860 } });
 
-  test('is 320 px in the bottom-right corner, at most 260 px tall, and does not cover Urgent help', async ({ page }, testInfo) => {
+  test('is 320 px wide in the bottom-right corner, with the header, video and controls in one frame', async ({ page }, testInfo) => {
     test.skip(!STANDIN, NEEDS_STANDIN);
     test.skip(testInfo.project.name !== 'chromium', 'desktop call geometry');
     await mockApi(page);
@@ -153,29 +212,19 @@ test.describe('FW-1 live call window', () => {
     expect(Math.abs(live.width - COMPACT_WIDTH)).toBeLessThanOrEqual(2);
     expect(Math.abs(live.x + live.width - (1400 - GAP))).toBeLessThanOrEqual(2);
     expect(Math.abs(live.y + live.height - (860 - GAP))).toBeLessThanOrEqual(2);
-    expect(live.height).toBeLessThanOrEqual(260);
     expect(live.y).toBeGreaterThan(await urgentBottom(page));
 
-    const ratio = await companion(page)
-      .locator('video')
-      .evaluate((video) => {
-        const element = video as HTMLVideoElement;
-        const rect = element.getBoundingClientRect();
-        return {
-          stream: element.videoWidth / element.videoHeight,
-          box: rect.width / rect.height,
-        };
-      });
-    expect(Math.abs(ratio.stream - ratio.box) / ratio.stream).toBeLessThanOrEqual(0.02);
-    expect(Math.abs(ratio.stream - 16 / 9)).toBeLessThanOrEqual(0.02);
+    expectCallFrame(await callGeometry(page));
   });
 
-  test('stays in its corner on every page and keeps the same video element', async ({ page }, testInfo) => {
+  test('uses the same call frame on every page and keeps the same video element', async ({ page }, testInfo) => {
     test.skip(!STANDIN, NEEDS_STANDIN);
     test.skip(testInfo.project.name !== 'chromium', 'desktop navigation');
     await mockApi(page);
     await installMicrophone(page);
     await startLive(page);
+    const first = await callGeometry(page);
+    expectCallFrame(first);
     await page.evaluate(() => {
       const video = document.querySelector<HTMLVideoElement>('[data-myra-companion] video');
       if (video !== null) video.dataset.fw1Video = 'same';
@@ -184,10 +233,13 @@ test.describe('FW-1 live call window', () => {
     for (const link of ['Legal support', 'Privacy', 'Document review']) {
       await page.getByRole('link', { name: link, exact: true }).first().click();
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      const live = await box(page);
-      expect(Math.abs(live.x + live.width - (1400 - GAP))).toBeLessThanOrEqual(2);
-      expect(Math.abs(live.y + live.height - (860 - GAP))).toBeLessThanOrEqual(2);
-      expect(live.height).toBeLessThanOrEqual(260);
+      const live = await callGeometry(page);
+      expectCallFrame(live);
+      expect(live.className).toBe(first.className);
+      expect(Math.abs(live.window.width - first.window.width)).toBeLessThanOrEqual(2);
+      expect(Math.abs(live.window.height - first.window.height)).toBeLessThanOrEqual(2);
+      expect(Math.abs(live.header.height - first.header.height)).toBeLessThanOrEqual(2);
+      expect(Math.abs(live.controls.height - first.controls.height)).toBeLessThanOrEqual(2);
       expect(await companion(page).locator('video[data-fw1-video="same"]').count()).toBe(1);
     }
   });

@@ -134,3 +134,102 @@ Deliberate changes, all updated in the same commit:
   they stay until the next event. They never add a row to the call window.
 - The stand-in SDK, Vite/Vitest harness configs and RED/GREEN logs are untracked
   local verification files and are not part of this commit.
+
+## FW-1b addendum — 2026-12-13: one call window on every page
+
+**Branch:** `fix/fw1b-call-window` (base `2e11431`)
+**Scope:** call-mode only. The pre-call hero card and `.myra-precall*` styles were
+not changed.
+
+The coordinator's headless Chromium 1400x860 measurements through the local
+stand-in SDK showed the live call frame still leaking the dashboard and tile
+rules:
+
+- the dashboard `.myra-call-header` was a second grid cell outside the 320 px
+  window at x=1384, and the docked body kept a 19.5 rem minimum height, leaving
+  the cream/gold band below the controls;
+- the compact video was 270x180 inside a wider window, with side bars;
+- every other page inherited the 12 rem tile: 192x234, a stacked header whose
+  dot/title overflowed above the window, and only the window buttons visible.
+
+### What changed
+
+- `MyraCompanionHost.tsx`: the live header is now only `.myra-call-header` (it no
+  longer also carries the pre-call `.myra-companion-bar` class). The pre-call
+  branch and its markup are untouched.
+- `myraCompanion.css`: a final, call-mode-only block pins
+  `.myra-companion-call` to a 320 px flex column (480 px expanded), makes the
+  header an in-flow full-width 32 px top bar, removes the body's docked minimum
+  height/grid placement, gives the video a full-width 3:2 stage
+  (`--myra-video-ratio`, default `3 / 2`), and puts the 48 px control bar last.
+  Pill mode keeps its own compact rules.
+- `AnamMyraPanel.tsx`: in call mode only, the stage also receives the stream's
+  ratio as an inline `aspect-ratio`; pre-call portrait markup is unchanged.
+- `MyraFloatingWindow.test.tsx`: five new behaviour tests (two layouts x header,
+  two layouts x rows, one cross-layout identity/size test).
+- `myraPanelBounded.test.ts`: the old 180 px fixed-row assertion is replaced by
+  the 320 px / full-width 3:2 / 32 px header / 48 px controls contract.
+- `tests/e2e/floating-window.spec.ts`: geometry now checks the header is inside
+  and full width, the video fills the width at the stream's own ratio, the
+  control bar ends the window, and the frame is identical on every page. The
+  old hard-coded 260 px height and 16:9 assertion were specific to the 640x360
+  stand-in and would fail the owner's 576x384 (3:2) stream.
+
+### TDD evidence
+
+**RED** — the new tests were run before the implementation:
+
+```
+node ./node_modules/vitest/vitest.mjs run --no-cache --configLoader native \
+  --config ./.fw1b-vitest.config.mjs --pool=threads \
+  apps/web/src/myra/MyraFloatingWindow.test.tsx -t "FW-1b"
+```
+
+Exit 1; `Test Files 1 failed (1)`, `Tests 5 failed | 9 skipped (14)`. The
+failures were the intended ones: the non-dashboard header computed
+`position:absolute` and `flex-direction:column`, the dashboard window computed
+`display:grid`, the stage stayed `height:180px`, and the window width was
+`min(92vw, 320px)` rather than 320 px.
+
+**GREEN** — after the call-mode changes:
+
+```
+node ./node_modules/vitest/vitest.mjs run --no-cache --configLoader native \
+  --config ./.fw1b-vitest.config.mjs --pool=threads \
+  apps/web/src/myra/MyraFloatingWindow.test.tsx \
+  apps/web/src/myra/myraPanelBounded.test.ts
+```
+
+Exit 0; `Test Files 2 passed (2)`, `Tests 16 passed (16)`.
+
+### Verification results
+
+| Command | Exit | Result |
+| --- | --- | --- |
+| Vitest over `apps/web/src/myra` and `apps/web/src/shell` (sandbox harness: `ts.transpileModule`, native config loader, threads pool) | 0 | `Test Files 81 passed (81)`, `Tests 1458 passed (1458)`; 346.81 s. |
+| `npm run typecheck` | 0 | `tsc --noEmit` clean. |
+| `npm run check:publication` (exact) | 1 | Sandbox only: `spawnSync git EPERM` before the scan. No content finding. |
+| `npm run check:publication` with the local git-output replay preload | 0 | `publication-safety: no prohibited content found in tracked/untracked working files.` The scan read the exact `git ls-files --cached --others --exclude-standard` list produced by the real git. |
+| `npx playwright test tests/e2e/floating-window.spec.ts` | 1 | `spawn EPERM`; Chromium cannot be launched in this sandbox. No browser assertion ran. The updated spec is ready for the coordinator. |
+| `npm run test:publication` | 1 | `node --test` cannot spawn its test child (`spawn EPERM`). Unrun, not passed. |
+
+The known pre-existing lazy-chunk timing failures
+(`demoNotice.test.tsx`, `approvedDashboard.test.tsx`) did **not** reproduce in
+this run; both passed. They remain known pre-existing under full-suite load and
+were not changed.
+
+### Limitations
+
+- **Browser layout remains unverified in this sandbox.** The CSS specificity and
+  jsdom structural checks are evidence for the intended cascade, not a real
+  layout measurement. The coordinator's Playwright run on the 576x384 stream is
+  the visual gate.
+- The local Vitest harness and git replay preload are untracked verification
+  files; they are not part of the checkpoint.
+- No provider was called. No consent, privacy, safety, accessibility or existing
+  assertion was weakened.
+
+This addendum is part of the FW-1b checkpoint committed with the message
+`fix(myra): call window identical on every page, header inside, no empty space
+(FW-1b, owner directive 2026-12-13)`. The final commit hash is reported in the
+handoff and is not rewritten into this file.

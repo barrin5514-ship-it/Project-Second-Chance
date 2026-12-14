@@ -1855,7 +1855,7 @@ export default function AnamMyraPanel({
     <div
       className={`anam-live-stage${inCall ? ' myra-call-stage' : ''}${precallCard ? ' myra-precall-portrait' : ''}`}
       hidden={lowData && !faceOnly}
-      style={{ '--myra-video-ratio': videoRatio } as CSSProperties}
+      style={{ '--myra-video-ratio': videoRatio, ...(inCall ? { aspectRatio: videoRatio } : {}) } as CSSProperties}
     >
       <video
         className="anam-live-video"

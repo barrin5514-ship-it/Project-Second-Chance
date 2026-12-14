@@ -11,11 +11,15 @@ const css = [
 ].join('\n');
 
 describe('bounded live corner window', () => {
-  it('keeps the 320 px-wide compact window and its fixed header, video and control heights', () => {
-    // FW-1 changed the corner tile from 304 px/3:2 to the owner's 320 px call
-    // window. The 180 px video row keeps the whole window at 260 px.
-    expect(css).toMatch(/width:\s*min\(92vw,\s*320px\)/);
-    expect(css).toMatch(/height:\s*180px/);
+  it('keeps the 320 px-wide compact call frame and a full-width 3:2 video', () => {
+    // FW-1b: the call window is 320 px wide on every page. The video fills that
+    // width at its own 3:2 ratio (213 px tall for a 576x384 stream), between a
+    // 32 px header and the 48 px control bar, with no fixed-height gap.
+    expect(css).toMatch(
+      /\.myra-companion\.myra-companion-call[^{]*\{[^}]*width:\s*320px/s,
+    );
+    expect(css).toMatch(/aspect-ratio:\s*var\(--myra-video-ratio,\s*3 \/ 2\)/);
+    expect(css).toMatch(/height:\s*32px/);
     expect(css).toMatch(/height:\s*48px/);
     expect(css).toMatch(/max-height:\s*calc\(100vh - 32px\)/);
   });
