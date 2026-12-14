@@ -2818,6 +2818,11 @@ export default function AnamMyraPanel({
   if (precallGuideOpen) {
     return (
       <section className="anam-live myra-precall-guide-only" aria-label={t.live.regionLabel} data-anam-phase={phase}>
+        {/* Kept first, as in the other branches, so opening the written guide
+            never detaches the video element the SDK attached its stream to. */}
+        <div className="anam-live-stage myra-precall-video-anchor" hidden aria-hidden="true" style={{ display: 'none' }}>
+          <video className="anam-live-video" id={videoId} autoPlay playsInline />
+        </div>
         <button type="button" className="myra-precall-back" onClick={() => setPrecallGuideOpen(false)}>
           {t.companion.precallBack}
         </button>

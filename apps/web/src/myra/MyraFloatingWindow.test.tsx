@@ -543,6 +543,22 @@ describe('after a call ends away from the dashboard (owner test 2026-12-14, tour
     const css = readFileSync('apps/web/src/myra/myraCompanion.css', 'utf8');
     expect(css).toMatch(/\.myra-precall-ended\s*\{[^}]*margin:\s*0;[^}]*font-size:\s*0\.76rem/);
   });
+
+  it('keeps the same video element attached when the written guide opens after an unconfirmed stop', async () => {
+    const { user } = await goLive();
+    const video = host().querySelector('video');
+    if (video === null) throw new Error('video missing');
+    sdk.client.stopStreaming.mockRejectedValueOnce(new Error('stop failed'));
+    await user.click(screen.getByRole('button', { name: 'End call' }));
+    const alert = await within(host()).findByRole('alert');
+    expect(alert).toHaveTextContent(/may still be closing/i);
+
+    await user.click(within(alert).getByRole('button', { name: 'Type instead' }));
+
+    expect(host().querySelector('video')).toBe(video);
+    expect(video.isConnected).toBe(true);
+    expect(host().querySelectorAll('video')).toHaveLength(1);
+  });
 });
 
 describe('in-place live call on the dashboard (owner clarification 2026-12-14)', () => {
