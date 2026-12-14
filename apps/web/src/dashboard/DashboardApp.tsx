@@ -288,7 +288,8 @@ function ReviewView({
   // Manual entry is offered for a readable document whatever the extraction
   // shows (none, ready, unsupported or error), but never over the upgrade
   // warning or a state where the document may be gone.
-  const manualEligible = load.kind === 'none' || load.kind === 'loaded';
+  const manualEligible =
+    load.kind === 'none' || load.kind === 'loaded' || load.kind === 'not-available-on-server';
 
   return (
     <>

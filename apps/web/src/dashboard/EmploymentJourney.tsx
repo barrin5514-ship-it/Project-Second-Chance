@@ -414,6 +414,7 @@ export default function EmploymentJourney({
   const [step, setStep] = useState<Step>(1);
   const [extraction, setExtraction] = useState<Extraction | null>(null);
   const [readProblem, setReadProblem] = useState(false);
+  const [serverUnavailable, setServerUnavailable] = useState(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const focusedStep = useRef<Step>(1);
   const selectionGeneration = useRef(0);
@@ -436,6 +437,7 @@ export default function EmploymentJourney({
     setStep(1);
     setExtraction(null);
     setReadProblem(false);
+    setServerUnavailable(false);
     return () => {
       selectionGeneration.current += 1;
     };
@@ -448,6 +450,7 @@ export default function EmploymentJourney({
       setStep(1);
       setExtraction(null);
       setReadProblem(false);
+      setServerUnavailable(false);
     }
     hadOpened.current = opened !== null;
   }, [opened]);
@@ -465,12 +468,17 @@ export default function EmploymentJourney({
     const generation = selectionGeneration.current;
     setStep(2);
     setReadProblem(false);
+    setServerUnavailable(false);
     try {
       const load = await from.client.requestExtraction(from.caseId, from.documentId);
       if (generation !== selectionGeneration.current) return;
       if (load.kind === 'loaded') {
         setExtraction(load.extraction);
         setStep(target);
+        return;
+      }
+      if (load.kind === 'not-available-on-server') {
+        setServerUnavailable(true);
         return;
       }
     } catch {
@@ -584,7 +592,18 @@ export default function EmploymentJourney({
       break;
     case 2:
       content =
-        !readProblem ? (
+        serverUnavailable ? (
+          <>
+            <p role="status" className="review-status">
+              {copy.notAvailableOnServer}
+            </p>
+            <div className="journey-actions">
+              <button type="button" className="button-quiet" onClick={back(1)}>
+                {copy.back}
+              </button>
+            </div>
+          </>
+        ) : !readProblem ? (
           <p role="status" className="journey-processing">
             <span className="journey-spinner" aria-hidden="true" />
             {copy.reading}

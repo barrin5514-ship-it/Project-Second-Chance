@@ -206,6 +206,13 @@ describe('DocumentReview', () => {
     expect(screen.getByText('Example Widgets Co. (fictional)')).toBeInTheDocument();
   });
 
+  it('shows a clear not-available-on-server state instead of an error loop', async () => {
+    const { client } = await loadedClient();
+    renderReview(client, { kind: 'not-available-on-server' } as unknown as ExtractionLoad);
+    expect(screen.getByRole('status')).toHaveTextContent(/not available on this server/i);
+    expect(screen.queryByRole('button', { name: /run|try again/i })).not.toBeInTheDocument();
+  });
+
   it.each([
     [{ kind: 'stale' } as ExtractionLoad, /no longer matches the document/i],
     [{ kind: 'deleted' } as ExtractionLoad, /document is no longer available/i],

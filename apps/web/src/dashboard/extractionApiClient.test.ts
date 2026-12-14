@@ -1126,7 +1126,18 @@ describe('review-screen adapter (ExtractionReviewClient, mode "api")', () => {
     expect(screen.mode).toBe('api');
     const kinds = [];
     for (let i = 0; i < 7; i += 1) kinds.push((await screen.loadLatest(CASE, DOC)).kind);
-    expect(kinds).toEqual(['none', 'unavailable', 'deleted', 'stale', 'unavailable', 'unavailable', 'upgrade-invalidated']);
+    expect(kinds).toEqual(['none', 'unavailable', 'deleted', 'stale', 'not-available-on-server', 'unavailable', 'upgrade-invalidated']);
+  });
+
+  it('maps extraction-inactive to a clear not-available-on-server state without retrying', async () => {
+    const t = setup([
+      json(503, { error: 'extraction-inactive' }),
+      json(503, { error: 'extraction-inactive' }),
+    ]);
+    const screen = asReviewClient(t.client);
+    expect(await screen.loadLatest(CASE, DOC)).toEqual({ kind: 'not-available-on-server' });
+    expect(await screen.requestExtraction(CASE, DOC)).toEqual({ kind: 'not-available-on-server' });
+    expect(t.fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('routes updateField to the document of the loaded extraction and maps failures', async () => {
