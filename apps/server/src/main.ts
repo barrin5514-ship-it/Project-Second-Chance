@@ -81,6 +81,7 @@ import { SYNTHETIC_LEGAL_SOURCES } from './legal/syntheticCorpus';
 import { createE2EClaimSupportEvaluator, E2E_LEGAL_SOURCES, e2eLegalFixturesEnabled } from './legal/e2eLegalFixtures';
 import type { RequestHandler } from 'express';
 import { loadHostedRuntime, prepareHostedDataDirs, resolveListenTarget } from './security/hostedConfig';
+import { createHostedAccessPolicy } from './security/accessPolicy';
 
 const hostedRuntime = loadHostedRuntime(process.env);
 if (hostedRuntime.kind === 'invalid') {
@@ -96,6 +97,7 @@ if (hosted !== null) {
     process.exit(1);
   }
 }
+const accessPolicy = hosted === null ? null : createHostedAccessPolicy(hosted.publicOrigin);
 
 const config = loadAvatarConfig();
 // E2E runs against the real HTTP server but must never contact the provider or
@@ -164,6 +166,7 @@ const googleOAuth = loadGoogleOAuthSettings(readGoogleOAuthEnvironment());
 const e2eRelaxedLimits = process.env.PSC_E2E_AUTH_RELAXED === '1';
 const auth = createAuth({
   ...authSettings,
+  ...(accessPolicy === null ? {} : { accessPolicy }),
   ...(googleOAuth.enabled && googleOAuth.settings !== null
     ? { google: { settings: googleOAuth.settings } }
     : {}),
@@ -621,6 +624,7 @@ const recoveryExpiry =
     : null;
 
 const app = createApp({
+  ...(accessPolicy === null ? {} : { accessPolicy, webRoot: hosted?.webRoot }),
   hasApiKey: hasNuanceApiKey,
   readApiKey: () => (e2eNoKey ? null : readApiKey()),
   fetchImpl: globalThis.fetch,

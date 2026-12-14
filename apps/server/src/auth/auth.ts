@@ -6,12 +6,7 @@ import passportModule from 'passport';
 import { Strategy as LocalStrategy } from 'passport-local';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { csrfSync } from 'csrf-sync';
-import {
-  isLoopbackHost,
-  originAllowedForBootstrap,
-  originAllowedForPost,
-} from '../avatar/sessionGuard';
-import { LOCAL_ORIGINS } from '../security/localOrigins';
+import { LOCAL_ACCESS_POLICY, type AccessPolicy } from '../security/accessPolicy';
 import { createAccountStore, normalizeEmail, type AccountStore } from './accountStore';
 import { createGoogleRouter, type GoogleAuthOptions } from './googleAuth';
 import { AuthValidationError, createAuthService } from './authService';
@@ -42,6 +37,8 @@ export interface AuthOptions {
   };
   now?: () => number;
   cookieSecure?: boolean;
+  /** Request-boundary policy; absent means the unchanged local loopback mode. */
+  accessPolicy?: AccessPolicy;
   /** Google sign-in is off unless this is supplied with valid settings. */
   google?: GoogleAuthOptions;
 }
@@ -122,7 +119,8 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   const idleTtlMs = options.idleTtlMs ?? DEFAULT_IDLE_TTL_MS;
   const absoluteTtlMs = options.absoluteTtlMs ?? DEFAULT_ABSOLUTE_TTL_MS;
   const now = options.now ?? Date.now;
-  const cookieSecure = options.cookieSecure ?? false;
+  const access = options.accessPolicy ?? LOCAL_ACCESS_POLICY;
+  const cookieSecure = options.cookieSecure === true || access.cookieSecure;
   const windowMs = options.rateLimit?.windowMs ?? DEFAULT_RATE_WINDOW_MS;
   const registerWindowMs = options.rateLimit?.registerWindowMs ?? 60 * 60 * 1000;
   const loginPerEmail = options.rateLimit?.loginPerEmail ?? 5;
@@ -159,7 +157,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     resave: false,
     saveUninitialized: false,
     rolling,
-    proxy: false,
+    proxy: access.mode === 'hosted',
     unset: 'destroy',
     cookie: {
       httpOnly: true,
@@ -205,7 +203,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   });
 
   function requireLoopbackHost(req: Request, res: Response, next: () => void): void {
-    if (!isLoopbackHost(req.headers.host)) {
+    if (!access.isAllowedHost(req.headers.host)) {
       forbidden(res);
       return;
     }
@@ -213,7 +211,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   }
 
   function requireBootstrapOrigin(req: Request, res: Response, next: () => void): void {
-    if (!originAllowedForBootstrap(req.headers.origin, LOCAL_ORIGINS)) {
+    if (!access.isAllowedOriginForBootstrap(req.headers.origin)) {
       forbidden(res);
       return;
     }
@@ -221,7 +219,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   }
 
   function requireExactOrigin(req: Request, res: Response, next: () => void): void {
-    if (!originAllowedForPost(req.headers.origin, LOCAL_ORIGINS)) {
+    if (!access.isAllowedOriginForPost(req.headers.origin)) {
       forbidden(res);
       return;
     }
