@@ -218,6 +218,27 @@ afterEach(() => {
 });
 
 describe('FW-1b one call window on every page', () => {
+  // Owner clarification 2026-12-14: on the dashboard the call stays in the
+  // welcome area while it is on screen. These checks are about the floating
+  // window, so the dashboard's welcome area is reported as scrolled away.
+  const realObserver = (window as unknown as { IntersectionObserver?: unknown }).IntersectionObserver;
+  beforeEach(() => {
+    (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = class {
+      private readonly callback: (entries: { isIntersecting: boolean; intersectionRatio: number; target: Element }[]) => void;
+      constructor(callback: (entries: { isIntersecting: boolean; intersectionRatio: number; target: Element }[]) => void) {
+        this.callback = callback;
+      }
+      observe(target: Element) {
+        this.callback([{ isIntersecting: false, intersectionRatio: 0, target }]);
+      }
+      unobserve() {}
+      disconnect() {}
+    };
+  });
+  afterEach(() => {
+    (window as unknown as { IntersectionObserver?: unknown }).IntersectionObserver = realObserver;
+  });
+
   it.each(LAYOUTS)('renders the call header inside the window on the %s', async (_name, docked) => {
     await goLive({ docked });
     const { shell, header } = callFrame();
@@ -433,5 +454,139 @@ describe('FW-1 compact call window', () => {
     fireEvent.keyDown(host(), { key: 'Escape' });
     expect(host().querySelector('[data-myra-popover="conversation"]')).toBeNull();
     expect(host()).toHaveAttribute('data-call-state', 'compact');
+  });
+});
+
+describe('dashboard welcome panel around a call (owner live test 2026-12-14)', () => {
+  it('restores the welcome panel exactly after End', async () => {
+    // Owner clarification 2026-12-14 superseded the earlier "collapse the slot
+    // during a call" correction: Myra now stays in the welcome area while it is
+    // visible (see the in-place tests below).
+    const { user } = await goLive({ docked: true });
+
+    await user.click(screen.getByRole('button', { name: 'End call' }));
+    await waitFor(() => expect(host()).not.toHaveAttribute('data-live'));
+    // The approved welcome panel comes back as it was, not an enlarged aftermath.
+    expect(host()).toHaveAttribute('data-state', 'minimised');
+    expect(screen.getByRole('heading', { name: 'Hi, I’m Myra.' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start conversation' })).toBeInTheDocument();
+    expect(host().querySelector('.myra-precall')).not.toBeNull();
+    expect(host().querySelector('.anam-live-stage:not(.myra-precall-video-anchor)')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Start a new live session/ })).not.toBeInTheDocument();
+    // Exactly as approved: consent waits again for the first press.
+    expect(screen.queryByRole('checkbox', { name: CONSENT })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Type instead' })).toBeInTheDocument();
+  });
+
+  it('says once why the call ended when Anam closed it, inside the restored welcome panel', async () => {
+    await goLive({ docked: true });
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'SERVER_CLOSED_CONNECTION');
+    });
+    await waitFor(() => expect(host()).not.toHaveAttribute('data-live'));
+    expect(host().querySelector('.myra-precall')).not.toBeNull();
+    expect(screen.getAllByText('The live call ended. You can start a new one or type instead.')).toHaveLength(1);
+  });
+});
+
+describe('in-place live call on the dashboard (owner clarification 2026-12-14)', () => {
+  // jsdom has no IntersectionObserver; this one lets a test scroll the welcome
+  // area out of view and back.
+  type Callback = (entries: { isIntersecting: boolean; intersectionRatio: number; target: Element }[]) => void;
+  let observers: { callback: Callback; targets: Element[] }[] = [];
+  const original = (window as unknown as { IntersectionObserver?: unknown }).IntersectionObserver;
+  beforeEach(() => {
+    observers = [];
+    (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = class {
+      private readonly record: { callback: Callback; targets: Element[] };
+      constructor(callback: Callback) {
+        this.record = { callback, targets: [] };
+        observers.push(this.record);
+      }
+      observe(target: Element) {
+        this.record.targets.push(target);
+      }
+      unobserve() {}
+      disconnect() {
+        this.record.targets = [];
+      }
+    };
+  });
+  afterEach(() => {
+    (window as unknown as { IntersectionObserver?: unknown }).IntersectionObserver = original;
+  });
+  async function scrollWelcome(visible: boolean): Promise<void> {
+    const slot = document.querySelector('.dash-companion-slot');
+    await act(async () => {
+      for (const record of observers) {
+        if (slot !== null && record.targets.includes(slot)) {
+          record.callback([{ isIntersecting: visible, intersectionRatio: visible ? 1 : 0, target: slot }]);
+        }
+      }
+    });
+  }
+
+  it('starts the call in the welcome area, not in the floating window', async () => {
+    await goLive({ docked: true });
+    expect(host()).toHaveAttribute('data-call-place', 'hero');
+  });
+
+  it('floats when the welcome area scrolls away and returns when it is back, as one session', async () => {
+    const { video } = await goLive({ docked: true });
+    await scrollWelcome(false);
+    expect(host()).toHaveAttribute('data-call-place', 'float');
+    expect(host().querySelector('video')).toBe(video);
+    await scrollWelcome(true);
+    expect(host()).toHaveAttribute('data-call-place', 'hero');
+    // One continuous session: same video element, one client, never stopped.
+    expect(host().querySelector('video')).toBe(video);
+    expect(host().querySelectorAll('video')).toHaveLength(1);
+    expect(sdk.createClient).toHaveBeenCalledTimes(1);
+    expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
+    expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
+    expect(host()).toHaveAttribute('data-live', 'true');
+  });
+
+  it('floats on pages without a welcome area', async () => {
+    await goLive();
+    expect(host()).toHaveAttribute('data-call-place', 'float');
+  });
+
+  it('has a stylesheet rule that draws the in-place call over the welcome area', () => {
+    const css = readFileSync('apps/web/src/myra/myraCompanion.css', 'utf8');
+    expect(css).toMatch(/\[data-call-place='hero'\][^{]*\{[^}]*position:\s*absolute/);
+  });
+});
+
+describe('call window buttons in a real browser (owner live test 2026-12-14)', () => {
+  it('does not start a drag (pointer capture) when a header button is pressed', async () => {
+    // Pointer capture on the header would send the button's click to the header
+    // in a real browser, so Minimise and Expand would never fire.
+    const capture = vi.fn();
+    const original = HTMLElement.prototype.setPointerCapture;
+    // jsdom has no PointerEvent; a minimal one carries the button and pointer id.
+    const hadPointerEvent = 'PointerEvent' in window;
+    class TestPointerEvent extends MouseEvent {
+      readonly pointerId: number;
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 0;
+      }
+    }
+    if (!hadPointerEvent) (window as unknown as { PointerEvent: unknown }).PointerEvent = TestPointerEvent;
+    HTMLElement.prototype.setPointerCapture = capture;
+    try {
+      await goLive();
+      const header = host().querySelector<HTMLElement>('.myra-call-header');
+      if (header === null) throw new Error('header missing');
+      fireEvent.pointerDown(within(header).getByRole('button', { name: 'Minimise Myra' }), { button: 0, pointerId: 7 });
+      expect(capture).not.toHaveBeenCalled();
+      // Dragging by the header itself still works.
+      fireEvent.pointerDown(header, { button: 0, pointerId: 8 });
+      expect(capture).toHaveBeenCalledWith(8);
+    } finally {
+      HTMLElement.prototype.setPointerCapture = original;
+      if (!hadPointerEvent) delete (window as unknown as { PointerEvent?: unknown }).PointerEvent;
+    }
   });
 });

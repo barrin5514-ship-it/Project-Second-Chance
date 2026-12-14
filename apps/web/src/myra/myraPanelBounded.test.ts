@@ -38,3 +38,13 @@ describe('pre-call privacy details (owner review 2026-12-13)', () => {
     expect(css).toMatch(/\.myra-precall-details:not\(\[open\]\)\s*\{[^}]*display:\s*none/);
   });
 });
+
+describe('expanded call window (owner live test 2026-12-14)', () => {
+  it('is at least as specific as the 320 px base rule, so Expand really widens it to 480 px', () => {
+    // The base rule carries :not([data-call-state='pill']); without the same
+    // qualifier the later 480 px rule lost on specificity and Expand did nothing.
+    expect(css).toMatch(
+      /\[data-call-state='expanded'\]:not\(\[data-call-state='pill'\]\)\s*\{[^}]*width:\s*480px/,
+    );
+  });
+});

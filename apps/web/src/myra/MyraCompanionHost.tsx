@@ -38,6 +38,19 @@ const SHEET_QUERY = '(max-width: 47.99rem)';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 /** Dashboard face <-> corner tile: long enough to follow, short enough not to wait for. */
 const MOVE_MS = 300;
+/** Share of the welcome area that must be on screen for a call to stay in it. */
+const WELCOME_VISIBLE_RATIO = 0.5;
+
+/** Height of the page bars that stay pinned at the top while scrolling (they cover the page). */
+function pinnedTopHeight(): number {
+  let bottom = 0;
+  for (const element of document.querySelectorAll<HTMLElement>('.urgent-help-bar, .dash-topbar, header')) {
+    const position = getComputedStyle(element).position;
+    if (position !== 'fixed' && position !== 'sticky') continue;
+    bottom = Math.max(bottom, element.getBoundingClientRect().bottom);
+  }
+  return Math.max(0, Math.round(bottom));
+}
 
 function mediaQuery(query: string): MediaQueryList | null {
   return typeof window.matchMedia === 'function' ? window.matchMedia(query) : null;
@@ -156,6 +169,29 @@ const MyraCompanionHost = forwardRef<
   const canDock = dockSlot !== null && !hidden;
   const layout: CompanionLayout = canDock ? 'docked' : sheet ? 'sheet' : 'pip';
   const inCall = active;
+  // Owner clarification 2026-12-14: on the dashboard a call stays in the
+  // welcome area while that area is on screen, and floats only once it has
+  // scrolled away. The same element (and video) is only re-placed, never remounted.
+  const [welcomeInView, setWelcomeInView] = useState(true);
+  useEffect(() => {
+    if (dockSlot === null || typeof window.IntersectionObserver !== 'function') {
+      setWelcomeInView(true);
+      return undefined;
+    }
+    const observer = new window.IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry !== undefined) setWelcomeInView(entry.isIntersecting && entry.intersectionRatio >= WELCOME_VISIBLE_RATIO);
+      },
+      // The area under the pinned top bars is not on screen.
+      { threshold: [0, WELCOME_VISIBLE_RATIO, 1], rootMargin: `-${pinnedTopHeight()}px 0px 0px 0px` },
+    );
+    observer.observe(dockSlot);
+    return () => observer.disconnect();
+  }, [dockSlot]);
+  const callPlace: 'hero' | 'float' | undefined = inCall ? (canDock && welcomeInView ? 'hero' : 'float') : undefined;
+  const callPlaceRef = useRef(callPlace);
+  callPlaceRef.current = callPlace;
   // W11/W12: the dashboard hero is the pre-call experience; elsewhere the
   // expanded companion uses the same compact card instead of stacking controls.
   const precallMode = !inCall && (canDock || expanded);
@@ -196,10 +232,20 @@ const MyraCompanionHost = forwardRef<
     if (!active) {
       setCallMinimised(false);
       // The face alone cannot explain what ended; show the aftermath, as before.
-      if (wasActiveRef.current) setExpanded(true);
+      // On the dashboard the restored welcome panel says why instead (owner live
+      // test 2026-12-14), so it comes back exactly as approved.
+      if (wasActiveRef.current && !canDock) setExpanded(true);
     }
     wasActiveRef.current = active;
-  }, [active]);
+  }, [active, canDock]);
+
+  // Back in the welcome area there is no window to size or move.
+  useEffect(() => {
+    if (callPlace !== 'hero') return;
+    setCallMinimised(false);
+    setExpanded(false);
+    setDragged(null);
+  }, [callPlace]);
 
   // A proposed change or a failure needs an answer, which the face alone cannot show.
   const [attention, setAttention] = useState(false);
@@ -239,7 +285,10 @@ const MyraCompanionHost = forwardRef<
   // of placement. Reading the old boxes here, before React commits the new
   // layout, only reads the DOM; they are recorded once per change, so
   // StrictMode's second render reads the same boxes.
-  const placement = `${layout}:${expanded ? 'expanded' : 'minimised'}`;
+  const placement =
+    callPlace !== undefined
+      ? `${callPlace === 'hero' ? 'docked' : 'float'}:call`
+      : `${layout}:${expanded ? 'expanded' : 'minimised'}`;
   const shownPlacementRef = useRef(placement);
   const moveFromRef = useRef<Boxes | null>(null);
   const moveRef = useRef<Animation | null>(null);
@@ -302,6 +351,9 @@ const MyraCompanionHost = forwardRef<
       );
     };
     const reserve = () => {
+      // While the call floats the welcome area keeps its height, so the page does
+      // not jump and the area is still there to scroll back to.
+      if (callPlaceRef.current === 'float') return;
       dockSlot.style.minHeight = `${host.offsetHeight}px`;
     };
     reserve();
@@ -345,7 +397,7 @@ const MyraCompanionHost = forwardRef<
     moveFromRef.current = null;
     moveRef.current?.cancel();
     moveRef.current = null;
-    const crossesDock = previous.startsWith('docked:') !== (layout === 'docked');
+    const crossesDock = previous.startsWith('docked:') !== placement.startsWith('docked:');
     // Read the live preference too: a change that has not re-rendered yet (or
     // arrived without a change event) must still suppress the animation.
     const prefersReduced = reducedMotion || (mediaQuery(REDUCED_MOTION_QUERY)?.matches ?? false);
@@ -443,7 +495,10 @@ const MyraCompanionHost = forwardRef<
   };
 
   const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!inCall || event.button !== 0) return;
+    if (!inCall || callPlace === 'hero' || event.button !== 0) return;
+    // A press on a header button is a click, not a drag: capturing the pointer
+    // would send that click to the header, so Minimise and Expand never fired.
+    if (event.target instanceof Element && event.target.closest('button') !== null) return;
     const host = hostRef.current;
     if (host === null) return;
     const rect = host.getBoundingClientRect();
@@ -494,11 +549,13 @@ const MyraCompanionHost = forwardRef<
   };
 
   const callPositionStyle: CSSProperties | undefined =
-    inCall && dragged !== null
-      ? { left: dragged.left, top: dragged.top, right: 'auto', bottom: 'auto' }
-      : layout === 'docked' && dockBox !== null && !inCall
-        ? dockBox
-        : undefined;
+    callPlace === 'hero'
+      ? (dockBox ?? undefined)
+      : inCall && dragged !== null
+        ? { left: dragged.left, top: dragged.top, right: 'auto', bottom: 'auto' }
+        : layout === 'docked' && dockBox !== null && !inCall
+          ? dockBox
+          : undefined;
   const callStyle = inCall
     ? ({ ...(callPositionStyle ?? {}), '--myra-call-top': `${callTop}px` } as CSSProperties)
     : callPositionStyle;
@@ -521,6 +578,7 @@ const MyraCompanionHost = forwardRef<
       data-state={expanded ? 'expanded' : 'minimised'}
       data-live={inCall ? 'true' : undefined}
       data-call-state={callState}
+      data-call-place={callPlace}
       data-corner={callCorner}
       data-precall={precallMode ? 'true' : undefined}
       data-dismissed={dismissed ? 'true' : undefined}

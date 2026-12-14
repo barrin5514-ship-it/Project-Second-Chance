@@ -284,6 +284,11 @@ export default function AnamMyraPanel({
   const [showConversation, setShowConversation] = useState(readConversationChoice);
   // W11: the pre-call card reveals consent in place after Start conversation.
   const [precallStarted, setPrecallStarted] = useState(false);
+  // After a call the welcome panel returns exactly as approved: consent waits
+  // again for the first press (owner live test 2026-12-14).
+  useEffect(() => {
+    if (phase === 'stopped') setPrecallStarted(false);
+  }, [phase]);
   // W12: the local guide and Voice help are one click away, never stacked by default.
   const [precallGuideOpen, setPrecallGuideOpen] = useState(false);
   const [voiceHelpOpen, setVoiceHelpOpen] = useState(false);
@@ -2080,7 +2085,9 @@ export default function AnamMyraPanel({
       </div>
     ) : null;
 
-  if (precallCard && phase === 'idle' && !guardHeld) {
+  // After a call the dashboard shows the same approved welcome panel again (owner live test 2026-12-14).
+  // An urgent notice keeps the full aftermath (its links and the text guide) in view.
+  if (precallCard && (phase === 'idle' || (phase === 'stopped' && urgent === null)) && !guardHeld) {
     // Part 1: the approved hero. The portrait image is the picture before a
     // call; the video element is kept hidden only so the SDK has its target
     // when the person later starts. No video stage is drawn here.
@@ -2112,6 +2119,16 @@ export default function AnamMyraPanel({
                 <h2 className="myra-precall-title">{t.companion.greeting}</h2>
                 <p className="myra-precall-welcome">{t.companion.precallWelcome}</p>
                 <p className="myra-precall-disclosure">{t.companion.disclosure}</p>
+                {phase === 'stopped' ? (
+                  // Says once why the call ended and that the text guide remains.
+                  <p className="anam-live-status myra-precall-ended" role="status" aria-live="polite">
+                    {endedBy === 'connection'
+                      ? t.live.endedConnection
+                      : endedBy === 'provider'
+                        ? t.live.endedProvider
+                        : t.live.statusStopped}
+                  </p>
+                ) : null}
 
                 {signedOut || signIn === 'signed-out' ? (
                   <>

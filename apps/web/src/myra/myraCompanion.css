@@ -1811,7 +1811,8 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   background: #0f2440;
 }
 
-.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state='expanded'] {
+/* Same :not() as the base rule above, so this wins on specificity (owner live test 2026-12-14). */
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state='expanded']:not([data-call-state='pill']) {
   width: 480px;
 }
 
@@ -1915,4 +1916,152 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   padding: 0 0.35rem;
   border-radius: 0 0 1rem 1rem;
   background: #0f2440;
+}
+
+.myra-precall-ended {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: #f4d98f;
+}
+
+/* ==========================================================================
+   In-place live call (owner clarification 2026-12-14). On the dashboard, while
+   the welcome area is on screen, the call is drawn in that area in the approved
+   hero arrangement: her live video on the left at its own ratio (never cropped),
+   the navy panel with its curved edge on the right. The host is positioned over
+   the slot by script; nothing is remounted, so the session is uninterrupted.
+   ========================================================================== */
+
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) {
+  position: absolute;
+  inset: auto;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  align-items: center;
+  max-width: none;
+  max-height: none;
+  /* Exactly the approved welcome panel's height. */
+  height: 25rem;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: linear-gradient(176deg, #f6f1e8 0%, #fbeed2 48%, #f3cf9b 100%);
+  box-shadow: 0 18px 40px rgba(15, 36, 64, 0.18);
+}
+
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill'])::before {
+  content: '';
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  position: relative;
+  z-index: 1;
+  margin-left: -2.5rem;
+  border-radius: 2.5rem 0 0 2.5rem / 50% 0 0 50%;
+  background: linear-gradient(165deg, #173454 0%, #0f2440 55%, #0b1c31 100%);
+}
+
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) > .myra-companion-body,
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) > .myra-companion-body > .myra-site-dock-scope,
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .anam-live.myra-call {
+  display: contents;
+}
+
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-stage {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  z-index: 0;
+  width: auto;
+  height: 25rem;
+  aspect-ratio: var(--myra-video-ratio, 3 / 2);
+  background: #0b1c31;
+}
+
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) > .myra-call-header {
+  position: relative;
+  z-index: 2;
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  padding: 0 1rem 0.75rem;
+  background: transparent;
+  cursor: default;
+}
+
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) > .myra-call-header .myra-call-title {
+  flex: 0 1 auto;
+  font-family: var(--font-serif, Georgia, 'Times New Roman', serif);
+  font-size: 1.6rem;
+  color: #f8f4ea;
+}
+
+/* Nothing to minimise, expand or drag while she is in her place. */
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) > .myra-call-header .myra-call-window-actions {
+  display: none;
+}
+
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-controls {
+  position: relative;
+  z-index: 2;
+  grid-column: 2;
+  grid-row: 3;
+  justify-content: center;
+  height: auto;
+  padding: 0 1rem;
+  background: transparent;
+}
+
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-notices {
+  z-index: 2;
+  grid-column: 2;
+  grid-row: 4;
+  align-self: start;
+}
+
+@media (max-width: 47.99rem) {
+  .myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill'])::before {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-stage {
+    grid-row: 1;
+    width: 100%;
+    height: auto;
+  }
+
+  .myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) > .myra-call-header {
+    grid-column: 1;
+    padding-top: 0.9rem;
+  }
+
+  .myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-controls {
+    grid-column: 1;
+    padding-bottom: 1rem;
+  }
+
+  .myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-notices {
+    grid-column: 1;
+  }
 }
