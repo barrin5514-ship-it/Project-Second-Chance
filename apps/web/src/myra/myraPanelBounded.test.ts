@@ -97,6 +97,24 @@ describe('welcome-area call at medium widths (owner directive 2026-12-14, CD-18)
     );
   });
 
+  it('sizes the Conversation and Tour menus by the panel column, not a fixed 600 px video', () => {
+    // Codex verification of 460b827: with the video column shrinking, the menu's
+    // calc(100% - 37.5rem - 1.5rem) left it 24 px wide at 900 px.
+    const popover = [...css.matchAll(new RegExp(`${hero} \\.myra-call-popover\\s*\\{([^}]*)\\}`, 'g'))]
+      .map(([, body]) => body)
+      .join('\n');
+    expect(popover).toMatch(/grid-column:\s*2/);
+    expect(popover).not.toMatch(/37\.5rem/);
+  });
+
+  it('lets the typed-message row shrink inside a narrow menu', () => {
+    // Stand-in check at 900 px: the 200 px menu held a 203 px text box (its
+    // default width), so the label and box ran past the edge with a scrollbar.
+    expect(css).toMatch(
+      new RegExp(`${hero} \\.myra-call-popover \\.anam-live-text-row input[^{]*\\{[^}]*min-width:\\s*0`),
+    );
+  });
+
   it('lets the video stage fit its column (letterboxed, never cropped)', () => {
     const stage = [...css.matchAll(new RegExp(`${hero} \\.myra-call-stage\\s*\\{([^}]*)\\}`, 'g'))]
       .map(([, body]) => body)

@@ -2109,10 +2109,23 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
 .myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-popover {
   top: 0.75rem;
   bottom: calc(48px + 1.5rem);
-  left: auto;
+  /* Placed in the panel column (the host is its containing grid), so the menu
+     follows the column when the video shrinks at medium widths. */
+  grid-column: 2;
+  grid-row: 1 / -1;
+  left: 0.75rem;
   right: 0.75rem;
-  width: calc(100% - 37.5rem - 1.5rem);
+  width: auto;
   max-height: none;
+}
+
+/* At medium widths the menu can be about 200 px wide; the text box's default
+   width must not push the row past its edge. */
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-popover .anam-live-text-row,
+.myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']) .myra-call-popover .anam-live-text-row input {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .myra-companion.myra-companion-call[data-live='true'][data-layout][data-state][data-call-state][data-call-place='hero']:not([data-call-state='pill']):has(.myra-call-popover:not(.is-closed):not([style*='display: none'])) > .myra-call-header {
