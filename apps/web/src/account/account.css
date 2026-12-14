@@ -383,3 +383,39 @@
     scroll-behavior: auto;
   }
 }
+
+.account-google {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.account-google-link {
+  display: inline-block;
+  border: 1px solid var(--psc-navy, #0f2440);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--psc-navy, #0f2440);
+  font-weight: 650;
+  padding: 0.65rem 1rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.account-google-link:hover,
+.account-google-link:focus-visible {
+  background: #eef3fb;
+}
+
+.account-google-note,
+.account-google-reauth,
+.account-signout-note,
+.account-delete-google {
+  color: #35445a;
+  font-size: 0.95rem;
+}
+
+.account-google-reauth a,
+.account-delete-google a {
+  font-weight: 650;
+}

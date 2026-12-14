@@ -11,6 +11,7 @@ import { createApp, LOCAL_ORIGINS } from './app';
 import { AttemptRegistry } from './avatar/attemptRegistry';
 import { createAuth } from './auth/auth';
 import { loadAuthSettings } from './auth/authConfig';
+import { loadGoogleOAuthSettings, readGoogleOAuthEnvironment } from './auth/googleConfig';
 import { initializePrivateStore, loadExtractionLockPath, loadExtractionSettings, loadPrivatePaths } from './private/privateConfig';
 import { migrateExtractionSchema } from './private/extractionMigration';
 import { createExtractionStore, type ExtractionStore } from './private/extractionStore';
@@ -143,9 +144,16 @@ try {
 console.info('[api] App-side live-avatar usage limits are off; Anam provider limits apply.');
 
 const authSettings = loadAuthSettings();
+// Google is off unless all three environment values are present and the
+// callback is one of the two approved loopback URIs. Only a reason category is
+// logged; no configured value is ever printed.
+const googleOAuth = loadGoogleOAuthSettings(readGoogleOAuthEnvironment());
 const e2eRelaxedLimits = process.env.PSC_E2E_AUTH_RELAXED === '1';
 const auth = createAuth({
   ...authSettings,
+  ...(googleOAuth.enabled && googleOAuth.settings !== null
+    ? { google: { settings: googleOAuth.settings } }
+    : {}),
   ...(e2eRelaxedLimits
     ? {
         rateLimit: {
@@ -574,6 +582,7 @@ const accountRouter = accountDeletion === null
         return account === null ? null : {
           id: account.id,
           passwordHash: account.passwordHash,
+          passwordSet: account.passwordSet,
           disabledAt: account.disabledAt,
         };
       },

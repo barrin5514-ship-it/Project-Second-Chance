@@ -20,7 +20,12 @@ export interface AccountRouterOptions {
       secretVerifier?: string | null;
     }): DeletionResult;
   };
-  readonly findAccount: (ownerId: string) => { id: string; passwordHash: string; disabledAt: number | null } | null;
+  readonly findAccount: (ownerId: string) => {
+    id: string;
+    passwordHash: string;
+    passwordSet: boolean;
+    disabledAt: number | null;
+  } | null;
   readonly verifyAccountPassword?: (hash: string, password: string) => Promise<boolean>;
   readonly now?: () => number;
   readonly rateLimiter?: AccountRateLimiter;
@@ -131,11 +136,12 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
       'password', 'confirmText', 'mode', 'acknowledgeConsequences', 'deletionRequestId',
     ]);
     if (Object.keys(body).some((key) => !allowed.has(key))) return generic(res, 400, 'invalid-request');
-    const password = string(body['password'], MAX_PASSWORD);
+    const rawPassword = body['password'];
+    const password = string(rawPassword, MAX_PASSWORD);
     const mode = body['mode'];
     const deletionRequestId = body['deletionRequestId'];
     if (
-      password === null ||
+      (rawPassword !== undefined && password === null) ||
       body['confirmText'] !== 'DELETE' ||
       mode !== 'immediate' ||
       body['acknowledgeConsequences'] !== true ||
@@ -150,7 +156,14 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     }
     const account = options.findAccount(ownerId);
     if (account === null || account.disabledAt !== null) return generic(res, 403, 'forbidden');
-    if (!(await verify(account.passwordHash, password))) return generic(res, 403, 'forbidden');
+    if (account.passwordSet) {
+      // Password accounts keep the existing requirement and verification.
+      if (password === null) return generic(res, 400, 'invalid-request');
+      if (!(await verify(account.passwordHash, password))) return generic(res, 403, 'forbidden');
+    }
+    // An identity-provider-only account has no password; fresh
+    // reauthentication (checked above) is its deletion proof. Never derive
+    // that proof from a submitted password.
     let result: DeletionResult;
     try {
       result = options.deletion.requestDeletion({

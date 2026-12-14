@@ -541,6 +541,11 @@ export const en = {
     readAloud: 'Read this confirmation aloud with the browser voice',
     stopReading: 'Stop reading',
     passwordLabel: 'Password',
+    googleOnlyNote:
+      'This account signs in with Google, so no password is needed here. If the five-minute reauthentication window has expired, reauthenticate with Google first.',
+    googleReauthenticate: 'Reauthenticate with Google',
+    spokenInstructionsGoogle:
+      'To continue, type the word DELETE in capital letters, check the box, then select Delete my account permanently. Reauthenticate with Google first if the five-minute window has expired.',
     confirmLabel: 'Type DELETE to confirm',
     acknowledge: 'I understand this deletion is permanent.',
     confirm: 'Delete my account permanently',
@@ -573,6 +578,8 @@ export const en = {
       passwordUnchecked: 'Your password could not be checked right now. Nothing was deleted. Try again shortly.',
       requestRateLimited: 'Too many attempts. The deletion request was refused. Wait a few minutes, then try again.',
       requestIncomplete: 'The deletion request was incomplete and was refused.',
+      googleReauthNeeded:
+        'Reauthenticate with Google before deleting this account. Nothing was deleted.',
       requestRejected:
         'The deletion request was refused because your password was not accepted or the five-minute confirmation window ended. Try again.',
       requestConflict:
@@ -674,6 +681,12 @@ export const en = {
     signInHeading: 'Sign in',
     signIn: 'Sign in',
     signingIn: 'Signing in…',
+    googleSignIn: 'Continue with Google',
+    googleIntro:
+      'Use a Google account the owner listed as a test user. Only your verified email and Google account id are stored; your name, picture and Google tokens are not.',
+    googleSignOutNote: 'This signs you out of Project Second Chance, not your Google account.',
+    googleReauthenticate: 'Reauthenticate with Google',
+    googleReauthNote: 'Google-only accounts reauthenticate at Google before deleting the account.',
     footer: 'No real records, legal advice or password recovery.',
     messages: {
       timeout: 'The account request took too long or could not reach the server. Try again.',
@@ -698,6 +711,11 @@ export const en = {
       signOutUnconfirmed: 'Sign out could not be confirmed. Check your connection and try again.',
       sessionEnded: 'Your session ended. Sign in again.',
       signOutMaybe: 'Sign out could not be confirmed. You may still be signed in; try again.',
+      googleFailed: 'Google sign-in was cancelled or failed. Try again.',
+      googlePasswordAccount:
+        'An account with this email signs in with a password. Use your password.',
+      googleReauthenticated: 'Google reauthentication completed. You can finish deleting your account.',
+      googleReauthRequired: 'Reauthenticate with Google before deleting this account.',
     },
   },
   cases: {

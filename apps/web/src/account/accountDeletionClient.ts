@@ -22,7 +22,12 @@ export interface DeletionLifecycle {
  */
 export interface AccountDeletionClient {
   reauthenticate(password: string, csrfToken: string): Promise<void>;
-  requestDeletion(password: string, deletionRequestId: string, csrfToken: string): Promise<DeletionLifecycle>;
+  /** Password is omitted for an identity-provider-only account. */
+  requestDeletion(
+    password: string | undefined,
+    deletionRequestId: string,
+    csrfToken: string,
+  ): Promise<DeletionLifecycle>;
 }
 
 function nullableString(value: unknown): value is string | null {
@@ -61,7 +66,7 @@ async function reauthenticate(password: string, csrfToken: string): Promise<void
 }
 
 async function requestDeletion(
-  password: string,
+  password: string | undefined,
   deletionRequestId: string,
   csrfToken: string,
 ): Promise<DeletionLifecycle> {
@@ -69,7 +74,7 @@ async function requestDeletion(
     const { response, body } = await postJson(
       '/api/account/deletion',
       {
-        password,
+        ...(password === undefined ? {} : { password }),
         confirmText: 'DELETE',
         mode: 'immediate',
         acknowledgeConsequences: true,

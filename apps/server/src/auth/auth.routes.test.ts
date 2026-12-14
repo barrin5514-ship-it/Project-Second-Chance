@@ -119,7 +119,7 @@ describe('account lifecycle', () => {
     const me = await agent.get('/api/auth/me').set('Host', HOST);
     expect(me.status).toBe(200);
     expect(me.body).toEqual({
-      user: { id: stored?.id, email: 'denise@example.test' },
+      user: { id: stored?.id, email: 'denise@example.test', passwordSet: true },
     });
 
     const logout = await post(agent, '/api/auth/logout', {}, loginToken);

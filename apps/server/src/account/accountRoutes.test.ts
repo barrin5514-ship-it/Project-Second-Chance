@@ -69,7 +69,7 @@ function makeApp(
   app.use(createAccountRouter({
     auth: fakeAuth(),
     deletion,
-    findAccount: options.findAccount ?? (() => ({ id: OWNER, passwordHash: 'synthetic-hash', disabledAt: null })),
+    findAccount: options.findAccount ?? (() => ({ id: OWNER, passwordHash: 'synthetic-hash', passwordSet: true, disabledAt: null })),
     verifyAccountPassword: async (_hash, password) => password === 'Synthetic-Passw0rd-2026!',
     now: () => NOW,
     rateLimiter: new AccountRateLimiter({ limit: options.deletionLimit ?? 100, windowMs: 60_000, now: () => NOW }),

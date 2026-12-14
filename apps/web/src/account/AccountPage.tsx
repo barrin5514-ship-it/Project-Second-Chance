@@ -47,6 +47,28 @@ function errorMessage(error: unknown): MessageKey {
   return 'generic';
 }
 
+/**
+ * Fixed callback outcomes only. The page never echoes arbitrary query text.
+ * The password-account text is shown only after Google proved control of the
+ * email (G-2), so it discloses nothing about anyone else's account.
+ */
+function googleCallbackMessage(): Message {
+  const outcome = new URLSearchParams(window.location.search).get('google');
+  switch (outcome) {
+    case 'password-account':
+      return { kind: 'error', key: 'googlePasswordAccount' };
+    case 'reauth':
+      return { kind: 'status', key: 'googleReauthenticated' };
+    case 'reauth-required':
+      return { kind: 'error', key: 'googleReauthRequired' };
+    case 'failed':
+    case 'cancelled':
+      return { kind: 'error', key: 'googleFailed' };
+    default:
+      return null;
+  }
+}
+
 function needsAuthoritativeCheck(error: unknown): boolean {
   return (
     error instanceof AccountRequestError &&
@@ -70,7 +92,8 @@ export default function AccountPage({
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<Busy>(null);
-  const [message, setMessage] = useState<Message>(null);
+  const [message, setMessage] = useState<Message>(googleCallbackMessage);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
   const [createEmail, setCreateEmail] = useState('');
   const [createPassword, setCreatePassword] = useState('');
   const [signinEmail, setSigninEmail] = useState('');
@@ -161,6 +184,28 @@ export default function AccountPage({
     if (user !== null && !previousSignedInRef.current) signedInHeadingRef.current?.focus();
     previousSignedInRef.current = user !== null;
   }, [user]);
+
+  // The Google switch is independent of the account bootstrap: a slow or
+  // failing status read only hides the Google control.
+  useEffect(() => {
+    let active = true;
+    const status = client.googleStatus?.();
+    if (status === undefined) {
+      setGoogleEnabled(false);
+      return undefined;
+    }
+    status.then(
+      (enabled) => {
+        if (active) setGoogleEnabled(enabled);
+      },
+      () => {
+        if (active) setGoogleEnabled(false);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [client, attempt]);
 
   function handleDeletionRequested(lifecycle: DeletionLifecycle): void {
     // The server removed access when it accepted the request.
@@ -394,6 +439,12 @@ export default function AccountPage({
           <p>
             <WithEmail template={copy.signedInAs} email={user.email} />
           </p>
+          {user.passwordSet === false && googleEnabled ? (
+            <p className="account-google-reauth">
+              <a href="/api/auth/google/start?purpose=reauth">{copy.googleReauthenticate}</a>{' '}
+              {copy.googleReauthNote}
+            </p>
+          ) : null}
           <p className="account-start-actions">
             <a className="account-start-primary" href="/dashboard">{copy.openDashboard}</a>
           </p>
@@ -403,9 +454,12 @@ export default function AccountPage({
           <button type="button" onClick={() => void handleLogout()} disabled={busy !== null}>
             {busy === 'logout' ? copy.signingOut : copy.signOut}
           </button>
+          <p className="account-signout-note">{copy.googleSignOutNote}</p>
           <AccountDeletionSection
             client={deletionClient}
             csrfToken={csrfToken}
+            passwordSet={user.passwordSet !== false}
+            googleEnabled={googleEnabled}
             onRequested={handleDeletionRequested}
           />
         </section>
@@ -452,6 +506,14 @@ export default function AccountPage({
 
           <section className="account-panel" aria-labelledby="signin-heading">
             <h2 id="signin-heading">{copy.signInHeading}</h2>
+            {googleEnabled ? (
+              <div className="account-google">
+                <a className="account-google-link" href="/api/auth/google/start">
+                  {copy.googleSignIn}
+                </a>
+                <p className="account-google-note">{copy.googleIntro}</p>
+              </div>
+            ) : null}
             <form onSubmit={(event) => void handleSignIn(event)} noValidate>
               <label htmlFor="signin-email">{copy.email}</label>
               <input
