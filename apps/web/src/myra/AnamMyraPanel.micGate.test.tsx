@@ -198,6 +198,49 @@ describe('live Myra needs a verified microphone first', () => {
     vi.useRealTimers();
   });
 
+  // Codex check of a5962dc (2026-12-14): withdrawing consent while a start is
+  // waiting cancels it; no session is created.
+  it('cancels the start when consent is unticked during the sign-in check', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    anam.requestAnamToken.mockClear();
+    sdk.createClient.mockClear();
+    let answer: (value: Response) => void = () => {};
+    let held = false;
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        held
+          ? new Promise<Response>((resolve) => {
+              answer = resolve;
+            })
+          : Promise.resolve(new Response(JSON.stringify({ user: { id: 'u1' } }), { status: 200 })),
+      ),
+    );
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
+    level = 0.5;
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    held = true;
+    await user.click(screen.getByRole('button', { name: 'Start conversation' }));
+    await user.click(screen.getByRole('checkbox'));
+    await act(async () => {
+      answer(new Response(JSON.stringify({ user: { id: 'u1' } }), { status: 200 }));
+    });
+
+    await act(async () => {
+      for (let turn = 0; turn < 6; turn += 1) await Promise.resolve();
+    });
+    expect(anam.requestAnamToken).not.toHaveBeenCalled();
+    expect(sdk.createClient).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
   it('after a refused start, Try again opens the microphone again so the person can start', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     anam.requestAnamToken.mockRejectedValueOnce(

@@ -984,6 +984,13 @@ export default function AnamMyraPanel({
         signedInNow = true;
       }
       if (generation !== generationRef.current || !mountedRef.current) return;
+      // Consent withdrawn while the sign-in check was pending cancels the start
+      // before any token or session (Codex, a5962dc). Unticking already closed
+      // the microphone.
+      if (!consentedRef.current) {
+        setPhase('idle');
+        return;
+      }
       if (!signedInNow) {
         // The start is abandoned, so the microphone is closed (Codex, e749338).
         releaseMicrophoneRef.current();
