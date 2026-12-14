@@ -21,7 +21,6 @@ import {
   safeEqual,
 } from './avatar/sessionGuard';
 import { LOCAL_ACCESS_POLICY, type AccessPolicy } from './security/accessPolicy';
-import { resolveWebRoot } from './security/hostedConfig';
 
 /**
  * The only origins the browser may use. Both loopback, both the Vite dev port,
@@ -493,8 +492,11 @@ export function createApp(deps: AppDependencies): Express {
   // Generic JSON 404: the Express default is HTML and echoes the request path.
   // In hosted mode the built Vite app is served first for non-/api GET routes,
   // with an SPA fallback to index.html; /api routes keep their JSON responses.
-  if (access.serveWebApp) {
-    const webRoot = deps.webRoot ?? resolveWebRoot();
+  // The build folder is injected by main.ts (hostedConfig.resolveWebRoot). Importing
+  // it here would pull config.ts's file-URL root into every importer of app.ts,
+  // including browser-environment tests ("The URL must be of scheme file").
+  if (access.serveWebApp && deps.webRoot !== undefined) {
+    const webRoot = deps.webRoot;
     const indexFile = join(webRoot, 'index.html');
     const isApiPath = (value: string): boolean => {
       const normalized = value.toLowerCase();
