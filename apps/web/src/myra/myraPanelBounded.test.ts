@@ -48,3 +48,13 @@ describe('expanded call window (owner live test 2026-12-14)', () => {
     );
   });
 });
+
+describe('approved dashboard card corners (design freeze, owner directive 2026-12-14)', () => {
+  it('rounds the welcome card at 1.5rem as in the approved reference (docs/design/approved-dashboard-2026-12-13.jpg)', () => {
+    const css = readFileSync('apps/web/src/myra/myraCompanion.css', 'utf8');
+    expect(css).toMatch(
+      /\.myra-companion\[data-precall='true'\]\[data-layout='docked'\] \.anam-live\.myra-precall\s*\{[^}]*border-radius:\s*1\.5rem/,
+    );
+  });
+});
+

@@ -476,7 +476,14 @@ describe('a call ended while Myra is minimised', () => {
   }
   const status = () => document.querySelector('.anam-live-status');
 
-  it('opens her to show that the text guide is still there', async () => {
+  // Owner directive 2026-12-14 (oversized Myra after a tour ended): an ordinary
+  // ending returns her to her original tile, which itself now says that the text
+  // guide remains, instead of opening the full panel. END-01 still holds: the
+  // way on is shown. An urgent ending still opens the full panel (see
+  // callAftermath.test.tsx).
+  const host = () => document.querySelector<HTMLElement>('.myra-companion')!;
+
+  it('shows in her tile that the text guide is still there', async () => {
     await goLiveThenMinimise();
     expect(status()).not.toBeVisible();
 
@@ -486,6 +493,8 @@ describe('a call ended while Myra is minimised', () => {
 
     expect(status()).toBeVisible();
     expect(status()).toHaveTextContent('The text guide below remains available.');
+    expect(host()).toHaveAttribute('data-state', 'minimised');
+    expect(screen.getByRole('button', { name: 'Ask Myra' })).toBeVisible();
   });
 
   it('does so when the call ends from Anam’s side too', async () => {
@@ -498,17 +507,19 @@ describe('a call ended while Myra is minimised', () => {
 
     expect(status()).toBeVisible();
     expect(status()).toHaveTextContent('The text guide below remains available.');
+    expect(host()).toHaveAttribute('data-state', 'minimised');
   });
 
-  it('can be minimised again afterwards', async () => {
+  it('opens the text guide from the tile afterwards, and the note goes', async () => {
     await goLiveThenMinimise();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: en.live.end }));
     });
 
-    fireEvent.click(screen.getByRole('button', { name: en.companion.minimise }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
 
-    expect(status()).not.toBeVisible();
+    expect(host()).toHaveAttribute('data-state', 'expanded');
+    expect(document.querySelector('.myra-companion-ended-note')).toBeNull();
   });
 });
 

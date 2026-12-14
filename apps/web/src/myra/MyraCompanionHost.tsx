@@ -223,6 +223,15 @@ const MyraCompanionHost = forwardRef<
   // A call always arrives in the compact window. Opening Myra or expanding her
   // earlier is presentation only; it must not decide the call's size.
   const wasActiveRef = useRef(false);
+  // Owner directive 2026-12-14: after an ordinary ending away from the dashboard
+  // she returns to her original tile, which says that the text guide remains
+  // (END-01). Only an urgent ending, whose help links must stay in view, opens
+  // the full panel.
+  const urgentRef = useRef(false);
+  const reportUrgent = useCallback((urgent: boolean) => {
+    urgentRef.current = urgent;
+  }, []);
+  const [endedNote, setEndedNote] = useState(false);
   useEffect(() => {
     if (active && !wasActiveRef.current) {
       setExpanded(false);
@@ -234,8 +243,15 @@ const MyraCompanionHost = forwardRef<
       // The face alone cannot explain what ended; show the aftermath, as before.
       // On the dashboard the restored welcome panel says why instead (owner live
       // test 2026-12-14), so it comes back exactly as approved.
-      if (wasActiveRef.current && !canDock) setExpanded(true);
+      if (wasActiveRef.current && !canDock) {
+        if (urgentRef.current) setExpanded(true);
+        else {
+          setExpanded(false);
+          setEndedNote(true);
+        }
+      }
     }
+    if (active) setEndedNote(false);
     wasActiveRef.current = active;
   }, [active, canDock]);
 
@@ -259,8 +275,13 @@ const MyraCompanionHost = forwardRef<
   // Shows how to carry on after a call; unlike the above, she can be minimised again.
   const showEnding = useCallback(() => {
     setDismissed(false);
-    setExpanded(true);
+    if (urgentRef.current) setExpanded(true);
+    else setEndedNote(true);
   }, []);
+  // The note has done its job once she is opened, closed or on the dashboard.
+  useEffect(() => {
+    if (expanded || dismissed || canDock) setEndedNote(false);
+  }, [expanded, dismissed, canDock]);
 
   useEffect(() => {
     if (!hidden) setContentMounted(true);
@@ -683,6 +704,11 @@ const MyraCompanionHost = forwardRef<
           <p className="myra-companion-greeting">{t.companion.greeting}</p>
           <p className="myra-companion-intro">{t.companion.intro}</p>
           <p className="myra-companion-disclosure">{t.companion.disclosure}</p>
+          {endedNote && !expanded && !active ? (
+            <p className="anam-live-status myra-companion-ended-note" role="status" aria-live="polite">
+              {t.live.statusStopped}
+            </p>
+          ) : null}
           <div className="myra-companion-controls">
             <button
               ref={toggleRef}
@@ -751,6 +777,7 @@ const MyraCompanionHost = forwardRef<
                 onNeedsAttention={reportAttention}
                 onEndedFaceOnly={showEnding}
                 onLeftBehind={onLeftBehind}
+                onUrgentChange={reportUrgent}
                 onMutedChange={setMuted}
                 microphoneMayBeOpen={microphoneMayBeOpen}
                 onTypeInstead={() => {

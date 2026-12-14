@@ -489,6 +489,26 @@ describe('dashboard welcome panel around a call (owner live test 2026-12-14)', (
   });
 });
 
+describe('after a call ends away from the dashboard (owner test 2026-12-14, tour ending)', () => {
+  it('returns her to the original tile, with no call window and a note that the text guide remains', async () => {
+    const { user } = await goLive();
+    await user.click(screen.getByRole('button', { name: 'End call' }));
+    await waitFor(() => expect(host()).not.toHaveAttribute('data-live'));
+    expect(host()).toHaveAttribute('data-state', 'minimised');
+    expect(host()).not.toHaveAttribute('data-call-state');
+    expect(host().querySelector('.myra-call-controls')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ask Myra' })).toBeInTheDocument();
+    expect(host().querySelector('.myra-companion-ended-note')).toHaveTextContent(
+      'The text guide below remains available.',
+    );
+  });
+
+  it('keeps the welcome card at its approved height when the ending message is long', () => {
+    const css = readFileSync('apps/web/src/myra/myraCompanion.css', 'utf8');
+    expect(css).toMatch(/\.myra-precall-ended\s*\{[^}]*margin:\s*0;[^}]*font-size:\s*0\.76rem/);
+  });
+});
+
 describe('in-place live call on the dashboard (owner clarification 2026-12-14)', () => {
   // jsdom has no IntersectionObserver; this one lets a test scroll the welcome
   // area out of view and back.
@@ -550,6 +570,13 @@ describe('in-place live call on the dashboard (owner clarification 2026-12-14)',
   it('floats on pages without a welcome area', async () => {
     await goLive();
     expect(host()).toHaveAttribute('data-call-place', 'float');
+  });
+
+  it('opens the tour and conversation menus inside the welcome area, not above it where they are cut off', () => {
+    // Owner test 2026-12-14: in place, the Tour menu opened above the call box,
+    // which clips its contents, so the guided tour could not be reached.
+    const css = readFileSync('apps/web/src/myra/myraCompanion.css', 'utf8');
+    expect(css).toMatch(/\[data-call-place='hero'\][^{]*\.myra-call-popover\s*\{[^}]*top:\s*0\.75rem[^}]*bottom:\s*calc\(/);
   });
 
   it('has a stylesheet rule that draws the in-place call over the welcome area', () => {

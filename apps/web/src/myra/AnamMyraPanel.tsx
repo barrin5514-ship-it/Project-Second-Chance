@@ -205,6 +205,7 @@ export default function AnamMyraPanel({
   onNeedsAttention,
   onEndedFaceOnly,
   onLeftBehind,
+  onUrgentChange,
   microphoneMayBeOpen = false,
   microphoneDeps,
   onTypeInstead,
@@ -244,6 +245,8 @@ export default function AnamMyraPanel({
   onEndedFaceOnly?: () => void;
   /** An ended call has left something here to read: how to carry on, or urgent help and its links. */
   onLeftBehind?: (left: boolean) => void;
+  /** An urgent concern is on screen, so an ending must keep its help links in view. */
+  onUrgentChange?: (urgent: boolean) => void;
   /** An earlier panel in this page could not confirm its call closed (the shell rebuilt this one). */
   microphoneMayBeOpen?: boolean;
   /** Test seam for the microphone check; the browser's own devices are used otherwise. */
@@ -845,6 +848,9 @@ export default function AnamMyraPanel({
   useEffect(() => {
     onLeftBehind?.(leftBehind);
   }, [leftBehind, onLeftBehind]);
+  useEffect(() => {
+    onUrgentChange?.(urgent !== null);
+  }, [urgent, onUrgentChange]);
 
   // The face alone cannot say what to do next, so the ending asks to be opened.
   const faceOnlyRef = useRef(faceOnly);
