@@ -233,3 +233,138 @@ This addendum is part of the FW-1b checkpoint committed with the message
 `fix(myra): call window identical on every page, header inside, no empty space
 (FW-1b, owner directive 2026-12-13)`. The final commit hash is reported in the
 handoff and is not rewritten into this file.
+
+---
+
+## Addendum 2026-12-13 (later) — W11 hero correction and W12 pre-call cleanup
+
+**Owner directive:** the capstone is tomorrow and the commercial is recorded
+tonight. Do exactly two parts: restore the approved dashboard hero that FW-1
+replaced, and implement W12 (a)–(g). No provider was called; every test uses a
+local SDK double or the untracked local stand-in. No push, merge or branch was
+performed.
+
+### Part 1 — the approved hero is back
+
+The W11 card introduced in `2e11431` had become a 906 px stacked stage: a
+640 px full-width video portrait, "Hi, I'm Myra." and the small buttons beneath
+it, and `content: "?"` pseudo-icons. That is not the approved dashboard card.
+
+`AnamMyraPanel.tsx` now renders the pre-call card as the approved structure:
+
+- an `<img class="myra-precall-portrait">` of Myra on the left, masked into the
+  panel;
+- a `.myra-precall-panel` on the right with the approved navy gradient
+  (`#173454` → `#0f2440` → `#0b1c31`) and the rounded left edge
+  (`border-radius: 2.5rem 0 0 2.5rem / 50% 0 0 50%`);
+- the serif "Hi, I'm Myra." heading, the W11 short welcome line and the
+  "AI guide · Legal information, not legal advice." line;
+- a full-width gold primary button ("Start conversation") and a full-width
+  outline second button ("Type instead"), with no `?` pseudo-element;
+- the R5 microphone status line with an icon; and
+- the link row: Listen, Privacy and details, Voice help.
+
+The card's `min-height` is 25 rem (400 px) on desktop. At 1400×860 it sits in the
+dashboard dock slot, so its position and size come from the approved layout
+rather than a fixed or stacked stage. The portrait is the picture; the live
+video element is kept in a hidden first-child stage only so navigation never
+remounts it, and no video stage is drawn before a call. On narrow screens the
+portrait is 10 rem and the panel stacks, never a 640 px stage.
+
+After "Start conversation" the consent, urgent-help line and microphone step
+appear in the panel in place of the original action stack. The final Start press
+connects. The card grows by less than 120 px.
+
+The W11 contents are now the only contents of the right panel. The previous
+language selector, "How Myra helps" fieldset, long companion note, replay link
+outside the details, the large VoiceControl box and the AssistantPanel stack are
+gone from the default view.
+
+### Part 2 — W12 (a)–(g)
+
+| W12 | What changed |
+| --- | --- |
+| (a) language selector | Removed from the companion. The header remains the one language control. |
+| (b) "How Myra helps" | Removed. "Type instead" is the second action. The low-data choice is a checkbox inside Privacy and details (`Use less data: no video`), with the same effect as the old text-only mode. The live Tour menu also carries the same checkbox so a person can stop a live call's video immediately; it is not in the default view. |
+| (c) VoiceControl box | Replaced by a small `Voice help` button with a microphone-with-question icon, `aria-expanded`, and a compact popover holding the unchanged `VoiceControl` functions and browser-voice note. Escape closes it and returns focus to the opener. |
+| (d) local text guide | `AssistantPanel` is absent until Type instead; then it appears inside the companion (bounded, internal scroll) with its notice visible. It is also one click away in the live Tour menu as a written guide. |
+| (e) PageGuidance / LocalGuideDriver | Removed from the default view. They render in the Type instead view (and the guide-only view after a call). The live Tour menu keeps its existing tour controls rather than adding a second local tour. |
+| (f) replay link | Moved inside Privacy and details. |
+| (g) repeated/outdated text | Removed the "This page ends each session after 4:30..." sentence and the old `detailsSession` "Each live conversation lasts up to 4 minutes 30 seconds" sentence from both locales. Call-time strings remain untouched (the logic task owns them). |
+
+The same default view is used by the dashboard hero, the sitewide "Ask Myra"
+dock, the dashboard Ask Myra dock and the direct Myra page panel. The approved
+dashboard body below the hero is unchanged.
+
+### TDD evidence
+
+RED (untracked `.w12-red-1.txt`): the new PreCallCard structure check and the
+six W12 behaviour checks failed before implementation:
+
+`Exit 1; Test Files 2 failed (2); Tests 7 failed | 6 passed (13)`.
+
+The intended failures were the missing `.myra-precall-panel`/portrait hero, the
+old language/mode/VoiceControl/AssistantPanel stack, the absent Voice help,
+low-data and Type-instead behaviours, and the 4:30 locale text.
+
+GREEN: the same files after implementation:
+
+`Exit 0; Test Files 3 passed (3); Tests 15 passed (15)` (including
+`liveDisclosure.test.ts`).
+
+### Deliberately changed tests and selectors
+
+- `PreCallCard.test.tsx`: added the approved-structure check; the hidden video
+  anchor is asserted hidden and without `.myra-precall-portrait`.
+- New `PreCallW12.test.tsx`: default view, low-data, Voice help, Type instead and
+  no-4:30 checks.
+- `companionModes.test.tsx`: the old radio/`How Myra helps` flows are now the
+  low-data checkbox and the W12 card.
+- `MyraFloatingWindow`, `AppShell`, `callAftermath`, `myraCompanionPresence`,
+  `writtenGuideMicrophone` and `introFlow`: the first "Start conversation" now
+  reveals consent, so the checkbox is clicked after that first press.
+- `MyraSitewideDock.test.tsx`: the local guide opens from Type instead.
+- `liveDisclosure.test.ts`: the old 4:30 `detailsSession` assertion is replaced
+  by the W12 no-4:30/pre-call disclosure check.
+- `translatedSurfaces`, `DashboardApp.test`, `AnamMyraPanel.test`,
+  `myraStoryboard`: assert the W12 card and the location of the guide/AI
+  identity instead of the removed duplicate selector/stack.
+- `tests/e2e/floating-window.spec.ts`: hero geometry (400 px ±, portrait left of
+  the panel, hidden video), the W12 ≤560 px/≤400 px page goal, and Voice help
+  keyboard open/Escape close.
+
+### Verification
+
+| Check | Command | Exit | Result |
+| --- | --- | --- | --- |
+| Vitest over apps/web (harness) | `node --require ./.fw1-node-shim.cjs ./node_modules/vitest/vitest.mjs run --no-cache --configLoader native --config ./.fw1-vitest.config.mjs --pool=threads apps/web` | 0 | `Test Files 202 passed (202)`, `Tests 3120 passed (3120)`, 843.82 s. |
+| Vitest exact command | `npx vitest run apps/web` | 1 | Cannot start in this sandbox: Vite config load `spawn EPERM`. The harness above runs the same files and assertions with `ts.transpileModule` instead of native esbuild. |
+| Typecheck | `npm run typecheck` | 0 | `tsc --noEmit -p tsconfig.json`, clean. |
+| Build, exact | `npm run build -- --configLoader runner` | 1 | Sandbox `spawn EPERM` while Vite loads its config. No exact production build produced here. |
+| Build, local harness | Vite `build --config <local mirror> --configLoader runner` with the node/esbuild-wasm shims, `target: esnext`, minify off | 0 | 256 modules transformed, 7 chunks, 7.15 s. This verifies bundling/resolution, not production minification/target. |
+| Publication check, exact | `npm run check:publication` | 1 | `spawnSync git` `EPERM` in this sandbox. |
+| Publication check, git shim | `NODE_OPTIONS=--require ./.fw1-git-shim.cjs npm run check:publication` | 0 | `publication-safety: no prohibited content found in tracked/untracked working files.` |
+| Publication script tests | `npm run test:publication` | 1 | `node --test` forks a child with piped stdio; sandbox `spawn EPERM`. Not changed here. |
+
+The first full web run after the initial implementation reported
+`3118 passed | 2 failed`, both in tests this change had to update for the moved
+guide (the low-data minimised assertion and the local-guide entry point). They
+were corrected and the final run above is clean. The known pre-existing lazy
+route timing tests (`demoNotice.test.tsx`, `approvedDashboard.test.tsx`) did not
+fail in the final run; they were not modified.
+
+Browser layout could not be executed in the DSH Windows sandbox (Chromium's IPC
+and Playwright's worker pipes are denied), so the 1400×860 geometry is covered
+by the Playwright spec and is not claimed as independently verified here.
+
+### Limitations
+
+- The production build and the real-browser 1400×860 check still need a normal
+  environment. The sandbox denies native esbuild child processes and Chromium
+  IPC; the Vitest harness uses `ts.transpileModule` and does not weaken any
+  assertion.
+- The pre-existing lazy-route timing tests (`demoNotice.test.tsx`,
+  `approvedDashboard.test.tsx`) can exceed the 1000 ms `findBy` limit under the
+  full suite; they are the coordinator's separate fix and were not changed.
+- The local full-suite logs and harness files are untracked verification
+  artefacts, not product code.

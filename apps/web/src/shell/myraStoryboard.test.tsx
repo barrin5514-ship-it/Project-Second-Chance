@@ -148,14 +148,16 @@ afterEach(() => {
 });
 
 describe('dashboard: Myra is an integrated face, not a settings form', () => {
-  it('shows her video face and one invitation, with no consent form until asked', () => {
+  it('shows her approved portrait and one invitation, with no consent form until asked', () => {
     const network = installNetwork();
     mockMedia();
     render(<AppShell renderPage={pages} />);
 
     expect(companion()).toHaveAttribute('data-layout', 'docked');
     expect(companion()).toHaveAttribute('data-state', 'minimised');
-    expect(video()).toBeVisible();
+    // Part 1: before a call the portrait is the picture; no live video stage.
+    expect(companion().querySelector('img.myra-precall-portrait')).toBeVisible();
+    expect(video()).not.toBeVisible();
     expect(within(companion()).getByRole('button', { name: 'Start conversation' })).toBeInTheDocument();
     // FW-1 W11: one warm line plus the short disclosure; consent waits inside.
     expect(

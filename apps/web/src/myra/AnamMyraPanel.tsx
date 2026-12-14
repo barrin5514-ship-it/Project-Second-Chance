@@ -62,6 +62,10 @@ import { checkSignIn } from './signInCheck';
 import { useContinuity } from './useContinuity';
 import ContinueWithMyra from './ContinueWithMyra';
 import { videoAspectRatio } from './floatingWindowPosition';
+import AssistantPanel from '../dashboard/AssistantPanel';
+import PageGuidance from './PageGuidance';
+import LocalGuideDriver from './tour/LocalGuideDriver';
+import VoiceControl from '../voice/VoiceControl';
 import './anamTheme.css';
 
 type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
@@ -210,10 +214,16 @@ export default function AnamMyraPanel({
   signedOut = false,
   corner = 'bottom-right',
   onCycleCorner,
+  pageLabel,
+  onLowDataChange,
 }: {
   compact?: boolean;
   /** W11: the dashboard's whole pre-call card, in place of the usual start gate. */
   precallCard?: boolean;
+  /** The visible page name for local voice help. */
+  pageLabel?: string;
+  /** W12: the low-data choice lives inside Privacy and details. */
+  onLowDataChange?: (next: boolean) => void;
   /** FW-1: the frame the host is drawing for a live call. */
   callState?: 'compact' | 'expanded' | 'pill';
   onMutedChange?: (muted: boolean) => void;
@@ -274,6 +284,24 @@ export default function AnamMyraPanel({
   const [showConversation, setShowConversation] = useState(readConversationChoice);
   // W11: the pre-call card reveals consent in place after Start conversation.
   const [precallStarted, setPrecallStarted] = useState(false);
+  // W12: the local guide and Voice help are one click away, never stacked by default.
+  const [precallGuideOpen, setPrecallGuideOpen] = useState(false);
+  const [voiceHelpOpen, setVoiceHelpOpen] = useState(false);
+  const voiceHelpButtonRef = useRef<HTMLButtonElement | null>(null);
+  const voiceHelpWasOpenRef = useRef(false);
+  const [internalLowData, setInternalLowData] = useState(lowData);
+  const lowDataNow = onLowDataChange === undefined ? internalLowData : lowData;
+  const chooseLowData = (next: boolean): void => {
+    if (onLowDataChange !== undefined) onLowDataChange(next);
+    else {
+      setInternalLowData(next);
+      try {
+        window.localStorage.setItem('psc.myra.textOnly', next ? '1' : '0');
+      } catch {
+        // The choice still lasts while this panel stays mounted.
+      }
+    }
+  };
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [micPickerOpen, setMicPickerOpen] = useState(false);
   // W6: the Tour popover; it never adds a row to the call window.
@@ -783,6 +811,26 @@ export default function AnamMyraPanel({
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [showConversation, tourMenuOpen, confirmationOpen]);
+
+  // W12-c: Voice help is a popover. Escape closes it from the opener or from
+  // inside it, before the companion itself handles the key.
+  useEffect(() => {
+    if (!voiceHelpOpen) return undefined;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setVoiceHelpOpen(false);
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [voiceHelpOpen]);
+
+  // Closing Voice help returns focus to the control that opened it.
+  useEffect(() => {
+    if (voiceHelpWasOpenRef.current && !voiceHelpOpen) voiceHelpButtonRef.current?.focus();
+    voiceHelpWasOpenRef.current = voiceHelpOpen;
+  }, [voiceHelpOpen]);
 
   useEffect(() => {
     onNeedsAttention?.(pendingAction !== null || error !== null);
@@ -1825,6 +1873,7 @@ export default function AnamMyraPanel({
 
   /** The one local guide for this page: the companion's written guide or the Myra page form. */
   const openTextGuide = (): void => {
+    setPrecallGuideOpen(true);
     if (onTypeInstead !== undefined) {
       onTypeInstead();
       return;
@@ -1934,7 +1983,7 @@ export default function AnamMyraPanel({
 
   const liveStage = (
     <div
-      className={`anam-live-stage${inCall ? ' myra-call-stage' : ''}${precallCard ? ' myra-precall-portrait' : ''}`}
+      className={`anam-live-stage${inCall ? ' myra-call-stage' : ''}`}
       hidden={lowData && !faceOnly}
       style={{ '--myra-video-ratio': videoRatio, ...(inCall ? { aspectRatio: videoRatio } : {}) } as CSSProperties}
     >
@@ -2032,148 +2081,242 @@ export default function AnamMyraPanel({
     ) : null;
 
   if (precallCard && phase === 'idle' && !guardHeld) {
+    // Part 1: the approved hero. The portrait image is the picture before a
+    // call; the video element is kept hidden only so the SDK has its target
+    // when the person later starts. No video stage is drawn here.
     return (
       <section className="anam-live myra-precall" aria-label={t.live.regionLabel} data-anam-phase={phase} data-server-warning={serverWarning === null ? undefined : 'recorded'}>
-        {liveStage}
-        <div className="myra-precall-copy">
-          <h2 className="myra-precall-title">{t.companion.greeting}</h2>
-          <p className="myra-precall-welcome">{t.companion.precallWelcome}</p>
-          <p className="myra-precall-disclosure">{t.companion.disclosure}</p>
+        {/* Kept in the same first-child slot as the usual stage so navigation
+            never remounts the video element. Hidden: the portrait is the
+            pre-call picture, and no live stage is drawn. */}
+        <div className="anam-live-stage myra-precall-video-anchor" hidden aria-hidden="true" style={{ display: 'none' }}>
+          <video className="anam-live-video" id={videoId} autoPlay playsInline />
+        </div>
+        <img className="myra-precall-portrait" src="/myra-avatar.png" alt={t.companion.portraitLabel} />
+        <div className={`myra-precall-copy myra-precall-panel${precallGuideOpen ? ' is-guide' : ''}`}>
+            {precallGuideOpen ? (
+              <>
+                <button type="button" className="myra-precall-back" onClick={() => setPrecallGuideOpen(false)}>
+                  {t.companion.precallBack}
+                </button>
+                <div className="myra-precall-guide" aria-label={t.live.typeInstead}>
+                  <PageGuidance />
+                  <LocalGuideDriver visible />
+                  <div className="dash myra-site-dock-scope">
+                    <AssistantPanel compact />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 className="myra-precall-title">{t.companion.greeting}</h2>
+                <p className="myra-precall-welcome">{t.companion.precallWelcome}</p>
+                <p className="myra-precall-disclosure">{t.companion.disclosure}</p>
 
-          {signedOut || signIn === 'signed-out' ? (
-            <>
-              <p className="myra-precall-signedout">{t.companion.precallSignedOut}</p>
-              <div className="myra-precall-actions">
-                <a className="myra-precall-primary" href="/account?next=dashboard">
-                  {t.companion.precallSignIn}
-                </a>
-                <button type="button" className="myra-precall-secondary" onClick={openTextGuide}>
-                  {t.live.typeInstead}
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="myra-precall-actions">
-                <button
-                  type="button"
-                  className="myra-precall-primary"
-                  onClick={() => {
-                    if (!precallStarted) {
-                      setPrecallStarted(true);
-                      return;
-                    }
-                    if (!startDisabled) void start();
-                  }}
-                  disabled={precallStarted && startDisabled}
-                  aria-describedby={precallStarted && startHint !== null ? startHintId : undefined}
-                >
-                  {t.live.start}
-                </button>
-                <button type="button" className="myra-precall-secondary" onClick={openTextGuide}>
-                  {t.live.typeInstead}
-                </button>
-              </div>
-
-              <div className="myra-precall-mic" role="status" aria-live="polite">
-                {mic.status === 'idle' ? (
-                  <button type="button" className="myra-mic-link" onClick={() => void mic.enable()}>
-                    {t.companion.precallMicOff}
-                  </button>
-                ) : null}
-                {mic.status === 'requesting' ? <span>{t.live.mic.requesting}</span> : null}
-                {mic.status === 'error' && mic.error !== null ? (
-                  <span className="myra-precall-blocked">
-                    {t.companion.precallMicBlocked}{' '}
-                    <button type="button" className="myra-mic-link" aria-expanded={micHelpOpen} onClick={() => setMicHelpOpen((open) => !open)}>
-                      {t.live.mic.howToAllow}
-                    </button>{' '}
-                    <button type="button" className="myra-mic-link" onClick={() => void mic.enable()}>
-                      {t.live.mic.retry}
-                    </button>
-                  </span>
-                ) : null}
-                {mic.status === 'ready' ? (
+                {signedOut || signIn === 'signed-out' ? (
                   <>
-                    <span>{mic.heard ? t.companion.precallMicReady : t.companion.precallListening}</span>
-                    {mic.devices.length > 1 ? (
+                    <p className="myra-precall-signedout">{t.companion.precallSignedOut}</p>
+                    <div className="myra-precall-actions">
+                      <a className="myra-precall-primary" href="/account?next=dashboard">
+                        {t.companion.precallSignIn}
+                      </a>
                       <button
                         type="button"
-                        className="myra-mic-link"
-                        aria-expanded={micPickerOpen}
-                        onClick={() => setMicPickerOpen((open) => !open)}
+                        className="myra-precall-secondary"
+                        onClick={() => {
+                          setPrecallGuideOpen(true);
+                          onTypeInstead?.();
+                        }}
                       >
-                        {t.live.mic.change}
+                        {t.live.typeInstead}
                       </button>
-                    ) : null}
-                    {mic.devices.length > 1 && micPickerOpen ? (
-                      <span className="myra-precall-picker">
-                        <label htmlFor={`${videoId}-mic`}>{t.live.mic.choose}</label>{' '}
-                        <select
-                          id={`${videoId}-mic`}
-                          value={mic.deviceId ?? ''}
-                          onChange={(event) => void mic.select(event.target.value)}
-                        >
-                          {mic.devices.map((device) => (
-                            <option key={device.id} value={device.id}>
-                              {device.label}
-                            </option>
-                          ))}
-                        </select>
-                      </span>
-                    ) : null}
+                    </div>
                   </>
-                ) : null}
-                {mic.status === 'error' && micHelpOpen && mic.error !== null ? (
-                  <span className="myra-precall-help">{t.live.mic.errors[mic.error.kind]}</span>
-                ) : null}
-              </div>
+                ) : (
+                  <>
+                    {precallStarted ? (
+                      <div className="myra-precall-consent">
+                        <div className="anam-live-consent">
+                          <input
+                            id={`${videoId}-precall-consent`}
+                            type="checkbox"
+                            checked={consented}
+                            onChange={(event) => setConsented(event.target.checked)}
+                          />
+                          <label htmlFor={`${videoId}-precall-consent`}>{t.live.consent}</label>
+                        </div>
+                        <p className="anam-live-urgent-before">{t.live.urgentBefore}</p>
+                        {startHint !== null ? <p className="anam-live-start-hint">{startHint}</p> : null}
+                      </div>
+                    ) : null}
 
-              {precallStarted ? (
-                <div className="myra-precall-consent">
-                  <div className="anam-live-consent">
-                    <input
-                      id={`${videoId}-precall-consent`}
-                      type="checkbox"
-                      checked={consented}
-                      onChange={(event) => setConsented(event.target.checked)}
-                    />
-                    <label htmlFor={`${videoId}-precall-consent`}>{t.live.consent}</label>
-                  </div>
-                  <p className="anam-live-urgent-before">{t.live.urgentBefore}</p>
-                  {startHint !== null && !startDisabled ? null : null}
-                  {startHint !== null ? <p className="anam-live-start-hint">{startHint}</p> : null}
+                    <div className="myra-precall-actions">
+                      {!lowDataNow ? (
+                        <button
+                          type="button"
+                          className="myra-precall-primary"
+                          onClick={() => {
+                            if (!precallStarted) {
+                              setPrecallStarted(true);
+                              return;
+                            }
+                            if (!startDisabled) void start();
+                          }}
+                          disabled={precallStarted && startDisabled}
+                          aria-describedby={precallStarted && startHint !== null ? startHintId : undefined}
+                        >
+                          {t.live.start}
+                        </button>
+                      ) : null}
+                      {!precallStarted ? (
+                        <button
+                          type="button"
+                          className="myra-precall-secondary"
+                          onClick={() => {
+                            setPrecallGuideOpen(true);
+                            onTypeInstead?.();
+                          }}
+                        >
+                          {t.live.typeInstead}
+                        </button>
+                      ) : null}
+                    </div>
+
+                    {lowDataNow ? <p className="myra-companion-textonly">{t.companion.textOnlyNote}</p> : null}
+
+                    <div className="myra-precall-mic" role="status" aria-live="polite">
+                      <span className="myra-precall-mic-icon" aria-hidden="true">
+                        🎙
+                      </span>
+                      {mic.status === 'idle' ? (
+                        <button type="button" className="myra-mic-link" onClick={() => void mic.enable()}>
+                          {t.companion.precallMicOff}
+                        </button>
+                      ) : null}
+                      {mic.status === 'requesting' ? <span>{t.live.mic.requesting}</span> : null}
+                      {mic.status === 'error' && mic.error !== null ? (
+                        <span className="myra-precall-blocked">
+                          {t.companion.precallMicBlocked}{' '}
+                          <button
+                            type="button"
+                            className="myra-mic-link"
+                            aria-expanded={micHelpOpen}
+                            onClick={() => setMicHelpOpen((open) => !open)}
+                          >
+                            {t.live.mic.howToAllow}
+                          </button>{' '}
+                          <button type="button" className="myra-mic-link" onClick={() => void mic.enable()}>
+                            {t.live.mic.retry}
+                          </button>
+                        </span>
+                      ) : null}
+                      {mic.status === 'ready' ? (
+                        <>
+                          <span>{mic.heard ? t.companion.precallMicReady : t.companion.precallListening}</span>
+                          {mic.devices.length > 1 ? (
+                            <button
+                              type="button"
+                              className="myra-mic-link"
+                              aria-expanded={micPickerOpen}
+                              onClick={() => setMicPickerOpen((open) => !open)}
+                            >
+                              {t.live.mic.change}
+                            </button>
+                          ) : null}
+                          {mic.devices.length > 1 && micPickerOpen ? (
+                            <span className="myra-precall-picker">
+                              <label htmlFor={`${videoId}-mic`}>{t.live.mic.choose}</label>{' '}
+                              <select
+                                id={`${videoId}-mic`}
+                                value={mic.deviceId ?? ''}
+                                onChange={(event) => void mic.select(event.target.value)}
+                              >
+                                {mic.devices.map((device) => (
+                                  <option key={device.id} value={device.id}>
+                                    {device.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </span>
+                          ) : null}
+                        </>
+                      ) : null}
+                      {mic.status === 'error' && micHelpOpen && mic.error !== null ? (
+                        <span className="myra-precall-help">{t.live.mic.errors[mic.error.kind]}</span>
+                      ) : null}
+                    </div>
+                  </>
+                )}
+
+                <div className="myra-precall-links">
+                  <button
+                    type="button"
+                    className="myra-precall-link"
+                    disabled={!speech.supported || listenBlocked}
+                    onClick={() => {
+                      if (speech.speaking) speech.stop();
+                      else speech.speak(listenText);
+                    }}
+                  >
+                    {t.companion.precallListen}
+                  </button>
+                  <button
+                    type="button"
+                    className="myra-precall-link"
+                    aria-expanded={privacyOpen}
+                    onClick={() => setPrivacyOpen((open) => !open)}
+                  >
+                    {t.companion.precallPrivacy}
+                  </button>
+                  <button
+                    ref={voiceHelpButtonRef}
+                    type="button"
+                    className="myra-precall-link myra-precall-voice-button"
+                    aria-expanded={voiceHelpOpen}
+                    aria-controls={`${videoId}-voice-help`}
+                    onClick={() => setVoiceHelpOpen((open) => !open)}
+                  >
+                    <span aria-hidden="true" className="myra-precall-voice-icon">
+                      🎙<sup>?</sup>
+                    </span>{' '}
+                    {t.companion.precallVoiceHelp}
+                  </button>
                 </div>
-              ) : null}
-            </>
-          )}
 
-          <div className="myra-precall-links">
-            <button
-              type="button"
-              className="myra-precall-link"
-              disabled={!speech.supported || listenBlocked}
-              onClick={() => {
-                if (speech.speaking) speech.stop();
-                else speech.speak(listenText);
-              }}
-            >
-              {t.companion.precallListen}
-            </button>
-            <button
-              type="button"
-              className="myra-precall-link"
-              aria-expanded={privacyOpen}
-              onClick={() => setPrivacyOpen((open) => !open)}
-            >
-              {t.companion.precallPrivacy}
-            </button>
+                <details className="anam-live-details myra-precall-details" open={privacyOpen}>
+                  <summary className="visually-hidden">{t.live.detailsHeading}</summary>
+                  {providerDetails}
+                  <p className="myra-precall-replay">
+                    <a href="/dashboard?welcome=1">{t.myraIntro.replay}</a>
+                  </p>
+                  <label className="myra-precall-lowdata">
+                    <input type="checkbox" checked={lowDataNow} onChange={(event) => chooseLowData(event.target.checked)} />
+                    {t.companion.precallLowData}
+                  </label>
+                </details>
+              </>
+            )}
           </div>
-          <details className="anam-live-details" open={privacyOpen}>
-            <summary className="visually-hidden">{t.live.detailsHeading}</summary>
-            {providerDetails}
-          </details>
-        </div>
+          {voiceHelpOpen ? (
+          <div
+            id={`${videoId}-voice-help`}
+            className="myra-precall-voice-popover"
+            role="dialog"
+            aria-modal="false"
+            aria-label={t.companion.precallVoiceHelp}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              event.stopPropagation();
+              setVoiceHelpOpen(false);
+            }}
+          >
+            <button type="button" className="myra-precall-back" autoFocus onClick={() => setVoiceHelpOpen(false)}>
+              {t.companion.precallCloseVoice}
+            </button>
+            <VoiceControl pageLabel={pageLabel} />
+          </div>
+          ) : null}
       </section>
     );
   }
@@ -2454,6 +2597,24 @@ export default function AnamMyraPanel({
                 nextDisabled={walkBusy || pendingAction !== null || outside !== null}
               />
             ) : null}
+            {tourMenuOpen ? (
+              <details className="myra-tour-written-guide">
+                <summary>{t.companion.precallWrittenGuide}</summary>
+                {/* The page guidance and local tour stay in the Type instead view;
+                    this keeps the live Tour menu to one written guide. */}
+                <div className="dash myra-site-dock-scope">
+                  <AssistantPanel compact />
+                </div>
+              </details>
+            ) : null}
+            <label className="myra-tour-lowdata">
+              <input
+                type="checkbox"
+                checked={lowDataNow}
+                onChange={(event) => chooseLowData(event.target.checked)}
+              />
+              {t.companion.precallLowData}
+            </label>
             <button
               type="button"
               className="myra-call-move"
@@ -2530,6 +2691,35 @@ export default function AnamMyraPanel({
             {providerDetails}
           </details>
         )}
+      </section>
+    );
+  }
+
+  // W12: the local text guide stays reachable after a call, with the same
+  // bounded guide view and no second stack of controls.
+  if (precallGuideOpen) {
+    return (
+      <section className="anam-live myra-precall-guide-only" aria-label={t.live.regionLabel} data-anam-phase={phase}>
+        <button type="button" className="myra-precall-back" onClick={() => setPrecallGuideOpen(false)}>
+          {t.companion.precallBack}
+        </button>
+        {errorNotice}
+        {urgent !== null ? (
+          <div className="anam-live-urgent" role="status">
+            <p>{urgent.how === 'spoken' ? t.live.endedSpoken : t.live.endedTyped}</p>
+            {phase === 'error' && guardHeld ? <p>{t.live.urgentUnclosed}</p> : null}
+            <button type="button" onClick={() => showUrgentHelp(urgent.concern)}>
+              {t.live.showUrgent}
+            </button>
+          </div>
+        ) : null}
+        <div className="myra-precall-guide">
+          <PageGuidance />
+          <LocalGuideDriver visible />
+          <div className="dash myra-site-dock-scope">
+            <AssistantPanel compact />
+          </div>
+        </div>
       </section>
     );
   }

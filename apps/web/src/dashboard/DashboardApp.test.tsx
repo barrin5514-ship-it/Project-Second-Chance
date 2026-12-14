@@ -92,6 +92,10 @@ describe('Dashboard home', () => {
     expect(screen.queryByRole('heading', { name: /hi, i.m myra/i })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^ask myra$/i }));
     const panel = screen.getByRole('dialog', { name: /ask myra/i });
+    expect(within(panel).getByText('AI guide · Legal information, not legal advice.')).toBeInTheDocument();
+    // W11: consent, which says plainly that Myra is an AI and not a person,
+    // appears in place after the person chooses to start a conversation.
+    await userEvent.click(within(panel).getByRole('button', { name: 'Start conversation' }));
     expect(within(panel).getAllByText(/an ai, not a person/i).length).toBeGreaterThan(0);
   });
 

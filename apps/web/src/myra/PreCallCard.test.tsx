@@ -63,6 +63,28 @@ afterEach(() => {
 });
 
 describe('W11 pre-call dashboard card', () => {
+  it('keeps the approved hero structure: a portrait image and a panel, never a video stage', () => {
+    mountDocked();
+    const card = host();
+    const portrait = card.querySelector('img.myra-precall-portrait');
+    expect(portrait).not.toBeNull();
+    expect(portrait?.closest('.myra-precall-panel')).toBeNull();
+
+    const panel = card.querySelector('.myra-precall-panel');
+    expect(panel).not.toBeNull();
+    const inside = within(panel as HTMLElement);
+    expect(inside.getByRole('heading', { name: 'Hi, I’m Myra.' })).toBeInTheDocument();
+    expect(inside.getByRole('button', { name: 'Start conversation' })).toBeInTheDocument();
+    expect(inside.getByRole('button', { name: 'Type instead' })).toBeInTheDocument();
+
+    // Part 1: before a call the approved portrait is used, not a stacked video stage.
+    expect(card.querySelector('.anam-live-stage.myra-precall-portrait')).toBeNull();
+    const videoStage = card.querySelector('.myra-precall .anam-live-stage');
+    expect(videoStage).not.toBeNull();
+    expect(videoStage).not.toBeVisible();
+    expect((videoStage as HTMLElement).style.display).toBe('none');
+  });
+
   it('contains the portrait, the heading, one welcome line, two large actions and the links', () => {
     mountDocked();
     const card = within(host());

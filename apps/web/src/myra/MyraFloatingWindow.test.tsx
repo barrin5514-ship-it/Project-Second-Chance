@@ -98,16 +98,11 @@ async function goLive(options: { docked?: boolean } = {}): Promise<{
     document.body.appendChild(slot);
   }
   render(<MyraCompanionHost dockSlot={slot} />);
-  if (slot === null) {
-    await user.click(screen.getByRole('button', { name: 'Ask Myra' }));
-    await user.click(screen.getByRole('checkbox', { name: CONSENT }));
-    await user.click(screen.getByRole('button', { name: 'Start conversation' }));
-  } else {
-    // The W11 pre-call card reveals consent in place after the first press.
-    await user.click(screen.getByRole('button', { name: 'Start conversation' }));
-    await user.click(screen.getByRole('checkbox', { name: CONSENT }));
-    await user.click(screen.getByRole('button', { name: 'Start conversation' }));
-  }
+  if (slot === null) await user.click(screen.getByRole('button', { name: 'Ask Myra' }));
+  // W11/W12: the first press reveals consent in place; the second connects.
+  await user.click(screen.getByRole('button', { name: 'Start conversation' }));
+  await user.click(screen.getByRole('checkbox', { name: CONSENT }));
+  await user.click(screen.getByRole('button', { name: 'Start conversation' }));
   await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
   await act(async () => {
     sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);

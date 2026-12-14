@@ -273,6 +273,11 @@ export const es: Messages = {
     precallPrivacy: 'ⓘ Privacidad y detalles',
     precallSignedOut: 'Inicie sesión para hablar con Myra en vivo.',
     precallSignIn: 'Iniciar sesión',
+    precallVoiceHelp: 'Ayuda de voz',
+    precallLowData: 'Usar menos datos: sin video',
+    precallBack: 'Volver a Myra',
+    precallCloseVoice: 'Cerrar la ayuda de voz',
+    precallWrittenGuide: 'Guía escrita',
     note: 'El avatar en vivo es opcional. Usa su micrófono solo después de que marque la casilla de consentimiento y pulse Iniciar, y Anam recibe ese audio. Su cámara permanece apagada. Sigue conectado mientras usted cambia de página; minimizarlo no lo termina. Use Terminar la conversación en vivo para detenerlo. La guía de la página y la guía breve de texto son locales: usan pasos ya escritos o una simulación, no pueden ver su caso ni sus documentos y no inician el avatar en vivo.',
   },
   live: {

@@ -187,7 +187,7 @@ describe('live Myra panel', () => {
 });
 
 describe('Myra companion', () => {
-  it('translates its controls and offers the language selector inside the panel', async () => {
+  it('translates its controls without a duplicate language selector inside the panel', async () => {
     useLanguage('es');
     const user = userEvent.setup();
     render(<MyraCompanionHost />);
@@ -195,10 +195,14 @@ describe('Myra companion', () => {
     expect(screen.getByText(es.companion.notConnected)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: es.companion.ask }));
     const companion = screen.getByRole('complementary', { name: es.companion.title });
-    const group = within(companion).getByRole('group', { name: 'Idioma' });
-    await user.click(within(group).getByRole('button', { name: 'English' }));
-    expect(screen.getByRole('button', { name: en.companion.minimise })).toBeInTheDocument();
-    expect(document.documentElement.lang).toBe('en');
+    // W12(a): the header owns the language choice; the companion does not repeat it.
+    expect(within(companion).queryByRole('group', { name: 'Idioma' })).not.toBeInTheDocument();
+    expect(within(companion).getByRole('button', { name: es.live.start })).toBeInTheDocument();
+    expect(within(companion).getByRole('button', { name: es.live.typeInstead })).toBeInTheDocument();
+    expect(
+      within(companion).getByRole('button', { name: new RegExp(es.companion.precallVoiceHelp, 'i') }),
+    ).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('es');
   });
 });
 

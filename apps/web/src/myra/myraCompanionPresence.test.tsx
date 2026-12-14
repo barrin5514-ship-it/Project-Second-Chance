@@ -182,6 +182,8 @@ describe('the idle presence costs nothing', () => {
     const user = userEvent.setup();
     render(<AppShell renderPage={pages} />);
     await user.click(screen.getByRole('button', { name: 'Ask Myra' }));
+    // W11: the first press reveals consent in place; the second connects.
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }));
     await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));

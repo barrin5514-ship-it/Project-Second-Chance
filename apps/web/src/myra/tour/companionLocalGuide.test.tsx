@@ -40,6 +40,8 @@ describe('the written guide inside the companion', () => {
   it('offers the guided tour and demo once Myra is opened, off by default, with no avatar request', async () => {
     render(<MyraCompanionHost />);
     await userEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
+    // W12: the written guide opens from Type instead, not as a default stack.
+    await userEvent.click(screen.getByRole('button', { name: 'Type instead' }));
     expect(screen.getByRole('heading', { name: en.tour.local.heading })).toBeVisible();
     expect(screen.getByRole('switch', { name: en.tour.local.allowLabel })).not.toBeChecked();
     expect(screen.getByRole('button', { name: en.tour.local.showAround })).toBeInTheDocument();

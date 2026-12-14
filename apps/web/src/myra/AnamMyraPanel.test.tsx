@@ -433,6 +433,8 @@ describe('UX-1 panel simplification', () => {
     expect(inside.getByText('Your microphone turns on only when you press Turn on microphone; that check stays in your browser. Anam receives your audio only after you tick the box and press Start conversation.')).toBeInTheDocument();
     // Owner directive 2026-12-13: no visible or details-section session length.
     expect(inside.queryByText(/4 minutes 30 seconds|lasts up to/i)).not.toBeInTheDocument();
+    expect(inside.queryByText(/4 minutes 30 seconds|4:30/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/after 4:30/i)).not.toBeInTheDocument();
   });
 
   it('shows each live-call error once, with only its own actions', async () => {

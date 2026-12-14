@@ -17,8 +17,12 @@ describe('sitewide Myra dock', () => {
 
     await userEvent.click(opener);
     const dialog = screen.getByRole('dialog', { name: /ask myra/i });
-    expect(within(dialog).getByText(/pre-written steps or a simulation/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /close/i })).toHaveFocus();
+    expect(within(dialog).queryByRole('form', { name: /ask myra a simulated question/i })).not.toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: /Type instead/i }));
+    expect(within(dialog).getByText(/pre-written/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/local simulation/i)).toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -36,6 +40,7 @@ describe('sitewide Myra dock', () => {
     vi.stubGlobal('fetch', fetchSpy);
     render(<MyraSitewideDock />);
     await userEvent.click(screen.getByRole('button', { name: /ask myra/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Type instead/i }));
     expect(screen.getByRole('form', { name: /ask myra a simulated question/i })).toBeInTheDocument();
     // Only the passive sign-in check is allowed; nothing contacts Anam or Nuance.
     expect(

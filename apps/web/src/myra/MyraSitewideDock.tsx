@@ -1,9 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import AssistantPanel from '../dashboard/AssistantPanel';
 import MyraPortrait from '../dashboard/MyraPortrait';
 import AnamMyraPanel from './AnamMyraPanel';
-import PageGuidance from './PageGuidance';
-import VoiceControl from '../voice/VoiceControl';
 import '../dashboard/dashboard.css';
 import './myraSitewideDock.css';
 
@@ -34,6 +31,21 @@ export default function MyraSitewideDock(): JSX.Element {
     setOpen(false);
     openerRef.current?.focus();
   };
+
+  // W12: Escape closes the dock from the local guide too, not only from the
+  // header's Close button.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      openerRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [open]);
 
   return (
     <div className="myra-site-dock">
@@ -71,16 +83,12 @@ export default function MyraSitewideDock(): JSX.Element {
               Close
             </button>
           </div>
-          <p className="myra-site-dock-note">
-            The live avatar is optional. It uses your microphone only after you tick consent and press Start, and Anam
-            receives that audio. Your camera stays off. Page guidance and the short text guide are local: they use
-            pre-written steps or a simulation, cannot see your case or documents, and do not start the live avatar.
-          </p>
-          <PageGuidance />
-          <VoiceControl pageLabel={typeof window === 'undefined' ? undefined : document.title || undefined} />
           <div className="dash myra-site-dock-scope">
-            <AnamMyraPanel compact />
-            <AssistantPanel compact />
+            <AnamMyraPanel
+              compact
+              precallCard
+              pageLabel={typeof window === 'undefined' ? undefined : document.title || undefined}
+            />
           </div>
         </div>
       ) : null}

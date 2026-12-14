@@ -270,6 +270,11 @@ export const en = {
     precallPrivacy: 'ⓘ Privacy and details',
     precallSignedOut: 'Sign in to talk with Myra live.',
     precallSignIn: 'Sign in',
+    precallVoiceHelp: 'Voice help',
+    precallLowData: 'Use less data: no video',
+    precallBack: 'Back to Myra',
+    precallCloseVoice: 'Close voice help',
+    precallWrittenGuide: 'Written guide',
     note: 'The live avatar is optional. It uses your microphone only after you tick consent and press Start, and Anam receives that audio. Your camera stays off. It stays connected while you move between pages; minimising does not end it. Use End live conversation to stop it. Page guidance and the short text guide are local: they use pre-written steps or a simulation, cannot see your case or documents, and do not start the live avatar.',
   },
   live: {

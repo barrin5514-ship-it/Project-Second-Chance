@@ -1,4 +1,4 @@
-/** Myra's three states (owner directive 2026-12-07): standby, live and low-data. */
+/** Myra's pre-call states (owner directives 2026-12-07 and 2026-12-13): standby and low-data. */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,6 +43,8 @@ afterEach(() => {
 
 const open = () => userEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
 const startButton = () => screen.queryByRole('button', { name: 'Start conversation' });
+const openPrivacy = () => userEvent.click(screen.getByRole('button', { name: /Privacy and details/i }));
+const lowDataCheckbox = () => screen.getByRole('checkbox', { name: /Use less data: no video/i });
 
 describe('Myra companion states', () => {
   it('stands by without contacting the avatar service', async () => {
@@ -50,15 +52,16 @@ describe('Myra companion states', () => {
     await open();
 
     expect(requests.filter((url) => /\/api\/(anam|avatar)/.test(url))).toEqual([]);
-    expect(screen.getByRole('radio', { name: 'Video call' })).toBeChecked();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(startButton()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Type instead' })).toBeInTheDocument();
   });
 
-  it('offers a text-only mode that takes the video call away', async () => {
+  it('offers the low-data choice inside Privacy and details, with the old text-only effect', async () => {
     render(<MyraCompanionHost />);
     await open();
-
-    await userEvent.click(screen.getByRole('radio', { name: 'Text only (less data)' }));
+    await openPrivacy();
+    await userEvent.click(lowDataCheckbox());
 
     expect(startButton()).not.toBeInTheDocument();
     expect(screen.getByText(/myra answers in writing/i)).toBeVisible();
@@ -68,40 +71,45 @@ describe('Myra companion states', () => {
   it('remembers the choice and can go back to video', async () => {
     const first = render(<MyraCompanionHost />);
     await open();
-    await userEvent.click(screen.getByRole('radio', { name: 'Text only (less data)' }));
+    await openPrivacy();
+    await userEvent.click(lowDataCheckbox());
     first.unmount();
 
     render(<MyraCompanionHost />);
     await open();
-    expect(screen.getByRole('radio', { name: 'Text only (less data)' })).toBeChecked();
+    await openPrivacy();
+    expect(lowDataCheckbox()).toBeChecked();
     expect(startButton()).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Video call' }));
+    await userEvent.click(lowDataCheckbox());
     expect(startButton()).toBeInTheDocument();
   });
 
-  it('names both modes in Spanish', async () => {
+  it('names the pre-call actions and Voice help in Spanish', async () => {
     setLanguage('es');
     render(<MyraCompanionHost />);
     await userEvent.click(screen.getByRole('button', { name: es.companion.ask }));
 
-    expect(screen.getByRole('radio', { name: 'Videollamada' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Solo texto (menos datos)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: es.live.start })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: es.live.typeInstead })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: new RegExp(es.companion.precallVoiceHelp, 'i') })).toBeInTheDocument();
   });
 });
 
-/** With "Text only", her minimised tile keeps its still picture. */
-describe('text only and minimised', () => {
-  it('still shows her picture on the small tile, and no picture when open', async () => {
+/** With low data chosen, her minimised tile still keeps its still picture. */
+describe('low data and minimised', () => {
+  it('shows no video stage in the card, but keeps her picture on the small tile', async () => {
+    const user = userEvent.setup();
     render(<MyraCompanionHost />);
     await open();
-    await userEvent.click(screen.getByRole('radio', { name: 'Text only (less data)' }));
-    const stage = () => document.querySelector('.anam-live-stage');
+    await openPrivacy();
+    await user.click(lowDataCheckbox());
 
-    expect(stage()).not.toBeVisible();
+    // The card keeps a hidden video anchor for the SDK, never a drawn stage.
+    expect(document.querySelector('.anam-live-stage')).not.toBeVisible();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Minimise Myra' }));
+    await user.click(screen.getByRole('button', { name: 'Minimise Myra' }));
 
-    expect(stage()).toBeVisible();
+    expect(document.querySelector('.anam-live-stage')).toBeVisible();
   });
 });
