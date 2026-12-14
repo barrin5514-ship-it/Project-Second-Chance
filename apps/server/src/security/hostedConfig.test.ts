@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -9,6 +9,7 @@ import {
   prepareHostedDataDirs,
   resolveHostedDataDir,
   resolveListenTarget,
+  resolveWebRoot,
   loadHostedRuntime,
 } from './hostedConfig';
 
@@ -96,6 +97,26 @@ describe('hosted storage directories', () => {
     const dir = resolveHostedDataDir({});
     expect(dir.startsWith(tmpdir())).toBe(true);
     expect(dir).not.toContain(process.cwd());
+  });
+});
+
+describe('hosted web root', () => {
+  it('uses dist/web only when its index.html exists', () => {
+    const root = mkdtempSync(join(tmpdir(), 'psc-hosted-web-root-'));
+    dirs.push(root);
+    mkdirSync(join(root, 'dist', 'web'), { recursive: true });
+    writeFileSync(join(root, 'dist', 'web', 'index.html'), '<!doctype html>', 'utf8');
+    writeFileSync(join(root, 'dist', 'outside.txt'), 'outside-marker', 'utf8');
+    expect(resolveWebRoot(root)).toBe(join(root, 'dist', 'web'));
+  });
+
+  it('returns null instead of falling back to dist when dist/web/index.html is missing', () => {
+    const root = mkdtempSync(join(tmpdir(), 'psc-hosted-web-root-missing-'));
+    dirs.push(root);
+    mkdirSync(join(root, 'dist'), { recursive: true });
+    writeFileSync(join(root, 'dist', 'index.html'), '<!doctype html><title>fallback</title>', 'utf8');
+    writeFileSync(join(root, 'dist', 'outside.txt'), 'outside-marker', 'utf8');
+    expect(resolveWebRoot(root)).toBeNull();
   });
 });
 

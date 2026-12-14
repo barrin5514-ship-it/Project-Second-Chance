@@ -84,7 +84,7 @@ export interface AppDependencies {
   /** Request-boundary policy; absent means the unchanged local loopback mode. */
   accessPolicy?: AccessPolicy;
   /** Vite build directory; only served when the policy enables the web app. */
-  webRoot?: string;
+  webRoot?: string | null;
 }
 
 interface SessionRecord {
@@ -495,7 +495,7 @@ export function createApp(deps: AppDependencies): Express {
   // The build folder is injected by main.ts (hostedConfig.resolveWebRoot). Importing
   // it here would pull config.ts's file-URL root into every importer of app.ts,
   // including browser-environment tests ("The URL must be of scheme file").
-  if (access.serveWebApp && deps.webRoot !== undefined) {
+  if (access.serveWebApp && typeof deps.webRoot === 'string') {
     const webRoot = deps.webRoot;
     const indexFile = join(webRoot, 'index.html');
     const isApiPath = (value: string): boolean => {

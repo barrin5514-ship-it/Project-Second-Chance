@@ -115,22 +115,20 @@ export function prepareHostedDataDirs(dataDir: string): {
 }
 
 /**
- * Vite builds to dist/web in this repository; a plain dist/index.html build is
- * also accepted so the server follows the actual build output.
+ * Hosted mode serves only dist/web. If its index.html is missing the web app
+ * is not served and startup logs web-build-missing; never fall back to the
+ * parent dist folder.
  */
-export function resolveWebRoot(rootDir: string = PROJECT_ROOT): string {
+export function resolveWebRoot(rootDir: string = PROJECT_ROOT): string | null {
   const web = join(rootDir, 'dist', 'web');
-  if (existsSync(join(web, 'index.html'))) return web;
-  const dist = join(rootDir, 'dist');
-  if (existsSync(join(dist, 'index.html'))) return dist;
-  return web;
+  return existsSync(join(web, 'index.html')) ? web : null;
 }
 
 export interface HostedRuntimeConfig {
   readonly publicOrigin: string;
   readonly allowedEmails: ReadonlySet<string>;
   readonly dataDir: string;
-  readonly webRoot: string;
+  readonly webRoot: string | null;
 }
 
 export type HostedRuntime =

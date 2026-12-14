@@ -102,6 +102,9 @@ if (hosted !== null) {
     process.exit(1);
   }
 }
+if (hosted !== null && hosted.webRoot === null) {
+  console.warn('[api] Hosted mode web app not served: web-build-missing.');
+}
 const accessPolicy = hosted === null ? null : createHostedAccessPolicy(hosted.publicOrigin);
 
 // Hosted mode never reads the owner's local .env file.
@@ -655,7 +658,7 @@ const recoveryExpiry =
     : null;
 
 const app = createApp({
-  ...(accessPolicy === null ? {} : { accessPolicy, webRoot: hosted?.webRoot }),
+  ...(accessPolicy === null ? {} : { accessPolicy, webRoot: hosted?.webRoot ?? null }),
   hasApiKey: hasNuanceApiKey,
   readApiKey: () => (hosted !== null || e2eNoKey ? null : readApiKey()),
   fetchImpl: globalThis.fetch,

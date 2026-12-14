@@ -8,6 +8,7 @@ import { createApp, LOCAL_ORIGINS } from '../app';
 import { AttemptRegistry } from '../avatar/attemptRegistry';
 import { createAuth, type AuthDependencies } from '../auth/auth';
 import { hashPassword } from '../auth/password';
+import { resolveWebRoot } from './hostedConfig';
 
 const PUBLIC_ORIGIN = 'https://psc-demo.onrender.com';
 const PUBLIC_HOST = 'psc-demo.onrender.com';
@@ -227,6 +228,58 @@ describe('hosted web app and headers', () => {
     expect(localResponse.status).toBe(404);
     expect(localResponse.body).toEqual({ error: 'not-found' });
     expect(localResponse.text).not.toContain('hosted-spa-marker');
+  });
+
+  it('never falls back to dist when dist/web/index.html is missing and keeps dist files unreachable', async () => {
+    const root = tempDir('psc-hosted-web-missing-');
+    mkdirSync(join(root, 'dist'), { recursive: true });
+    writeFileSync(join(root, 'dist', 'outside.txt'), 'dist-outside-marker', 'utf8');
+    writeFileSync(join(root, 'dist', 'index.html'), '<!doctype html><title>dist-fallback-marker</title>', 'utf8');
+
+    const resolved = resolveWebRoot(root);
+    const hosted = makeApp({
+      hosted: true,
+      ...(resolved === null ? {} : { webRoot: resolved }),
+    }).app;
+
+    const outside = await request(hosted).get('/outside.txt').set('Host', PUBLIC_HOST);
+    expect(outside.status).toBe(404);
+    expect(outside.body).toEqual({ error: 'not-found' });
+    expect(outside.text).not.toContain('dist-outside-marker');
+
+    const fallback = await request(hosted).get('/').set('Host', PUBLIC_HOST);
+    expect(fallback.status).toBe(404);
+    expect(fallback.body).toEqual({ error: 'not-found' });
+    expect(fallback.text).not.toContain('dist-fallback-marker');
+
+    const api = await request(hosted).get('/api/health').set('Host', PUBLIC_HOST);
+    expect(api.status).toBe(200);
+
+    expect(resolved).not.toBe(join(root, 'dist'));
+    expect(resolved).toBeNull();
+  });
+
+  it('serves dist/web when present and keeps a synthetic dist file outside dist/web unreachable', async () => {
+    const root = tempDir('psc-hosted-web-only-');
+    mkdirSync(join(root, 'dist', 'web'), { recursive: true });
+    writeFileSync(join(root, 'dist', 'web', 'index.html'), '<!doctype html><title>hosted-web-marker</title>', 'utf8');
+    writeFileSync(join(root, 'dist', 'outside.txt'), 'dist-outside-marker', 'utf8');
+
+    const resolved = resolveWebRoot(root);
+    expect(resolved).toBe(join(root, 'dist', 'web'));
+    const hosted = makeApp({
+      hosted: true,
+      ...(resolved === null ? {} : { webRoot: resolved }),
+    }).app;
+
+    const outside = await request(hosted).get('/outside.txt').set('Host', PUBLIC_HOST);
+    expect(outside.status).toBe(200);
+    expect(outside.text).toContain('hosted-web-marker');
+    expect(outside.text).not.toContain('dist-outside-marker');
+
+    const index = await request(hosted).get('/').set('Host', PUBLIC_HOST);
+    expect(index.status).toBe(200);
+    expect(index.text).toContain('hosted-web-marker');
   });
 
   it('adds HSTS in hosted mode while keeping the existing API security headers', async () => {

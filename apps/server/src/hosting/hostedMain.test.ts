@@ -98,13 +98,23 @@ function makePreload(root: string): string {
     path,
     [
       "import net from 'node:net';",
+      "import fs from 'node:fs';",
       "import { writeFileSync } from 'node:fs';",
+      "import { syncBuiltinESMExports } from 'node:module';",
       'const original = net.Server.prototype.listen;',
       'net.Server.prototype.listen = function (...args) {',
       '  const record = process.env.PSC_TEST_LISTEN_RECORD;',
       "  if (record) writeFileSync(record, JSON.stringify({ port: typeof args[0] === 'number' ? args[0] : null, host: typeof args[1] === 'string' ? args[1] : null }));",
       '  return original.apply(this, args);',
       '};',
+      'const originalExistsSync = fs.existsSync;',
+      'fs.existsSync = function existsSync(candidate) {',
+      "  if (process.env.PSC_TEST_WEB_BUILD_MISSING === '1' && typeof candidate === 'string') {",
+      "    if (candidate.replace(/\\\\/g, '/').toLowerCase().endsWith('/dist/web/index.html')) return false;",
+      '  }',
+      '  return originalExistsSync.call(fs, candidate);',
+      '};',
+      'syncBuiltinESMExports();',
       '',
     ].join('\n'),
   );
@@ -295,6 +305,37 @@ describe('hosted mode startup — listening posture', () => {
     expect(existsSync(join(dataDir, 'keys', 'master-key.json'))).toBe(true);
     expect(existsSync(join(dataDir, 'keys', 'deletion-ledger-key.json'))).toBe(true);
     expect(existsSync(join(root, 'runtime'))).toBe(false);
+  }, 90_000);
+});
+
+describe('hosted mode startup — missing web build', () => {
+  it('logs web-build-missing and serves only /api when dist/web/index.html is missing', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'psc-hosted-web-missing-'));
+    roots.push(root);
+    const port = await freePort();
+    const { logPath } = startServer(
+      {
+        ...baseIsolatedEnv(port, root),
+        PSC_HOSTED: '1',
+        PSC_PUBLIC_ORIGIN: 'https://psc-demo.onrender.com',
+        PSC_SESSION_SECRET: 'synthetic-hosted-session-secret-32-bytes-minimum',
+        PSC_DATA_DIR: join(root, 'hosted-data'),
+        PSC_ALLOWED_EMAILS: 'owner@example.test',
+        PSC_TEST_WEB_BUILD_MISSING: '1',
+      },
+      root,
+    );
+    await waitForHealth(port);
+    const log = readFileSync(logPath, 'utf8');
+    expect(log).toMatch(/web-build-missing/);
+    expect(log).not.toMatch(/dist[\\/]web/i);
+
+    const web = await rawRequest(port, 'GET', '/');
+    expect(web.status).toBe(404);
+    expect(JSON.parse(web.text)).toEqual({ error: 'not-found' });
+
+    const api = await rawRequest(port, 'GET', '/api/health');
+    expect(api.status).toBe(200);
   }, 90_000);
 });
 
