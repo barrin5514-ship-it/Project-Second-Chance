@@ -103,6 +103,17 @@ function isLiveStream(stream: MediaStream | null): stream is MediaStream {
   return stream !== null && stream.getAudioTracks().some((track) => track.readyState === 'live');
 }
 
+/**
+ * The SDK's ClientError exposes the engine start HTTP status as statusCode.
+ * 402, 403, 429 and 503 mean the provider refused a new live call.
+ */
+const PROVIDER_REFUSAL_STATUS_CODES = new Set([402, 403, 429, 503]);
+function isProviderRefusal(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const statusCode = (error as { statusCode?: unknown }).statusCode;
+  return typeof statusCode === 'number' && PROVIDER_REFUSAL_STATUS_CODES.has(statusCode);
+}
+
 /** A time notice Myra says herself; if it cannot be said, the call carries on. */
 function sayNearEnd(client: AnamClient, text: string): void {
   try {
@@ -1386,10 +1397,12 @@ export default function AnamMyraPanel({
       const streamPromise = client.streamToVideoElement(videoId, verifiedMicrophone);
       startupPromiseRef.current = streamPromise;
       let streamFailed = false;
+      let streamError: unknown = null;
       try {
         await streamPromise;
-      } catch {
+      } catch (caught) {
         streamFailed = true;
+        streamError = caught;
       }
       if (startupPromiseRef.current === streamPromise) startupPromiseRef.current = null;
 
@@ -1406,7 +1419,9 @@ export default function AnamMyraPanel({
         }
         return;
       }
-      if (streamFailed) await stopInternal('error');
+      if (streamFailed) {
+        await stopInternal('error', isProviderRefusal(streamError) ? 'providerRefused' : 'unavailable');
+      }
     } catch (caught) {
       if (generation === generationRef.current) {
         const name = (caught as { name?: unknown } | null)?.name;
@@ -1431,7 +1446,8 @@ export default function AnamMyraPanel({
             setPhase('error');
           }
         } else {
-          const failure: LiveError = name === 'AnamBusyError' ? 'busy' : 'unavailable';
+          const failure: LiveError =
+            name === 'AnamBusyError' ? 'busy' : isProviderRefusal(caught) ? 'providerRefused' : 'unavailable';
           await stopInternal('error', failure);
         }
       }

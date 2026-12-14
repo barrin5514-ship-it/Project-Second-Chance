@@ -476,6 +476,35 @@ describe('UX-1 panel simplification', () => {
     }
   });
 
+  it.each([402, 403, 429, 503])(
+    'shows the existing provider-refused message when the SDK engine start refuses with HTTP %s',
+    async (statusCode) => {
+      sdk.client.streamToVideoElement.mockRejectedValueOnce(
+        Object.assign(new Error('refused'), { name: 'ClientError', statusCode }),
+      );
+      render(<AnamMyraPanel />);
+      await enableConsent();
+      await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(en.live.errors.providerRefused);
+      expect(alert).not.toHaveTextContent(en.live.errors.unavailable);
+      expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+      expect(within(alert).getByRole('button', { name: 'Type instead' })).toBeInTheDocument();
+    },
+  );
+
+  it('keeps other SDK engine start failures as the generic unavailable message', async () => {
+    sdk.client.streamToVideoElement.mockRejectedValueOnce(
+      Object.assign(new Error('server error'), { name: 'ClientError', statusCode: 500 }),
+    );
+    render(<AnamMyraPanel />);
+    await enableConsent();
+    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(en.live.errors.unavailable);
+    expect(alert).not.toHaveTextContent(en.live.errors.providerRefused);
+  });
+
   it('keeps one clipped caption on the video, expands a bounded conversation, and puts typing behind Type', async () => {
     const { container } = render(<AnamMyraPanel />);
     await enableConsent();
