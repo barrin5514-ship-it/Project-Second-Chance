@@ -1213,3 +1213,15 @@ Spec: `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md` (committed with FW-1).
   1. Merge the decision-register line (`2f9cee3`) into checkpoint B.
   2. Sanitize the history.
   3. Push the clean final branch (not `main`) to GitHub.
+
+## Update — December 14, 2026 (late): PDF extraction under load (CD-19)
+
+- **Evidence (integrator, synthetic PDF, production engine on the presentation laptop).**
+  - Idle: 12/12 ready, each taking 3.1–3.8 s against the 8 s wall limit (owner decision, 2026-11-29).
+  - With all 8 CPU threads busy: the first run hit the limit. Termination was not confirmed within the 2 s grace period, so the process-wide engine latched to fail-closed `degraded` and refused every later extraction until the server restarted.
+  - This explains the intermittent full-suite failures of `extractionIntegration`, `extractionRoutes` and related tests.
+- **CD-19 (owner, December 14): keep the current limits; restart if needed.**
+  - The 8 s wall budget, the 2 s grace period and the fail-closed latch are unchanged.
+  - If extraction reports "unavailable" during a demonstration, restart that app's server.
+  - Keep other heavy work off the laptop while demonstrating extraction.
+  - The options not chosen were raising the budget and not demonstrating live extraction.
