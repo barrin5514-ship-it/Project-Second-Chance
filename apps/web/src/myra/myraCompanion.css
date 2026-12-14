@@ -2007,7 +2007,9 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   inset: auto;
   z-index: 5;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* The video column may shrink (letterboxed) so the controls always keep 14rem;
+     at full desktop width the video stays 600 x 400 as approved. */
+  grid-template-columns: minmax(0, auto) minmax(14rem, 1fr);
   grid-template-rows: 1fr auto auto 1fr;
   align-items: center;
   max-width: none;
@@ -2045,7 +2047,8 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   grid-row: 1 / -1;
   align-self: stretch;
   z-index: 0;
-  width: auto;
+  width: 100%;
+  min-width: 0;
   height: 25rem;
   aspect-ratio: var(--myra-video-ratio, 3 / 2);
   background: #0b1c31;

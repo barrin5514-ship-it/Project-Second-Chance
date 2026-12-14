@@ -85,3 +85,24 @@ describe('stack above the floating window (owner directive 2026-12-14)', () => {
     expect(notices).not.toMatch(/overflow:\s*visible/);
   });
 });
+
+describe('welcome-area call at medium widths (owner directive 2026-12-14, CD-18)', () => {
+  // Browser check on the stand-in at 900 px: the 25rem-tall 3:2 video stage was
+  // 600 px wide inside a 581 px box, so the call controls, End call included,
+  // were pushed out of the clipped panel. At 1400 px nothing changes.
+  const hero = String.raw`\[data-call-place='hero'\]:not\(\[data-call-state='pill'\]\)`;
+  it('keeps room for the call controls: the video column may shrink, the panel column may not', () => {
+    expect(css).toMatch(
+      new RegExp(`${hero}\\s*\\{[^}]*grid-template-columns:\\s*minmax\\(0,\\s*auto\\)\\s+minmax\\(14rem,\\s*1fr\\)`),
+    );
+  });
+
+  it('lets the video stage fit its column (letterboxed, never cropped)', () => {
+    const stage = [...css.matchAll(new RegExp(`${hero} \\.myra-call-stage\\s*\\{([^}]*)\\}`, 'g'))]
+      .map(([, body]) => body)
+      .join('\n');
+    expect(stage).toMatch(/width:\s*100%/);
+    expect(stage).toMatch(/min-width:\s*0/);
+    expect(css).toMatch(new RegExp(`${hero} \\.myra-call-stage video\\s*\\{[^}]*object-fit:\\s*contain`));
+  });
+});
