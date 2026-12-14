@@ -7,6 +7,7 @@ import {
   calculatePKCECodeChallenge,
   customFetch,
   discovery,
+  enableNonRepudiationChecks,
   randomNonce,
   randomPKCECodeVerifier,
   randomState,
@@ -104,10 +105,17 @@ export function createGoogleRouter(options: GoogleRouterOptions): Router {
       options.settings.clientSecret,
       undefined,
       discoveryOptions,
-    ).catch((error: unknown) => {
-      configuration = null;
-      throw error;
-    });
+    )
+      .then((config) => {
+        // openid-client v6 does not verify an ID token's signature on the
+        // authorization-code flow unless this is explicitly enabled.
+        enableNonRepudiationChecks(config);
+        return config;
+      })
+      .catch((error: unknown) => {
+        configuration = null;
+        throw error;
+      });
     return configuration;
   }
 

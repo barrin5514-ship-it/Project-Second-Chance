@@ -14,6 +14,8 @@ export interface FakeIdTokenOptions {
   /** Seconds since the epoch. */
   authTime?: number;
   alg?: 'RS256' | 'none';
+  /** Keep a valid-looking RS256 token but alter a signature byte. */
+  corruptSignature?: boolean;
   omitEmail?: boolean;
 }
 
@@ -193,13 +195,14 @@ export class FakeOidcIssuer {
       return `${header}.${payload}.`;
     }
     if (this.privateKey === null) throw new Error('fake-issuer-key-missing');
-    return new SignJWT(claims)
+    const token = await new SignJWT(claims)
       .setProtectedHeader({ alg: 'RS256', kid: 'test-key-1', typ: 'JWT' })
       .setIssuer(issuer)
       .setAudience(audience)
       .setIssuedAt(now)
       .setExpirationTime(now + (options.expiresIn ?? 300))
       .sign(this.privateKey);
+    return options.corruptSignature === true ? corruptSignature(token) : token;
   }
 
   private json(res: ServerResponse, status: number, body: unknown): void {
@@ -217,4 +220,13 @@ async function readBody(req: IncomingMessage): Promise<string> {
 
 function base64url(value: string): string {
   return Buffer.from(value, 'utf8').toString('base64url');
+}
+
+function corruptSignature(token: string): string {
+  const [header, payload, signature] = token.split('.');
+  if (header === undefined || payload === undefined || signature === undefined || signature.length === 0) {
+    throw new Error('cannot corrupt an unsigned token');
+  }
+  const first = signature[0] === 'A' ? 'B' : 'A';
+  return `${header}.${payload}.${first}${signature.slice(1)}`;
 }
