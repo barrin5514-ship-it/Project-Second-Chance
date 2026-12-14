@@ -93,6 +93,8 @@ function readTeardown(ref: { current: SharedTeardown | null }): SharedTeardown |
 
 const STARTUP_TIMEOUT_MS = 25_000;
 const STOP_TIMEOUT_MS = 10_000;
+/** How long after CONNECTION_ESTABLISHED to wait for the first video frame. */
+const FIRST_FRAME_TIMEOUT_MS = 10_000;
 /** How long a panel that is going away waits for a pending start before it stops waiting. */
 const UNMOUNT_STARTUP_BOUND_MS = 30_000;
 
@@ -422,6 +424,10 @@ export default function AnamMyraPanel({
   const toolActionGenerationRef = useRef(0);
   const startupTimerRef = useRef<number | null>(null);
   const startupPromiseRef = useRef<Promise<void> | null>(null);
+  /** Set once the SDK reports its first video frame is playing; reset per start. */
+  const firstFrameSeenRef = useRef(false);
+  const firstFrameTimerRef = useRef<number | null>(null);
+  const [firstFrameMissing, setFirstFrameMissing] = useState(false);
   const warningTimersRef = useRef<number[]>([]);
   const teardownRef = useRef<SharedTeardown | null>(null);
   /** A stop is reported at most once per attempt, whichever path completes first. */
@@ -486,6 +492,10 @@ export default function AnamMyraPanel({
     if (startupTimerRef.current !== null) {
       window.clearTimeout(startupTimerRef.current);
       startupTimerRef.current = null;
+    }
+    if (firstFrameTimerRef.current !== null) {
+      window.clearTimeout(firstFrameTimerRef.current);
+      firstFrameTimerRef.current = null;
     }
   }, []);
 
@@ -1028,6 +1038,8 @@ export default function AnamMyraPanel({
       setNearEndNotice(null);
       setKeepAliveNotice(false);
       setServerWarning(null);
+      firstFrameSeenRef.current = false;
+      setFirstFrameMissing(false);
       // A ticked note now waits for the new session to be ready; nothing is sent yet.
       continuity.takeForStart();
 
@@ -1194,6 +1206,14 @@ export default function AnamMyraPanel({
         }
         startupPromiseRef.current = null;
         setPhase('live');
+        if (AnamEvent.VIDEO_PLAY_STARTED !== undefined && !firstFrameSeenRef.current) {
+          if (firstFrameTimerRef.current !== null) window.clearTimeout(firstFrameTimerRef.current);
+          firstFrameTimerRef.current = window.setTimeout(() => {
+            firstFrameTimerRef.current = null;
+            if (generation !== generationRef.current || !mountedRef.current) return;
+            setFirstFrameMissing(true);
+          }, FIRST_FRAME_TIMEOUT_MS);
+        }
         void reportAnamAttempt({ attemptId: grant.attemptId, action: 'started', csrf: grant.csrf });
         // Owner directive 2026-12-13: natural spoken warnings 60 s and 15 s
         // before Anam's own session length. There is no countdown and the app
@@ -1218,6 +1238,17 @@ export default function AnamMyraPanel({
         client.addListener(AnamEvent.SESSION_READY, () => {
           if (generation !== generationRef.current || !mountedRef.current) return;
           setSessionReady(true);
+        });
+      }
+      if (AnamEvent.VIDEO_PLAY_STARTED !== undefined) {
+        client.addListener(AnamEvent.VIDEO_PLAY_STARTED, () => {
+          if (generation !== generationRef.current || !mountedRef.current) return;
+          firstFrameSeenRef.current = true;
+          if (firstFrameTimerRef.current !== null) {
+            window.clearTimeout(firstFrameTimerRef.current);
+            firstFrameTimerRef.current = null;
+          }
+          setFirstFrameMissing(false);
         });
       }
       // The SDK's own warning is kept for diagnosis only: no UI text, and it is
@@ -2737,6 +2768,19 @@ export default function AnamMyraPanel({
         ) : null}
 
         <div className="myra-call-notices" aria-label={t.live.callNoticesLabel}>
+          {phase === 'live' && firstFrameMissing ? (
+            <div role="alert" className="anam-live-error" data-first-frame="missing">
+              <p>{t.live.firstFrameMissing}</p>
+              <div className="anam-live-error-actions">
+                <button type="button" className="button-secondary" onClick={openTextGuide}>
+                  {t.live.typeInstead}
+                </button>
+                <button type="button" onClick={() => void stopInternal('stopped')}>
+                  {t.live.end}
+                </button>
+              </div>
+            </div>
+          ) : null}
           {phase === 'live' && nearEndNotice !== null ? (
             <p className="anam-live-time-warning" role="status" aria-live="polite">
               {t.live.spoken[nearEndNotice]}

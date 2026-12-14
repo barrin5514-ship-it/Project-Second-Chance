@@ -311,6 +311,8 @@ export const es: Messages = {
     micMuted: 'Micrófono silenciado.',
     micOn: 'Micrófono encendido.',
     statusStopping: 'Terminando la sesión en vivo y cerrando la conexión...',
+    firstFrameMissing:
+      'El video de Myra aún no ha aparecido. Puede finalizar la llamada e intentarlo de nuevo o escribir en su lugar.',
     endedConnection:
       'La conversación en vivo se detuvo porque se perdió la conexión con Anam. Puede pasar cuando se cae la red o la conexión del navegador. No se inició otra sesión. La guía de texto de abajo sigue disponible.',
     endedProvider: 'La llamada en vivo terminó. Puede iniciar una nueva o escribir en su lugar.',

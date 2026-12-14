@@ -309,6 +309,8 @@ export const en = {
     micMuted: 'Microphone muted.',
     micOn: 'Microphone on.',
     statusStopping: 'Ending the live session and releasing the connection...',
+    firstFrameMissing:
+      "Myra's video has not appeared yet. You can end the call and try again, or type instead.",
     /** The live connection to Anam dropped (network or browser), not a choice by anyone. */
     endedConnection:
       'The live conversation stopped because the connection to Anam was lost. This can happen when the network or browser connection drops. No new session was started. The text guide below remains available.',
