@@ -53,6 +53,24 @@ import './anamTheme.css';
 type Phase = 'idle' | 'connecting' | 'live' | 'stopping' | 'stopped' | 'error';
 /** Alerts are kept as catalog keys so they follow the selected language. */
 type LiveError = keyof Messages['live']['errors'];
+interface StopAttempt { readonly id: string; readonly csrf: string }
+/**
+ * One in-flight teardown for one client/attempt. Every stop request (End, a
+ * remote close, unmount) awaits this same promise, so none of them can release
+ * the guard, the attempt or browser speech before teardown is confirmed.
+ */
+interface SharedTeardown {
+  readonly promise: Promise<boolean>;
+  readonly attempt: StopAttempt | null;
+  /** Provisional cross-panel hold taken on unmount; released only when confirmed. */
+  holdRelease: (() => void) | null;
+  reported: boolean;
+}
+
+/** Read through a function so an earlier guard cannot make TypeScript treat the ref as always null. */
+function readTeardown(ref: { current: SharedTeardown | null }): SharedTeardown | null {
+  return ref.current;
+}
 
 const STARTUP_TIMEOUT_MS = 25_000;
 const STOP_TIMEOUT_MS = 10_000;
@@ -247,11 +265,10 @@ export default function AnamMyraPanel({
   const toolActionGenerationRef = useRef(0);
   const sessionTimerRef = useRef<number | null>(null);
   const startupTimerRef = useRef<number | null>(null);
-  const stopTimeoutRef = useRef<number | null>(null);
   const startupPromiseRef = useRef<Promise<void> | null>(null);
-  const startupWatchdogRef = useRef<number | null>(null);
-  const cancelPhaseRef = useRef<'stopped' | 'error'>('stopped');
-  const stoppingRef = useRef(false);
+  const teardownRef = useRef<SharedTeardown | null>(null);
+  /** A stop is reported at most once per attempt, whichever path completes first. */
+  const reportedStopsRef = useRef<Set<string>>(new Set());
   /** A start that has not settled yet; a second click must not mint a second token. */
   const startingRef = useRef(false);
   const lastActivityRef = useRef(0);
@@ -302,6 +319,7 @@ export default function AnamMyraPanel({
     },
   });
   const videoId = `anam-myra-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const speechSourceId = useId();
   // The page must not move while a card asks about it: a running tour waits.
   const cardWaiting = pendingAction !== null || outside !== null;
   useEffect(() => {
@@ -316,14 +334,6 @@ export default function AnamMyraPanel({
     if (startupTimerRef.current !== null) {
       window.clearTimeout(startupTimerRef.current);
       startupTimerRef.current = null;
-    }
-    if (stopTimeoutRef.current !== null) {
-      window.clearTimeout(stopTimeoutRef.current);
-      stopTimeoutRef.current = null;
-    }
-    if (startupWatchdogRef.current !== null) {
-      window.clearTimeout(startupWatchdogRef.current);
-      startupWatchdogRef.current = null;
     }
   }, []);
 
@@ -340,24 +350,19 @@ export default function AnamMyraPanel({
     assist.auth.revoke('stop');
   }, [assist]);
 
-  /**
-   * Release the one-attempt slot only after teardown has actually completed.
-   * Keeping the guarded slot on a failed teardown prevents a second live
-   * session from starting while the first may still be alive.
-   */
-  const releaseAttempt = useCallback(async () => {
-    const attempt = attemptRef.current;
-    attemptRef.current = null;
-    if (attempt !== null) {
-      await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
-    }
+  /** A stop is reported at most once per attempt, and only after confirmation. */
+  const reportStopOnce = useCallback(async (attempt: StopAttempt | null): Promise<void> => {
+    if (attempt === null || reportedStopsRef.current.has(attempt.id)) return;
+    reportedStopsRef.current.add(attempt.id);
+    await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
   }, []);
 
   const stopStreamingBounded = useCallback(async (client: AnamClient): Promise<boolean> => {
     try {
       await new Promise<void>((resolve, reject) => {
+        // This timer is intentionally not cleared by clearTimers(): a teardown
+        // that starts before unmount must keep its 10-second bound afterwards.
         const timer = window.setTimeout(() => reject(new Error('stop-timeout')), STOP_TIMEOUT_MS);
-        stopTimeoutRef.current = timer;
         void client.stopStreaming().then(
           () => {
             window.clearTimeout(timer);
@@ -376,45 +381,97 @@ export default function AnamMyraPanel({
   }, []);
 
   /**
-   * Finish a cancelled startup only after the SDK's pending start settles. The
-   * SDK can resolve stopStreaming() before its internal streaming client exists,
-   * so the attempt guard must stay held until this late teardown actually ends.
+   * The one teardown for the current client and attempt. Remote close, End,
+   * unmount and a cancelled startup all share this promise: nothing releases
+   * the guard, browser speech or the attempt until it settles, and the stop is
+   * reported only when teardown is confirmed. A cancelled startup is waited
+   * for first, because the SDK can accept a stop before its stream exists.
    */
-  const settleAfterStartup = useCallback(async (
-    client: AnamClient,
-    attempt: { id: string; csrf: string } | null,
-    next: 'stopped' | 'error',
-  ) => {
-    if (stoppingRef.current) return;
-    stoppingRef.current = true;
-    if (startupWatchdogRef.current !== null) {
-      window.clearTimeout(startupWatchdogRef.current);
-      startupWatchdogRef.current = null;
-    }
-    const cleaned = await stopStreamingBounded(client);
-    if (!cleaned) markCallUnconfirmed();
-    if (cleaned) {
-      if (attempt !== null && attemptRef.current?.id === attempt.id) {
-        attemptRef.current = null;
-        await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
-      }
-      if (mountedRef.current) {
-        setGuardHeld(false);
-        setConsented(false);
-        if (next === 'error') {
-          setError('startFailed');
+  const beginTeardown = useCallback(
+    (client: AnamClient | null, attempt: StopAttempt | null, startup: Promise<void> | null): Promise<boolean> => {
+      const existing = teardownRef.current;
+      if (existing !== null) return existing.promise;
+
+      let resolve!: (confirmed: boolean) => void;
+      const promise = new Promise<boolean>((settle) => {
+        resolve = settle;
+      });
+      const handle: SharedTeardown = { promise, attempt, holdRelease: null, reported: false };
+      teardownRef.current = handle;
+      // The teardown now owns these; no later stop path may start a second one.
+      if (clientRef.current === client) clientRef.current = null;
+      if (attemptRef.current?.id === attempt?.id) attemptRef.current = null;
+      if (startupPromiseRef.current === startup) startupPromiseRef.current = null;
+
+      const done = (confirmed: boolean): void => {
+        if (teardownRef.current === handle) teardownRef.current = null;
+        if (confirmed) {
+          if (!handle.reported) {
+            handle.reported = true;
+            void reportStopOnce(attempt);
+          }
+          // An unmount may have taken the cross-panel hold while this teardown
+          // was already in flight; only a confirmed teardown releases it.
+          handle.holdRelease?.();
+          handle.holdRelease = null;
+          setMyraSpeechActive(speechSourceId, false);
+        } else {
+          teardownUnconfirmedRef.current = true;
+          markCallUnconfirmed();
         }
-        setPhase(next);
-      }
-    } else if (mountedRef.current) {
-      setGuardHeld(true);
-      setError('closing');
-      setPhase('error');
-    }
-    stoppingRef.current = false;
-  }, [stopStreamingBounded]);
+        resolve(confirmed);
+      };
+
+      // The start settled only after the bound expired. Stop it now and release
+      // only if that stop confirms; the attempt report is still sent once.
+      const lateStop = async (): Promise<void> => {
+        if (client !== null && (await stopStreamingBounded(client))) done(true);
+      };
+
+      void (async () => {
+        if (startup !== null) {
+          const settled = await new Promise<boolean>((settle) => {
+            const bound = window.setTimeout(() => settle(false), UNMOUNT_STARTUP_BOUND_MS);
+            const finish = (): void => {
+              window.clearTimeout(bound);
+              settle(true);
+            };
+            startup.then(finish, finish);
+          });
+          if (!settled) {
+            // Never report a stop before the startup has settled. Ask the SDK
+            // to stop once now, keep every guard, and try again on the late
+            // settlement (however late it arrives).
+            if (client !== null) void stopStreamingBounded(client);
+            if (teardownRef.current === handle) teardownRef.current = null;
+            teardownUnconfirmedRef.current = true;
+            resolve(false);
+            startup.then(() => void lateStop(), () => void lateStop());
+            return;
+          }
+        }
+        if (client === null) {
+          // With no client after an unconfirmed teardown there is nothing to
+          // stop, which is not the same as a confirmed teardown.
+          done(!teardownUnconfirmedRef.current);
+          return;
+        }
+        done(await stopStreamingBounded(client));
+      })();
+      return promise;
+    },
+    [reportStopOnce, speechSourceId],
+  );
 
   const stopInternal = useCallback(async (next: Phase, message?: LiveError) => {
+    // Every stop request joins the teardown already in flight (a remote close,
+    // End in the same moment, unmount) instead of releasing its guard.
+    const inFlight = teardownRef.current;
+    if (inFlight !== null) {
+      await inFlight.promise;
+      return;
+    }
+
     generationRef.current += 1;
     toolActionGenerationRef.current += 1;
     clearTimers();
@@ -425,49 +482,24 @@ export default function AnamMyraPanel({
     setVoiceNotice(null);
     const client = clientRef.current;
     const attempt = attemptRef.current;
-
-    // The SDK can still be creating its internal streaming client. Stopping it
-    // now may resolve without ending that pending start, so keep the attempt
-    // guard and wait for start() to settle before tearing down and releasing.
-    if (startupPromiseRef.current !== null) {
-      cancelPhaseRef.current = next === 'error' ? 'error' : 'stopped';
-      if (mountedRef.current) {
-        setPhase('stopping');
-        setMuted(false);
-        setConsented(false);
-        setGuardHeld(true);
-      }
-      startupWatchdogRef.current = window.setTimeout(() => {
-        markCallUnconfirmed();
-        if (!mountedRef.current) return;
-        setGuardHeld(true);
-        setError('closing');
-        setPhase('error');
-      }, 30_000);
-      return;
-    }
-
-    if (stoppingRef.current) return;
-    stoppingRef.current = true;
+    const startup = startupPromiseRef.current;
     if (mountedRef.current) {
-      setPhase('stopping');
+      // Every stop clears the person's live consent, even when there was no
+      // client to stop (a token that never reached the SDK).
       setMuted(false);
       setConsented(false);
     }
-    // With no client left after an unconfirmed teardown (for example a later
-    // sign-in or sign-out), there is nothing to stop, which is not a confirmed
-    // teardown: keep the attempt guard and browser speech held.
-    let cleanupFailed = client === null && teardownUnconfirmedRef.current;
-    if (client !== null) {
-      cleanupFailed = !(await stopStreamingBounded(client));
-    }
-    if (cleanupFailed) {
-      teardownUnconfirmedRef.current = true;
-      markCallUnconfirmed();
-    }
-    clientRef.current = null;
-    if (!cleanupFailed) {
-      if (attempt !== null) await releaseAttempt();
+
+    if (client === null && attempt === null && startup === null) {
+      if (teardownUnconfirmedRef.current) {
+        // Nothing is left to retry: the earlier session may still be open.
+        if (mountedRef.current) {
+          setGuardHeld(true);
+          setError('closing');
+          setPhase('error');
+        }
+        return;
+      }
       if (mountedRef.current) {
         setGuardHeld(false);
         if (next === 'error') {
@@ -477,15 +509,32 @@ export default function AnamMyraPanel({
           setPhase(next);
         }
       }
-    } else if (mountedRef.current) {
+      return;
+    }
+
+    if (mountedRef.current) {
+      setPhase('stopping');
+      // Start stays held for the whole teardown, whichever path completes it.
+      setGuardHeld(true);
+    }
+    const confirmed = await beginTeardown(client, attempt, startup);
+    if (!mountedRef.current) return;
+    if (!confirmed) {
       // Do not release the guard or claim a clean stop: the provider may still
       // have an active session. A page reload is required before another start.
       setGuardHeld(true);
       setError('closing');
       setPhase('error');
+      return;
     }
-    stoppingRef.current = false;
-  }, [clearTimers, clearToolHandlers, releaseAttempt, stopStreamingBounded]);
+    setGuardHeld(false);
+    if (next === 'error') {
+      setError(message ?? 'unavailable');
+      setPhase('error');
+    } else {
+      setPhase(next);
+    }
+  }, [beginTeardown, clearTimers, clearToolHandlers]);
 
   // Authentication/session changes are a privacy boundary: never leave a live
   // Anam session, a pending token request or its transcript attached to a
@@ -531,7 +580,6 @@ export default function AnamMyraPanel({
   // teardown is confirmed. Browser read-aloud is cancelled and refused for that
   // whole span, including a failed or timed-out teardown (guardHeld), which may
   // leave the session open. Unmount releases it only after teardown completes.
-  const speechSourceId = useId();
   const guardHeldRef = useRef(false);
   useEffect(() => {
     guardHeldRef.current = guardHeld;
@@ -595,67 +643,38 @@ export default function AnamMyraPanel({
       toolActionGenerationRef.current += 1;
       clearTimers();
       clearToolHandlers();
+      const teardown = teardownRef.current;
       const client = clientRef.current;
       const attempt = attemptRef.current;
       const startup = startupPromiseRef.current;
-      clientRef.current = null;
-      attemptRef.current = null;
       // An earlier teardown already failed or timed out and nothing is left to
       // retry: the session may still be open, so browser speech stays blocked.
-      const teardownUnconfirmed = guardHeldRef.current && client === null && startup === null;
+      const alreadyUnconfirmed =
+        teardownUnconfirmedRef.current ||
+        (teardown === null && client === null && startup === null && guardHeldRef.current);
+      if (alreadyUnconfirmed) {
+        setMyraSpeechActive(speechSourceId, true);
+        return;
+      }
+      if (teardown === null && client === null && attempt === null && startup === null) return;
       // From this moment until teardown is positively confirmed, the microphone
       // may still be on, and whoever builds the next panel must be able to say so.
-      const releaseHold = client !== null || startup !== null ? markCallUnconfirmed() : null;
-      // Do not report the attempt stopped or release browser speech until any
-      // pending SDK startup has settled and teardown has actually completed. If
-      // teardown fails or never settles, keep the server-side attempt guard (it
-      // expires server-side) and keep browser speech blocked.
-      // The rest of teardown, once any pending start has settled: stop the client,
-      // and only on confirmation release the hold, browser speech and the attempt.
-      const finishTeardown = async (): Promise<void> => {
-        if (client !== null) {
-          const cleaned = await stopStreamingBounded(client);
-          if (!cleaned) {
-            markCallUnconfirmed();
-            return;
-          }
-        }
-        if (teardownUnconfirmed) return;
-        releaseHold?.();
-        setMyraSpeechActive(speechSourceId, false);
-        if (attempt !== null) {
-          await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
-        }
-      };
-      void (async () => {
-        if (startup !== null) {
-          // A start that never settles must not leave this waiting forever: after
-          // the bound, stop once more and leave the warning in place. The SDK can
-          // let a stop resolve before the start has made its stream, so whenever
-          // the start does settle, however late, it is stopped again then.
-          const settled = await new Promise<boolean>((resolve) => {
-            const bound = window.setTimeout(() => resolve(false), UNMOUNT_STARTUP_BOUND_MS);
-            const done = (): void => {
-              window.clearTimeout(bound);
-              resolve(true);
-            };
-            // A failed startup still needs a teardown attempt below.
-            startup.then(done, done);
-          });
-          if (!settled) {
-            if (client !== null) void stopStreamingBounded(client);
-            const later = (): void => void finishTeardown();
-            startup.then(later, later);
-            return;
-          }
-        }
-        await finishTeardown();
-      })();
+      const releaseHold = markCallUnconfirmed();
+      if (teardown !== null) {
+        // The shared teardown survives this unmount (including its stop timeout)
+        // and releases the hold only when it is confirmed.
+        teardown.holdRelease = releaseHold;
+        return;
+      }
+      const shared = beginTeardown(client, attempt, startup);
+      void shared.then((confirmed) => {
+        if (confirmed) releaseHold();
+      });
     };
-  }, [clearTimers, clearToolHandlers, speechSourceId, stopStreamingBounded]);
+  }, [beginTeardown, clearTimers, clearToolHandlers, speechSourceId]);
 
   const start = useCallback(async () => {
-    if (stoppingRef.current || startingRef.current) return;
+    if (readTeardown(teardownRef) !== null || startingRef.current) return;
     if (phase === 'connecting' || phase === 'live' || phase === 'stopping') return;
     if (!consented) return;
     // Only a microphone the person enabled and that heard their voice is used.
@@ -707,7 +726,7 @@ export default function AnamMyraPanel({
       if (generation !== generationRef.current || !mountedRef.current) {
         // The user closed/stopped while the token was in flight. Never create a
         // late client; release the minted attempt immediately.
-        void reportAnamAttempt({ attemptId: grant.attemptId, action: 'stop', csrf: grant.csrf });
+        void reportStopOnce({ id: grant.attemptId, csrf: grant.csrf });
         return;
       }
       attemptRef.current = { id: grant.attemptId, csrf: grant.csrf };
@@ -860,10 +879,6 @@ export default function AnamMyraPanel({
           window.clearTimeout(startupTimerRef.current);
           startupTimerRef.current = null;
         }
-        if (startupWatchdogRef.current !== null) {
-          window.clearTimeout(startupWatchdogRef.current);
-          startupWatchdogRef.current = null;
-        }
         startupPromiseRef.current = null;
         setPhase('live');
         void reportAnamAttempt({ attemptId: grant.attemptId, action: 'started', csrf: grant.csrf });
@@ -921,43 +936,32 @@ export default function AnamMyraPanel({
         forgetOutside();
         pendingActionRef.current = null;
         setPendingAction(null);
-        startupPromiseRef.current = null;
-        // The SDK shuts itself down after a server-closed or WebRTC-failure
-        // close, but when its signalling client gives up it emits this event
-        // and expects the listener to release the microphone and peer
-        // connection. Stop it either way; never request a token or connect here.
-        clientRef.current = null;
-        attemptRef.current = null;
+        const startup = startupPromiseRef.current;
         const attempt = { id: grant.attemptId, csrf: grant.csrf };
         if (mountedRef.current) {
           setPhase('stopped');
           setMuted(false);
           setConsented(false);
           // As on the local stop path: the guard, and Start, stay held until
-          // teardown is positively confirmed.
+          // teardown is positively confirmed. The same shared teardown survives
+          // an unmount and keeps its 10-second bound.
           setGuardHeld(true);
           historyRef.current = [];
           processedVoiceRef.current = new Map();
         }
-        void (async () => {
-          const cleaned = await stopStreamingBounded(client);
-          if (!cleaned) {
-            // The microphone may still be on. Keep the guard (only a reload
-            // clears it) and show the same warning as the local stop path.
-            teardownUnconfirmedRef.current = true;
-            markCallUnconfirmed();
-            if (!mountedRef.current) return;
+        // Started synchronously so an End pressed in the same moment joins this
+        // teardown instead of finding no client and releasing the guard.
+        const teardown = beginTeardown(client, attempt, startup);
+        void teardown.then((confirmed) => {
+          if (!mountedRef.current) return;
+          if (!confirmed) {
             setGuardHeld(true);
             setError('closing');
             setPhase('error');
             return;
           }
-          // Teardown is confirmed, so the attempt can be released exactly once.
-          await reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
-          // Also releases browser speech if the panel went away while waiting.
-          setMyraSpeechActive(speechSourceId, false);
-          if (mountedRef.current) setGuardHeld(false);
-        })();
+          setGuardHeld(false);
+        });
       });
       // The SDK reports every microphone failure with this event and passes the
       // browser's error text. Only a real refusal is called a permission denial.
@@ -1041,10 +1045,15 @@ export default function AnamMyraPanel({
       if (startupPromiseRef.current === streamPromise) startupPromiseRef.current = null;
 
       if (generation !== generationRef.current) {
-        if (mountedRef.current) {
-          // Cancellation happened while the SDK was creating its session. Do
-          // not release the attempt until this late startup is torn down.
-          await settleAfterStartup(client, attemptRef.current, cancelPhaseRef.current);
+        // Cancellation happened while the SDK was creating its session. Join
+        // the one shared teardown: it waits for this startup and reports only
+        // once that teardown is confirmed. If it already finished, do not stop
+        // the same client a second time.
+        const activeTeardown = readTeardown(teardownRef);
+        if (activeTeardown !== null) {
+          await activeTeardown.promise;
+        } else if (!teardownUnconfirmedRef.current && !reportedStopsRef.current.has(grant.attemptId)) {
+          await beginTeardown(client, attemptRef.current, streamPromise);
         }
         return;
       }
@@ -1065,7 +1074,7 @@ export default function AnamMyraPanel({
     } finally {
       startingRef.current = false;
     }
-  }, [clearTimers, consented, continuity, guardHeld, noteActivity, phase, settleAfterStartup, stopInternal, videoId]);
+  }, [beginTeardown, clearTimers, consented, continuity, guardHeld, noteActivity, phase, reportStopOnce, stopInternal, videoId]);
 
   /**
    * Shows urgent help and stops sending the microphone. If it cannot be paused,
@@ -1336,18 +1345,18 @@ export default function AnamMyraPanel({
   }, [phase, sessionReady]);
 
   // Reloading or leaving the page cannot wait for the normal teardown, so the
-  // stop is reported first; the stream closes with the page either way.
+  // stop is reported first; the stream closes with the page either way. The
+  // shared teardown still runs and the report stays at most once per attempt.
   useEffect(() => {
     const onPageHide = () => {
       const attempt = attemptRef.current;
       if (clientRef.current === null || attempt === null) return;
-      attemptRef.current = null;
-      void reportAnamAttempt({ attemptId: attempt.id, action: 'stop', csrf: attempt.csrf });
+      void reportStopOnce(attempt);
       void stopInternal('stopped');
     };
     window.addEventListener('pagehide', onPageHide);
     return () => window.removeEventListener('pagehide', onPageHide);
-  }, [stopInternal]);
+  }, [reportStopOnce, stopInternal]);
 
   // A call left in a background tab is still billed, so it is ended.
   useEffect(() => {
@@ -1824,7 +1833,6 @@ export default function AnamMyraPanel({
                   !isLiveStream(mic.stream) ||
                   phase === 'connecting' ||
                   phase === 'stopping' ||
-                  phase === 'error' ||
                   guardHeld
                 }
               >
