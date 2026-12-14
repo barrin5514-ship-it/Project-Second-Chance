@@ -1443,7 +1443,9 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   position: absolute;
   inset: 0 28% 0 0;
   z-index: 0;
-  width: 72%;
+  /* Approved 72% at the 1400 px reference; narrower cards keep the face clear
+     of the navy panel (owner rehearsal 2026-12-14). */
+  width: min(72%, calc(100% - 16.5rem));
   height: 100%;
   object-fit: cover;
   object-position: 50% 18%;

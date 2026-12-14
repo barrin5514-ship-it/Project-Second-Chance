@@ -124,3 +124,21 @@ describe('welcome-area call at medium widths (owner directive 2026-12-14, CD-18)
     expect(css).toMatch(new RegExp(`${hero} \\.myra-call-stage video\\s*\\{[^}]*object-fit:\\s*contain`));
   });
 });
+
+describe('welcome-card portrait at laptop widths (owner rehearsal 2026-12-14)', () => {
+  // The navy panel starts at 42% of the card while the portrait fills 72%, so
+  // below a ~960 px card (1024-1264 px windows) the panel's curve covered part
+  // of Myra's face. Capping the width only when the card is narrow leaves the
+  // approved 1400 px reference (960 px card, 691 px portrait) unchanged.
+  const css = readFileSync('apps/web/src/myra/myraCompanion.css', 'utf8');
+  const base = /\n\.myra-precall-portrait\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+
+  it('keeps the approved 72% width but leaves room for the face on narrower cards', () => {
+    expect(base).toMatch(/width:\s*min\(72%,\s*calc\(100% - 16\.5rem\)\)/);
+  });
+
+  it('keeps the approved face framing and fade', () => {
+    expect(base).toMatch(/object-position:\s*50% 18%/);
+    expect(base).toMatch(/mask-image:\s*linear-gradient\(90deg, #000 70%, transparent 100%\)/);
+  });
+});
