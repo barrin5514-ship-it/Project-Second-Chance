@@ -56,6 +56,8 @@ export interface AuthDependencies {
   establishSession: (req: Request, user: Express.User) => Promise<{ csrfToken: string }>;
   requireLoopbackHost: RequestHandler;
   requireExactOrigin: RequestHandler;
+  /** False in hosted mode: password register, login and reauth are refused. */
+  passwordAuthEnabled: boolean;
   close(): void;
 }
 
@@ -121,7 +123,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   const now = options.now ?? Date.now;
   const access = options.accessPolicy ?? LOCAL_ACCESS_POLICY;
   const cookieSecure = options.cookieSecure === true || access.cookieSecure;
-  const registrationEnabled = access.mode !== 'hosted';
+  const passwordAuthEnabled = access.mode !== 'hosted';
   const windowMs = options.rateLimit?.windowMs ?? DEFAULT_RATE_WINDOW_MS;
   const registerWindowMs = options.rateLimit?.registerWindowMs ?? 60 * 60 * 1000;
   const loginPerEmail = options.rateLimit?.loginPerEmail ?? 5;
@@ -374,8 +376,8 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   const router = Router();
   router.use('/api/auth', noStore);
 
-  const registrationGuard: RequestHandler = (_req, res, next) => {
-    if (registrationEnabled) {
+  const passwordAuthGuard: RequestHandler = (_req, res, next) => {
+    if (passwordAuthEnabled) {
       next();
       return;
     }
@@ -390,7 +392,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     '/api/auth/register',
     requireLoopbackHost,
     requireExactOrigin,
-    registrationGuard,
+    passwordAuthGuard,
     csrfSynchronisedProtection,
     registerLimiter,
     (req, res) => {
@@ -419,6 +421,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     '/api/auth/login',
     requireLoopbackHost,
     requireExactOrigin,
+    passwordAuthGuard,
     csrfSynchronisedProtection,
     loginEmailLimiter,
     loginIpLimiter,
@@ -550,6 +553,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     establishSession,
     requireLoopbackHost,
     requireExactOrigin,
+    passwordAuthEnabled,
     close() {
       sessionStore.close();
       accounts.close();

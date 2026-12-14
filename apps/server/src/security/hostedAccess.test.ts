@@ -163,12 +163,14 @@ describe('hosted proxy and cookie posture', () => {
       .set('Cookie', initialCookie)
       .set('x-csrf-token', csrfToken)
       .send({ email: 'owner@example.test', password: PASSWORD });
-    expect(login.status).toBe(200);
-    const setCookie = String(login.headers['set-cookie']);
-    expect(setCookie).toContain('psc_auth_sid=');
-    expect(setCookie).toMatch(/HttpOnly/i);
-    expect(setCookie).toMatch(/SameSite=Lax/i);
-    expect(setCookie).toMatch(/Secure/i);
+    expect(login.status).toBe(403);
+    expect(login.body).toEqual({ error: 'forbidden' });
+    const me = await request(hosted.app)
+      .get('/api/auth/me')
+      .set('Host', PUBLIC_HOST)
+      .set('X-Forwarded-Proto', 'https')
+      .set('Cookie', initialCookie);
+    expect(me.status).toBe(401);
 
     const localHash = await hashPassword(PASSWORD);
     local.auth.accountStore.create({ email: 'local@example.test', passwordHash: localHash });

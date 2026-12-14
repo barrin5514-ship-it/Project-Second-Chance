@@ -141,5 +141,16 @@ describe('PSC_HOSTED absent keeps local behaviour', () => {
       .send({ email: 'local-only@example.test', password: 'correct horse battery staple' });
     expect(register.status).toBe(201);
     expect(auth.accountStore.findByEmail('local-only@example.test')).not.toBeNull();
+
+    const login = await agent
+      .post('/api/auth/login')
+      .set('Host', '127.0.0.1:3001')
+      .set('Origin', localOrigin)
+      .set('x-csrf-token', token)
+      .send({ email: 'local-only@example.test', password: 'correct horse battery staple' });
+    expect(login.status).toBe(200);
+    expect((login.body as { user?: { email?: string } }).user?.email).toBe('local-only@example.test');
+    const me = await agent.get('/api/auth/me').set('Host', '127.0.0.1:3001');
+    expect(me.status).toBe(200);
   });
 });

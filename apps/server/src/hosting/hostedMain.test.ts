@@ -8,8 +8,13 @@ import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, wri
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import request from 'supertest';
+import express from 'express';
+import { createAuth } from '../auth/auth';
 import { createAccountStore } from '../auth/accountStore';
 import { hashPassword } from '../auth/password';
+import { FakeOidcIssuer } from '../auth/testSupport/fakeOidcIssuer';
+import { createHostedAccessPolicy } from '../security/accessPolicy';
 
 const ROOT = process.cwd();
 const children: ChildProcess[] = [];
@@ -142,7 +147,7 @@ function rawRequest(
   });
 }
 
-function responseCookie(response: RawResponse, name: string): string {
+function responseCookie(response: { headers: Record<string, unknown> }, name: string): string {
   const raw = response.headers['set-cookie'];
   const list = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw];
   const entry = list.find((value) => String(value).startsWith(`${name}=`));
@@ -182,6 +187,67 @@ function startServer(
   }
   children.push(child);
   return { child, logPath, listenRecord };
+}
+
+async function seedHostedGoogleSession(options: {
+  dataDir: string;
+  publicOrigin: string;
+  sessionSecret: string;
+  email: string;
+  sub: string;
+}): Promise<string> {
+  const clientId = 'synthetic-hosted-main-client-id.apps.googleusercontent.com';
+  const clientSecret = 'synthetic-hosted-main-client-secret';
+  const issuer = await FakeOidcIssuer.start({ clientId, clientSecret });
+  const auth = createAuth({
+    databasePath: join(options.dataDir, 'psc-auth.sqlite'),
+    sessionSecret: options.sessionSecret,
+    accessPolicy: createHostedAccessPolicy(options.publicOrigin),
+    rateLimit: {
+      windowMs: 60_000,
+      loginPerEmail: 1_000,
+      loginPerIp: 1_000,
+      registerPerIp: 1_000,
+    },
+    google: {
+      settings: {
+        clientId,
+        clientSecret,
+        redirectUri: `${options.publicOrigin}/api/auth/google/callback`,
+      },
+      issuer: new URL(issuer.baseUrl),
+      fetchImpl: globalThis.fetch,
+      allowInsecureRequests: true,
+      allowedEmails: new Set([options.email]),
+    },
+  } as Parameters<typeof createAuth>[0]);
+  try {
+    const app = express();
+    app.use(auth.middleware);
+    app.use(auth.router);
+    const start = await request(app)
+      .get('/api/auth/google/start')
+      .set('Host', 'psc-demo.onrender.com')
+      .set('X-Forwarded-Proto', 'https');
+    expect(start.status).toBe(302);
+    const location = new URL(String(start.headers.location));
+    const state = location.searchParams.get('state') ?? '';
+    const nonce = location.searchParams.get('nonce') ?? '';
+    const code = issuer.issueCode({ nonce, sub: options.sub, email: options.email });
+    const callback = await request(app)
+      .get(`/api/auth/google/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`)
+      .set('Host', 'psc-demo.onrender.com')
+      .set('X-Forwarded-Proto', 'https')
+      .set('Cookie', responseCookie(start, 'psc_auth_sid'));
+    expect(callback.status).toBe(302);
+    expect(callback.headers.location).toBe('/dashboard');
+    const authCookie = responseCookie(callback, 'psc_auth_sid');
+    expect(authCookie).toContain('psc_auth_sid=');
+    return authCookie;
+  } finally {
+    auth.close();
+    await issuer.close();
+  }
 }
 
 function baseIsolatedEnv(port: number, root: string): NodeJS.ProcessEnv {
@@ -285,22 +351,30 @@ describe('hosted mode fresh boot — fictional demo content', () => {
     roots.push(root);
     const dataDir = join(root, 'hosted-data');
     const publicOrigin = 'https://psc-demo.onrender.com';
+    const sessionSecret = 'synthetic-hosted-session-secret-32-bytes-minimum';
     const password = 'correct horse battery staple';
-    // A pre-existing synthetic account seeds the fresh hosted database. It is
-    // needed only because hosted registration is disabled.
+    // A pre-existing synthetic password account is seeded only to prove that
+    // hosted password login is refused. The real session comes from Google.
     const store = createAccountStore(join(dataDir, 'psc-auth.sqlite'));
     try {
-      store.create({ email: 'owner@example.test', passwordHash: await hashPassword(password) });
+      store.create({ email: 'password-outside@example.test', passwordHash: await hashPassword(password) });
     } finally {
       store.close();
     }
+    const authCookie = await seedHostedGoogleSession({
+      dataDir,
+      publicOrigin,
+      sessionSecret,
+      email: 'owner@example.test',
+      sub: 'hosted-main-owner-subject',
+    });
     const port = await freePort();
     startServer(
       {
         ...baseIsolatedEnv(port, root),
         PSC_HOSTED: '1',
         PSC_PUBLIC_ORIGIN: publicOrigin,
-        PSC_SESSION_SECRET: 'synthetic-hosted-session-secret-32-bytes-minimum',
+        PSC_SESSION_SECRET: sessionSecret,
         PSC_DATA_DIR: dataDir,
         PSC_ALLOWED_EMAILS: 'owner@example.test',
       },
@@ -309,15 +383,15 @@ describe('hosted mode fresh boot — fictional demo content', () => {
     await waitForHealth(port);
     const httpsHeaders = { 'X-Forwarded-Proto': 'https' };
 
-    const csrf = await rawRequest(port, 'GET', '/api/auth/csrf', {
+    const anonCsrf = await rawRequest(port, 'GET', '/api/auth/csrf', {
       ...httpsHeaders,
     });
-    expect(csrf.status).toBe(200);
-    const csrfToken = (JSON.parse(csrf.text) as { csrfToken: string }).csrfToken;
-    const anonCookie = responseCookie(csrf, 'psc_auth_sid');
+    expect(anonCsrf.status).toBe(200);
+    const anonCsrfToken = (JSON.parse(anonCsrf.text) as { csrfToken: string }).csrfToken;
+    const anonCookie = responseCookie(anonCsrf, 'psc_auth_sid');
     expect(anonCookie).toContain('psc_auth_sid=');
 
-    const login = await rawRequest(
+    const passwordLogin = await rawRequest(
       port,
       'POST',
       '/api/auth/login',
@@ -326,14 +400,12 @@ describe('hosted mode fresh boot — fictional demo content', () => {
         Origin: publicOrigin,
         Cookie: anonCookie,
         'Content-Type': 'application/json',
-        'x-csrf-token': csrfToken,
+        'x-csrf-token': anonCsrfToken,
       },
-      JSON.stringify({ email: 'owner@example.test', password }),
+      JSON.stringify({ email: 'password-outside@example.test', password }),
     );
-    expect(login.status).toBe(200);
-    const loginBody = JSON.parse(login.text) as { csrfToken: string };
-    const authCookie = responseCookie(login, 'psc_auth_sid');
-    expect(authCookie).toContain('psc_auth_sid=');
+    expect(passwordLogin.status).toBe(403);
+    expect(JSON.parse(passwordLogin.text)).toEqual({ error: 'forbidden' });
 
     const me = await rawRequest(port, 'GET', '/api/auth/me', {
       ...httpsHeaders,
@@ -342,6 +414,13 @@ describe('hosted mode fresh boot — fictional demo content', () => {
     expect(me.status).toBe(200);
     const sessionRef = String(me.headers['x-psc-session-ref'] ?? '');
     expect(sessionRef.length).toBeGreaterThan(0);
+
+    const csrf = await rawRequest(port, 'GET', '/api/auth/csrf', {
+      ...httpsHeaders,
+      Cookie: authCookie,
+    });
+    expect(csrf.status).toBe(200);
+    const csrfToken = (JSON.parse(csrf.text) as { csrfToken: string }).csrfToken;
 
     const list = await rawRequest(port, 'GET', '/api/demo-documents', {
       ...httpsHeaders,
@@ -360,7 +439,7 @@ describe('hosted mode fresh boot — fictional demo content', () => {
         ...httpsHeaders,
         Origin: publicOrigin,
         Cookie: authCookie,
-        'x-csrf-token': loginBody.csrfToken,
+        'x-csrf-token': csrfToken,
         'X-PSC-Session-Ref': sessionRef,
       },
     );

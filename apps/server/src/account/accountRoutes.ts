@@ -106,6 +106,13 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
     auth.requireAuth,
     auth.csrfProtection,
   ];
+  const passwordReauthGuard: RequestHandler = (_req, res, next) => {
+    if (auth.passwordAuthEnabled !== false) {
+      next();
+      return;
+    }
+    generic(res, 403, 'forbidden');
+  };
   const asyncRoute = (handler: (req: Request, res: Response) => Promise<void>): RequestHandler =>
     (req, res, next) => {
       void handler(req, res).catch(() => {
@@ -114,7 +121,7 @@ export function createAccountRouter(options: AccountRouterOptions): Router {
       });
     };
 
-  router.post('/api/auth/reauthenticate', headers, ...authenticated, reauthLimiter.middleware, requireJson, reauthParser, asyncRoute(async (req, res) => {
+  router.post('/api/auth/reauthenticate', headers, auth.requireLoopbackHost, auth.requireExactOrigin, passwordReauthGuard, auth.requireAuth, auth.csrfProtection, reauthLimiter.middleware, requireJson, reauthParser, asyncRoute(async (req, res) => {
     const ownerId = ownerOf(req);
     if (ownerId === null) return generic(res, 401, 'unauthenticated');
     const body = record(req.body);
