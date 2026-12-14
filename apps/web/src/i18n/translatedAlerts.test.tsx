@@ -167,7 +167,7 @@ describe('live Myra panel alerts in Spanish', () => {
     useLanguage('es');
     const user = await startLive(START_ES);
     sdk.client.stopStreaming.mockImplementation(() => Promise.reject(new Error('stop failed')));
-    await user.click(screen.getByRole('button', { name: 'Terminar la conversación en vivo' }));
+    await user.click(screen.getByRole('button', { name: 'Terminar llamada' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(ES.closing);
     // The guard stays held: no new start is possible until a reload.
     expect(screen.getByRole('button', { name: 'Iniciar una nueva sesión en vivo' })).toBeDisabled();
@@ -208,7 +208,7 @@ describe('live Myra panel alerts in Spanish', () => {
     sdk.client.sendUserMessage.mockImplementation(() => {
       throw new Error('send failed');
     });
-    await user.click(screen.getByRole('button', { name: 'Escribir' }));
+    await user.click(screen.getByRole('button', { name: 'Conversación' }));
     await user.type(screen.getByLabelText('Escríbale a Myra en lugar de hablar'), 'Hola');
     await user.click(screen.getByRole('button', { name: 'Enviar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(ES.sendFailed);

@@ -133,8 +133,9 @@ function livePanel(): HTMLElement {
 }
 
 async function expand(user = userEvent.setup()): Promise<void> {
-  // Storyboard 2026-12-06: the corner tile offers "Ask Myra"; the dashboard face invites with a question.
-  await user.click(screen.getByRole('button', { name: /ask myra|talk with myra/i }));
+  // The corner tile offers "Ask Myra"; the dashboard pre-call card offers
+  // "Start conversation", which reveals consent in place (FW-1 W11).
+  await user.click(screen.getByRole('button', { name: /ask myra|start conversation/i }));
 }
 
 async function startLiveSession(user = userEvent.setup()): Promise<void> {
@@ -605,7 +606,7 @@ describe('Myra video companion presentation', () => {
     expect(host).toHaveAttribute('data-state', 'minimised');
     expect(document.body).toHaveClass('myra-companion-docked');
     expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
-    expect(within(host).getByRole('button', { name: 'Talk with Myra' })).toBeInTheDocument();
+    expect(within(host).getByRole('button', { name: 'Start conversation' })).toBeInTheDocument();
     // Docking is presentation only: no token, bootstrap or provider call.
     expect(network.mint()).toBe(0);
     expect(network.bootstrap()).toBe(0);

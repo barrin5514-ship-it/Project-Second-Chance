@@ -78,30 +78,29 @@ describe('approved dashboard layout', () => {
     expect(screen.getByText('Let’s pick up where you left off.')).toBeInTheDocument();
   });
 
-  it('introduces Myra on her panel with a talk button and a type button', async () => {
+  it('introduces Myra with Start conversation and Type instead', async () => {
     await openDashboard();
     const host = companion();
     expect(within(host).getByText('Hi, I’m Myra.')).toBeInTheDocument();
-    expect(within(host).getByRole('button', { name: 'Talk with Myra' })).toBeInTheDocument();
-    expect(within(host).getByRole('button', { name: 'Type a message' })).toBeInTheDocument();
+    expect(within(host).getByRole('button', { name: 'Start conversation' })).toBeInTheDocument();
+    expect(within(host).getByRole('button', { name: 'Type instead' })).toBeInTheDocument();
   });
 
-  it('opens the video call choices from "Talk with Myra" without starting anything', async () => {
+  it('reveals consent in place from Start conversation without starting anything', async () => {
     window.localStorage.setItem('psc.myraCompanion.textOnly', '1');
     await openDashboard();
     const host = companion();
-    await userEvent.setup().click(within(host).getByRole('button', { name: 'Talk with Myra' }));
-    expect(host).toHaveAttribute('data-state', 'expanded');
-    expect(within(host).getByRole('radio', { name: 'Video call' })).toBeChecked();
+    await userEvent.setup().click(within(host).getByRole('button', { name: 'Start conversation' }));
+    expect(host).toHaveAttribute('data-state', 'minimised');
     expect(within(host).getByRole('checkbox', { name: /I agree to a live video call/i })).not.toBeChecked();
     expect(within(host).getByRole('button', { name: 'Start conversation' })).toBeDisabled();
     expect(minted()).toBe(0);
   });
 
-  it('opens the written question box from "Type a message" and puts the cursor in it', async () => {
+  it('opens the written question box from Type instead and puts the cursor in it', async () => {
     await openDashboard();
     const host = companion();
-    await userEvent.setup().click(within(host).getByRole('button', { name: 'Type a message' }));
+    await userEvent.setup().click(within(host).getByRole('button', { name: 'Type instead' }));
     expect(host).toHaveAttribute('data-state', 'expanded');
     await waitFor(() => expect(host.querySelector('.assistant-chat input')).toHaveFocus());
     expect(minted()).toBe(0);
@@ -126,8 +125,8 @@ describe('approved dashboard layout', () => {
     await openDashboard();
     expect(screen.getByRole('heading', { level: 1, name: 'Le damos la bienvenida de nuevo' })).toBeInTheDocument();
     const host = companion();
-    expect(within(host).getByRole('button', { name: 'Hablar con Myra' })).toBeInTheDocument();
-    expect(within(host).getByRole('button', { name: 'Escribir un mensaje' })).toBeInTheDocument();
+    expect(within(host).getByRole('button', { name: 'Iniciar conversación' })).toBeInTheDocument();
+    expect(within(host).getByRole('button', { name: 'Escribir en su lugar' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Sus próximos pasos' })).toBeInTheDocument();
   });
 

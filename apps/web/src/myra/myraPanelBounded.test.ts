@@ -11,11 +11,17 @@ const css = [
 ].join('\n');
 
 describe('bounded live corner window', () => {
-  it('keeps the 304 px-wide, 3:2 tile and a fixed maximum height while it scrolls', () => {
-    expect(css).toMatch(/width:\s*min\(19rem,\s*calc\(100vw - 2rem\)\)/);
-    expect(css).toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
-    expect(css).toMatch(/max-height:\s*calc\(100vh - var\(--myra-headroom, 0px\) - 2rem\)/);
-    expect(css).toMatch(/overflow-y:\s*auto/);
+  it('keeps the 320 px-wide compact call frame and a full-width 3:2 video', () => {
+    // FW-1b: the call window is 320 px wide on every page. The video fills that
+    // width at its own 3:2 ratio (213 px tall for a 576x384 stream), between a
+    // 32 px header and the 48 px control bar, with no fixed-height gap.
+    expect(css).toMatch(
+      /\.myra-companion\.myra-companion-call[^{]*\{[^}]*width:\s*320px/s,
+    );
+    expect(css).toMatch(/aspect-ratio:\s*var\(--myra-video-ratio,\s*3 \/ 2\)/);
+    expect(css).toMatch(/height:\s*32px/);
+    expect(css).toMatch(/height:\s*48px/);
+    expect(css).toMatch(/max-height:\s*calc\(100vh - 32px\)/);
   });
 
   it('clips the one caption line and gives the opened conversation its own bounded scroll box', () => {

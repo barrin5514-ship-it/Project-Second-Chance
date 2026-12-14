@@ -184,7 +184,8 @@ it('probe: End concurrent with remote close must keep pending teardown guard',as
 it('probe: close during connecting after SDK initiation stops exactly once',async()=>{
  render(<AnamMyraPanel/>); consent(); fireEvent.click(screen.getByRole('button',{name:en.live.start}));
  await act(async()=>{await Promise.resolve();});
- expect(screen.getByRole('button',{name:en.live.connecting})).toBeDisabled();
+ // FW-1 call window: while connecting, no Start control exists at all (was a disabled 'Connecting...' button).
+  expect(screen.getByRole('region',{name:en.live.regionLabel})).toHaveAttribute('data-anam-phase','connecting'); expect(screen.queryByRole('button',{name:en.live.start})).not.toBeInTheDocument();
  await act(async()=>{close();close();});
  expect(sdk.client.stopStreaming).toHaveBeenCalledTimes(1); expect(stops()).toHaveLength(1);
  expect(anam.requestAnamToken).toHaveBeenCalledTimes(1); expect(sdk.createClient).toHaveBeenCalledTimes(1);

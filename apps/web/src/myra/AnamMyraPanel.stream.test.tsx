@@ -113,7 +113,7 @@ describe('captions while Myra is speaking', () => {
 
   it('keeps the typed message in the transcript when the history arrives without it', async () => {
     await goLive();
-    fireEvent.click(screen.getByRole('button', { name: 'Type' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Conversation' }));
     const form = screen.getByRole('form', { name: /send a text message/i });
     fireEvent.change(form.querySelector('input')!, { target: { value: 'A made-up question' } });
     fireEvent.submit(form);
