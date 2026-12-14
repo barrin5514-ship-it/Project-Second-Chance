@@ -428,7 +428,9 @@ try {
     retentionDegraded: () => startupDegraded || scheduler.state().degraded,
     onInvalidationChanged: () => scheduler.reschedule(),
   });
-  demoDocumentsReadable = extractionSettings.enabled;
+  // Hosted mode offers the fixed fictional demo documents on a fresh boot even
+  // though extraction itself stays fail-closed (disabled / platform-unsupported).
+  demoDocumentsReadable = extractionSettings.enabled || hosted !== null;
 } catch (error) {
   // Do not expose key/path/database details. Health/auth/Mira stay live;
   // private/extraction endpoints fail closed with 503.
