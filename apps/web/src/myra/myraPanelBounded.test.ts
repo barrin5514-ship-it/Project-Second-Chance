@@ -142,3 +142,19 @@ describe('welcome-card portrait at laptop widths (owner rehearsal 2026-12-14)', 
     expect(base).toMatch(/mask-image:\s*linear-gradient\(90deg, #000 70%, transparent 100%\)/);
   });
 });
+
+describe('stacked welcome-card portrait at zoomed laptop widths (owner directive 2026-12-14)', () => {
+  // Below 64rem the portrait stacks above the panel. A fixed 10rem strip was
+  // right for a 344 px phone card but, stretched across a 641 px card (1366 px
+  // laptop at 150% zoom, 960 px windows), cover-scaling cropped her to eyes and
+  // nose. The phone's own proportion (344 x 160 = 43:20) keeps the whole face.
+  const css = readFileSync('apps/web/src/myra/myraCompanion.css', 'utf8');
+  const stacked = /\n  \.myra-precall-portrait\s*\{([^}]*position:\s*relative[^}]*)\}/.exec(css)?.[1] ?? '';
+
+  it('sizes the stacked portrait by the phone reference proportion, not a fixed height', () => {
+    expect(stacked).toMatch(/aspect-ratio:\s*43 \/ 20/);
+    expect(stacked).toMatch(/height:\s*auto/);
+    expect(stacked).toMatch(/max-height:\s*17rem/);
+    expect(stacked).not.toMatch(/height:\s*10rem/);
+  });
+});
