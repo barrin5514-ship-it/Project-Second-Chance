@@ -263,6 +263,11 @@ export default function AnamMyraPanel({
   const mic = useMicrophoneCheck(microphoneDeps);
   const micStreamRef = useRef<MediaStream | null>(null);
   micStreamRef.current = mic.heard && isLiveStream(mic.stream) ? mic.stream : null;
+  // Ending or abandoning a call always closes the local microphone. A start that
+  // failed before the SDK received it would otherwise leave it open (Codex,
+  // e22fd81). After a normal ending the SDK has already stopped it.
+  const releaseMicrophoneRef = useRef(mic.release);
+  releaseMicrophoneRef.current = mic.release;
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -577,6 +582,7 @@ export default function AnamMyraPanel({
       // client to stop (a token that never reached the SDK).
       setMuted(false);
       setConsented(false);
+      releaseMicrophoneRef.current();
     }
 
     if (client === null && attempt === null && startup === null) {

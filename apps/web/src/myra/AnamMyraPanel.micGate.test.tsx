@@ -72,6 +72,27 @@ beforeEach(() => {
 });
 
 describe('live Myra needs a verified microphone first', () => {
+  // Codex verification of e22fd81 (2026-12-14): a start that failed before the
+  // call existed left the local microphone open until the page was left.
+  it('stops the microphone when a start fails before the call is created', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    track.stop.mockClear();
+    sdk.client.streamToVideoElement.mockClear();
+    anam.requestAnamToken.mockRejectedValueOnce(new Error('token refused'));
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
+    level = 0.5;
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    await user.click(screen.getByRole('button', { name: 'Start conversation' }));
+
+    await waitFor(() => expect(track.stop).toHaveBeenCalled());
+    expect(sdk.client.streamToVideoElement).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
   it('keeps Start unavailable until the voice is heard and consent is given, then hands Myra that microphone', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<AnamMyraPanel microphoneDeps={deps} />);
