@@ -106,6 +106,8 @@ if (hosted !== null && hosted.webRoot === null) {
   console.warn('[api] Hosted mode web app not served: web-build-missing.');
 }
 const accessPolicy = hosted === null ? null : createHostedAccessPolicy(hosted.publicOrigin);
+// Loopback only in local mode; hosted mode binds 0.0.0.0 on $PORT for Render.
+const listenTarget = resolveListenTarget(process.env);
 
 // Hosted mode never reads the owner's local .env file.
 const config = hosted === null ? loadAvatarConfig() : { hasApiKey: false };
@@ -193,6 +195,7 @@ const googleOAuth = loadGoogleOAuthSettings(
 const e2eRelaxedLimits = process.env.PSC_E2E_AUTH_RELAXED === '1';
 const auth = createAuth({
   ...authSettings,
+  listenPort: listenTarget.port,
   ...(accessPolicy === null ? {} : { accessPolicy }),
   ...(googleOAuth.enabled && googleOAuth.settings !== null
     ? {
@@ -659,6 +662,7 @@ const recoveryExpiry =
 
 const app = createApp({
   ...(accessPolicy === null ? {} : { accessPolicy, webRoot: hosted?.webRoot ?? null }),
+  listenPort: listenTarget.port,
   hasApiKey: hasNuanceApiKey,
   readApiKey: () => (hosted !== null || e2eNoKey ? null : readApiKey()),
   fetchImpl: globalThis.fetch,
@@ -699,8 +703,6 @@ const app = createApp({
   privateReady: () => privateStore !== null,
 });
 
-// Loopback only in local mode; hosted mode binds 0.0.0.0 on $PORT for Render.
-const listenTarget = resolveListenTarget(process.env);
 const server = createServer(app).listen(listenTarget.port, listenTarget.host, () => {
   console.log(`[api] listening on http://${listenTarget.host}:${listenTarget.port}`);
   if (hosted !== null) {

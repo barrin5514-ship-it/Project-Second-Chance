@@ -169,6 +169,6 @@ export function callbackPath(
 export function authCookieId(response: { headers: Record<string, unknown> }): string | null {
   const setCookie = response.headers['set-cookie'];
   const raw = Array.isArray(setCookie) ? setCookie.join(';') : String(setCookie ?? '');
-  const match = /psc_auth_sid=([^;]+)/.exec(raw);
+  const match = /psc_auth_sid_3001=([^;]+)/.exec(raw);
   return match?.[1] ?? null;
 }

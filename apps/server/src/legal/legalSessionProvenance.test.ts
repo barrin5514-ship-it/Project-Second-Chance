@@ -122,13 +122,13 @@ describe('session provenance on the actual application', () => {
     expect(firstRef).toBeDefined();
     expect(firstRef).not.toBe(secondRef);
 
-    const cookie = decodeURIComponent(/psc_auth_sid=([^;]+)/.exec(String(firstLogin.headers['set-cookie']))![1]!);
+    const cookie = decodeURIComponent(/psc_auth_sid_3001=([^;]+)/.exec(String(firstLogin.headers['set-cookie']))![1]!);
     const sessionId = cookie.replace(/^s:/, '').split('.')[0]!;
     expect(sessionId.length).toBeGreaterThan(20);
     expect(firstRef).not.toContain(sessionId);
     expect(sessionId).not.toContain(firstRef);
     // The reference is only a label: it does not authenticate anything.
-    const forged = await request(app).get('/api/auth/me').set('Host', HOST).set('Cookie', `psc_auth_sid=${firstRef}`);
+    const forged = await request(app).get('/api/auth/me').set('Host', HOST).set('Cookie', `psc_auth_sid_3001=${firstRef}`);
     expect(forged.status).toBe(401);
   });
 

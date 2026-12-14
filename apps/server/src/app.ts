@@ -16,9 +16,9 @@ import { ANAM_TOKEN_TTL_MS } from './anam/anamGateway';
 import type { AnamUsageStore } from './anam/anamUsageStore';
 import {
   CSRF_HEADER,
-  SESSION_COOKIE,
   issueSession,
   safeEqual,
+  sessionCookieName,
 } from './avatar/sessionGuard';
 import { LOCAL_ACCESS_POLICY, type AccessPolicy } from './security/accessPolicy';
 
@@ -83,6 +83,8 @@ export interface AppDependencies {
   anamUsage?: AnamUsageStore;
   /** Request-boundary policy; absent means the unchanged local loopback mode. */
   accessPolicy?: AccessPolicy;
+  /** API listening port used in local-mode cookie names; hosted mode ignores it. */
+  listenPort?: number;
   /** Vite build directory; only served when the policy enables the web app. */
   webRoot?: string | null;
 }
@@ -109,6 +111,7 @@ export function createApp(deps: AppDependencies): Express {
   // must not depend on the Anam ledger to stop.
   const anamAttempts = new Set<string>();
   const access = deps.accessPolicy ?? LOCAL_ACCESS_POLICY;
+  const sessionCookie = sessionCookieName(access.mode, deps.listenPort);
 
   app.disable('x-powered-by');
   if (access.trustProxy !== false) app.set('trust proxy', access.trustProxy);
@@ -303,7 +306,7 @@ export function createApp(deps: AppDependencies): Express {
     const { sessionId, csrfToken } = issueSession();
     sessions.set(sessionId, { csrfToken });
 
-    res.cookie(SESSION_COOKIE, sessionId, {
+    res.cookie(sessionCookie, sessionId, {
       httpOnly: true,
       sameSite: 'strict',
       // Loopback is treated as a secure context by browsers; secure would break
@@ -331,8 +334,8 @@ export function createApp(deps: AppDependencies): Express {
     }
 
     const cookies = req.cookies as Record<string, unknown> | undefined;
-    const sessionId = typeof cookies?.[SESSION_COOKIE] === 'string'
-      ? (cookies[SESSION_COOKIE] as string)
+    const sessionId = typeof cookies?.[sessionCookie] === 'string'
+      ? (cookies[sessionCookie] as string)
       : undefined;
     const session = sessionId === undefined ? undefined : sessions.get(sessionId);
     const headerToken = req.headers[CSRF_HEADER];
@@ -437,8 +440,8 @@ export function createApp(deps: AppDependencies): Express {
       }
       const attemptId = typeof req.query['attemptId'] === 'string' ? req.query['attemptId'] : '';
       const cookies = req.cookies as Record<string, unknown> | undefined;
-      const sessionId = typeof cookies?.[SESSION_COOKIE] === 'string'
-        ? (cookies[SESSION_COOKIE] as string)
+      const sessionId = typeof cookies?.[sessionCookie] === 'string'
+        ? (cookies[sessionCookie] as string)
         : undefined;
       if (sessionId === undefined || !sessions.has(sessionId) || attemptId.length === 0) {
         res.status(403).json(GENERIC.forbidden);

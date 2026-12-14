@@ -80,7 +80,7 @@ async function waitUntil(page: Page, since: number, ms: number): Promise<void> {
  * Marked passive, so the probe itself does not extend the session.
  */
 async function serverProbe(context: BrowserContext, request: { newContext: (options: object) => Promise<APIRequestContext> }) {
-  const cookie = (await context.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid');
+  const cookie = (await context.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid_3001');
   expect(cookie).toBeTruthy();
   const probe = await request.newContext({
     baseURL: BASE,
@@ -93,7 +93,7 @@ async function serverProbe(context: BrowserContext, request: { newContext: (opti
 }
 
 async function browserStillHoldsCookie(context: BrowserContext): Promise<boolean> {
-  const cookie = (await context.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid');
+  const cookie = (await context.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid_3001');
   return cookie !== undefined && (cookie.expires === -1 || cookie.expires * 1000 > Date.now());
 }
 

@@ -150,7 +150,7 @@ test.describe('fictional-demo accounts', () => {
     await signIn(page, email);
 
     const cookies = await page.context().cookies(BASE);
-    const authCookie = cookies.find((cookie) => cookie.name === 'psc_auth_sid');
+    const authCookie = cookies.find((cookie) => cookie.name === 'psc_auth_sid_3001');
     expect(authCookie).toBeTruthy();
 
     await signOut(page);

@@ -72,7 +72,7 @@ async function signIn(app: express.Express): Promise<{ agent: Agent; cookie: str
   const login = await send(agent, '/api/auth/login', { email, password: PASSWORD });
   expect(login.status).toBe(200);
   const setCookie = ([] as string[]).concat(login.headers['set-cookie'] ?? []);
-  const cookie = setCookie.find((value) => value.startsWith('psc_auth_sid='))?.split(';')[0];
+  const cookie = setCookie.find((value) => value.startsWith('psc_auth_sid_3001='))?.split(';')[0];
   expect(cookie).toBeDefined();
   return { agent, cookie: cookie as string };
 }

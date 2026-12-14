@@ -1,6 +1,8 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { SESSION_COOKIE_BASE, sessionCookieName } from '../security/cookieNames';
 
-export const SESSION_COOKIE = 'psc_sid';
+export const SESSION_COOKIE = SESSION_COOKIE_BASE;
+export { sessionCookieName };
 export const CSRF_HEADER = 'x-psc-csrf';
 
 /** Loopback hostnames only. Port checking is the caller's concern. */

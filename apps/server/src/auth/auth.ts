@@ -7,13 +7,14 @@ import { Strategy as LocalStrategy } from 'passport-local';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { csrfSync } from 'csrf-sync';
 import { LOCAL_ACCESS_POLICY, type AccessPolicy } from '../security/accessPolicy';
+import { AUTH_COOKIE_BASE, authCookieName } from '../security/cookieNames';
 import { createAccountStore, normalizeEmail, type AccountStore } from './accountStore';
 import { createGoogleRouter, type GoogleAuthOptions } from './googleAuth';
 import { AuthValidationError, createAuthService } from './authService';
 import { SqliteSessionStore } from './sessionStore';
 import './sessionTypes';
 
-export const AUTH_COOKIE = 'psc_auth_sid';
+export const AUTH_COOKIE = AUTH_COOKIE_BASE;
 /** Response header naming the signed-in session that produced a response. */
 export const SESSION_REFERENCE_HEADER = 'X-PSC-Session-Ref';
 /** Request header marking a background session check that is not user activity. */
@@ -37,6 +38,8 @@ export interface AuthOptions {
   };
   now?: () => number;
   cookieSecure?: boolean;
+  /** API listening port used in local-mode cookie names; hosted mode ignores it. */
+  listenPort?: number;
   /** Request-boundary policy; absent means the unchanged local loopback mode. */
   accessPolicy?: AccessPolicy;
   /** Google sign-in is off unless this is supplied with valid settings. */
@@ -123,6 +126,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   const now = options.now ?? Date.now;
   const access = options.accessPolicy ?? LOCAL_ACCESS_POLICY;
   const cookieSecure = options.cookieSecure === true || access.cookieSecure;
+  const authCookie = authCookieName(access.mode, options.listenPort);
   const passwordAuthEnabled = access.mode !== 'hosted';
   const windowMs = options.rateLimit?.windowMs ?? DEFAULT_RATE_WINDOW_MS;
   const registerWindowMs = options.rateLimit?.registerWindowMs ?? 60 * 60 * 1000;
@@ -154,7 +158,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   });
 
   const sessionOptions = (rolling: boolean): session.SessionOptions => ({
-    name: AUTH_COOKIE,
+    name: authCookie,
     secret: options.sessionSecret,
     store: sessionStore,
     resave: false,
@@ -230,7 +234,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   }
 
   function clearAuthCookie(res: Response): void {
-    res.clearCookie(AUTH_COOKIE, {
+    res.clearCookie(authCookie, {
       httpOnly: true,
       sameSite: 'lax',
       secure: cookieSecure,

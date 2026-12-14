@@ -103,7 +103,7 @@ async function setWindowState(cdp: CDPSession, windowState: 'minimized' | 'norma
 
 /** A second browser context holding a copy of this context's session cookie. */
 async function cookieCopy(browser: Browser, context: BrowserContext): Promise<BrowserContext> {
-  const cookie = (await context.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid');
+  const cookie = (await context.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid_3001');
   expect(cookie).toBeTruthy();
   const copy = await browser.newContext();
   await skipMyraIntro(copy);
@@ -553,7 +553,7 @@ test.describe('legal workflow in a real browser (A7)', () => {
         const other = await browser.newContext({ baseURL: BASE });
         await skipMyraIntro(other);
         const emailB = await newAccount(await other.newPage(), 'legal-bfcache-b');
-        const cookieB = (await other.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid');
+        const cookieB = (await other.cookies(BASE)).find((entry) => entry.name === 'psc_auth_sid_3001');
         expect(cookieB).toBeTruthy();
         await other.close();
         await context.addCookies([cookieB!]);

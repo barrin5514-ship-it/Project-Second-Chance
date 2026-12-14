@@ -76,9 +76,9 @@ async function post(
 function authCookie(res: request.Response): string {
   const setCookie = res.headers['set-cookie'];
   const raw = Array.isArray(setCookie) ? setCookie.join(';') : String(setCookie ?? '');
-  const match = /psc_auth_sid=([^;]+)/.exec(raw);
+  const match = /psc_auth_sid_3001=([^;]+)/.exec(raw);
   expect(match, `expected an auth session cookie, got: ${raw}`).not.toBeNull();
-  return `psc_auth_sid=${match?.[1] ?? ''}`;
+  return `psc_auth_sid_3001=${match?.[1] ?? ''}`;
 }
 
 describe('account lifecycle', () => {
@@ -110,7 +110,7 @@ describe('account lifecycle', () => {
     expect(login.body).toMatchObject({ user: { email: 'denise@example.test' } });
     expect(typeof (login.body as { csrfToken?: unknown }).csrfToken).toBe('string');
     const cookieHeader = authCookie(login);
-    expect(cookieHeader).toContain('psc_auth_sid=');
+    expect(cookieHeader).toContain('psc_auth_sid_3001=');
     expect(String(login.headers['set-cookie'])).toMatch(/HttpOnly/i);
     expect(String(login.headers['set-cookie'])).toMatch(/SameSite=Lax/i);
     expect(JSON.stringify(login.body)).not.toContain(PASSWORD);
@@ -303,7 +303,7 @@ describe('session boundary', () => {
 
     const csrfResponse = await agent.get('/api/auth/csrf').set('Host', HOST);
     const preLoginCookie = String(csrfResponse.headers['set-cookie'] ?? '');
-    const preLoginSid = /psc_auth_sid=([^;]+)/.exec(preLoginCookie)?.[1];
+    const preLoginSid = /psc_auth_sid_3001=([^;]+)/.exec(preLoginCookie)?.[1];
     expect(preLoginSid).toBeTruthy();
 
     const login = await post(
@@ -313,14 +313,14 @@ describe('session boundary', () => {
       token,
     );
     expect(login.status).toBe(200);
-    const postLoginSid = /psc_auth_sid=([^;]+)/.exec(String(login.headers['set-cookie']))?.[1];
+    const postLoginSid = /psc_auth_sid_3001=([^;]+)/.exec(String(login.headers['set-cookie']))?.[1];
     expect(postLoginSid).toBeTruthy();
     expect(postLoginSid).not.toBe(preLoginSid);
 
     const replay = await request(app)
       .get('/api/auth/me')
       .set('Host', HOST)
-      .set('Cookie', `psc_auth_sid=${preLoginSid}`);
+      .set('Cookie', `psc_auth_sid_3001=${preLoginSid}`);
     expect(replay.status).toBe(401);
   });
 
@@ -640,14 +640,14 @@ describe('failure handling', () => {
     // A cookie may be emitted by middleware, but a failed store write must not
     // create an authenticatable session.
     const cookie = String(login.headers['set-cookie'] ?? '');
-    const cookieValue = /psc_auth_sid=([^;]+)/.exec(cookie)?.[1];
+    const cookieValue = /psc_auth_sid_3001=([^;]+)/.exec(cookie)?.[1];
     if (cookieValue !== undefined) {
       expect(
         (
           await request(app)
             .get('/api/auth/me')
             .set('Host', HOST)
-            .set('Cookie', `psc_auth_sid=${cookieValue}`)
+            .set('Cookie', `psc_auth_sid_3001=${cookieValue}`)
         ).status,
       ).toBe(401);
     }
@@ -722,7 +722,7 @@ describe('failure handling', () => {
       token,
     );
     const cookie = String(login.headers['set-cookie']);
-    expect(cookie).toMatch(/psc_auth_sid=/);
+    expect(cookie).toMatch(/psc_auth_sid_3001=/);
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);
     expect(cookie).not.toMatch(/;\s*Secure/i);
