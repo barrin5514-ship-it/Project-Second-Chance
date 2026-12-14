@@ -1,0 +1,44 @@
+# Render Blueprint for the Project Second Chance hosted demo (owner decision, December 14, 2026; ADR 0009).
+# Free plan only ($0). Free web services have no persistent disk: every spin-down, restart or deploy
+# starts the fictional demo fresh. Document extraction stays unavailable on Linux (ADR 0005).
+# Automatic deploys are OFF: the owner deploys manually after independent verification and approval.
+# No secret values live here: every `sync: false` value is typed by the owner in Render's dashboard.
+services:
+  - type: web
+    name: project-second-chance
+    runtime: node
+    plan: free
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:hosted
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PSC_HOSTED
+        value: "1"
+      - key: PSC_SESSION_SECRET
+        generateValue: true
+      # Exact public https origin, e.g. https://project-second-chance.onrender.com (no trailing slash).
+      - key: PSC_PUBLIC_ORIGIN
+        sync: false
+      # Comma-separated Google emails allowed to sign in and start live Myra. Empty means nobody.
+      - key: PSC_ALLOWED_EMAILS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ANAM_API_KEY
+        sync: false
+      - key: ANAM_PERSONA_ID
+        sync: false
+      - key: ANAM_AVATAR_ID
+        sync: false
+      - key: ANAM_AVATAR_MODEL
+        sync: false
+      - key: ANAM_VOICE_ID
+        sync: false
+      - key: ANAM_LLM_ID
+        sync: false
