@@ -432,3 +432,16 @@ Readiness impact: the owner-decision risk on the Dec 14 critical path is removed
 ## Remaining high-level work
 
 70–130 active hours depending on scope/parallelism. First secure vertical slice is the critical path: persistence → API → review UI → case context → employment journey → Myra grounding → verification.
+
+## Status update — 2026-12-13 (evening): capstone workstreams
+
+| Workstream | Builder → verifier | State |
+|---|---|---|
+| B1: stop the SDK after a remote close | DeepSeek `878b005` (amended as `ca6b838`; evidence text only) → Codex | Codex **CHANGES_REQUIRED**: two high findings (unmount during a pending teardown; End at the same moment as a remote close) and one medium. The fix is queued for DeepSeek |
+| LIM-1 server: remove the app's usage limits | DeepSeek, branch `fix/lim1-server-limits` | Building |
+| UX-1: panel simplification R1–R11 | DeepSeek, branch `fix/b1-remote-close-teardown` | Building |
+| AUTH-1, LIM-1 client and B1 fix: sign-in detection, keep-alive, no app endings, provider-led warnings | DeepSeek, after UX-1 | Queued |
+| E1-S4: Google sign-in | DeepSeek, branch `feature/e1-s4-google-sign-in` | Building |
+| Browser suite on `60e253b` | Run by Claude | 253 passed, 12 failed, 53 skipped. Nine failures are stale start-sequence tests (fixed in UX-1); three are under investigation, with the load explanation disproved |
+| Early checkpoint A on 5273 | Claude integrates locally | After LIM-1 server |
+| Final Codex verification, owner live test, video | Codex, then the owner | After integration |

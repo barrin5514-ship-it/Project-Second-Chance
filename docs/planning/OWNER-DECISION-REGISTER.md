@@ -1101,11 +1101,81 @@ Of this repository's branches, only `fix/anam-temporary-allowance-2026-12-10` an
 cut from its current code contain these dashboard files unchanged. `origin/main` and the separate
 original folder have no dashboard.
 
-**Update, December 13, 2026 (about 9:55 PM): Anam usage for tonight.** First recorded in the preview copy, commit `2f9cee3`. Copied here unchanged in substance so that the integration line carries it.
+## Update — December 13, 2026 (evening): final capstone directives
 
-- **CD-16.** The owner authorized Anam overage for the necessary genuine live testing and the commercial recording on the night of December 13–14. Do not delay for repeated balance checks.
+Recorded by Claude (reviewer and coordinator) from the owner's messages in the coordination session. The owner's words are quoted where short. This update supersedes the conflicting earlier decisions named below; it does not rewrite them.
+
+| ID | Owner decision (December 13) | Supersedes | Status |
+|---|---|---|---|
+| CD-1 | Remove the yellow development preview banner from all user-facing pages; keep the fictional-data strip and the legal disclaimers; verification records stay in internal documents. The banner was a local preview launch patch only, never in committed code; it was removed from the 5273 preview, and the owner confirmed in Edge that it is gone. | — | DONE |
+| CD-2 | Approve the R1–R11 Myra panel simplification (`docs/stories/MYRA-PANEL-SIMPLIFY-2026-12-13.md`), including the shorter consent text in R6 (English and Spanish). | The December 11 consent sentence (in commit `1617310`) where R6 replaces it. The other approved privacy statements move into the details section and are not withdrawn. | APPROVED; building |
+| CD-3 | "Removal of application-imposed usage restrictions for all users. Anam's actual provider limits should determine session availability and duration." | TA-1 (270 s cap), the temporary allowance (TA-2…TA-7: verified-minutes budget, 10-minute demo reserve, owner's 30-minute daily cap, session-history check) and the app's daily and monthly limits | APPROVED; building |
+| CD-4 | "Remove silence and background-tab session termination limits for all users. Preserve microphone privacy, explicit consent and manual termination controls." | The quiet ending (60 s) and the hidden-tab ending (30 s) | APPROVED; building |
+| CD-5 | "Retain natural spoken warnings before provider session expiration." Implemented against the provider's session length (configurable, default 300 s, the Starter plan's limit); the app never ends the call itself. | The warnings tied to the app's 270 s cap | APPROVED; building |
+| CD-6 | Reliable sign-in detection and recovery "without unnecessarily interrupting active conversations". Root cause of the owner's 4:35 PM failure: the sign-in had expired (30 minutes idle or 8 hours absolute); the dashboard still looked signed in; the token route answered 401; the panel said "unavailable". | — | APPROVED; building |
+| CD-7 | Google sign-in is an active capstone requirement; implement it now, preserving email and password sign-in. The defaults from the E1-S4 handoff are adopted under the owner's instruction to continue without waiting: G-1 (store only `sub` and the verified email; Testing mode with listed test users); G-2 (no automatic linking); G-4 (loopback redirect URIs on ports 5273 and 5173). G-3 is moot after CD-3. | The December 13 directive deferring Google sign-in until after the capstone | APPROVED; building |
+| CD-8 | Provide an early usable checkpoint as soon as the connection and usage-limit corrections are ready. | — | IN PROGRESS |
+| CD-9 | Investigate every browser test failure; do not assume a failure is load-related without verification. | My earlier note calling three failures "load-related" (withdrawn: the measured request times disproved it) | IN PROGRESS |
+| CD-10 | Check the remaining Anam minutes and overage settings without purchasing anything. | — | Needs the owner's Anam sign-in |
+
+Unchanged:
+- No merge to `main`, no push to `main`, no deployment and no publication without separate owner approval.
+- Codex verifies independently.
+- Fictional data only. Google sign-in stores a real email address only for test users the owner lists (G-1).
+- Spending is bounded only by the owner's Anam plan once CD-3 lands.
+
+**Update, December 13, 2026 (about 5:30 PM): CD-10 resolved.** The owner checked Anam Lab and reported "18 of 50 included minutes", with "32 included minutes left". The owner stated that overage is on and approved. No purchase was made by any agent. Effect: once CD-3 lands, live sessions beyond the included minutes are billed as overage under the owner's approval. The app's own ledger counted every start as a full 270 s, which overstated real use: Anam's figure (18 minutes) is the authority.
+
+**Update, December 13, 2026 (about 6:15 PM): floating window and pre-call card.**
+
+- **CD-11.** The owner approved "FW-1 requirements W1–W10": a compact, FaceTime-style floating call window, bottom-right, showing Myra's whole face at natural proportions, with compact controls and the tour in one small menu. Captions show one line, the window never grows, minimise, expand and move are available, Urgent help and Leave quickly stay clear, and the call continues throughout. During live calls it should "closely resemble" the owner's floating-window mockup.
+- **CD-12.** The pre-call dashboard hero follows the owner's "Meet Myra" mockup for layout only (W11): Myra prominent, one short welcome line, Start conversation and Type instead, a simple microphone status line, plain-language consent shown in place, expandable privacy details and a Listen option. No repeated paragraphs.
+- **Both.** The mockups are layout references only. The person in them is not Myra, and their dashboard is not the approved one. Myra's appearance and voice and the approved dashboard design are unchanged. "Do not introduce unrelated design changes or features."
+
+Spec: `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md` (committed with FW-1).
+
+**Update, December 13, 2026 (about 7:40 PM): the whole pre-call experience.**
+
+- **CD-13.** From the 7:28 PM recording, the owner directed that checkpoint B cover the entire pre-call dashboard experience, not only the microphone and consent sections. The default Myra interface closely follows the "Meet Myra" mockup:
+  - Myra prominent, one welcome line, and Start conversation / Type instead;
+  - microphone controls only when needed, and concise consent before connecting;
+  - Anam details under Privacy and details, closed, with the full information on Privacy and security;
+  - the local text guide hidden until Type instead;
+  - Voice help as a small, accessible control;
+  - no repeated text or outdated time-limit wording, and no unnecessary scrolling.
+- Essential disclosures, privacy protections and accessibility are kept.
+- Spec: W12 in `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md`.
+- **Screenshots of the pre-call dashboard and the active floating window must be given to the owner before another owner live test is requested.**
+
+**Update, December 13, 2026 (about 8:30 PM): GitHub consolidation and history sanitization. Permanent decisions.**
+
+- **CD-14: GitHub is the single source of truth (permanent).**
+  - The owner approved consolidating all development into `barrin5514-ship-it/Project-Second-Chance`.
+  - `main` holds the latest approved application, and every agent starts new work from an up-to-date baseline.
+  - Completed work is committed, backed up to GitHub and promptly integrated after verification, never left stranded locally.
+  - No force-push. No overwriting or discarding work.
+  - The commit running in the owner's preview on port 5273 is always identified.
+- **CD-15: the repository stays public (permanent).**
+  - The owner decided the repository remains public. Do not change its visibility.
+- **NR-4: owner-path publication, resolved by Option 2 (history sanitization), permanent.**
+  - **The finding:** the publication-history scan found absolute local Windows paths in 7 historical documents (December 2–7). They were only working-folder paths, a browser-cache path, and the *location* of the off-repository fictional demo credentials file. No credentials, keys, private records or database files.
+  - **The fix:** the history was sanitized in a separate repository with `git filter-repo`, which replaced the paths with `%USERPROFILE%`, `%PUBLIC%` and `%USERS%` placeholders. Already-published commits (`868bbb0`, `c399ab6`) keep their hashes, so publishing is a fast-forward with no force-push.
+  - **Preserved:** original commits stay local and unpublished.
+  - **Mapping:** `docs/evidence/HISTORY-SANITIZATION-COMMIT-MAP-2026-12-13.md` maps old to new for every changed commit. Historical evidence text is not edited.
+  - **Still excluded:** commit `19c3e8a` (`.probe-a7/out.txt`, session-cookie marker), the branch `wip/a7-claude-unverified` and three `a7-*-unverified` tags are never published.
+- **Earlier condition, superseded.** The earlier Option 1 condition ("repository remains private") was not met: GitHub reports the repository PUBLIC. Nothing was pushed under Option 1.
+
+**Update, December 13, 2026 (about 9:55 PM): Anam usage for tonight.**
+
+- **CD-16.** The owner authorized Anam overage for the necessary genuine live testing and the commercial recording tonight. Do not delay for repeated balance checks.
 - **Conditions:** prevent unnecessary background usage, duplicate sessions and automatic paid restarts.
-- **How agents apply it:** live sessions start only deliberately, one at a time, by the coordinator for a specific acceptance check or by the owner. Each one is ended explicitly. No automated suite, loop or agent starts a live session.
+- **How agents apply it:**
+  - Live sessions are started only deliberately, one at a time, by the coordinator for a specific acceptance check or by the owner. Each is ended explicitly.
+  - After each one, a read-only provider check confirms zero active sessions where available.
+  - No automated suite, loop or agent starts a live session.
+  - The app's single-attempt registry, cooldown and no-auto-restart behaviour stay in force.
+
+(The integration line had carried a shorter copy of CD-16, added in `995b952`. The original entry above replaces it in the consolidation merge of December 14.)
 
 **Update, December 14, 2026: final Demo Day execution directive (CD-17).**
 
@@ -1124,3 +1194,22 @@ original folder have no dashboard.
 - **Spending.** No new features. No purchases, paid requests, provider activations, external data transmission or extra spending without explicit owner approval.
   - CD-16 covered the night of December 13–14 only. Further live Anam sessions need the owner's go-ahead.
   - Future enhancements are recorded separately.
+
+**Update, December 14, 2026: final consolidation and Myra stability directive (CD-18).**
+
+- **One application, one branch, one URL.** The owner ordered consolidation into a single authoritative `main`. All completed and approved work is preserved, along with historical work and backups, and no unnecessary branches or application copies are created. The repository stays public (CD-15). No credentials or unsafe historical commits are published: the history is sanitized per NR-4, and `19c3e8a` stays excluded.
+- **Myra stability.** For each recurring issue, determine whether it comes from an outdated build, application code, configuration or the provider: unexpected endings (including the 14-second session), microphone consent and cleanup, live video loss, oversized or duplicate portraits, transitions between the dashboard and the floating window, tours, dashboard restoration, urgent help and provider failure recovery. No unauthorized paid requests or automatic paid restarts.
+- **Roles.**
+  - Claude: integration, visual corrections and consolidation.
+  - DeepSeek: Google authentication security, backend corrections and session stability.
+  - Codex: independent verification of the exact final integrated commit.
+- **Publication.** Merge and push to `main` only the verified, owner-approved commit. The presentation app runs from that exact commit. The protected recording copy stays until its replacement is verified and approved.
+- **Targets.**
+  - December 14: corrections and consolidation.
+  - December 15: verification, owner approval and publication to `main`.
+  - December 16: rehearsal and freeze.
+  - December 17: Demo Day.
+- **Owner go-ahead, December 14.** The owner approved these steps:
+  1. Merge the decision-register line (`2f9cee3`) into checkpoint B.
+  2. Sanitize the history.
+  3. Push the clean final branch (not `main`) to GitHub.
