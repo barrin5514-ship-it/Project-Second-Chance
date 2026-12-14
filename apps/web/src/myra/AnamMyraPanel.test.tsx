@@ -433,27 +433,22 @@ describe('UX-1 panel simplification', () => {
     expect(inside.getByText(/synthetic demonstration/i)).toBeInTheDocument();
     expect(inside.getByRole('link', { name: 'Privacy Policy' })).toBeInTheDocument();
     expect(inside.getByText('Your microphone turns on only when you press Turn on microphone; that check stays in your browser. Anam receives your audio only after you tick the box and press Start conversation.')).toBeInTheDocument();
-    expect(inside.getByText('Each live conversation lasts up to 4 minutes 30 seconds.')).toBeInTheDocument();
-    expect(screen.queryByText(/after 4:30/i)).not.toBeInTheDocument();
+    // Owner directive 2026-12-13: no visible or details-section session length.
+    expect(inside.queryByText(/4 minutes 30 seconds|lasts up to/i)).not.toBeInTheDocument();
   });
 
   it('shows each live-call error once, with only its own actions', async () => {
     const cases = [
-      {
-        name: 'AnamAuthError',
-        message: 'Your sign-in has ended. Sign in again to talk with Myra.',
-        actions: ['Sign in', 'Type instead'],
-      },
       {
         name: 'AnamBusyError',
         message: 'A previous call is still closing. Wait a minute, then try again.',
         actions: ['Try again', 'Type instead'],
       },
       {
-        name: 'AnamUsageLimitError',
+        name: 'AnamProviderRefusedError',
         message:
-          'Live calls are not available right now because the minutes for today are used up. You can type instead.',
-        actions: ['Type instead'],
+          "Anam did not accept a new live call right now. The plan's minutes may be used up. You can type instead.",
+        actions: ['Try again', 'Type instead'],
       },
       {
         name: 'AnamUnavailableError',
@@ -851,112 +846,6 @@ describe('AnamMyraPanel live lifecycle', () => {
     }
   });
 
-  // Changed 2026-12-09 (live-Myra session reliability): the cap is now 270 s (4:30), not 150 s.
-  // The 4:00 warning, the server-held cap and the Continue flow are covered in AnamMyraPanel.sessionLimit.test.tsx.
-  it('ends the live session at the 270-second cap', async () => {
-    vi.useFakeTimers();
-    try {
-      render(<AnamMyraPanel />);
-      enableConsentSync();
-      fireEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
-      await act(async () => {
-        await Promise.resolve();
-      });
-      await act(async () => {
-        sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
-      });
-      for (let turn = 0; turn < 9; turn += 1) {
-        await act(async () => {
-          sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ id: `m${turn}`, role: 'user', content: 'still here' }]);
-          await vi.advanceTimersByTimeAsync(29_000);
-        });
-      }
-      expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(10_000);
-      });
-      expect(sdk.client.stopStreaming).toHaveBeenCalled();
-      expect(anam.reportAnamAttempt).toHaveBeenCalledWith({
-        attemptId: GRANT.attemptId,
-        action: 'stop',
-        csrf: GRANT.csrf,
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  // Provisional values chosen 2026-12-07: warn at 45 s of quiet, end at 60 s; end 30 s after the page is hidden.
-  async function goLive(): Promise<void> {
-    render(<AnamMyraPanel />);
-    enableConsentSync();
-    fireEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await act(async () => {
-      sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
-    });
-  }
-  const wait = (seconds: number) =>
-    act(async () => {
-      await vi.advanceTimersByTimeAsync(seconds * 1000);
-    });
-
-  it('warns after a quiet spell and then ends the call to save minutes', async () => {
-    vi.useFakeTimers();
-    try {
-      await goLive();
-      await wait(46);
-      expect(screen.getByRole('button', { name: 'Keep talking' })).toBeInTheDocument();
-      expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
-      await wait(16);
-      expect(sdk.client.stopStreaming).toHaveBeenCalled();
-      expect(screen.getByText(/ended after a minute of quiet/i)).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('keeps the call open when the user asks to keep talking', async () => {
-    vi.useFakeTimers();
-    try {
-      await goLive();
-      await wait(50);
-      fireEvent.click(screen.getByRole('button', { name: 'Keep talking' }));
-      await wait(40);
-      expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
-      expect(screen.queryByRole('button', { name: 'Keep talking' })).not.toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('ends the call shortly after the page is left hidden, but not for a quick glance away', async () => {
-    vi.useFakeTimers();
-    let visibility: DocumentVisibilityState = 'visible';
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
-    const turn = (next: DocumentVisibilityState) =>
-      act(async () => {
-        visibility = next;
-        document.dispatchEvent(new Event('visibilitychange'));
-      });
-    try {
-      await goLive();
-      await turn('hidden');
-      await wait(10);
-      await turn('visible');
-      await wait(25);
-      expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
-      await turn('hidden');
-      await wait(31);
-      expect(sdk.client.stopStreaming).toHaveBeenCalled();
-    } finally {
-      Reflect.deleteProperty(document, 'visibilityState');
-      vi.useRealTimers();
-    }
-  });
-
   it('ends a live call when low-data mode is chosen', async () => {
     const view = render(<AnamMyraPanel />);
     await enableConsent();
@@ -1271,18 +1160,3 @@ describe('AnamMyraPanel live lifecycle', () => {
     expect(screen.queryByRole('heading', { name: /myra is asking to make a change/i })).not.toBeInTheDocument();
     expect(screen.getByText(/cancelled by voice/i)).toBeInTheDocument();
   });});
-
-describe('AnamMyraPanel live minutes limit', () => {
-  it('says the live minutes are used up and opens no call', async () => {
-    anam.requestAnamToken.mockRejectedValueOnce(Object.assign(new Error('limit'), { name: 'AnamUsageLimitError' }));
-    render(<AnamMyraPanel />);
-
-    await enableConsent();
-    await userEvent.click(screen.getByRole('button', { name: 'Start conversation' }));
-
-    expect(
-      await screen.findByText(/Live calls are not available right now because the minutes for today are used up/i),
-    ).toBeInTheDocument();
-    expect(sdk.createClient).not.toHaveBeenCalled();
-  });
-});

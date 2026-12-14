@@ -261,7 +261,9 @@ describe('docked card <-> picture-in-picture transition', () => {
     expect(host).toHaveAttribute('data-layout', 'docked');
     expect(animate).toHaveBeenCalledTimes(2);
     expect(network.mint()).toBe(0);
-    expect(network.fetch).not.toHaveBeenCalled();
+    expect(
+      network.fetch.mock.calls.filter(([input]) => !String(input).endsWith('/api/auth/me')),
+    ).toHaveLength(0);
   });
 
   it('folds an idle docked card to the compact corner control under StrictMode too', async () => {

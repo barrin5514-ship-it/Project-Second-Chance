@@ -6,9 +6,9 @@ import DashboardApp from './DashboardApp';
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 
 const usage = {
-  daily: { usedSeconds: 75, limitSeconds: 900 },
-  monthly: { usedSeconds: 225, limitSeconds: 2700 },
-  sessionCapSeconds: 270,
+  daily: { usedSeconds: 75 },
+  monthly: { usedSeconds: 225 },
+  attempts: 2,
   scope: 'this-application-only',
 };
 let usageStatus = 200;
@@ -63,21 +63,15 @@ describe('dashboard sidebar from the approved mockup', () => {
     expect(within(sidebar()).getByRole('link', { name: 'Document assistance' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('shows the live minutes this app has used', async () => {
+  it('shows the live minutes this app has used, and that the provider plan sets the limits', async () => {
     render(<DashboardApp initialView="settings" />);
 
-    expect(await screen.findByText('Last 24 hours: 1:15 of 15:00')).toBeInTheDocument();
-    expect(screen.getByText('Last 31 days: 3:45 of 45:00')).toBeInTheDocument();
-    expect(screen.getByText(/counts only calls started from this app/i)).toBeInTheDocument();
+    expect(await screen.findByText('Used today: 1:15')).toBeInTheDocument();
+    expect(screen.getByText('Used in the last 31 days: 3:45')).toBeInTheDocument();
+    expect(screen.getByText("Anam's plan sets the limits.")).toBeInTheDocument();
+    expect(screen.queryByText(/of 15:00/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/counts as/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Myra text guide' })).toHaveAttribute('href', '/dashboard/assistant');
-  });
-
-  it('says that every started conversation counts in full', async () => {
-    render(<DashboardApp initialView="settings" />);
-
-    expect(
-      await screen.findByText('Each conversation you start counts as 4:30, even if you end it sooner.'),
-    ).toBeInTheDocument();
   });
 
   it('asks a signed-out visitor to sign in to see the minutes', async () => {
@@ -102,5 +96,14 @@ describe('dashboard sidebar from the approved mockup', () => {
 
     expect(screen.getByRole('link', { name: 'Asistencia con documentos' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Configuración' })).toBeInTheDocument();
+  });
+
+  it('shows the usage card and the provider-limits line in Spanish', async () => {
+    setLanguage('es');
+    render(<DashboardApp initialView="settings" />);
+
+    expect(await screen.findByText('Usado hoy: 1:15')).toBeInTheDocument();
+    expect(screen.getByText('Usado en los últimos 31 días: 3:45')).toBeInTheDocument();
+    expect(screen.getByText('El plan de Anam establece los límites.')).toBeInTheDocument();
   });
 });

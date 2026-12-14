@@ -1,11 +1,12 @@
 /**
- * Live Myra session length and safe, person-started continuation.
+ * Safe, person-started continuation after a live call.
  *
- * Anam's Starter plan ends a conversation at 5 minutes with no warning, so the
- * app ends its own at 4:30 (server-held cap, 270 s) and warns at 4:00. A new
- * conversation is only ever started by the person: consent and Start are both
- * required again, the microphone never starts by itself, and the optional note
- * for Myra is shown first, held only in memory and sent only on a tick.
+ * The provider's own plan now sets the session length; the app never ends a
+ * call for time, silence or a hidden tab. This file keeps the continuation
+ * flow: a new conversation is only ever started by the person, consent and
+ * Start are both required again, the microphone never starts by itself, and
+ * the optional note for Myra is shown first, held only in memory and sent only
+ * on a tick.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -60,7 +61,7 @@ const sdk = vi.hoisted(() => {
   };
 });
 
-const GRANT = { token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', maxSessionSeconds: 270 };
+const GRANT = { token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', providerSessionSeconds: 300 };
 const anam = vi.hoisted(() => ({
   requestAnamToken: vi.fn(),
   reportAnamAttempt: vi.fn(async () => true),
@@ -71,7 +72,7 @@ vi.mock('./anamClient', () => anam);
 
 import AnamMyraPanel from './AnamMyraPanel';
 import { announceSessionChange } from '../session/sessionSignal';
-import { callMayBeOpen, resetCallGuardForTests } from './callGuard';
+import { resetCallGuardForTests } from './callGuard';
 import { resetBrowserSpeechStateForTests } from '../voice/browserSpeech';
 import { resetLanguageForTests, setLanguage } from '../i18n/languageStore';
 import { en } from '../i18n/messages/en';
@@ -163,113 +164,21 @@ async function signInChanges(): Promise<void> {
   });
 }
 
-const warning = () => screen.queryByText(/about 30 seconds left/i);
 const continueButton = () => screen.queryByRole('button', { name: en.live.continueButton });
 const noteBox = () => screen.queryByText(/App note, not spoken by the person/);
 
-/** Lets one conversation run into its limit, ready for the person to decide what next. */
-async function runToLimit(): Promise<void> {
+/** Ends the conversation by the person's own End control, ready to continue. */
+async function endCall(): Promise<void> {
   await goLive();
-  await advance(270);
+  fireEvent.click(screen.getByRole('button', { name: en.live.end }));
+  await act(async () => {
+    await Promise.resolve();
+  });
 }
 
-describe('the 4:30 limit and the 4:00 warning', () => {
-  it('warns at 4:00, not before, then ends the call cleanly at 4:30', async () => {
-    await goLive();
-
-    await advance(239);
-    expect(warning()).toBeNull();
-
-    await advance(1);
-    const notice = warning();
-    expect(notice).not.toBeNull();
-    expect(notice).toHaveAttribute('role', 'status');
-    expect(notice).toHaveAttribute('aria-live', 'polite');
-    expect(notice!.textContent).toMatch(/end by itself/i);
-    expect(notice!.textContent).toMatch(/4:30/);
-    expect(notice!.textContent).toMatch(/Continue with Myra/);
-    expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
-
-    await advance(29);
-    expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
-
-    await advance(1);
-    expect(sdk.client.stopStreaming).toHaveBeenCalledTimes(1);
-    expect(anam.reportAnamAttempt).toHaveBeenCalledWith({ attemptId: 'att_1', action: 'stop', csrf: 'csrf_1' });
-    expect(callMayBeOpen()).toBe(false);
-    expect(screen.getByText(/reached its time limit/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: en.live.mute })).toBeNull();
-    expect(warning()).toBeNull();
-  });
-
-  it('follows the cap the server sent, not a number of its own', async () => {
-    anam.requestAnamToken.mockResolvedValue({ ...GRANT, maxSessionSeconds: 90 });
-    await goLive();
-
-    await advance(59);
-    expect(warning()).toBeNull();
-    await advance(1);
-    expect(warning()).not.toBeNull();
-    await advance(29);
-    expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
-    await advance(1);
-    expect(sdk.client.stopStreaming).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not read the time left out loud every second', async () => {
-    await goLive();
-    await advance(10);
-    const status = document.querySelector('.anam-live-status')!;
-    const before = status.textContent;
-    await advance(5);
-    expect(status.textContent).toBe(before);
-    expect(status.textContent).not.toMatch(/\d:\d\d/);
-    const clock = screen.getByRole('timer');
-    expect(clock).toHaveTextContent(/Time left: 4:\d\d/);
-    expect(clock).not.toHaveAttribute('aria-live', 'polite');
-  });
-
-  it('keeps urgent handling working while the warning is showing', async () => {
-    await goLive();
-    await advance(245);
-    expect(warning()).not.toBeNull();
-
-    await say('u1', 'My husband hits me');
-
-    expect(helpShown).toEqual(['partner-abuse']);
-    expect(sdk.client.muteInputAudio).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(en.live.pausedSpoken)).toBeInTheDocument();
-    expect(warning()).not.toBeNull();
-  });
-
-  it('claims no clean ending, and offers no continuing, when the stop cannot be confirmed', async () => {
-    sdk.client.stopStreaming.mockImplementation(() => new Promise<void>(() => undefined));
-    await goLive();
-    await advance(270);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_001);
-    });
-
-    expect(screen.getByRole('alert')).toHaveTextContent(/may still be closing/i);
-    expect(continueButton()).toBeNull();
-    expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
-  });
-
-  it('speaks the same warning and ending in Spanish', async () => {
-    act(() => setLanguage('es'));
-    render(<AnamMyraPanel />);
-    await startFromIdle(es.live.start, /Acepto una videollamada en vivo/i);
-    await connect();
-    await advance(240);
-    expect(screen.getByText(/unos 30 segundos/i)).toHaveAttribute('role', 'status');
-    await advance(30);
-    expect(screen.getByRole('button', { name: es.live.continueButton })).toBeInTheDocument();
-  });
-});
-
 describe('continuing is always the person\'s own action', () => {
-  it('offers Continue after the time limit but starts nothing by itself', async () => {
-    await runToLimit();
+  it('offers Continue after the person ends the call but starts nothing by itself', async () => {
+    await endCall();
     expect(continueButton()).toBeInTheDocument();
 
     await advance(20 * 60);
@@ -293,7 +202,7 @@ describe('continuing is always the person\'s own action', () => {
   });
 
   it('keeps the microphone off, and Start disabled, until consent is ticked and Start is pressed', async () => {
-    await runToLimit();
+    await endCall();
     fireEvent.click(continueButton()!);
 
     expect(sdk.client.streamToVideoElement).toHaveBeenCalledTimes(1);
@@ -347,19 +256,19 @@ describe('the optional note for Myra', () => {
   const sendBox = () => screen.getByRole('checkbox', { name: en.live.continueSendNote });
 
   it('shows the exact note first, and says Anam receives it', async () => {
-    await runToLimit();
+    await endCall();
     await openNote();
 
     const note = noteBox()!;
     expect(note.textContent).toContain('"Action plan"');
-    expect(note.textContent).toMatch(/time limit/);
+    expect(note.textContent).toMatch(/ended/);
     expect(sendBox()).not.toBeChecked();
     expect(screen.getByText(/Anam receives the note/i)).toBeInTheDocument();
     expect(sdk.client.sendUserMessage).not.toHaveBeenCalled();
   });
 
   it('is not sent unless it is ticked', async () => {
-    await runToLimit();
+    await endCall();
     await openNote();
     anam.requestAnamToken.mockResolvedValue({ ...GRANT, attemptId: 'att_2' });
     await startFromIdle(en.live.startNew);
@@ -370,7 +279,7 @@ describe('the optional note for Myra', () => {
   });
 
   it('is sent once, exactly as shown, only after the new session is ready', async () => {
-    await runToLimit();
+    await endCall();
     await openNote();
     fireEvent.click(sendBox());
     const shown = noteBox()!.textContent;
@@ -399,7 +308,10 @@ describe('the optional note for Myra', () => {
     await startFromIdle();
     await connect();
     await say('u1', 'I need to answer a letter from my landlord');
-    await advance(270);
+    fireEvent.click(screen.getByRole('button', { name: en.live.end }));
+    await act(async () => {
+      await Promise.resolve();
+    });
     await openNote();
 
     expect(noteBox()!.textContent).not.toMatch(/answer a letter/);
@@ -408,7 +320,7 @@ describe('the optional note for Myra', () => {
   });
 
   it('is dropped, not sent, if something urgent comes up before it would be sent', async () => {
-    await runToLimit();
+    await endCall();
     await openNote();
     fireEvent.click(sendBox());
     anam.requestAnamToken.mockResolvedValue({ ...GRANT, attemptId: 'att_2' });
@@ -425,7 +337,7 @@ describe('the optional note for Myra', () => {
   });
 
   it('is dropped when the sign-in changes while it is still being read', async () => {
-    await runToLimit();
+    await endCall();
     await openNote();
     await signInChanges();
     expect(noteBox()).toBeNull();
@@ -434,7 +346,7 @@ describe('the optional note for Myra', () => {
   });
 
   it('is not sent when the sign-in changes after Start but before the session is ready', async () => {
-    await runToLimit();
+    await endCall();
     await openNote();
     fireEvent.click(sendBox());
     anam.requestAnamToken.mockResolvedValue({ ...GRANT, attemptId: 'att_2' });
@@ -450,7 +362,7 @@ describe('the optional note for Myra', () => {
   });
 
   it('is dropped after ten minutes unread', async () => {
-    await runToLimit();
+    await endCall();
     await openNote();
     expect(noteBox()).toBeInTheDocument();
 
@@ -463,7 +375,7 @@ describe('the optional note for Myra', () => {
   });
 
   it('is dropped when the person says no, and again by a new Continue', async () => {
-    await runToLimit();
+    await endCall();
     await openNote();
     fireEvent.click(screen.getByRole('button', { name: en.live.continueCancel }));
     expect(noteBox()).toBeNull();
@@ -472,7 +384,7 @@ describe('the optional note for Myra', () => {
 
   it('is never written to browser storage', async () => {
     const local = vi.spyOn(Storage.prototype, 'setItem');
-    await runToLimit();
+    await endCall();
     await openNote();
     fireEvent.click(sendBox());
     anam.requestAnamToken.mockResolvedValue({ ...GRANT, attemptId: 'att_2' });
@@ -490,7 +402,10 @@ describe('the optional note for Myra', () => {
     render(<AnamMyraPanel />);
     await startFromIdle(es.live.start, /Acepto una videollamada en vivo/i);
     await connect();
-    await advance(270);
+    fireEvent.click(screen.getByRole('button', { name: es.live.end }));
+    await act(async () => {
+      await Promise.resolve();
+    });
     fireEvent.click(screen.getByRole('button', { name: es.live.continueButton }));
 
     expect(screen.getByRole('checkbox', { name: es.live.continueSendNote })).not.toBeChecked();

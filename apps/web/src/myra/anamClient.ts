@@ -1,4 +1,4 @@
-import { normalizeSessionSeconds } from './sessionLimit';
+import { normalizeProviderSessionSeconds } from './providerSession';
 
 const BOOTSTRAP_PATH = '/api/avatar/bootstrap';
 const TOKEN_PATH = '/api/anam/session-token';
@@ -8,8 +8,8 @@ export interface AnamTokenGrant {
   readonly token: string;
   readonly attemptId: string;
   readonly csrf: string;
-  /** Maximum length of this conversation, as decided by the server (fallback 270). */
-  readonly maxSessionSeconds: number;
+  /** The provider's own session length, used only for spoken warnings. */
+  readonly providerSessionSeconds: number;
 }
 
 /** Generic provider/connection error: never contains a key or provider body. */
@@ -20,11 +20,11 @@ export class AnamUnavailableError extends Error {
   }
 }
 
-/** The app's own spending limit refused the call; trying again will not help. */
-export class AnamUsageLimitError extends Error {
+/** Anam refused a new live call (for example, the plan's minutes are used up). */
+export class AnamProviderRefusedError extends Error {
   constructor() {
-    super('Live avatar minutes used up');
-    this.name = 'AnamUsageLimitError';
+    super('Live avatar provider refused the call');
+    this.name = 'AnamProviderRefusedError';
   }
 }
 
@@ -82,11 +82,16 @@ export async function requestAnamToken(fetchImpl: typeof fetch = fetch): Promise
   const mintedBody = await readJson(minted);
   if (minted.status === 401 || minted.status === 403) throw new AnamAuthError();
   if (minted.status === 409) throw new AnamBusyError();
-  if (minted.status === 429 && mintedBody?.['error'] === 'usage-limit') throw new AnamUsageLimitError();
+  if (minted.status === 502 && mintedBody?.['error'] === 'provider-refused') throw new AnamProviderRefusedError();
   const token = typeof mintedBody?.['token'] === 'string' ? mintedBody['token'] : '';
   const attemptId = typeof mintedBody?.['attemptId'] === 'string' ? mintedBody['attemptId'] : '';
   if (!minted.ok || token.length < 20 || attemptId.length === 0) throw new AnamUnavailableError();
-  return { token, attemptId, csrf, maxSessionSeconds: normalizeSessionSeconds(mintedBody?.['maxSessionSeconds']) };
+  return {
+    token,
+    attemptId,
+    csrf,
+    providerSessionSeconds: normalizeProviderSessionSeconds(mintedBody?.['providerSessionSeconds']),
+  };
 }
 
 /**

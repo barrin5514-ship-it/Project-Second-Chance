@@ -26,11 +26,20 @@ describe('sitewide Myra dock', () => {
   });
 
   it('never calls a provider from the sitewide helper', async () => {
-    const fetchSpy = vi.fn();
+    const fetchSpy = vi.fn(
+      async (input: RequestInfo | URL) =>
+        new Response(JSON.stringify({ user: { id: 'u_fictional' } }), {
+          status: 200,
+          headers: { 'X-PSC-Session-Ref': 'abcdefghijklmnop1234' },
+        }),
+    );
     vi.stubGlobal('fetch', fetchSpy);
     render(<MyraSitewideDock />);
     await userEvent.click(screen.getByRole('button', { name: /ask myra/i }));
     expect(screen.getByRole('form', { name: /ask myra a simulated question/i })).toBeInTheDocument();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // Only the passive sign-in check is allowed; nothing contacts Anam or Nuance.
+    expect(
+      fetchSpy.mock.calls.filter(([input]) => String(input) !== '/api/auth/me'),
+    ).toHaveLength(0);
   });
 });

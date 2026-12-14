@@ -612,6 +612,7 @@ const app = createApp({
     available: anamService.available,
     // A live conversation is for a signed-in account only.
     requireSignIn: true,
+    providerSessionSeconds: anamService.providerSessionSeconds,
     mint: (endUserId) => anamService.mint(endUserId),
   },
   ...(anamUsage === null ? {} : { anamUsage }),

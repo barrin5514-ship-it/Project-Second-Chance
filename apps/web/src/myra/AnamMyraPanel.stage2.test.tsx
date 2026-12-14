@@ -545,24 +545,3 @@ describe('the two draft proposals the persona has had since the start', () => {
     expect(screen.getByText('Abrir «Nombre del tribunal» con las palabras de abajo (sin guardar).')).toBeInTheDocument();
   });
 });
-
-describe('the quiet-call limit and the person pressing a button', () => {
-  const wait = (seconds: number) =>
-    act(async () => {
-      await vi.advanceTimersByTimeAsync(seconds * 1000);
-    });
-
-  it.each(['actionConfirm', 'actionCancel'] as const)('counts %s on a card as activity', async (button) => {
-    await goLive();
-    await tool('propose_review_correction', { field: 'court-name', text: WORDS });
-    await wait(40);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: en.live[button] }));
-      await vi.advanceTimersByTimeAsync(200);
-    });
-    await wait(40);
-    expect(sdk.client.stopStreaming).not.toHaveBeenCalled();
-    await wait(25);
-    expect(sdk.client.stopStreaming).toHaveBeenCalled();
-  });
-});

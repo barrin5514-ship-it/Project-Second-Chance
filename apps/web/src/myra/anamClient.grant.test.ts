@@ -1,7 +1,10 @@
-/** The server decides how long a conversation may last; the browser only follows it. */
+/**
+ * Owner directive 2026-12-13: the provider's session length is used for spoken
+ * warnings only. The app never ends a call because of it, and no app-chosen
+ * maximum exists any more.
+ */
 import { describe, expect, it, vi } from 'vitest';
 import { requestAnamToken } from './anamClient';
-import { DEFAULT_SESSION_SECONDS, formatClock, warningLeadSeconds } from './sessionLimit';
 
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const TOKEN = 'st_' + 'a'.repeat(40);
@@ -14,31 +17,22 @@ async function grantWith(extra: Record<string, unknown>) {
   return requestAnamToken(fetchImpl);
 }
 
-describe('session cap in the token grant', () => {
-  it('uses the cap the server sent, including a lowered one', async () => {
-    expect((await grantWith({ maxSessionSeconds: 270 })).maxSessionSeconds).toBe(270);
-    expect((await grantWith({ maxSessionSeconds: 120 })).maxSessionSeconds).toBe(120);
+describe('the provider session length in the token grant', () => {
+  it('uses the value the server sent', async () => {
+    expect((await grantWith({ providerSessionSeconds: 600 })).providerSessionSeconds).toBe(600);
+    expect((await grantWith({ providerSessionSeconds: 180 })).providerSessionSeconds).toBe(180);
   });
 
-  it('falls back to 270 when the server sent nothing usable, and never exceeds 270', async () => {
-    expect(DEFAULT_SESSION_SECONDS).toBe(270);
-    expect((await grantWith({})).maxSessionSeconds).toBe(270);
-    expect((await grantWith({ maxSessionSeconds: 'soon' })).maxSessionSeconds).toBe(270);
-    expect((await grantWith({ maxSessionSeconds: 9999 })).maxSessionSeconds).toBe(270);
-    expect((await grantWith({ maxSessionSeconds: 3 })).maxSessionSeconds).toBe(30);
-  });
-});
-
-describe('session clock helpers', () => {
-  it('formats minutes and seconds', () => {
-    expect(formatClock(270)).toBe('4:30');
-    expect(formatClock(30)).toBe('0:30');
-    expect(formatClock(0)).toBe('0:00');
+  it('falls back to 300 when the server sent nothing usable or a value out of range', async () => {
+    expect((await grantWith({})).providerSessionSeconds).toBe(300);
+    expect((await grantWith({ providerSessionSeconds: 'soon' })).providerSessionSeconds).toBe(300);
+    expect((await grantWith({ providerSessionSeconds: 59 })).providerSessionSeconds).toBe(300);
+    expect((await grantWith({ providerSessionSeconds: 7201 })).providerSessionSeconds).toBe(300);
+    expect((await grantWith({ providerSessionSeconds: 300.5 })).providerSessionSeconds).toBe(300);
   });
 
-  it('warns 30 seconds before the end, less for a short cap', () => {
-    expect(warningLeadSeconds(270)).toBe(30);
-    expect(warningLeadSeconds(60)).toBe(20);
-    expect(warningLeadSeconds(30)).toBe(10);
+  it('has no app-chosen maximum in the grant', async () => {
+    const grant = await grantWith({ providerSessionSeconds: 600 });
+    expect(grant).not.toHaveProperty('maxSessionSeconds');
   });
 });

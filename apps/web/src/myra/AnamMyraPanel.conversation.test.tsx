@@ -254,7 +254,14 @@ describe("Myra's drafting tool against the real draft box", () => {
   ] as FieldView[];
   const box = () => screen.getByRole('textbox', { name: /draft response/i });
 
-  beforeEach(() => vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 }))));
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+    String(input) === '/api/auth/me'
+      ? new Response(JSON.stringify({ user: { id: 'u_fictional' } }), {
+          status: 200,
+          headers: { 'X-PSC-Session-Ref': 'abcdefghijklmnop1234' },
+        })
+      : new Response('{}', { status: 401 }),
+  )));
   afterEach(() => vi.unstubAllGlobals());
 
   async function propose(text: string): Promise<string> {
@@ -400,6 +407,9 @@ describe('steps done outside the app', () => {
             status,
             headers: { 'Content-Type': 'application/json', 'X-PSC-Session-Ref': 'sign-in-1' },
           });
+        // The panel's own sign-in check stays valid; this test signs out only
+        // the action-plan write.
+        if (String(input) === '/api/auth/me') return reply(200, { user: { id: 'u_fictional' } });
         if (!signedIn) return reply(401, {});
         if (String(input) === '/api/auth/csrf') return reply(200, { csrfToken: 'c' });
         if (init?.method === 'PUT') {
@@ -561,7 +571,14 @@ describe('steps done outside the app', () => {
 
 // Owner refinement 6 (2026-12-07): legal support inside the conversation.
 describe('asking for legal help during a live conversation', () => {
-  beforeEach(() => vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 }))));
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+    String(input) === '/api/auth/me'
+      ? new Response(JSON.stringify({ user: { id: 'u_fictional' } }), {
+          status: 200,
+          headers: { 'X-PSC-Session-Ref': 'abcdefghijklmnop1234' },
+        })
+      : new Response('{}', { status: 401 }),
+  )));
   afterEach(() => vi.unstubAllGlobals());
 
   it('shows checked links on screen and tells Myra only to describe those', async () => {

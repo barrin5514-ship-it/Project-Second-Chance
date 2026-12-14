@@ -314,7 +314,17 @@ describe('something urgent typed during a call', () => {
 
 describe('urgent words that are also about a home', () => {
   beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input) === '/api/auth/me'
+          ? new Response(JSON.stringify({ user: { id: 'u_fictional' } }), {
+              status: 200,
+              headers: { 'X-PSC-Session-Ref': 'abcdefghijklmnop1234' },
+            })
+          : new Response('{}', { status: 401 }),
+      ),
+    );
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -391,46 +401,19 @@ describe('urgent words that are also about a home', () => {
   });
 });
 
-/** Owner decision of 2026-12-08: however a call ends, the person is told how to carry on. */
-describe('every end of a call points to the text guide', () => {
+/** Owner decision of 2026-12-08: a manual ending tells the person how to carry on. */
+describe('a manual end of a call points to the text guide', () => {
   const pass = (seconds: number) =>
     act(async () => {
       await vi.advanceTimersByTimeAsync(seconds * 1000);
     });
-  const hidePage = () => {
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
-    document.dispatchEvent(new Event('visibilitychange'));
-  };
-  afterEach(() => {
-    delete (document as unknown as Record<string, unknown>).visibilityState;
-  });
 
-  const endings: [string, () => Promise<void>][] = [
-    ['the End button', async () => {
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: en.live.end }));
-      });
-    }],
-    ['the time limit', async () => {
-      // Typing keeps the call from ending for quiet first. Changed 2026-12-09: the limit is now
-      // 270 s (4:30), not 150 s, so up to eight 40-second steps are allowed (it ends in the seventh).
-      for (let step = 0; step < 8; step += 1) {
-        await pass(40);
-        if (screen.queryByLabelText(en.live.textLabel) === null) return;
-        await act(async () => type('still here'));
-      }
-    }],
-    ['a minute of quiet', () => pass(62)],
-    ['the page being left in the background', async () => {
-      await act(async () => hidePage());
-      await pass(40);
-    }],
-  ];
-
-  it.each(endings)('after %s', async (_name, end) => {
+  it('after the End button', async () => {
     await goLive();
 
-    await end();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: en.live.end }));
+    });
 
     expect(document.querySelector('.anam-live-status')).toHaveTextContent('The text guide below remains available.');
   });
@@ -453,7 +436,7 @@ describe('every end of a call points to the text guide', () => {
   });
 
   it('in Spanish too', () => {
-    for (const message of [es.live.endedQuiet, es.live.endedHidden, es.live.statusStopped, es.live.statusClosing]) {
+    for (const message of [es.live.statusStopped, es.live.statusClosing]) {
       expect(message).toMatch(/La guía de texto de abajo sigue disponible\./);
     }
   });
@@ -503,11 +486,12 @@ describe('a call ended while Myra is minimised', () => {
     expect(status()).toHaveTextContent('The text guide below remains available.');
   });
 
-  it('does so when the call ends on its own too', async () => {
+  it('does so when the call ends from Anam’s side too', async () => {
     await goLiveThenMinimise();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(62_000);
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_WEBRTC_FAILURE');
+      await Promise.resolve();
     });
 
     expect(status()).toBeVisible();

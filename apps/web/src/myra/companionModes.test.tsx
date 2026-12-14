@@ -25,7 +25,12 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
       requests.push(String(input));
-      return new Response('{}', { status: 401 });
+      return String(input) === '/api/auth/me'
+        ? new Response(JSON.stringify({ user: { id: 'u_fictional' } }), {
+            status: 200,
+            headers: { 'X-PSC-Session-Ref': 'abcdefghijklmnop1234' },
+          })
+        : new Response('{}', { status: 401 });
     }),
   );
 });

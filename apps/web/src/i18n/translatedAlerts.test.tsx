@@ -91,9 +91,9 @@ afterEach(() => {
 });
 
 const ES = {
-  signIn: 'Su sesión terminó. Inicie sesión de nuevo para hablar con Myra.',
   busy: 'Una llamada anterior aún se está cerrando. Espere un minuto y vuelva a intentarlo.',
-  signInAction: 'Iniciar sesión',
+  providerRefused:
+    'Anam no aceptó una nueva llamada en vivo ahora. Es posible que se hayan usado los minutos del plan. Puede escribir en su lugar.',
   startFailed: 'El avatar en vivo no se inició. La guía de texto de abajo sigue funcionando.',
   closing:
     'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra sesión en vivo. La guía de texto de abajo sigue disponible.',
@@ -104,8 +104,6 @@ const ES = {
   micFailed: 'Myra no pudo usar su micrófono.',
   sendFailed: 'No se pudo enviar ese texto al avatar en vivo. Inténtelo de nuevo o use la guía de texto de abajo.',
   actionUnavailable: 'Esa acción no estaba disponible en esta página. No se cambió nada.',
-  usageLimit:
-    'Las llamadas en vivo no están disponibles ahora porque se usaron los minutos de hoy. Puede escribir en su lugar.',
 };
 
 async function startLive(startLabel: string, established = true): Promise<ReturnType<typeof userEvent.setup>> {
@@ -131,9 +129,9 @@ describe('live Myra panel alerts in Spanish', () => {
   it('has a Spanish message for every live alert, and the English ones are unchanged', () => {
     expect(es.live.errors).toEqual(ES);
     expect(en.live.errors).toEqual({
-      signIn: 'Your sign-in has ended. Sign in again to talk with Myra.',
       busy: 'A previous call is still closing. Wait a minute, then try again.',
-      signInAction: 'Sign in',
+      providerRefused:
+        "Anam did not accept a new live call right now. The plan's minutes may be used up. You can type instead.",
       startFailed: 'The live avatar did not start. The text guide below still works.',
       closing:
         'The live session may still be closing. Reload the page before starting another live session. The text guide below remains available.',
@@ -142,8 +140,6 @@ describe('live Myra panel alerts in Spanish', () => {
       connectTimeout: 'The live avatar did not connect in time. The text guide below still works.',
       micDenied: 'The microphone is blocked, so the live video cannot start.',
       micFailed: 'Myra could not use your microphone.',
-      usageLimit:
-        'Live calls are not available right now because the minutes for today are used up. You can type instead.',
       sendFailed: 'That text could not be sent to the live avatar. Try again or use the text guide below.',
       actionUnavailable: 'That action was not available on this page. Nothing was changed.',
     });

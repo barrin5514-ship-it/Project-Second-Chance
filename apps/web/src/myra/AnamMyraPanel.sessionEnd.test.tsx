@@ -1,7 +1,9 @@
 /**
- * Owner live test, December 13: the call ended at the app's 4:30 limit with no
- * spoken warning and no clock in the corner window. The SDK is mocked; no
- * provider session is started and no minutes are used.
+ * Owner directive 2026-12-13: Anam decides when a live conversation ends. The
+ * app no longer ends a call at 4:30, for silence or for a hidden tab, so the
+ * tests whose purpose was those endings are gone. What remains here is the
+ * remote-close teardown, the plain provider ending, and token/start safety.
+ * The SDK is mocked; no provider session is started and no minutes are used.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -44,8 +46,13 @@ const sdk = vi.hoisted(() => {
   };
 });
 const anam = vi.hoisted(() => ({
-  requestAnamToken: vi.fn(async () => ({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', maxSessionSeconds: 270 })),
-  reportAnamAttempt: vi.fn(async () => true),
+  requestAnamToken: vi.fn(async () => ({
+    token: 'st_' + 'a'.repeat(40),
+    attemptId: 'att_1',
+    csrf: 'csrf_1',
+    providerSessionSeconds: 300,
+  })),
+  reportAnamAttempt: vi.fn(async (_input: { attemptId: string; action: 'started' | 'stop'; csrf: string }) => true),
 }));
 
 vi.mock('@anam-ai/js-sdk', () => ({ createClient: sdk.createClient, AnamEvent: sdk.AnamEvent }));
@@ -68,9 +75,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function goLive(faceOnly = false): Promise<ReturnType<typeof render>> {
-  const view = render(<AnamMyraPanel faceOnly={faceOnly} />);
-  if (faceOnly) view.rerender(<AnamMyraPanel faceOnly={false} />);
+async function goLive(): Promise<ReturnType<typeof render>> {
+  const view = render(<AnamMyraPanel />);
   fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
   fireEvent.click(screen.getByRole('button', { name: en.live.start }));
   await act(async () => {
@@ -80,40 +86,12 @@ async function goLive(faceOnly = false): Promise<ReturnType<typeof render>> {
     sdk.client.emit(sdk.AnamEvent.CONNECTION_ESTABLISHED);
     sdk.client.emit(sdk.AnamEvent.SESSION_READY);
   });
-  if (faceOnly) view.rerender(<AnamMyraPanel faceOnly />);
   return view;
 }
 
-/** Keeps the call from ending as "quiet" while time passes. */
-async function talkFor(seconds: number): Promise<void> {
-  for (let i = 0; i < seconds; i += 20) {
-    await act(async () => {
-      sdk.client.emit(sdk.AnamEvent.MESSAGE_HISTORY_UPDATED, [{ id: `u${i}`, role: 'user', content: `still here ${i}` }]);
-      await vi.advanceTimersByTimeAsync(Math.min(20, seconds - i) * 1000);
-    });
-  }
-}
-
-const spoken = () => sdk.client.talk.mock.calls.map((call) => String(call[0]));
+const close = () => sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SIGNALLING_CLIENT_CONNECTION_FAILURE', 'synthetic');
 
 describe('the end of a live conversation', () => {
-  it('has Myra say once that about a minute is left, then once more about fifteen seconds before the end', async () => {
-    await goLive();
-    await talkFor(200);
-    expect(spoken()).not.toContain(en.live.spoken.minuteLeft);
-    await talkFor(12);
-    expect(spoken().filter((text) => text === en.live.spoken.minuteLeft)).toHaveLength(1);
-    expect(spoken()).not.toContain(en.live.spoken.finalWarning);
-    await talkFor(44);
-    expect(spoken().filter((text) => text === en.live.spoken.finalWarning)).toHaveLength(1);
-    expect(spoken().filter((text) => text === en.live.spoken.minuteLeft)).toHaveLength(1);
-  });
-
-  it('shows the time left in the small corner window too', async () => {
-    await goLive(true);
-    expect(screen.getByRole('timer')).toBeVisible();
-  });
-
   it('explains a lost connection and never starts another session by itself', async () => {
     await goLive();
     await act(async () => {
@@ -126,30 +104,17 @@ describe('the end of a live conversation', () => {
     expect(sdk.createClient).toHaveBeenCalledTimes(1);
   });
 
-  it('says when Anam ended the call from its side, with Anam’s own reason', async () => {
+  it('shows the plain provider ending when Anam closes the call at its own limit', async () => {
     await goLive();
     await act(async () => {
-      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION', 'session closed by server');
+      sdk.client.emit(
+        sdk.AnamEvent.CONNECTION_CLOSED,
+        'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION',
+        'Usage limit reached for this plan',
+      );
     });
-    expect(screen.getByText(/Anam ended the live conversation from its side\. Anam said: “session closed by server”\./)).toBeInTheDocument();
-  });
-
-  it('calls a provider usage limit a usage limit', async () => {
-    await goLive();
-    await act(async () => {
-      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION', 'Usage limit reached for this plan');
-    });
-    expect(screen.getByText(/because a usage limit was reached/)).toBeInTheDocument();
-    expect(sdk.createClient).toHaveBeenCalledTimes(1);
-  });
-
-  // Codex review of 2a6a2fa: C1 control characters were not removed.
-  it('removes every control character from Anam’s reason', async () => {
-    await goLive();
-    await act(async () => {
-      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION', 'closed\u009bby\u0085the\u0007server');
-    });
-    expect(screen.getByText(/Anam said: “closed by the server”\./)).toBeInTheDocument();
+    expect(screen.getByText(en.live.endedProvider)).toBeInTheDocument();
+    expect(screen.queryByText(/Anam said/)).not.toBeInTheDocument();
   });
 });
 
@@ -190,7 +155,6 @@ describe('a remote close releases the SDK', () => {
       await vi.advanceTimersByTimeAsync(10_001);
     });
     expect(screen.getByRole('alert')).toHaveTextContent(en.live.errors.closing);
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(screen.getByRole('button', { name: en.live.startNew })).toBeDisabled();
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
     sdk.client.stopStreaming.mockImplementation(() => Promise.resolve());
@@ -204,7 +168,7 @@ describe('a remote close releases the SDK', () => {
  */
 describe('a fast double Start', () => {
   it('requests exactly one token', async () => {
-    let resolveToken: ((grant: { token: string; attemptId: string; csrf: string; maxSessionSeconds: number }) => void) | undefined;
+    let resolveToken: ((grant: { token: string; attemptId: string; csrf: string; providerSessionSeconds: number }) => void) | undefined;
     anam.requestAnamToken.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveToken = resolve;
@@ -221,7 +185,7 @@ describe('a fast double Start', () => {
 
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
     await act(async () => {
-      resolveToken?.({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', maxSessionSeconds: 270 });
+      resolveToken?.({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', providerSessionSeconds: 300 });
     });
   });
 });
@@ -235,7 +199,7 @@ describe('a fast double Start', () => {
  */
 describe('a stop while the start token is in flight', () => {
   it('drops the late token, creates no client and reports the attempt stopped', async () => {
-    let resolveToken: ((grant: { token: string; attemptId: string; csrf: string; maxSessionSeconds: number }) => void) | undefined;
+    let resolveToken: ((grant: { token: string; attemptId: string; csrf: string; providerSessionSeconds: number }) => void) | undefined;
     anam.requestAnamToken.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveToken = resolve;
@@ -244,11 +208,14 @@ describe('a stop while the start token is in flight', () => {
     const view = render(<AnamMyraPanel />);
     fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
     fireEvent.click(screen.getByRole('button', { name: en.live.start }));
+    await act(async () => {
+      for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
+    });
     expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
 
     view.rerender(<AnamMyraPanel lowData />);
     await act(async () => {
-      resolveToken?.({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', maxSessionSeconds: 270 });
+      resolveToken?.({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', providerSessionSeconds: 300 });
     });
 
     expect(sdk.createClient).not.toHaveBeenCalled();
@@ -256,55 +223,12 @@ describe('a stop while the start token is in flight', () => {
   });
 });
 
-/**
- * Codex review of 2a6a2fa asked for evidence on failure paths. These describe
- * behaviour the checkpoint already had: they are regression tests written after
- * the code, not test-first evidence.
- */
-describe('failure paths near the end of a call (regression)', () => {
-  it('keeps the clock and the limit when Myra cannot speak a notice (throws at once)', async () => {
-    sdk.client.talk.mockImplementation(() => {
-      throw new Error('not ready');
-    });
-    await goLive();
-    await talkFor(275);
-    expect(screen.getByText(/reached its time limit \(4:30\)/)).toBeInTheDocument();
-    sdk.client.talk.mockReset();
-    sdk.client.talk.mockImplementation(async () => undefined);
-  });
-
-  it('keeps the clock and the limit when speaking a notice fails later', async () => {
-    sdk.client.talk.mockImplementation(() => Promise.reject(new Error('dropped')));
-    await goLive();
-    await talkFor(275);
-    expect(screen.getByText(/reached its time limit \(4:30\)/)).toBeInTheDocument();
-    sdk.client.talk.mockReset();
-    sdk.client.talk.mockImplementation(async () => undefined);
-  });
-
-  it('keeps the clock when speaking a notice never finishes', async () => {
-    sdk.client.talk.mockImplementation(() => new Promise<void>(() => undefined));
-    await goLive();
-    await talkFor(275);
-    expect(screen.getByText(/reached its time limit \(4:30\)/)).toBeInTheDocument();
-    sdk.client.talk.mockReset();
-    sdk.client.talk.mockImplementation(async () => undefined);
-  });
-
-  it('quotes at most 120 characters of Anam’s reason', async () => {
-    await goLive();
-    await act(async () => {
-      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION', 'b'.repeat(200));
-    });
-    expect(screen.getByText(new RegExp('“' + 'b'.repeat(120) + '”'))).toBeInTheDocument();
-    expect(screen.queryByText(new RegExp('b'.repeat(121)))).not.toBeInTheDocument();
-  });
-
+describe('an unexpected ending never starts another token', () => {
   it.each([
     ['CONNECTION_CLOSED_CODE_WEBRTC_FAILURE', 'ice failed'],
     ['CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION', 'usage limit'],
     ['CONNECTION_CLOSED_CODE_SIGNALLING_CLIENT_CONNECTION_FAILURE', ''],
-  ])('asks for no new token after an unexpected %s ending', async (code, reason) => {
+  ])('after %s', async (code, reason) => {
     anam.requestAnamToken.mockClear();
     await goLive();
     await act(async () => {

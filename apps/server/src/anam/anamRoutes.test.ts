@@ -63,6 +63,8 @@ function harness(options: {
   auth?: boolean;
   /** A stale object from the removed allowance wiring; createApp must ignore it. */
   staleAllowance?: StaleAllowance;
+  /** The provider's own session length, used by the browser for warnings only. */
+  providerSessionSeconds?: number;
   accountLifecycle?: Parameters<typeof createApp>[0]['accountLifecycle'];
 } = {}): ReturnType<typeof createApp> & {
   testClock: { advance(ms: number): void };
@@ -89,6 +91,7 @@ function harness(options: {
   const anam = {
     available: options.available ?? true,
     ...(options.requireSignIn === true ? { requireSignIn: true } : {}),
+    ...(options.providerSessionSeconds === undefined ? {} : { providerSessionSeconds: options.providerSessionSeconds }),
     ...(options.staleAllowance === undefined ? {} : { allowance: options.staleAllowance }),
     mint: options.mint ?? (async () => ({ ok: true, token: FAKE_TOKEN })),
   } as NonNullable<Parameters<typeof createApp>[0]['anam']> & { allowance?: StaleAllowance };
@@ -192,12 +195,21 @@ describe('POST /api/anam/session-token', () => {
     expect(first.status).toBe(200);
     expect(first.body.token).toBe(FAKE_TOKEN);
     expect(first.body.attemptId).toMatch(/^att_/);
-    expect(Object.keys(first.body).sort()).toEqual(['attemptId', 'token']);
+    expect(Object.keys(first.body).sort()).toEqual(['attemptId', 'providerSessionSeconds', 'token']);
     expect(first.body).not.toHaveProperty('maxSessionSeconds');
+    expect(first.body.providerSessionSeconds).toBe(300);
     expect(first.headers['cache-control']).toBe('no-store');
 
     const second = await post(app, auth, { attemptId: first.body.attemptId });
     expect(second.status).toBe(409);
+  });
+
+  it('returns the configured provider session length for warnings only', async () => {
+    const app = harness({ providerSessionSeconds: 600 });
+    const res = await post(app, await bootstrap(app), {});
+    expect(res.status).toBe(200);
+    expect(res.body.providerSessionSeconds).toBe(600);
+    expect(res.body).not.toHaveProperty('maxSessionSeconds');
   });
 
   it('still starts after more than the old daily and monthly totals are already recorded', async () => {

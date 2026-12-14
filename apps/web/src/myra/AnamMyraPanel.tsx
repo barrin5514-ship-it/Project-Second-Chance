@@ -45,7 +45,12 @@ import { callMayBeOpen, markCallUnconfirmed } from './callGuard';
 import { MAX_CAPTION_TEXT, mergeCaptions, typedCaption, type Caption } from './liveCaptions';
 import { format, useI18n } from '../i18n/useI18n';
 import type { Messages } from '../i18n/messages/en';
-import { DEFAULT_SESSION_SECONDS, formatClock, normalizeSessionSeconds, warningLeadSeconds } from './sessionLimit';
+import {
+  FINAL_WARNING_BEFORE_SECONDS,
+  MINUTE_WARNING_BEFORE_SECONDS,
+  normalizeProviderSessionSeconds,
+} from './providerSession';
+import { checkSignIn } from './signInCheck';
 import { useContinuity } from './useContinuity';
 import ContinueWithMyra from './ContinueWithMyra';
 import './anamTheme.css';
@@ -76,24 +81,20 @@ const STARTUP_TIMEOUT_MS = 25_000;
 const STOP_TIMEOUT_MS = 10_000;
 /** How long a panel that is going away waits for a pending start before it stops waiting. */
 const UNMOUNT_STARTUP_BOUND_MS = 30_000;
-// Provisional values (2026-12-07), chosen to protect the monthly minutes.
-const QUIET_WARN_MS = 45_000;
 
 /** A verified microphone that is still live; a stopped one cannot start a call. */
 function isLiveStream(stream: MediaStream | null): stream is MediaStream {
   return stream !== null && stream.getAudioTracks().some((track) => track.readyState === 'live');
 }
 
-/** A time notice Myra says herself; if it cannot be said, the call and its clock carry on. */
+/** A time notice Myra says herself; if it cannot be said, the call carries on. */
 function sayNearEnd(client: AnamClient, text: string): void {
   try {
     void Promise.resolve(client.talk(text)).catch(() => undefined);
   } catch {
-    // The written notice and the clock still show the time.
+    // The written notice still shows the provider's warning.
   }
 }
-const QUIET_END_MS = 60_000;
-const HIDDEN_END_MS = 30_000;
 /** Myra greets when the engine reports ready, or after this long if it never does. */
 const GREETING_FALLBACK_MS = 4_000;
 /** What Myra is told about the app language. Context only: it does not make her speak. */
@@ -158,9 +159,10 @@ const PAGE_NAMES_ES: Record<string, string> = {
 /**
  * Live Myra avatar panel. It does not start, connect or use the microphone
  * until the user explicitly presses Start. The API key stays on the server;
- * this component only receives a short-lived token. Free-tier limits are
- * respected by a server-held 4:30 cap (270 s), single session and no automatic session-start
- * retries. The SDK may restore a dropped WebRTC transport inside the same
+ * this component only receives a short-lived token. The provider's own plan
+ * decides session length and availability; the app never ends a call for time,
+ * silence or a hidden tab. It warns before the provider's length and leaves the
+ * ending to Anam. The SDK may restore a dropped WebRTC transport inside the same
  * session; that does not mint another token or start another billable session.
  */
 export default function AnamMyraPanel({
@@ -205,17 +207,22 @@ export default function AnamMyraPanel({
   const micStreamRef = useRef<MediaStream | null>(null);
   micStreamRef.current = mic.heard && isLiveStream(mic.stream) ? mic.stream : null;
   const [phase, setPhase] = useState<Phase>('idle');
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  /** Sign-in detection: unknown until /api/auth/me answers. */
+  const [signIn, setSignIn] = useState<'checking' | 'signed-in' | 'signed-out'>('checking');
   const [error, setError] = useState<LiveError | null>(null);
   /** The browser's own words for a microphone failure, shown beside micFailed. */
   const [micDetail, setMicDetail] = useState<string | null>(null);
   /** The microphone help under a blocked error is opened only on request. */
   const [micHelpOpen, setMicHelpOpen] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [remaining, setRemaining] = useState(DEFAULT_SESSION_SECONDS);
-  /** This conversation's length, as the server granted it. */
-  const [limitSeconds, setLimitSeconds] = useState(DEFAULT_SESSION_SECONDS);
-  /** Set once, about 30 s before the end; it is a single notice, not a countdown. */
-  const [timeWarning, setTimeWarning] = useState(false);
+  /** Set once by each natural warning before Anam's own session length; never a countdown. */
+  const [nearEndNotice, setNearEndNotice] = useState<'minuteLeft' | 'finalWarning' | null>(null);
+  /** The SDK's SERVER_WARNING, kept for diagnosis only; no UI text. */
+  const [serverWarning, setServerWarning] = useState<string | null>(null);
+  /** A 401 during a call: the call continues and the person is told to sign in afterwards. */
+  const [keepAliveNotice, setKeepAliveNotice] = useState(false);
   const [text, setText] = useState('');
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [consented, setConsented] = useState(false);
@@ -257,27 +264,22 @@ export default function AnamMyraPanel({
   // What Myra says near the end, in the language chosen when she says it.
   const spokenRef = useRef(t.live.spoken);
   spokenRef.current = t.live.spoken;
-  const [providerReason, setProviderReason] = useState<string | null>(null);
   const [askForWords, setAskForWords] = useState(false);
   const clientRef = useRef<AnamClient | null>(null);
   const attemptRef = useRef<{ id: string; csrf: string } | null>(null);
   const toolUnregisterRef = useRef<Array<() => void>>([]);
   const toolActionGenerationRef = useRef(0);
-  const sessionTimerRef = useRef<number | null>(null);
   const startupTimerRef = useRef<number | null>(null);
   const startupPromiseRef = useRef<Promise<void> | null>(null);
+  const warningTimersRef = useRef<number[]>([]);
   const teardownRef = useRef<SharedTeardown | null>(null);
   /** A stop is reported at most once per attempt, whichever path completes first. */
   const reportedStopsRef = useRef<Set<string>>(new Set());
   /** A start that has not settled yet; a second click must not mint a second token. */
   const startingRef = useRef(false);
-  const lastActivityRef = useRef(0);
-  const [quiet, setQuiet] = useState(false);
-  const [endedBy, setEndedBy] = useState<'quiet' | 'hidden' | 'limit' | 'connection' | 'provider' | 'usage' | null>(null);
-  const noteActivity = useCallback(() => {
-    lastActivityRef.current = Date.now();
-    setQuiet(false);
-  }, []);
+  const [endedBy, setEndedBy] = useState<'connection' | 'provider' | null>(null);
+  /** The provider's limits decide length and activity; no local ending depends on this. */
+  const noteActivity = useCallback(() => undefined, []);
   /** The optional note for a new conversation: in memory only, see useContinuity. */
   const continuity = useContinuity({
     phase,
@@ -306,6 +308,7 @@ export default function AnamMyraPanel({
   // point, so no later stop can confirm teardown; only a reload clears it.
   const teardownUnconfirmedRef = useRef(false);
   const generationRef = useRef(0);
+  const signInRequestRef = useRef(0);
   const mountedRef = useRef(true);
   /** Phase 2 assistance: the person's switch (off by default), the pointing outline and the verifying executor. */
   const { assist, granted: assistGranted, pointing, workflow, workflowEnded } = useMyraAssist(() => phaseRef.current === 'live');
@@ -327,10 +330,8 @@ export default function AnamMyraPanel({
   }, [cardWaiting, tourState.phase, tour]);
 
   const clearTimers = useCallback(() => {
-    if (sessionTimerRef.current !== null) {
-      window.clearInterval(sessionTimerRef.current);
-      sessionTimerRef.current = null;
-    }
+    for (const timer of warningTimersRef.current) window.clearTimeout(timer);
+    warningTimersRef.current = [];
     if (startupTimerRef.current !== null) {
       window.clearTimeout(startupTimerRef.current);
       startupTimerRef.current = null;
@@ -614,6 +615,67 @@ export default function AnamMyraPanel({
     }
   }, [microphoneMayBeOpen]);
 
+  /**
+   * Sign-in detection (owner directive 2026-12-13). The background check is
+   * marked passive so it cannot extend the session; a check during a call is
+   * never allowed to switch the panel away from the live conversation.
+   */
+  const requestSignInCheck = useCallback(async (passive: boolean): Promise<void> => {
+    const request = ++signInRequestRef.current;
+    try {
+      const signedIn = await checkSignIn({ passive });
+      if (request !== signInRequestRef.current) return;
+      const now = phaseRef.current;
+      if (!signedIn && (now === 'connecting' || now === 'live' || now === 'stopping')) return;
+      setSignIn(signedIn ? 'signed-in' : 'signed-out');
+    } catch {
+      // An inconclusive check is not proof of sign-out; keep the current state.
+    }
+  }, []);
+
+  // Check when the panel appears, and again when the tab becomes visible.
+  useEffect(() => {
+    void requestSignInCheck(true);
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'visible') void requestSignInCheck(true);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [requestSignInCheck]);
+
+  // A sign-in change (this tab or another) also re-checks, so the signed-out
+  // state appears without waiting for the next Start or focus.
+  useEffect(
+    () =>
+      subscribeSessionChange(() => {
+        void requestSignInCheck(false);
+      }),
+    [requestSignInCheck],
+  );
+
+  // Expanding Myra's face into the full panel is another appearance.
+  const wasFaceOnlyRef = useRef(faceOnly);
+  useEffect(() => {
+    if (wasFaceOnlyRef.current && !faceOnly) void requestSignInCheck(true);
+    wasFaceOnlyRef.current = faceOnly;
+  }, [faceOnly, requestSignInCheck]);
+
+  // While a conversation is connecting or live, a non-passive check every five
+  // minutes keeps an idle-rolling session alive. A 401 never ends the call; it
+  // only shows the notice, and the keep-alive stops when the call ends.
+  useEffect(() => {
+    if (phase !== 'connecting' && phase !== 'live') return undefined;
+    const timer = window.setInterval(() => {
+      void checkSignIn({ passive: false }).then(
+        (signedIn) => {
+          if (!signedIn) setKeepAliveNotice(true);
+        },
+        () => undefined,
+      );
+    }, 5 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [phase]);
+
   const active = guardHeld || phase === 'connecting' || phase === 'live' || phase === 'stopping';
   useEffect(() => {
     onActiveChange?.(active);
@@ -688,40 +750,56 @@ export default function AnamMyraPanel({
 
     const generation = generationRef.current + 1;
     generationRef.current = generation;
-    setPhase('connecting');
-    setError(null);
-    setMicDetail(null);
-    setMuted(false);
-    setCaptions([]);
-    setShowConversation(false);
-    setShowTyping(false);
-    historyRef.current = [];
-    processedVoiceRef.current = new Map();
-    offeredMessagesRef.current = new Set();
-    typedHandledRef.current = [];
-    setUrgent(null);
-    urgentHeardRef.current = new Set();
-    setResourceTopics([]);
-    greetedRef.current = false;
-    setSessionReady(false);
-    setAskForWords(false);
-    streamedRef.current = new Map();
-    setRemaining(DEFAULT_SESSION_SECONDS);
-    setLimitSeconds(DEFAULT_SESSION_SECONDS);
-    setTimeWarning(false);
-    setQuiet(false);
-    setEndedBy(null);
-    setProviderReason(null);
-    // A ticked note now waits for the new session to be ready; nothing is sent yet.
-    continuity.takeForStart();
-
-    startupTimerRef.current = window.setTimeout(() => {
-      if (generation !== generationRef.current) return;
-      void stopInternal('error', 'connectTimeout');
-    }, STARTUP_TIMEOUT_MS);
-
     startingRef.current = true;
     try {
+      // Checked immediately before the token request: a sign-in that expired
+      // while the panel sat open must show the sign-in state, with no token.
+      let signedInNow = true;
+      try {
+        signedInNow = await checkSignIn();
+      } catch {
+        // A failed check is not proof of sign-out; the token route still decides.
+        signedInNow = true;
+      }
+      if (generation !== generationRef.current || !mountedRef.current) return;
+      if (!signedInNow) {
+        setSignIn('signed-out');
+        setError(null);
+        setPhase('idle');
+        return;
+      }
+      setSignIn('signed-in');
+
+      setPhase('connecting');
+      setError(null);
+      setMicDetail(null);
+      setMuted(false);
+      setCaptions([]);
+      setShowConversation(false);
+      setShowTyping(false);
+      historyRef.current = [];
+      processedVoiceRef.current = new Map();
+      offeredMessagesRef.current = new Set();
+      typedHandledRef.current = [];
+      setUrgent(null);
+      urgentHeardRef.current = new Set();
+      setResourceTopics([]);
+      greetedRef.current = false;
+      setSessionReady(false);
+      setAskForWords(false);
+      streamedRef.current = new Map();
+      setEndedBy(null);
+      setNearEndNotice(null);
+      setKeepAliveNotice(false);
+      setServerWarning(null);
+      // A ticked note now waits for the new session to be ready; nothing is sent yet.
+      continuity.takeForStart();
+
+      startupTimerRef.current = window.setTimeout(() => {
+        if (generation !== generationRef.current) return;
+        void stopInternal('error', 'connectTimeout');
+      }, STARTUP_TIMEOUT_MS);
+
       const grant = await requestAnamToken();
       if (generation !== generationRef.current || !mountedRef.current) {
         // The user closed/stopped while the token was in flight. Never create a
@@ -731,10 +809,9 @@ export default function AnamMyraPanel({
       }
       attemptRef.current = { id: grant.attemptId, csrf: grant.csrf };
       // The server decides how long this conversation may last.
-      const capSeconds = normalizeSessionSeconds(grant.maxSessionSeconds);
-      setLimitSeconds(capSeconds);
-      setRemaining(capSeconds);
-      const warnAtSeconds = warningLeadSeconds(capSeconds);
+      // Anam's own plan sets the session length. The app uses it only to time
+      // Myra's natural warnings; it never ends a conversation because of it.
+      const providerSeconds = normalizeProviderSessionSeconds(grant.providerSessionSeconds);
       const client = createClient(grant.token, {
         // Session-start HTTP retry is disabled. Transport reconnection by the
         // SDK stays inside the same already-started session; it does not mint a
@@ -882,36 +959,39 @@ export default function AnamMyraPanel({
         startupPromiseRef.current = null;
         setPhase('live');
         void reportAnamAttempt({ attemptId: grant.attemptId, action: 'started', csrf: grant.csrf });
-        const deadline = Date.now() + capSeconds * 1000;
-        let saidMinuteLeft = false;
-        let saidFinalWarning = false;
-        lastActivityRef.current = Date.now();
-        sessionTimerRef.current = window.setInterval(() => {
-          const silence = Date.now() - lastActivityRef.current;
-          if (silence >= QUIET_END_MS) {
-            if (mountedRef.current) setEndedBy('quiet');
-            void stopInternal('stopped');
-            return;
-          }
-          if (mountedRef.current) setQuiet(silence >= QUIET_WARN_MS);
-          const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-          if (mountedRef.current) setRemaining(seconds);
-          if (mountedRef.current && seconds <= warnAtSeconds) setTimeWarning(true);
-          // Myra says it herself, once each: about a minute left, then about fifteen seconds.
-          if (!saidMinuteLeft && capSeconds > 90 && seconds <= 60 && seconds > 15) {
-            saidMinuteLeft = true;
-            sayNearEnd(client, spokenRef.current.minuteLeft);
-          }
-          if (!saidFinalWarning && capSeconds > 30 && seconds <= 15 && seconds > 0) {
-            saidFinalWarning = true;
-            sayNearEnd(client, spokenRef.current.finalWarning);
-          }
-          if (seconds <= 0) {
-            if (mountedRef.current) setEndedBy('limit');
-            void stopInternal('stopped');
-          }
-        }, 1000);
+        // Owner directive 2026-12-13: natural spoken warnings 60 s and 15 s
+        // before Anam's own session length. There is no countdown and the app
+        // never ends the call; Anam decides when the session expires.
+        const warnBefore = (secondsBefore: number, kind: 'minuteLeft' | 'finalWarning'): void => {
+          const delay = Math.max(0, (providerSeconds - secondsBefore) * 1000);
+          const timer = window.setTimeout(() => {
+            if (generation !== generationRef.current || !mountedRef.current) return;
+            setNearEndNotice(kind);
+            sayNearEnd(client, spokenRef.current[kind]);
+          }, delay);
+          warningTimersRef.current.push(timer);
+        };
+        if (providerSeconds > MINUTE_WARNING_BEFORE_SECONDS) {
+          warnBefore(MINUTE_WARNING_BEFORE_SECONDS, 'minuteLeft');
+        }
+        if (providerSeconds > FINAL_WARNING_BEFORE_SECONDS) {
+          warnBefore(FINAL_WARNING_BEFORE_SECONDS, 'finalWarning');
+        }
       });
+      if (AnamEvent.SESSION_READY !== undefined) {
+        client.addListener(AnamEvent.SESSION_READY, () => {
+          if (generation !== generationRef.current || !mountedRef.current) return;
+          setSessionReady(true);
+        });
+      }
+      // The SDK's own warning is kept for diagnosis only: no UI text, and it is
+      // never sent to, or logged on, the server.
+      if (AnamEvent.SERVER_WARNING !== undefined) {
+        client.addListener(AnamEvent.SERVER_WARNING, (warning?: unknown) => {
+          if (generation !== generationRef.current) return;
+          setServerWarning(typeof warning === 'string' ? warning.slice(0, 200) : 'server-warning');
+        });
+      }
       if (AnamEvent.SESSION_READY !== undefined) {
         client.addListener(AnamEvent.SESSION_READY, () => {
           if (generation !== generationRef.current || !mountedRef.current) return;
@@ -925,9 +1005,11 @@ export default function AnamMyraPanel({
         const why = String(code ?? '');
         console.warn('Live Myra connection closed:', why || '(no code)', said);
         if (mountedRef.current) {
-          setProviderReason(said.length > 0 ? said : null);
           if (/WEBRTC_FAILURE|SIGNALLING_CLIENT_CONNECTION_FAILURE/.test(why)) setEndedBy('connection');
-          else if (/SERVER_CLOSED_CONNECTION/.test(why)) setEndedBy(/usage|quota|credit|minutes|billing|limit/i.test(said) ? 'usage' : 'provider');
+          else if (/SERVER_CLOSED_CONNECTION/.test(why)) setEndedBy('provider');
+          // Anam closed at its own plan limit (or for another provider reason):
+          // the plain ending message does not guess why.
+          setNearEndNotice(null);
         }
         generationRef.current += 1;
         toolActionGenerationRef.current += 1;
@@ -1061,15 +1143,26 @@ export default function AnamMyraPanel({
     } catch (caught) {
       if (generation === generationRef.current) {
         const name = (caught as { name?: unknown } | null)?.name;
-        const failure: LiveError =
-          name === 'AnamAuthError'
-            ? 'signIn'
-            : name === 'AnamBusyError'
-              ? 'busy'
-              : name === 'AnamUsageLimitError'
-                ? 'usageLimit'
-                : 'unavailable';
-        await stopInternal('error', failure);
+        if (name === 'AnamAuthError') {
+          // A 401 from the token route is the same signed-out state, never a
+          // generic error and never a token retry loop.
+          setSignIn('signed-out');
+          setError(null);
+          setConsented(false);
+          setPhase('idle');
+        } else if (name === 'AnamProviderRefusedError') {
+          // No session was made, so the person's explicit consent for a retry
+          // stands and Try again works in one press.
+          clearTimers();
+          if (mountedRef.current) {
+            setGuardHeld(false);
+            setError('providerRefused');
+            setPhase('error');
+          }
+        } else {
+          const failure: LiveError = name === 'AnamBusyError' ? 'busy' : 'unavailable';
+          await stopInternal('error', failure);
+        }
       }
     } finally {
       startingRef.current = false;
@@ -1136,8 +1229,6 @@ export default function AnamMyraPanel({
     // A call that would not close may still hold the microphone.
     if (guardHeldRef.current) setUrgent({ how: 'typed', concern });
   }
-  const phaseRef = useRef(phase);
-  phaseRef.current = phase;
   const writtenConcernRef = useRef(onWrittenConcern);
   writtenConcernRef.current = onWrittenConcern;
   useEffect(() => subscribeWrittenConcern((concern) => writtenConcernRef.current(concern)), []);
@@ -1357,25 +1448,6 @@ export default function AnamMyraPanel({
     window.addEventListener('pagehide', onPageHide);
     return () => window.removeEventListener('pagehide', onPageHide);
   }, [reportStopOnce, stopInternal]);
-
-  // A call left in a background tab is still billed, so it is ended.
-  useEffect(() => {
-    if (phase !== 'live') return undefined;
-    let timer: number | undefined;
-    const onVisibility = () => {
-      window.clearTimeout(timer);
-      if (document.visibilityState !== 'hidden') return;
-      timer = window.setTimeout(() => {
-        setEndedBy('hidden');
-        void stopInternal('stopped');
-      }, HIDDEN_END_MS);
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [phase, stopInternal]);
 
   useEffect(() => {
     if (lowData && (phase === 'connecting' || phase === 'live')) void stopInternal('stopped');
@@ -1663,7 +1735,12 @@ export default function AnamMyraPanel({
 
   const micMissing = !mic.heard || !isLiveStream(mic.stream);
   const startHint =
-    phase === 'live' || phase === 'connecting' || phase === 'stopping' || phase === 'error' || guardHeld
+    signIn === 'signed-out' ||
+    phase === 'live' ||
+    phase === 'connecting' ||
+    phase === 'stopping' ||
+    phase === 'error' ||
+    guardHeld
       ? null
       : micMissing
         ? t.live.startHintMic
@@ -1674,37 +1751,38 @@ export default function AnamMyraPanel({
   const listenText = [t.live.panelIntro, t.live.consent, t.live.urgentBefore].join(' ');
   const listenBlocked = phase === 'connecting' || phase === 'live' || phase === 'stopping' || guardHeld;
 
-  const errorKind: 'signIn' | 'busy' | 'usage' | 'mic' | 'closing' | 'other' | 'unavailable' | null =
+  const errorKind: 'providerRefused' | 'busy' | 'mic' | 'closing' | 'other' | 'unavailable' | null =
     error === null
       ? null
-      : error === 'signIn'
-        ? 'signIn'
+      : error === 'providerRefused'
+        ? 'providerRefused'
         : error === 'busy'
           ? 'busy'
-          : error === 'usageLimit'
-            ? 'usage'
-            : error === 'micDenied' || error === 'micFailed'
-              ? 'mic'
-              : guardHeld || error === 'closing' || error === 'previousClosing'
-                ? 'closing'
-                : error === 'sendFailed' || error === 'actionUnavailable'
-                  ? 'other'
-                  : 'unavailable';
+          : error === 'micDenied' || error === 'micFailed'
+            ? 'mic'
+            : guardHeld || error === 'closing' || error === 'previousClosing'
+              ? 'closing'
+              : error === 'sendFailed' || error === 'actionUnavailable'
+                ? 'other'
+                : 'unavailable';
   const errorMessage =
     error === null || errorKind === null
       ? ''
-      : errorKind === 'usage'
-        ? t.live.errors.usageLimit
-        : errorKind === 'signIn'
-          ? t.live.errors.signIn
-          : errorKind === 'busy'
-            ? t.live.errors.busy
-            : errorKind === 'unavailable'
-              ? t.live.errors.unavailable
-              : t.live.errors[error];
+      : errorKind === 'providerRefused'
+        ? t.live.errors.providerRefused
+        : errorKind === 'busy'
+          ? t.live.errors.busy
+          : errorKind === 'unavailable'
+            ? t.live.errors.unavailable
+            : t.live.errors[error];
 
   return (
-    <section className="anam-live" aria-label={t.live.regionLabel} data-anam-phase={phase}>
+    <section
+      className="anam-live"
+      aria-label={t.live.regionLabel}
+      data-anam-phase={phase}
+      data-server-warning={serverWarning === null ? undefined : 'recorded'}
+    >
       {/* Myra comes first: her approved portrait or live video is the welcome. */}
       <div className="anam-live-stage" hidden={lowData && !faceOnly}>
         <video
@@ -1746,7 +1824,7 @@ export default function AnamMyraPanel({
         ) : null}
       </div>
 
-      {!faceOnly && !lowData ? (
+      {!faceOnly && !lowData && signIn !== 'signed-out' ? (
         <div className="anam-live-intro-row">
           <p className="anam-live-intro">{t.live.panelIntro}</p>
           {speech.supported ? (
@@ -1768,13 +1846,33 @@ export default function AnamMyraPanel({
       {/* Consent sits with the disclosure it answers, so the gate and Start are in
           view before the longer provider details; nothing starts without both. */}
       <div className="anam-live-gate">
-        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' && phase !== 'error' ? (
+        {signIn === 'signed-out' ? (
+          // Owner directive 2026-12-13: a signed-out visitor sees only how to
+          // sign in or type. No microphone step, consent or Start is rendered.
+          <div className="anam-live-signed-out">
+            <p>{t.live.signedOut}</p>
+            <div className="anam-live-primary-actions">
+              <a className="anam-live-start" href="/account?next=dashboard">
+                {t.live.signIn}
+              </a>
+              <button type="button" className="button-secondary anam-live-type-instead" onClick={openTextGuide}>
+                {t.live.typeInstead}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {signIn !== 'signed-out' &&
+        phase !== 'live' &&
+        phase !== 'connecting' &&
+        phase !== 'stopping' &&
+        phase !== 'error' ? (
           <div hidden={faceOnly || lowData}>
             <MicrophoneSetup check={mic} />
           </div>
         ) : null}
 
-        {phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
+        {signIn !== 'signed-out' && phase !== 'live' && phase !== 'connecting' && phase !== 'stopping' ? (
           <div className="anam-live-consent-block" hidden={faceOnly || lowData}>
             <div className="anam-live-consent">
               <input
@@ -1819,7 +1917,7 @@ export default function AnamMyraPanel({
               {t.live.end}
             </button>
           </div>
-        ) : (
+        ) : signIn === 'signed-out' ? null : (
           <div className="anam-live-primary-actions" hidden={faceOnly || lowData}>
             <div className="anam-live-start-wrap">
               <button
@@ -1856,26 +1954,20 @@ export default function AnamMyraPanel({
           </div>
         )}
 
-        <p className="anam-live-status" role="status" aria-live="polite" hidden={faceOnly || (lowData && phase === 'idle')}>
-          {phase === 'idle' && t.live.statusIdle}
-          {phase === 'connecting' && t.live.statusConnecting}
-          {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn })}
-          {phase === 'stopping' && t.live.statusStopping}
-          {phase === 'stopped' &&
-            (endedBy === 'quiet'
-              ? t.live.endedQuiet
-              : endedBy === 'hidden'
-                ? t.live.endedHidden
-                : endedBy === 'limit'
-                  ? format(t.live.endedLimit, { limit: formatClock(limitSeconds) })
-                  : endedBy === 'connection'
-                    ? t.live.endedConnection
-                    : endedBy === 'provider' || endedBy === 'usage'
-                      ? format(endedBy === 'usage' ? t.live.endedUsage : t.live.endedProvider, {
-                          reason: providerReason === null ? '' : format(t.live.providerSaid, { reason: providerReason }),
-                        })
-                      : t.live.statusStopped)}
-        </p>
+        {signIn !== 'signed-out' ? (
+          <p className="anam-live-status" role="status" aria-live="polite" hidden={faceOnly || (lowData && phase === 'idle')}>
+            {phase === 'idle' && t.live.statusIdle}
+            {phase === 'connecting' && t.live.statusConnecting}
+            {phase === 'live' && format(t.live.statusLive, { mic: muted ? t.live.micMuted : t.live.micOn })}
+            {phase === 'stopping' && t.live.statusStopping}
+            {phase === 'stopped' &&
+              (endedBy === 'connection'
+                ? t.live.endedConnection
+                : endedBy === 'provider'
+                  ? t.live.endedProvider
+                  : t.live.statusStopped)}
+          </p>
+        ) : null}
 
         {phase === 'live' ? (
           <>
@@ -1902,30 +1994,21 @@ export default function AnamMyraPanel({
           </>
         ) : null}
 
-        {phase === 'live' ? (
-          // A timer is not announced as it changes; the one notice below is.
-          <p className="anam-live-clock" role="timer">
-            {format(t.live.timeLeft, { time: formatClock(remaining) })}
+        {phase === 'live' && nearEndNotice !== null ? (
+          <p className="anam-live-time-warning" role="status" aria-live="polite">
+            {t.live.spoken[nearEndNotice]}
           </p>
         ) : null}
 
-        {phase === 'live' && timeWarning ? (
-          <p className="anam-live-time-warning" role="status" aria-live="polite">
-            {format(t.live.timeWarning, { seconds: warningLeadSeconds(limitSeconds), limit: formatClock(limitSeconds) })}
+        {keepAliveNotice && (phase === 'connecting' || phase === 'live') ? (
+          // The call continues; this is only a sign-in notice.
+          <p className="anam-live-keepalive" role="status" aria-live="polite">
+            {t.live.keepAliveEnded}
           </p>
         ) : null}
 
         {phase === 'stopped' && urgent === null && !guardHeld && !faceOnly && !lowData ? (
           <ContinueWithMyra continuity={continuity} />
-        ) : null}
-
-        {phase === 'live' && quiet ? (
-          <div className="anam-live-quiet" role="alert">
-            <p>{t.live.quietWarning}</p>
-            <button type="button" onClick={noteActivity}>
-              {t.live.keepTalking}
-            </button>
-          </div>
         ) : null}
 
         {error !== null ? (
@@ -1935,12 +2018,7 @@ export default function AnamMyraPanel({
               {error === 'micFailed' && micDetail !== null ? ` (${micDetail})` : null}
             </p>
             <div className="anam-live-error-actions">
-              {errorKind === 'signIn' ? (
-                <button type="button" onClick={() => window.location.assign('/account')}>
-                  {t.live.errors.signInAction}
-                </button>
-              ) : null}
-              {errorKind === 'busy' || errorKind === 'unavailable' ? (
+              {errorKind === 'busy' || errorKind === 'unavailable' || errorKind === 'providerRefused' ? (
                 <button type="button" onClick={() => void start()}>
                   {t.live.mic.retry}
                 </button>
@@ -1968,7 +2046,7 @@ export default function AnamMyraPanel({
         ) : null}
       </div>
 
-      <details className="anam-live-details" hidden={faceOnly || lowData}>
+      <details className="anam-live-details" hidden={faceOnly || lowData || signIn === 'signed-out'}>
         <summary>{t.live.detailsHeading}</summary>
         <p>{t.live.detailsAiLegal}</p>
         <p>{t.live.detailsSummary}</p>
@@ -1978,7 +2056,6 @@ export default function AnamMyraPanel({
           ))}
         </ul>
         <p>{t.live.detailsMic}</p>
-        <p>{t.live.detailsSession}</p>
         <p>{t.live.detailsSynthetic}</p>
         <p>{t.live.detailsCompanion}</p>
         <p>{t.live.detailsLocalGuide}</p>

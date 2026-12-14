@@ -58,6 +58,20 @@ describe('Anam configuration', () => {
     );
   });
 
+  it('reads the provider session length for warnings, defaulting to 300 and rejecting invalid values', () => {
+    const read = (env: Record<string, string>): unknown =>
+      (loadAnamConfig({ env, rootDir: NO_ENV_ROOT }) as unknown as { providerSessionSeconds?: unknown })
+        .providerSessionSeconds;
+    expect(read({})).toBe(300);
+    expect(read({ ANAM_PROVIDER_SESSION_SECONDS: '600' })).toBe(600);
+    expect(read({ ANAM_PROVIDER_SESSION_SECONDS: '60' })).toBe(60);
+    expect(read({ ANAM_PROVIDER_SESSION_SECONDS: '7200' })).toBe(7200);
+    expect(read({ ANAM_PROVIDER_SESSION_SECONDS: '45' })).toBe(300);
+    expect(read({ ANAM_PROVIDER_SESSION_SECONDS: '7201' })).toBe(300);
+    expect(read({ ANAM_PROVIDER_SESSION_SECONDS: 'soon' })).toBe(300);
+    expect(read({ ANAM_PROVIDER_SESSION_SECONDS: '300.5' })).toBe(300);
+  });
+
   it('does not read the key when E2E no-provider mode disables credential loading', () => {
     const config = loadAnamConfig({ env: { ANAM_API_KEY: KEY }, allowKeyRead: false, rootDir: NO_ENV_ROOT });
     expect(config.hasApiKey).toBe(false);

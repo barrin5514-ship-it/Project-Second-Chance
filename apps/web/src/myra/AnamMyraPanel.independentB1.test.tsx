@@ -44,7 +44,7 @@ const sdk = vi.hoisted(() => {
   };
 });
 const anam = vi.hoisted(() => ({
-  requestAnamToken: vi.fn(async () => ({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', maxSessionSeconds: 270 })),
+  requestAnamToken: vi.fn(async () => ({ token: 'st_' + 'a'.repeat(40), attemptId: 'att_1', csrf: 'csrf_1', providerSessionSeconds: 300 })),
   reportAnamAttempt: vi.fn(async (_input: { attemptId: string; action: 'started' | 'stop'; csrf: string }) => true),
 }));
 
@@ -144,8 +144,10 @@ it('probe: failed token start permits retry',async()=>{
 it('probe: generation mismatch token return permits retry',async()=>{
  let resolve!: (g:any)=>void; anam.requestAnamToken.mockReturnValueOnce(new Promise(r=>{resolve=r;}));
  const view=render(<AnamMyraPanel/>); consent(); fireEvent.click(screen.getByRole('button',{name:en.live.start}));
+ await act(async()=>{ for(let turn=0;turn<4;turn+=1) await Promise.resolve(); });
+ expect(anam.requestAnamToken).toHaveBeenCalledTimes(1);
  view.rerender(<AnamMyraPanel lowData/>);
- await act(async()=>{resolve({token:'synthetic',attemptId:'att_late',csrf:'csrf_late',maxSessionSeconds:270});});
+ await act(async()=>{resolve({token:'synthetic',attemptId:'att_late',csrf:'csrf_late',providerSessionSeconds:300});});
  view.rerender(<AnamMyraPanel/>); consent(); await act(async()=>{fireEvent.click(screen.getByRole('button',{name:en.live.startNew}));});
  expect(anam.requestAnamToken).toHaveBeenCalledTimes(2); expect(sdk.createClient).toHaveBeenCalledTimes(1);
 });

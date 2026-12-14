@@ -25,6 +25,11 @@ export interface AnamConfig {
   readonly hasApiKey: boolean;
   readonly persona: AnamPersonaSettings;
   /**
+   * The provider's own conversation length, used only for the natural spoken
+   * warnings. The app never ends a call because of it.
+   */
+  readonly providerSessionSeconds: number;
+  /**
    * True when ANAM_ENV_PATH identifies an owner deployment. In that mode a
    * missing saved persona is an error, not permission to silently use stock.
    */
@@ -32,6 +37,24 @@ export interface AnamConfig {
   readonly configurationError: 'missing-saved-persona' | null;
   /** Where the key was found, for operator diagnostics only. Never the key. */
   readonly keySource: 'environment' | 'env-file' | 'none';
+}
+
+/** Anam's Starter plan ends a conversation at 300 s; the owner may set another value. */
+export const DEFAULT_PROVIDER_SESSION_SECONDS = 300;
+export const MIN_PROVIDER_SESSION_SECONDS = 60;
+export const MAX_PROVIDER_SESSION_SECONDS = 7200;
+
+/** A whole number of seconds in range, or the provider default. */
+export function normalizeProviderSessionSeconds(value: string | null): number {
+  if (value === null) return DEFAULT_PROVIDER_SESSION_SECONDS;
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return DEFAULT_PROVIDER_SESSION_SECONDS;
+  const seconds = Number(trimmed);
+  if (!Number.isSafeInteger(seconds)) return DEFAULT_PROVIDER_SESSION_SECONDS;
+  if (seconds < MIN_PROVIDER_SESSION_SECONDS || seconds > MAX_PROVIDER_SESSION_SECONDS) {
+    return DEFAULT_PROVIDER_SESSION_SECONDS;
+  }
+  return seconds;
 }
 
 export const MYRA_ANAM_SYSTEM_PROMPT = [
@@ -137,6 +160,7 @@ export function loadAnamConfig(options: {
 
   return Object.freeze({
     hasApiKey: key !== null,
+    providerSessionSeconds: normalizeProviderSessionSeconds(setting('ANAM_PROVIDER_SESSION_SECONDS', 10)),
     requiresSavedPersona,
     configurationError,
     keySource: key === null ? 'none' : keyFromEnvironment ? 'environment' : 'env-file',

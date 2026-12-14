@@ -1,8 +1,4 @@
 import type { Messages } from './en';
-import { DEFAULT_SESSION_SECONDS, formatClock } from '../../myra/sessionLimit';
-
-/** The length of one live conversation (4:30), written once, from the app's own limit. */
-const SESSION_CLOCK = formatClock(DEFAULT_SESSION_SECONDS);
 
 /**
  * Spanish interface catalog (neutral Latin American Spanish, formal "usted").
@@ -272,7 +268,7 @@ export const es: Messages = {
   live: {
     disclosureLead: 'Avatar de IA en vivo de Anam',
     disclosure:
-      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Esta página termina cada sesión a los ' + SESSION_CLOCK + ', con un temporizador de su navegador.',
+      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal.',
     voiceLanguageNote:
       'Myra le saluda en español y se le pide que responda en español. Usa la misma voz que en inglés, así que puede notarse el acento. La guía de texto sigue el idioma que eligió.',
     greeting:
@@ -283,6 +279,9 @@ export const es: Messages = {
     addToDraftDescription: 'Agregar estas palabras a su borrador',
     openDraftDescription: 'Abrir Asistencia con documentos para empezar un borrador',
     statusIdle: 'Lista cuando usted quiera. Nada escucha hasta que pulse Iniciar.',
+    signedOut: 'Inicie sesión para hablar con Myra en vivo.',
+    signIn: 'Iniciar sesión',
+    keepAliveEnded: 'Su sesión terminó. Su llamada continúa; inicie sesión de nuevo después.',
     panelIntro: 'Hable con Myra, una guía de IA. Información legal, no asesoría legal.',
     listen: '🔊 Escuchar',
     typeInstead: 'Escribir en su lugar',
@@ -294,24 +293,12 @@ export const es: Messages = {
     startHintConsent: 'Primero marque la casilla de arriba.',
     statusConnecting: 'Conectando el avatar en vivo y pidiendo permiso para el micrófono...',
     statusLive: 'En vivo. {mic}',
-    timeLeft: 'Tiempo restante: {time}',
-    timeWarning:
-      'Quedan unos {seconds} segundos. Esta conversación terminará sola a los {limit}. Cuando termine, pulse “Continuar con Myra” para seguir.',
-    endedLimit: 'La conversación llegó a su límite de tiempo ({limit}) y terminó. La guía de texto de abajo sigue disponible.',
     micMuted: 'Micrófono silenciado.',
     micOn: 'Micrófono encendido.',
     statusStopping: 'Terminando la sesión en vivo y cerrando la conexión...',
-    quietWarning: '¿Sigue ahí? Para ahorrar minutos, la llamada terminará pronto si sigue en silencio.',
-    keepTalking: 'Seguir hablando',
-    endedQuiet: 'La llamada terminó después de un minuto de silencio, para ahorrar minutos. La guía de texto de abajo sigue disponible.',
-    endedHidden: 'La llamada terminó porque la página quedó en segundo plano. La guía de texto de abajo sigue disponible.',
     endedConnection:
       'La conversación en vivo se detuvo porque se perdió la conexión con Anam. Puede pasar cuando se cae la red o la conexión del navegador. No se inició otra sesión. La guía de texto de abajo sigue disponible.',
-    endedProvider:
-      'Anam terminó la conversación en vivo desde su lado.{reason} No se inició otra sesión. La guía de texto de abajo sigue disponible.',
-    endedUsage:
-      'Anam terminó la conversación en vivo porque se alcanzó un límite de uso.{reason} No se inició otra sesión. La guía de texto de abajo sigue disponible.',
-    providerSaid: ' Anam dijo: “{reason}”.',
+    endedProvider: 'La llamada en vivo terminó. Puede iniciar una nueva o escribir en su lugar.',
     spoken: {
       minuteLeft:
         'Para que lo sepa, nos queda más o menos un minuto en esta conversación en vivo. Si hay algo importante, ahora es un buen momento para preguntarlo.',
@@ -372,7 +359,6 @@ export const es: Messages = {
     detailsSynthetic: 'Esta es una demostración sintética. Use solo información inventada.',
     detailsMic:
       'Su micrófono se enciende solo cuando pulsa Encender el micrófono; esa prueba se queda en su navegador. Anam recibe su audio solo después de que marque la casilla y pulse Iniciar conversación.',
-    detailsSession: 'Cada conversación en vivo dura hasta 4 minutos y 30 segundos.',
     detailsCompanion:
       'El avatar en vivo es opcional. Sigue conectado mientras usted cambia de página; minimizarlo no lo termina. Use Terminar la conversación en vivo para detenerlo.',
     detailsLocalGuide:
@@ -466,9 +452,9 @@ export const es: Messages = {
       },
     },
     errors: {
-      signIn: 'Su sesión terminó. Inicie sesión de nuevo para hablar con Myra.',
       busy: 'Una llamada anterior aún se está cerrando. Espere un minuto y vuelva a intentarlo.',
-      signInAction: 'Iniciar sesión',
+      providerRefused:
+        'Anam no aceptó una nueva llamada en vivo ahora. Es posible que se hayan usado los minutos del plan. Puede escribir en su lugar.',
       startFailed: 'El avatar en vivo no se inició. La guía de texto de abajo sigue funcionando.',
       closing:
         'Es posible que la sesión en vivo aún se esté cerrando. Recargue la página antes de iniciar otra sesión en vivo. La guía de texto de abajo sigue disponible.',
@@ -477,8 +463,6 @@ export const es: Messages = {
       connectTimeout: 'El avatar en vivo no se conectó a tiempo. La guía de texto de abajo sigue funcionando.',
       micDenied: 'El micrófono está bloqueado, así que el video en vivo no puede iniciarse.',
       micFailed: 'Myra no pudo usar su micrófono.',
-      usageLimit:
-        'Las llamadas en vivo no están disponibles ahora porque se usaron los minutos de hoy. Puede escribir en su lugar.',
       sendFailed: 'No se pudo enviar ese texto al avatar en vivo. Inténtelo de nuevo o use la guía de texto de abajo.',
       actionUnavailable: 'Esa acción no estaba disponible en esta página. No se cambió nada.',
     },

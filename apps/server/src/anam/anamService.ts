@@ -4,6 +4,8 @@ import { mintAnamSessionToken, type AnamMintResult } from './anamGateway';
 
 export interface AnamService {
   readonly available: boolean;
+  /** The provider's session length, for the browser's spoken warnings only. */
+  readonly providerSessionSeconds: number;
   mint(endUserId: string): Promise<AnamMintResult>;
 }
 
@@ -21,6 +23,7 @@ export function createAnamService(options: {
   const available = key !== null && options.config.hasApiKey && options.config.configurationError === null;
   return {
     available,
+    providerSessionSeconds: options.config.providerSessionSeconds,
     mint: async (endUserId: string) => {
       if (key === null || !available) {
         return { ok: false, reason: 'provider-unavailable', requestTimedOut: false };

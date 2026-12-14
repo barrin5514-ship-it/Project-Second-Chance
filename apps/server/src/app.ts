@@ -74,6 +74,8 @@ export interface AppDependencies {
      * rules apply unchanged.
      */
     readonly requireSignIn?: boolean;
+    /** The provider's session length, for the browser's spoken warnings only. */
+    readonly providerSessionSeconds?: number;
     mint(endUserId: string): Promise<AnamMintResult>;
   };
   /** Durable live-Anam usage ledger. Record only: missing or failing never blocks a start. */
@@ -652,7 +654,12 @@ async function handleAnamMint(
   // The provider token is valid for ANAM_TOKEN_TTL_MS from mint completion.
   // Ownership must cover that entire window, including any mint delay.
   deps.registry.extendStartDeadline(attemptId, sessionId, ANAM_TOKEN_TTL_MS);
-  res.status(200).json({ token: result.token, attemptId });
+  res.status(200).json({
+    token: result.token,
+    attemptId,
+    // Warnings only: the app never ends a conversation because of this value.
+    providerSessionSeconds: anam.providerSessionSeconds ?? 300,
+  });
 }
 
 function readString(body: unknown, key: string): string | null {

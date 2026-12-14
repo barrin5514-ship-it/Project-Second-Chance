@@ -27,13 +27,13 @@ describe('currentPageName', () => {
 
 describe('buildContinuityNote', () => {
   it('says only what the app knows: the page, the draft box and how the call ended', () => {
-    const note = buildContinuityNote({ pageName: 'Action plan', draftOpen: false, endedBy: 'limit', said: [] });
+    const note = buildContinuityNote({ pageName: 'Action plan', draftOpen: false, endedBy: null, said: [] });
     expect(note).not.toBeNull();
     expect(note!.startsWith(CONTINUITY_NOTE_PREFIX)).toBe(true);
     expect(note).toContain('"Action plan"');
-    expect(note).toMatch(/time limit/);
+    expect(note).toMatch(/ended/);
     expect(note).not.toMatch(/draft box is open/);
-    expect(buildContinuityNote({ pageName: 'Employment notice', draftOpen: true, endedBy: 'quiet', said: [] })).toMatch(
+    expect(buildContinuityNote({ pageName: 'Employment notice', draftOpen: true, endedBy: null, said: [] })).toMatch(
       /draft box is open/,
     );
   });
@@ -55,7 +55,7 @@ describe('buildContinuityNote', () => {
   });
 
   it('never matches the urgent-concern detector, and refuses to build a note that would', () => {
-    const note = buildContinuityNote({ pageName: 'Dashboard', draftOpen: true, endedBy: 'hidden', said: ['hello'] })!;
+    const note = buildContinuityNote({ pageName: 'Dashboard', draftOpen: true, endedBy: null, said: ['hello'] })!;
     expect(detectUrgentConcern(note)).toBeNull();
     expect(buildContinuityNote({ pageName: 'My husband hits me', draftOpen: false, endedBy: null, said: [] })).toBeNull();
   });

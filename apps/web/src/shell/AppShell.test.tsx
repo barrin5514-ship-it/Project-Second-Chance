@@ -606,8 +606,9 @@ describe('Myra video companion presentation', () => {
     expect(document.body).toHaveClass('myra-companion-docked');
     expect(within(host).queryByRole('group', { name: /companion size/i })).not.toBeInTheDocument();
     expect(within(host).getByRole('button', { name: 'Talk with Myra' })).toBeInTheDocument();
-    // Docking is presentation only: nothing starts and nothing is fetched.
-    expect(network.fetch).not.toHaveBeenCalled();
+    // Docking is presentation only: no token, bootstrap or provider call.
+    expect(network.mint()).toBe(0);
+    expect(network.bootstrap()).toBe(0);
     expect(sdk.createClient).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('link', { name: 'Legal' }));
@@ -622,7 +623,8 @@ describe('Myra video companion presentation', () => {
     expect(companion()).toBe(host);
     expect(livePanel()).toBe(panel);
     expect(host).toHaveAttribute('data-layout', 'docked');
-    expect(network.fetch).not.toHaveBeenCalled();
+    expect(network.mint()).toBe(0);
+    expect(network.bootstrap()).toBe(0);
   });
 
   it('shrinks a live docked session to the corner tile after leaving the page, without a new token', async () => {

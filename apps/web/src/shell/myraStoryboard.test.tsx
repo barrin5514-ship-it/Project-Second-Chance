@@ -169,7 +169,9 @@ describe('dashboard: Myra is an integrated face, not a settings form', () => {
     expect(within(companion()).getByText('AI guide · Legal information, not legal advice.')).toBeVisible();
     expect(within(companion()).queryByRole('checkbox', { name: CONSENT })).not.toBeInTheDocument();
     expect(within(companion()).queryByRole('button', { name: 'Start conversation' })).not.toBeInTheDocument();
-    expect(network.fetch).not.toHaveBeenCalled();
+    expect(
+      network.fetch.mock.calls.filter(([input]) => !String(input).endsWith('/api/auth/me')),
+    ).toHaveLength(0);
   });
 
   it('opens the conversation beside her face only when invited, still unconsented', async () => {
@@ -185,7 +187,9 @@ describe('dashboard: Myra is an integrated face, not a settings form', () => {
     expect(within(companion()).getByRole('checkbox', { name: CONSENT })).not.toBeChecked();
     expect(within(companion()).getByRole('button', { name: 'Start conversation' })).toBeDisabled();
     expect(video()).toBe(face);
-    expect(network.fetch).not.toHaveBeenCalled();
+    expect(
+      network.fetch.mock.calls.filter(([input]) => !String(input).endsWith('/api/auth/me')),
+    ).toHaveLength(0);
   });
 
   it('is integrated on a phone-width dashboard too', () => {

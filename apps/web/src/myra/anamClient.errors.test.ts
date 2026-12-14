@@ -29,10 +29,13 @@ describe('live token refusals', () => {
     await expect(requestAnamToken(withTokenStatus(409))).rejects.toMatchObject({ name: 'AnamBusyError' });
   });
 
-  it('keeps other refusals unavailable and the usage limit distinct', async () => {
+  it('keeps other refusals unavailable', async () => {
     await expect(requestAnamToken(withTokenStatus(500))).rejects.toMatchObject({ name: 'AnamUnavailableError' });
-    await expect(requestAnamToken(withTokenStatus(429, { error: 'usage-limit' }))).rejects.toMatchObject({
-      name: 'AnamUsageLimitError',
-    });
+  });
+
+  it('names the provider refusal (502 provider-refused) so the panel can offer both ways on', async () => {
+    await expect(
+      requestAnamToken(withTokenStatus(502, { error: 'provider-refused', status: 429 })),
+    ).rejects.toMatchObject({ name: 'AnamProviderRefusedError' });
   });
 });
