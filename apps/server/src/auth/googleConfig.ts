@@ -116,17 +116,35 @@ export function loadGoogleOAuthSettings(
   log: GoogleConfigLogger = (message) => console.warn(message),
   options: { readonly hostedOrigin?: string } = {},
 ): GoogleOAuthConfiguration {
+  if (options.hostedOrigin !== undefined || isHostedMode(env)) {
+    const hostedOrigin = (options.hostedOrigin ?? env[PSC_PUBLIC_ORIGIN_ENV] ?? '').trim();
+    const clientId = (env[HOSTED_CLIENT_ID] ?? env['GOOGLE_OAUTH_CLIENT_ID'] ?? '').trim();
+    const clientSecret = (
+      env[HOSTED_CLIENT_SECRET] ?? env['GOOGLE_OAUTH_CLIENT_SECRET'] ?? ''
+    ).trim();
+    if (hostedOrigin.length === 0 || clientId.length === 0 || clientSecret.length === 0) {
+      log('[api] Google sign-in disabled: missing-configuration.');
+      return { enabled: false, settings: null };
+    }
+    const redirectUri = `${hostedOrigin}/api/auth/google/callback`;
+    const suppliedRedirect = env['GOOGLE_OAUTH_REDIRECT_URI'];
+    if (
+      typeof suppliedRedirect === 'string' &&
+      suppliedRedirect.trim().length > 0 &&
+      !isAllowedHostedGoogleRedirectUri(suppliedRedirect.trim(), hostedOrigin)
+    ) {
+      log('[api] Google sign-in disabled: invalid-redirect-uri.');
+      return { enabled: false, settings: null };
+    }
+    return { enabled: true, settings: { clientId, clientSecret, redirectUri } };
+  }
   const values = REQUIRED.map((name) => (env[name] ?? '').trim());
   if (values.some((value) => value.length === 0)) {
     log('[api] Google sign-in disabled: missing-configuration.');
     return { enabled: false, settings: null };
   }
   const [clientId, clientSecret, redirectUri] = values as [string, string, string];
-  const redirectAllowed =
-    options.hostedOrigin === undefined
-      ? isAllowedGoogleRedirectUri(redirectUri)
-      : isAllowedHostedGoogleRedirectUri(redirectUri, options.hostedOrigin);
-  if (!redirectAllowed) {
+  if (!isAllowedGoogleRedirectUri(redirectUri)) {
     log('[api] Google sign-in disabled: invalid-redirect-uri.');
     return { enabled: false, settings: null };
   }

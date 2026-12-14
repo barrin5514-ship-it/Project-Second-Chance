@@ -176,6 +176,26 @@ describe('hosted Google sign-in configuration', () => {
     expect(JSON.stringify(config)).not.toContain('file-secret');
   });
 
+  it('also accepts the hosted environment names directly when given the hosted flag', () => {
+    const messages: string[] = [];
+    const config = loadGoogleOAuthSettings(
+      {
+        PSC_HOSTED: '1',
+        PSC_PUBLIC_ORIGIN: ORIGIN,
+        GOOGLE_CLIENT_ID: 'hosted-client-id',
+        GOOGLE_CLIENT_SECRET: 'hosted-client-secret',
+      },
+      (message) => messages.push(message),
+    );
+    expect(config.enabled).toBe(true);
+    expect(config.settings).toEqual({
+      clientId: 'hosted-client-id',
+      clientSecret: 'hosted-client-secret',
+      redirectUri: `${ORIGIN}/api/auth/google/callback`,
+    });
+    expect(messages).toEqual([]);
+  });
+
   it('disables Google fail-closed when hosted client values are missing or the redirect is not exact', () => {
     const root = tempDir('psc-hosted-google-missing-');
     const read = readGoogleOAuthEnvironment(root, hostedEnv(root));
