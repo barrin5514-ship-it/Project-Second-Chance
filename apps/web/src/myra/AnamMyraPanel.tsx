@@ -218,6 +218,7 @@ export default function AnamMyraPanel({
   onActiveChange,
   onNeedsAttention,
   onEndedFaceOnly,
+  onEndedByChange,
   onLeftBehind,
   onUrgentChange,
   microphoneMayBeOpen = false,
@@ -257,6 +258,8 @@ export default function AnamMyraPanel({
   onNeedsAttention?: (needed: boolean) => void;
   /** A call ended while only her face was showing. */
   onEndedFaceOnly?: () => void;
+  /** Why a live call ended, so a tile away from the dashboard can say it. */
+  onEndedByChange?: (endedBy: 'connection' | 'provider' | null) => void;
   /** An ended call has left something here to read: how to carry on, or urgent help and its links. */
   onLeftBehind?: (left: boolean) => void;
   /** An urgent concern is on screen, so an ending must keep its help links in view. */
@@ -446,6 +449,9 @@ export default function AnamMyraPanel({
   /** A start that has not settled yet; a second click must not mint a second token. */
   const startingRef = useRef(false);
   const [endedBy, setEndedBy] = useState<'connection' | 'provider' | null>(null);
+  useEffect(() => {
+    onEndedByChange?.(endedBy);
+  }, [endedBy, onEndedByChange]);
   /** The provider's limits decide length and activity; no local ending depends on this. */
   const noteActivity = useCallback(() => undefined, []);
   /** The optional note for a new conversation: in memory only, see useContinuity. */

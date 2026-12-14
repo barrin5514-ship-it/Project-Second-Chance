@@ -510,6 +510,32 @@ describe('a call ended while Myra is minimised', () => {
     expect(host()).toHaveAttribute('data-state', 'minimised');
   });
 
+  it('shows the connection-lost ending text in the tile, not only the generic note', async () => {
+    await goLiveThenMinimise();
+
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_WEBRTC_FAILURE');
+      await Promise.resolve();
+    });
+
+    expect(status()).toBeVisible();
+    expect(status()).toHaveTextContent(en.live.endedConnection);
+    expect(status()).not.toHaveTextContent(en.live.statusStopped);
+  });
+
+  it('shows the provider ending text in the tile when Anam closes the call', async () => {
+    await goLiveThenMinimise();
+
+    await act(async () => {
+      sdk.client.emit(sdk.AnamEvent.CONNECTION_CLOSED, 'CONNECTION_CLOSED_CODE_SERVER_CLOSED_CONNECTION');
+      await Promise.resolve();
+    });
+
+    expect(status()).toBeVisible();
+    expect(status()).toHaveTextContent(en.live.endedProvider);
+    expect(status()).not.toHaveTextContent(en.live.statusStopped);
+  });
+
   it('opens the text guide from the tile afterwards, and the note goes', async () => {
     await goLiveThenMinimise();
     await act(async () => {

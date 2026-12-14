@@ -238,6 +238,7 @@ const MyraCompanionHost = forwardRef<
     urgentRef.current = urgent;
   }, []);
   const [endedNote, setEndedNote] = useState(false);
+  const [endedBy, setEndedBy] = useState<'connection' | 'provider' | null>(null);
   useEffect(() => {
     if (active && !wasActiveRef.current) {
       setExpanded(false);
@@ -760,7 +761,11 @@ const MyraCompanionHost = forwardRef<
           <p className="myra-companion-disclosure">{t.companion.disclosure}</p>
           {endedNote && !expanded && !active ? (
             <p className="anam-live-status myra-companion-ended-note" role="status" aria-live="polite">
-              {t.live.statusStopped}
+              {endedBy === 'connection'
+                ? t.live.endedConnection
+                : endedBy === 'provider'
+                  ? t.live.endedProvider
+                  : t.live.statusStopped}
             </p>
           ) : null}
           <div className="myra-companion-controls">
@@ -830,6 +835,7 @@ const MyraCompanionHost = forwardRef<
                 onActiveChange={reportActive}
                 onNeedsAttention={reportAttention}
                 onEndedFaceOnly={showEnding}
+                onEndedByChange={setEndedBy}
                 onLeftBehind={onLeftBehind}
                 onUrgentChange={reportUrgent}
                 onMutedChange={setMuted}
