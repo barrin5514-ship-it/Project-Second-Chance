@@ -80,9 +80,22 @@ import { createSyntheticClaimSupportEvaluator } from './legal/syntheticClaims';
 import { SYNTHETIC_LEGAL_SOURCES } from './legal/syntheticCorpus';
 import { createE2EClaimSupportEvaluator, E2E_LEGAL_SOURCES, e2eLegalFixturesEnabled } from './legal/e2eLegalFixtures';
 import type { RequestHandler } from 'express';
+import { loadHostedRuntime, prepareHostedDataDirs, resolveListenTarget } from './security/hostedConfig';
 
-const LOOPBACK_HOST = '127.0.0.1';
-const PORT = Number(process.env.PORT ?? 3001);
+const hostedRuntime = loadHostedRuntime(process.env);
+if (hostedRuntime.kind === 'invalid') {
+  console.error(`[api] Hosted mode startup refused: ${hostedRuntime.reason}.`);
+  process.exit(1);
+}
+const hosted = hostedRuntime.kind === 'hosted' ? hostedRuntime.config : null;
+if (hosted !== null) {
+  try {
+    prepareHostedDataDirs(hosted.dataDir);
+  } catch {
+    console.error('[api] Hosted mode startup refused: data-directory-unavailable.');
+    process.exit(1);
+  }
+}
 
 const config = loadAvatarConfig();
 // E2E runs against the real HTTP server but must never contact the provider or
@@ -642,10 +655,15 @@ const app = createApp({
   privateReady: () => privateStore !== null,
 });
 
-// Bind loopback only: this prototype is never reachable from another machine.
-const server = createServer(app).listen(PORT, LOOPBACK_HOST, () => {
-  console.log(`[api] listening on http://${LOOPBACK_HOST}:${PORT}`);
-  console.log(`[api] allowed origins: ${LOCAL_ORIGINS.join(', ')}`);
+// Loopback only in local mode; hosted mode binds 0.0.0.0 on $PORT for Render.
+const listenTarget = resolveListenTarget(process.env);
+const server = createServer(app).listen(listenTarget.port, listenTarget.host, () => {
+  console.log(`[api] listening on http://${listenTarget.host}:${listenTarget.port}`);
+  if (hosted !== null) {
+    console.log('[api] hosted mode enabled (public origin configured).');
+  } else {
+    console.log(`[api] allowed origins: ${LOCAL_ORIGINS.join(', ')}`);
+  }
 });
 let recoveryExpiryTimer: NodeJS.Timeout | null = null;
 if (recoveryExpiry !== null) {

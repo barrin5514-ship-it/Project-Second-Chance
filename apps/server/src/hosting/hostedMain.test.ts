@@ -1,0 +1,205 @@
+// Spawned production-server tests for the opt-in hosted mode.
+// Synthetic environment values only. No provider, Google or Render call is made.
+import { afterEach, describe, expect, it } from 'vitest';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { createServer } from 'node:net';
+import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const ROOT = process.cwd();
+const children: ChildProcess[] = [];
+const roots: string[] = [];
+
+afterEach(async () => {
+  for (const child of children.splice(0)) {
+    if (child.exitCode !== null || child.signalCode !== null) continue;
+    const exited = new Promise<void>((resolve) => {
+      child.once('exit', () => resolve());
+    });
+    try {
+      child.kill();
+    } catch {
+      // already exited
+    }
+    await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5_000))]);
+  }
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+async function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      if (address === null || typeof address === 'string') {
+        server.close();
+        reject(new Error('no port'));
+        return;
+      }
+      const port = address.port;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function waitForHealth(port: number, timeoutMs = 60_000): Promise<void> {
+  const started = Date.now();
+  let lastError: unknown;
+  while (Date.now() - started < timeoutMs) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/api/health`);
+      if (response.ok) return;
+      lastError = new Error(`status ${response.status}`);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw lastError instanceof Error ? lastError : new Error('server did not start');
+}
+
+async function waitForExit(child: ChildProcess, timeoutMs = 60_000): Promise<number | null> {
+  if (child.exitCode !== null) return child.exitCode;
+  const code = await Promise.race([
+    new Promise<number | null>((resolve) => child.once('exit', (exitCode) => resolve(exitCode))),
+    new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), timeoutMs)),
+  ]);
+  if (code === 'timeout') return null;
+  return code;
+}
+
+function cleanEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) =>
+        !name.startsWith('PSC_') &&
+        !name.startsWith('ANAM_') &&
+        !name.startsWith('GOOGLE_') &&
+        name !== 'NODE_OPTIONS' &&
+        name !== 'PORT',
+    ),
+  );
+}
+
+function makePreload(root: string): string {
+  const path = join(root, 'listen-probe.mjs');
+  writeFileSync(
+    path,
+    [
+      "import net from 'node:net';",
+      "import { writeFileSync } from 'node:fs';",
+      'const original = net.Server.prototype.listen;',
+      'net.Server.prototype.listen = function (...args) {',
+      '  const record = process.env.PSC_TEST_LISTEN_RECORD;',
+      "  if (record) writeFileSync(record, JSON.stringify({ port: typeof args[0] === 'number' ? args[0] : null, host: typeof args[1] === 'string' ? args[1] : null }));",
+      '  return original.apply(this, args);',
+      '};',
+      '',
+    ].join('\n'),
+  );
+  return path;
+}
+
+function startServer(
+  env: NodeJS.ProcessEnv,
+  root: string,
+): { child: ChildProcess; logPath: string; listenRecord: string } {
+  const logPath = join(root, 'server.log');
+  const listenRecord = join(root, 'listen.json');
+  const preload = makePreload(root);
+  const sandboxLoader = process.env['PSC_TEST_TS_LOADER'];
+  const runnerArgs = sandboxLoader
+    ? ['--loader', pathToFileURL(sandboxLoader).href, '--import', pathToFileURL(preload).href]
+    : ['--import', 'tsx', '--import', pathToFileURL(preload).href];
+  const logFd = openSync(logPath, 'w');
+  let child: ChildProcess;
+  try {
+    child = spawn(
+      process.execPath,
+      [...runnerArgs, 'apps/server/src/main.ts'],
+      {
+        cwd: ROOT,
+        env: {
+          ...cleanEnv(),
+          PSC_TEST_LISTEN_RECORD: listenRecord,
+          ...env,
+        },
+        stdio: ['ignore', logFd, logFd],
+        windowsHide: true,
+      },
+    );
+  } finally {
+    closeSync(logFd);
+  }
+  children.push(child);
+  return { child, logPath, listenRecord };
+}
+
+function baseIsolatedEnv(port: number, root: string): NodeJS.ProcessEnv {
+  return {
+    PORT: String(port),
+    PSC_RUNTIME_DIR: join(root, 'runtime'),
+    PSC_E2E_NO_KEY: '1',
+    PSC_EXTRACTION_ENABLED: '0',
+  };
+}
+
+describe('hosted mode startup — listening posture', () => {
+  it('binds loopback only when PSC_HOSTED is absent', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'psc-hosted-listen-local-'));
+    roots.push(root);
+    const port = await freePort();
+    const { listenRecord } = startServer(baseIsolatedEnv(port, root), root);
+    await waitForHealth(port);
+    expect(JSON.parse(readFileSync(listenRecord, 'utf8'))).toEqual({ port, host: '127.0.0.1' });
+  }, 90_000);
+
+  it('binds 0.0.0.0 on PORT when PSC_HOSTED=1', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'psc-hosted-listen-'));
+    roots.push(root);
+    const port = await freePort();
+    const { listenRecord } = startServer(
+      {
+        ...baseIsolatedEnv(port, root),
+        PSC_HOSTED: '1',
+        PSC_PUBLIC_ORIGIN: 'https://psc-demo.onrender.com',
+        PSC_SESSION_SECRET: 'synthetic-hosted-session-secret-32-bytes-minimum',
+        PSC_DATA_DIR: join(root, 'hosted-data'),
+        PSC_ALLOWED_EMAILS: 'owner@example.test',
+      },
+      root,
+    );
+    await waitForHealth(port);
+    expect(JSON.parse(readFileSync(listenRecord, 'utf8'))).toEqual({ port, host: '0.0.0.0' });
+  }, 90_000);
+});
+
+describe('hosted mode startup — public origin validation', () => {
+  it('refuses an insecure public origin with a category-only log and a non-zero exit', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'psc-hosted-origin-'));
+    roots.push(root);
+    const port = await freePort();
+    const invalidOrigin = 'http://insecure-hosted-value.example.test';
+    const { child, logPath } = startServer(
+      {
+        ...baseIsolatedEnv(port, root),
+        PSC_HOSTED: '1',
+        PSC_PUBLIC_ORIGIN: invalidOrigin,
+        PSC_SESSION_SECRET: 'synthetic-hosted-session-secret-32-bytes-minimum',
+        PSC_DATA_DIR: join(root, 'hosted-data'),
+        PSC_ALLOWED_EMAILS: 'owner@example.test',
+      },
+      root,
+    );
+    const exitCode = await waitForExit(child, 30_000);
+    expect(exitCode, 'hosted startup must fail closed').not.toBeNull();
+    expect(exitCode).not.toBe(0);
+    const log = readFileSync(logPath, 'utf8');
+    expect(log).toMatch(/invalid-public-origin/i);
+    expect(log).not.toContain(invalidOrigin);
+    expect(log).not.toContain('insecure-hosted-value');
+  }, 90_000);
+});
