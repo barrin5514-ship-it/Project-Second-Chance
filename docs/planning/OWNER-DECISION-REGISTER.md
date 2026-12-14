@@ -1100,3 +1100,27 @@ layout of commit `3b82f06` (preview). Reference: `docs/design/approved-dashboard
 Of this repository's branches, only `fix/anam-temporary-allowance-2026-12-10` and the review branches
 cut from its current code contain these dashboard files unchanged. `origin/main` and the separate
 original folder have no dashboard.
+
+**Update, December 13, 2026 (about 9:55 PM): Anam usage for tonight.** First recorded in the preview copy, commit `2f9cee3`. Copied here unchanged in substance so that the integration line carries it.
+
+- **CD-16.** The owner authorized Anam overage for the necessary genuine live testing and the commercial recording on the night of December 13–14. Do not delay for repeated balance checks.
+- **Conditions:** prevent unnecessary background usage, duplicate sessions and automatic paid restarts.
+- **How agents apply it:** live sessions start only deliberately, one at a time, by the coordinator for a specific acceptance check or by the owner. Each one is ended explicitly. No automated suite, loop or agent starts a live session.
+
+**Update, December 14, 2026: final Demo Day execution directive (CD-17).**
+
+- **Schedule.** Demo Day is Thursday, December 17. These are delivery targets, not evidence of completion.
+  - **Monday 14:** commercial (echo fixed with clean genuine recordings, the owner's "back to the dashboard" line removed), plus the remaining Myra dashboard corrections.
+  - **Tuesday 15:** integration, the approved Google sign-in (E1-S4; an existing requirement, not new scope), functional defects, Codex independent verification.
+  - **Wednesday 16:** full rehearsal, critical fixes only, contingency plans.
+  - **Thursday 17:** demo.
+- **Dashboard design freeze, permanent.** The approved dashboard design is locked. Functional, positioning, responsive and accessibility defects are fixed without visual redesign. Any redesign needs explicit owner approval. Reference images are recovered from the workspace, not requested again.
+- **Roles.**
+  - Claude coordinates, makes UI corrections and oversees integration.
+  - DeepSeek handles outstanding backend implementation.
+  - Codex does independent verification, regression and security review.
+  - Completion needs evidence.
+- **Myra demonstrations** show only genuine, verified capabilities. Nothing simulated is presented as operational. Privacy, security and synthetic-data rules stay in force.
+- **Spending.** No new features. No purchases, paid requests, provider activations, external data transmission or extra spending without explicit owner approval.
+  - CD-16 covered the night of December 13–14 only. Further live Anam sessions need the owner's go-ahead.
+  - Future enhancements are recorded separately.
