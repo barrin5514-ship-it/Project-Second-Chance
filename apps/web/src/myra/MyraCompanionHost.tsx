@@ -142,6 +142,12 @@ const MyraCompanionHost = forwardRef<
   const [callCorner, setCallCorner] = useState<CallCorner>(() => readCallCorner());
   const [callMinimised, setCallMinimised] = useState(false);
   const [callTop, setCallTop] = useState(88);
+  // Room for the stack shown above (or, in a top corner, below) the floating
+  // window, so it never reaches under the page's top bar or off screen.
+  const [aboveRoom, setAboveRoom] = useState(360);
+  // The stack is anchored to the call section, which starts below the window's
+  // header row; this lifts it clear of that header.
+  const [aboveOffset, setAboveOffset] = useState(0);
   const [muted, setMuted] = useState(false);
   const [dragged, setDragged] = useState<{ left: number; top: number } | null>(null);
   const dragRef = useRef<{
@@ -243,9 +249,11 @@ const MyraCompanionHost = forwardRef<
       // The face alone cannot explain what ended; show the aftermath, as before.
       // On the dashboard the restored welcome panel says why instead (owner live
       // test 2026-12-14), so it comes back exactly as approved.
-      if (wasActiveRef.current && !canDock) {
+      if (wasActiveRef.current) {
+        // An urgent ending opens the full panel wherever it happened, the
+        // dashboard included (Codex, e22fd81), so its help links stay in view.
         if (urgentRef.current) setExpanded(true);
-        else {
+        else if (!canDock) {
           setExpanded(false);
           setEndedNote(true);
         }
@@ -578,7 +586,7 @@ const MyraCompanionHost = forwardRef<
           ? dockBox
           : undefined;
   const callStyle = inCall
-    ? ({ ...(callPositionStyle ?? {}), '--myra-call-top': `${callTop}px` } as CSSProperties)
+    ? ({ ...(callPositionStyle ?? {}), '--myra-call-top': `${callTop}px`, '--myra-above-room': `${aboveRoom}px`, '--myra-above-offset': `${aboveOffset}px` } as CSSProperties)
     : callPositionStyle;
 
   // W1: top corners sit below the real page header, not at a guessed offset.
@@ -589,6 +597,52 @@ const MyraCompanionHost = forwardRef<
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
   }, [callCorner, inCall]);
+
+  useLayoutEffect(() => {
+    if (!inCall || callPlace === 'hero') return undefined;
+    const box = hostRef.current;
+    if (box === null) return undefined;
+    const measure = () => {
+      // offsetTop is the window's resting place: it ignores the glide into the
+      // corner. The pinned bar is the sticky Urgent help / Leave quickly row.
+      let pinned = 0;
+      for (const bar of document.querySelectorAll<HTMLElement>('.urgent, .urgent-help-bar, .dash-topbar, header')) {
+        const position = getComputedStyle(bar).position;
+        if (position === 'fixed' || position === 'sticky') pinned = Math.max(pinned, bar.getBoundingClientRect().bottom);
+      }
+      const viewport = document.documentElement.clientHeight || window.innerHeight;
+      const room = callCorner.startsWith('top')
+        ? viewport - (box.offsetTop + box.offsetHeight) - 2 * CALL_GAP
+        : box.offsetTop - pinned - 2 * CALL_GAP;
+      setAboveRoom(Math.max(0, Math.round(room)));
+      const anchor = box.querySelector<HTMLElement>('.myra-call-above')?.offsetParent;
+      // Summed layout offsets, so the glide's scaling does not distort it.
+      let offset = 0;
+      let step: Element | null = anchor instanceof HTMLElement && box.contains(anchor) ? anchor : null;
+      while (step instanceof HTMLElement && step !== box) {
+        offset += step.offsetTop;
+        step = step.offsetParent;
+      }
+      setAboveOffset(step === box ? Math.max(0, Math.round(offset)) : 0);
+    };
+    measure();
+    // The window glides into its corner, so measure again once it settles.
+    const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(measure) : 0;
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, { passive: true });
+    box.addEventListener('transitionend', measure);
+    box.addEventListener('animationend', measure);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(box);
+    return () => {
+      if (frame !== 0) cancelAnimationFrame(frame);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure);
+      box.removeEventListener('transitionend', measure);
+      box.removeEventListener('animationend', measure);
+      observer?.disconnect();
+    };
+  }, [callCorner, callPlace, inCall, dragged]);
 
   return (
     <aside

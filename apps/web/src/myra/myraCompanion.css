@@ -1186,6 +1186,66 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   pointer-events: auto;
 }
 
+/* Owner directive 2026-12-14: one tidy stack above the floating window. Menus
+   come first and scroll inside themselves; notices sit nearest the window. The
+   host sets --myra-above-room so the stack never reaches under the top bar
+   (Urgent help, Leave quickly). For a window in a top corner the stack opens
+   below it instead. */
+.myra-call-above {
+  position: absolute;
+  z-index: 9;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px + var(--myra-above-offset, 0px));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  max-height: var(--myra-above-room, min(58vh, 26rem));
+  pointer-events: none;
+}
+
+.myra-call-above > * {
+  pointer-events: auto;
+}
+
+.myra-call-above:empty {
+  display: none;
+}
+
+.myra-companion[data-live='true'][data-corner^='top'] .myra-call-above {
+  top: calc(100% + 10px);
+  bottom: auto;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+}
+
+.myra-call-above > .myra-call-popover,
+.myra-call-above > .myra-call-notices {
+  position: static;
+  min-height: 0;
+}
+
+.myra-call-above > .myra-call-popover {
+  flex: 0 1 auto;
+  max-height: min(50vh, 360px);
+}
+
+.myra-call-above > .myra-call-notices {
+  flex: 0 0 auto;
+  max-height: none;
+  overflow: visible;
+}
+
+.myra-call-above > .myra-call-notices:empty {
+  display: none;
+}
+
+/* In the welcome area the menus and notices keep their own grid places. */
+.myra-companion[data-call-place='hero']:not([data-call-state='pill']) .myra-call-above {
+  display: contents;
+}
+
 .myra-call-notices .anam-live-error,
 .myra-call-notices .anam-live-quiet,
 .myra-call-notices .anam-live-time-warning,

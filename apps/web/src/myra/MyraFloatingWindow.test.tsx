@@ -77,6 +77,7 @@ vi.mock('./anamClient', () => anam);
 
 import MyraCompanionHost from './MyraCompanionHost';
 import { resetBrowserSpeechStateForTests } from '../voice/browserSpeech';
+import { en } from '../i18n/messages/en';
 
 const CONSENT = /I agree to a live video call/i;
 
@@ -319,6 +320,23 @@ describe('FW-1b one call window on every page', () => {
 });
 
 describe('FW-1 compact call window', () => {
+  // Owner directive 2026-12-14: tidy the area above the floating window. The
+  // tour menu and call notices share one stack, so they never overlap each
+  // other, and it is kept below the page's top bar (Urgent help, Leave quickly).
+  it('stacks the open tour menu and the call notices above the window without overlap', async () => {
+    const { user } = await goLive();
+    await user.click(screen.getByRole('button', { name: /^Tour/ }));
+
+    const above = host().querySelector('.myra-call-above');
+    expect(above).not.toBeNull();
+    const menu = within(above as HTMLElement).getByRole('region', { name: 'Tour and guidance' });
+    const notices = (above as HTMLElement).querySelector('.myra-call-notices');
+    expect(notices).not.toBeNull();
+    // Notices sit nearest the window; the menu above them.
+    expect(menu.compareDocumentPosition(notices!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(host().style.getPropertyValue('--myra-above-room')).toMatch(/^\d+px$/);
+  });
+
   it('shows exactly the header, the video and one control bar in compact live mode', async () => {
     await goLive();
     const shell = host();
@@ -501,6 +519,24 @@ describe('after a call ends away from the dashboard (owner test 2026-12-14, tour
     expect(host().querySelector('.myra-companion-ended-note')).toHaveTextContent(
       'The text guide below remains available.',
     );
+  });
+
+  it('opens the full panel with the urgent help links after an urgent ending on the dashboard too', async () => {
+    // Codex verification of e22fd81, finding 4: on the dashboard an urgent
+    // ending stayed minimised.
+    const { user } = await goLive({ docked: true });
+    const box = screen.getByLabelText(en.live.textLabel);
+    await act(async () => {
+      fireEvent.change(box, { target: { value: 'I am in danger and need help with housing' } });
+      fireEvent.submit(box.closest('form')!);
+    });
+    const end = screen.queryByRole('button', { name: 'End call' });
+    if (end !== null) await user.click(end);
+    await waitFor(() => expect(host()).not.toHaveAttribute('data-live'));
+
+    expect(host()).toHaveAttribute('data-state', 'expanded');
+    expect(screen.getByRole('heading', { name: 'Georgia Courts: landlord and tenant' })).toBeVisible();
+    expect(screen.getByText(en.live.endedTyped)).toBeVisible();
   });
 
   it('keeps the welcome card at its approved height when the ending message is long', () => {

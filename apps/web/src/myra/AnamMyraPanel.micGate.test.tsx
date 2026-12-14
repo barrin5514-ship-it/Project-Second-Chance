@@ -3,9 +3,9 @@
  * enabled their microphone and the app has heard their voice, and Myra then
  * uses that same verified microphone instead of opening one on her own.
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, within, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 
 vi.unmock('./microphoneCheck');
 
@@ -72,6 +72,53 @@ beforeEach(() => {
 });
 
 describe('live Myra needs a verified microphone first', () => {
+  // Owner directive 2026-12-14 (Codex finding 2 on e22fd81): the microphone is
+  // opened only after the live-call consent is ticked, as the app's own privacy
+  // text already promises.
+  it('does not open the microphone before consent; ticking consent then opens it', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    vi.mocked(deps.mediaDevices!.getUserMedia).mockClear();
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
+    expect(deps.mediaDevices!.getUserMedia).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox')).toHaveFocus();
+
+    await user.click(screen.getByRole('checkbox'));
+    await waitFor(() => expect(deps.mediaDevices!.getUserMedia).toHaveBeenCalledTimes(1));
+    vi.useRealTimers();
+  });
+
+  it('closes the microphone again when consent is unticked before the call', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    track.stop.mockClear();
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
+    await waitFor(() => expect(deps.mediaDevices!.getUserMedia).toHaveBeenCalled());
+
+    await user.click(screen.getByRole('checkbox'));
+
+    await waitFor(() => expect(track.stop).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: en.live.mic.turnOn })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('on the welcome card, the microphone control first shows the consent', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    vi.mocked(deps.mediaDevices!.getUserMedia).mockClear();
+    render(<AnamMyraPanel precallCard microphoneDeps={deps} />);
+    expect(screen.queryByRole('checkbox', { name: /I agree to a live video call/i })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: en.companion.precallMicOff }));
+
+    expect(deps.mediaDevices!.getUserMedia).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox', { name: /I agree to a live video call/i })).toHaveFocus();
+    await user.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
+    await waitFor(() => expect(deps.mediaDevices!.getUserMedia).toHaveBeenCalledTimes(1));
+    vi.useRealTimers();
+  });
+
   // Codex verification of e22fd81 (2026-12-14): a start that failed before the
   // call existed left the local microphone open until the page was left.
   it('stops the microphone when a start fails before the call is created', async () => {
@@ -90,6 +137,85 @@ describe('live Myra needs a verified microphone first', () => {
 
     await waitFor(() => expect(track.stop).toHaveBeenCalled());
     expect(sdk.client.streamToVideoElement).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  // Codex check of e749338 (2026-12-14): every abandoned start releases it.
+  async function startWithReadyMicrophone(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
+    level = 0.5;
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    await user.click(screen.getByRole('button', { name: 'Start conversation' }));
+  }
+
+  it.each([
+    ['the provider refuses the start', 'AnamProviderRefusedError'],
+    ['the token route says the person is signed out', 'AnamAuthError'],
+  ])('stops the microphone when %s', async (_label, name) => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    track.stop.mockClear();
+    anam.requestAnamToken.mockRejectedValueOnce(Object.assign(new Error(name), { name }));
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+
+    await startWithReadyMicrophone(user);
+
+    await waitFor(() => expect(track.stop).toHaveBeenCalled());
+    vi.useRealTimers();
+  });
+
+  it('stops the microphone when the sign-in has expired just before the start', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    track.stop.mockClear();
+    anam.requestAnamToken.mockClear();
+    let signedIn = true;
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: signedIn,
+        status: signedIn ? 200 : 401,
+        json: async () => ({ user: { id: 'u1' } }),
+        text: async () => '',
+      })),
+    );
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
+    level = 0.5;
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    signedIn = false;
+    await user.click(screen.getByRole('button', { name: 'Start conversation' }));
+
+    await waitFor(() => expect(track.stop).toHaveBeenCalled());
+    expect(anam.requestAnamToken).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('after a refused start, Try again opens the microphone again so the person can start', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    anam.requestAnamToken.mockRejectedValueOnce(
+      Object.assign(new Error('refused'), { name: 'AnamProviderRefusedError' }),
+    );
+    render(<AnamMyraPanel microphoneDeps={deps} />);
+    await startWithReadyMicrophone(user);
+    await waitFor(() => expect(track.stop).toHaveBeenCalled());
+    vi.mocked(deps.mediaDevices!.getUserMedia).mockClear();
+    vi.mocked(deps.mediaDevices!.getUserMedia).mockImplementationOnce(async () => {
+      track.readyState = 'live';
+      return stream;
+    });
+
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(deps.mediaDevices!.getUserMedia).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('alert')).toBeNull();
     vi.useRealTimers();
   });
 
@@ -215,17 +341,18 @@ describe('live Myra needs a verified microphone first', () => {
     });
     expect(screen.getByRole('button', { name: en.live.mic.turnOn })).toBeInTheDocument();
 
-    // Enable a fresh microphone, hear the voice again, tick consent and Start.
+    // Tick consent, enable a fresh microphone, hear the voice again and Start.
+    // (Owner directive 2026-12-14: consent now comes before the microphone.)
     vi.mocked(deps.mediaDevices!.getUserMedia).mockImplementationOnce(async () => {
       track.readyState = 'live';
       return stream;
     });
+    await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: en.live.mic.turnOn }));
     level = 0.5;
     await act(async () => {
       vi.advanceTimersByTime(300);
     });
-    await user.click(screen.getByRole('checkbox'));
     const startAgain = screen.getByRole('button', { name: /Start/ });
     expect(startAgain).toBeEnabled();
     await user.click(startAgain);

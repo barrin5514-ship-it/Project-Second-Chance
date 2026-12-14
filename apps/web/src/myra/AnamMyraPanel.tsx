@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -16,7 +17,7 @@ import { detectResourceTopics, mentionsHome, type ResourceTopic } from './myraRe
 import { setMyraSpeechActive, useBrowserSpeech } from '../voice/browserSpeech';
 import { requestAnamToken, reportAnamAttempt } from './anamClient';
 import MicrophoneSetup from './MicrophoneSetup';
-import { useMicrophoneCheck, type MicrophoneCheckDeps } from './microphoneCheck';
+import { useMicrophoneCheck, type MicrophoneCheck, type MicrophoneCheckDeps } from './microphoneCheck';
 import { ANAM_DPA_URL, ANAM_PRIVACY_URL, ANAM_TERMS_URL } from './anamDisclosure';
 import {
   describeLiveAction,
@@ -297,6 +298,59 @@ export default function AnamMyraPanel({
   useEffect(() => {
     if (phase === 'stopped') setPrecallStarted(false);
   }, [phase]);
+
+  // Owner directive 2026-12-14 (Codex finding 2 on e22fd81): the microphone is
+  // opened only after the live-call consent is ticked, as the app's own privacy
+  // text promises. Pressing a microphone control first shows and focuses the
+  // consent; ticking it then opens the microphone that was asked for.
+  // Unticking it before a call closes the microphone again.
+  const consentedRef = useRef(consented);
+  consentedRef.current = consented;
+  const microphoneAskedRef = useRef(false);
+  const consentBoxRef = useRef<HTMLInputElement | null>(null);
+  const [consentFocusRequest, setConsentFocusRequest] = useState(0);
+  const askForConsentFirst = useCallback(() => {
+    microphoneAskedRef.current = true;
+    setPrecallStarted(true);
+    setConsentFocusRequest((count) => count + 1);
+  }, []);
+  const consentedMic: MicrophoneCheck = useMemo(
+    () => ({
+      ...mic,
+      enable: async () => {
+        if (!consentedRef.current) {
+          askForConsentFirst();
+          return;
+        }
+        await mic.enable();
+      },
+      select: async (deviceId: string) => {
+        if (!consentedRef.current) {
+          askForConsentFirst();
+          return;
+        }
+        await mic.select(deviceId);
+      },
+    }),
+    [mic, askForConsentFirst],
+  );
+  useEffect(() => {
+    if (consentFocusRequest > 0) consentBoxRef.current?.focus();
+  }, [consentFocusRequest]);
+  const micEnableRef = useRef(mic.enable);
+  micEnableRef.current = mic.enable;
+  useEffect(() => {
+    if (consented) {
+      if (microphoneAskedRef.current) {
+        microphoneAskedRef.current = false;
+        void micEnableRef.current();
+      }
+      return;
+    }
+    microphoneAskedRef.current = false;
+    // Every stop also releases it (see stop); this covers unticking before a call.
+    releaseMicrophoneRef.current();
+  }, [consented]);
   // W12: the local guide and Voice help are one click away, never stacked by default.
   const [precallGuideOpen, setPrecallGuideOpen] = useState(false);
   const [voiceHelpOpen, setVoiceHelpOpen] = useState(false);
@@ -931,6 +985,8 @@ export default function AnamMyraPanel({
       }
       if (generation !== generationRef.current || !mountedRef.current) return;
       if (!signedInNow) {
+        // The start is abandoned, so the microphone is closed (Codex, e749338).
+        releaseMicrophoneRef.current();
         setSignIn('signed-out');
         setError(null);
         setPhase('idle');
@@ -1319,8 +1375,9 @@ export default function AnamMyraPanel({
           setConsented(false);
           setPhase('idle');
         } else if (name === 'AnamProviderRefusedError') {
-          // No session was made, so the person's explicit consent for a retry
-          // stands and Try again works in one press.
+          // No session was made, so the person's explicit consent stands. The
+          // microphone is closed (Codex, e749338); Try again opens it again.
+          releaseMicrophoneRef.current();
           clearTimers();
           if (mountedRef.current) {
             setGuardHeld(false);
@@ -1947,6 +2004,17 @@ export default function AnamMyraPanel({
 
   const inCall = phase === 'live' || phase === 'connecting' || phase === 'stopping';
   const pill = callState === 'pill';
+  // Try again after a failed start. A start that failed closed the microphone,
+  // so it is opened again and the person presses Start once it hears them.
+  const retryStart = (): void => {
+    if (isLiveStream(micStreamRef.current)) {
+      void start();
+      return;
+    }
+    setError(null);
+    setPhase('idle');
+    if (consented) void mic.enable();
+  };
   const startDisabled =
     !consented ||
     !mic.heard ||
@@ -2073,7 +2141,7 @@ export default function AnamMyraPanel({
         </p>
         <div className="anam-live-error-actions">
           {errorKind === 'busy' || errorKind === 'unavailable' || errorKind === 'providerRefused' ? (
-            <button type="button" onClick={() => void start()}>
+            <button type="button" onClick={retryStart}>
               {t.live.mic.retry}
             </button>
           ) : null}
@@ -2168,6 +2236,7 @@ export default function AnamMyraPanel({
                         <div className="anam-live-consent">
                           <input
                             id={`${videoId}-precall-consent`}
+                            ref={consentBoxRef}
                             type="checkbox"
                             checked={consented}
                             onChange={(event) => setConsented(event.target.checked)}
@@ -2218,7 +2287,7 @@ export default function AnamMyraPanel({
                         🎙
                       </span>
                       {mic.status === 'idle' ? (
-                        <button type="button" className="myra-mic-link" onClick={() => void mic.enable()}>
+                        <button type="button" className="myra-mic-link" onClick={() => void consentedMic.enable()}>
                           {t.companion.precallMicOff}
                         </button>
                       ) : null}
@@ -2234,7 +2303,7 @@ export default function AnamMyraPanel({
                           >
                             {t.live.mic.howToAllow}
                           </button>{' '}
-                          <button type="button" className="myra-mic-link" onClick={() => void mic.enable()}>
+                          <button type="button" className="myra-mic-link" onClick={() => void consentedMic.enable()}>
                             {t.live.mic.retry}
                           </button>
                         </span>
@@ -2258,7 +2327,7 @@ export default function AnamMyraPanel({
                               <select
                                 id={`${videoId}-mic`}
                                 value={mic.deviceId ?? ''}
-                                onChange={(event) => void mic.select(event.target.value)}
+                                onChange={(event) => void consentedMic.select(event.target.value)}
                               >
                                 {mic.devices.map((device) => (
                                   <option key={device.id} value={device.id}>
@@ -2549,6 +2618,10 @@ export default function AnamMyraPanel({
           </div>
         )}
 
+        {/* Owner directive 2026-12-14: everything shown above the floating
+            window (menus, then notices nearest the window) is one stack, so
+            nothing overlaps and it stays below the page's top bar. */}
+        <div className="myra-call-above">
         {!pill ? (
           <div
             className="myra-call-popover myra-conversation-panel"
@@ -2712,6 +2785,7 @@ export default function AnamMyraPanel({
           ) : null}
           {confirm}
         </div>
+        </div>
 
         {/* Her face is the only part in the pill; the call keeps running. */}
         {pill ? null : (
@@ -2842,7 +2916,7 @@ export default function AnamMyraPanel({
         phase !== 'stopping' &&
         phase !== 'error' ? (
           <div hidden={faceOnly || lowData}>
-            <MicrophoneSetup check={mic} />
+            <MicrophoneSetup check={consentedMic} />
           </div>
         ) : null}
 
@@ -2851,6 +2925,7 @@ export default function AnamMyraPanel({
             <div className="anam-live-consent">
               <input
                 id={`${videoId}-consent`}
+                ref={consentBoxRef}
                 type="checkbox"
                 checked={consented}
                 onChange={(event) => setConsented(event.target.checked)}
@@ -2993,7 +3068,7 @@ export default function AnamMyraPanel({
             </p>
             <div className="anam-live-error-actions">
               {errorKind === 'busy' || errorKind === 'unavailable' || errorKind === 'providerRefused' ? (
-                <button type="button" onClick={() => void start()}>
+                <button type="button" onClick={retryStart}>
                   {t.live.mic.retry}
                 </button>
               ) : null}
