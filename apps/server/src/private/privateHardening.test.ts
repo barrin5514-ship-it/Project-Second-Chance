@@ -838,13 +838,18 @@ describe('upload validation', () => {
     expect(await accepts(bytes.subarray(0, Math.floor(bytes.length / 2)), 'cut.pdf')).toBe(false);
   });
 
+  // Slowest test in this file: generating a 5-page PDF with pdf-lib and then
+  // running two worker-based PDF validations took ~3 s in the full serial
+  // server run (~1.2 s alone) and once hit the server project's 20 s harness
+  // timeout under host load. This single test gets a larger harness budget;
+  // the assertions and the product's 3 s PDF validation deadline are unchanged.
   it('rejects a PDF whose end-of-file marker was cut off', async () => {
     const document = await PDFDocument.create();
     for (let page = 0; page < 5; page += 1) document.addPage();
     const bytes = Buffer.from(await document.save());
     expect(await accepts(bytes, 'whole.pdf')).toBe(true);
     expect(await accepts(bytes.subarray(0, bytes.lastIndexOf('%%EOF')), 'cut.pdf')).toBe(false);
-  });
+  }, 60_000);
 
   it('rejects a filename extension that does not match the content', async () => {
     for (const name of ['page.html', 'tool.exe', 'photo.pdf', 'noextension']) {
