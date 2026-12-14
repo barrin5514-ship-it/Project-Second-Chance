@@ -48,13 +48,13 @@ async function freePort(): Promise<number> {
   });
 }
 
-async function waitForHealth(port: number, timeoutMs = 60_000): Promise<void> {
+async function waitForHealth(port: number, timeoutMs = 60_000): Promise<Response> {
   const started = Date.now();
   let lastError: unknown;
   while (Date.now() - started < timeoutMs) {
     try {
       const response = await fetch(`http://127.0.0.1:${port}/api/health`);
-      if (response.ok) return;
+      if (response.ok) return response;
       lastError = new Error(`status ${response.status}`);
     } catch (error) {
       lastError = error;
@@ -219,7 +219,8 @@ describe('hosted mode startup — listening posture', () => {
       },
       root,
     );
-    await waitForHealth(port);
+    const health = await waitForHealth(port);
+    expect(await health.json()).toEqual({ status: 'ok', mode: 'fictional-demo' });
     expect(JSON.parse(readFileSync(listenRecord, 'utf8'))).toEqual({ port, host: '0.0.0.0' });
     expect(existsSync(join(dataDir, 'private'))).toBe(true);
     expect(existsSync(join(dataDir, 'keys'))).toBe(true);
