@@ -101,6 +101,21 @@ describe('Google sign-in — callback refusals', () => {
     await expectGenericRefusal(agent, callbackPath(issuer, authorization, token));
   });
 
+  it('refuses an ID token whose RS256 signature does not verify against the JWKS', async () => {
+    const { app, issuer, auth } = await harness();
+    const { agent, authorization } = await begin(app);
+    await expectGenericRefusal(
+      agent,
+      callbackPath(issuer, authorization, { corruptSignature: true }),
+    );
+    expect(auth.accountStore.findByEmail('google-user@example.test')).toBeNull();
+    expect(auth.accountStore.findIdentity('google', 'google-subject-1')).toBeNull();
+    const userRows = auth.accountStore.db.prepare('SELECT COUNT(*) AS n FROM users').get() as {
+      n: number;
+    };
+    expect(userRows.n).toBe(0);
+  });
+
   it('shows the cancelled outcome for error=access_denied', async () => {
     const { app } = await harness();
     const { agent, authorization } = await begin(app);
