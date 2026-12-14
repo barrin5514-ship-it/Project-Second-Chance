@@ -1146,3 +1146,21 @@ Spec: `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md` (committed with FW-1).
 - Essential disclosures, privacy protections and accessibility are kept.
 - Spec: W12 in `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md`.
 - **Screenshots of the pre-call dashboard and the active floating window must be given to the owner before another owner live test is requested.**
+
+**Update, December 13, 2026 (about 8:30 PM): GitHub consolidation and history sanitization. Permanent decisions.**
+
+- **CD-14: GitHub is the single source of truth (permanent).**
+  - The owner approved consolidating all development into `barrin5514-ship-it/Project-Second-Chance`.
+  - `main` holds the latest approved application, and every agent starts new work from an up-to-date baseline.
+  - Completed work is committed, backed up to GitHub and promptly integrated after verification, never left stranded locally.
+  - No force-push. No overwriting or discarding work.
+  - The commit running in the owner's preview on port 5273 is always identified.
+- **CD-15: the repository stays public (permanent).**
+  - The owner decided the repository remains public. Do not change its visibility.
+- **NR-4: owner-path publication, resolved by Option 2 (history sanitization), permanent.**
+  - **The finding:** the publication-history scan found absolute local Windows paths in 7 historical documents (December 2–7). They were only working-folder paths, a browser-cache path, and the *location* of the off-repository fictional demo credentials file. No credentials, keys, private records or database files.
+  - **The fix:** the history was sanitized in a separate repository with `git filter-repo`, which replaced the paths with `%USERPROFILE%`, `%PUBLIC%` and `%USERS%` placeholders. Already-published commits (`868bbb0`, `c399ab6`) keep their hashes, so publishing is a fast-forward with no force-push.
+  - **Preserved:** original commits stay local and unpublished.
+  - **Mapping:** `docs/evidence/HISTORY-SANITIZATION-COMMIT-MAP-2026-12-13.md` maps old to new for every changed commit. Historical evidence text is not edited.
+  - **Still excluded:** commit `19c3e8a` (`.probe-a7/out.txt`, session-cookie marker), the branch `wip/a7-claude-unverified` and three `a7-*-unverified` tags are never published.
+- **Earlier condition, superseded.** The earlier Option 1 condition ("repository remains private") was not met: GitHub reports the repository PUBLIC. Nothing was pushed under Option 1.

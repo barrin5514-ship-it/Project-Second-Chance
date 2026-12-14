@@ -225,3 +225,16 @@ With the **Dec 10 mandatory feature lock**, the following **nonessential** work 
   its own specification, tests and independent review, and an owner decision on real-record handling (R13 stays open: synthetic
   documents only).
 - Not part of the MVP and not started. No other backlog item is added, removed or reclassified by this note.
+
+## Mandatory maintenance: publication history gate (owner decision NR-4 / CD-15, December 13, 2026)
+
+The repository is public. These are **mandatory**, not optional enhancements:
+
+1. **Publish through the sanitizer.** Every publication of commits created outside GitHub goes through the consolidation sanitizer:
+   - mirror the refs to be published;
+   - run `git filter-repo` with the recorded replacement rules;
+   - run `scripts/check-publication-history.mjs` on the result;
+   - push with a fast-forward only.
+   - The commit map is kept for every run.
+2. **Absolute local paths** (Windows profile paths under the drive's Users folder, or POSIX home paths) must never be written into tracked files. Use relative paths or placeholders. `npm run check:publication` before every commit catches them in current files.
+3. **After checkpoint B merges to `main`,** agents work from fresh clones of GitHub `main`. Local repositories with unsanitized history are archived and not used for new work, so the sanitizer is no longer needed for new commits.
