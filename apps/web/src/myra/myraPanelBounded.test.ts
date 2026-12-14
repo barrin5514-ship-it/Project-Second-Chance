@@ -65,9 +65,9 @@ describe('stack above the floating window (owner directive 2026-12-14)', () => {
     // matched the welcome-area call and dropped its menu below the panel
     // (Codex browser probe of 7cbdbec). Every flow rule must exclude it.
     const rules = [...css.matchAll(/([^{}]*\.myra-call-above[^{}]*)\{([^}]*)\}/g)];
-    const flowing = rules.filter(([, , body]) => /position:\s*static/.test(body));
+    const flowing = rules.filter(([, , body = '']) => /position:\s*static/.test(body));
     expect(flowing.length).toBeGreaterThan(0);
-    for (const [, selector] of flowing) {
+    for (const [, selector = ''] of flowing) {
       for (const part of selector.split(',')) {
         expect(part).toMatch(/:not\(\[data-call-place='hero'\]\)/);
       }
