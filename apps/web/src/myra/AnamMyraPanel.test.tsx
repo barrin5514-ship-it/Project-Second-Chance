@@ -431,7 +431,7 @@ describe('UX-1 panel simplification', () => {
     expect(inside.getByText(/synthetic demonstration/i)).toBeInTheDocument();
     expect(inside.getByRole('link', { name: 'Privacy Policy' })).toBeInTheDocument();
     expect(inside.getByText('Your microphone turns on only when you press Turn on microphone; that check stays in your browser. Anam receives your audio only after you tick the box and press Start conversation.')).toBeInTheDocument();
-    expect(inside.getByText('Each live conversation lasts up to 4 minutes 30 seconds.')).toBeInTheDocument();
+    expect(inside.queryByText(/4 minutes 30 seconds|4:30/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/after 4:30/i)).not.toBeInTheDocument();
   });
 

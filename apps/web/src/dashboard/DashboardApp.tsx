@@ -35,7 +35,6 @@ import DemoCases from './DemoCases';
 import GuidanceAssistant from './GuidanceAssistant';
 import LegalSupportCenter from './LegalSupportCenter';
 import Settings from './Settings';
-import VoiceControl from '../voice/VoiceControl';
 import { LIVE_SECTIONS, subscribeLiveAction } from '../myra/liveJourneyActions';
 import { useCompanion } from '../shell/companionContext';
 import LanguageSelector from '../i18n/LanguageSelector';
@@ -443,9 +442,7 @@ function AssistantDock({ hidden = false, pageLabel }: { hidden?: boolean; pageLa
               {copy.dockClose}
             </button>
           </div>
-          <AnamMyraPanel compact />
-          <AssistantPanel compact />
-          <VoiceControl pageLabel={pageLabel} />
+          <AnamMyraPanel compact precallCard pageLabel={pageLabel} />
         </div>
       ) : null}
     </div>

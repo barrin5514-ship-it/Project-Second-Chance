@@ -152,3 +152,52 @@ Tests:
 - The dashboard layout itself.
 - Myra's image, video source and voice.
 - The panel's start flow (UX-1), the sign-in check (AUTH-1) and the timers (LIM-1); other tasks own those.
+
+### W12. The whole pre-call dashboard experience (owner directive, December 13, about 7:35 PM)
+
+**Source.** The owner's recording `Screen Recording 2026-12-13 192806.mp4` (35 s), and the coordinator's render of ab2b791 at 1400×860.
+
+**What remains after UX-1.** After "Talk with Myra" is pressed, the page is 4,213 px tall. `MyraCompanionHost.tsx` (lines 440–483 at ab2b791) stacks, under the hero:
+- `LanguageSelector`;
+- the "How Myra helps" fieldset (video vs text only) and the text-only note;
+- `AnamMyraPanel`;
+- the replay link;
+- `PageGuidance`;
+- `LocalGuideDriver`, the written-guide tour block;
+- `VoiceControl`, the large dark "Voice help" box;
+- `AssistantPanel`: the local-guide notice, quick questions, the simulated chat and "Open full Myra guidance".
+
+The owner's words: "There is still excessive text surrounding Myra before going live. Ensure Checkpoint B addresses the entire dashboard experience."
+
+**Requirement.** The default Myra interface closely follows the "Meet Myra" mockup arrangement, as in W11. When expanded before a call, the companion shows **only**:
+1. Myra (the portrait, or the video stage), prominent.
+2. One short welcome line. The "AI guide · Legal information, not legal advice." line stays.
+3. Two large buttons: **Start conversation** and **Type instead**.
+4. The microphone control and status line **only when needed**: after Start conversation is pressed and the microphone is not yet ready, or when it is blocked. Before that, at most one small status line.
+5. The concise R6 consent, shown in place after Start conversation, before connecting.
+6. A small link row:
+   - 🔊 Listen;
+   - ⓘ Privacy and details: closed by default. It holds the Anam disclosures and links to the **Privacy and security** page, which keeps the full information;
+   - a small **Voice help** control (W12-c).
+
+**Removed from the default view (moved, not deleted, unless noted):**
+- (a) **The language selector.** The header already has English / Español. Remove the duplicate from the companion.
+- (b) **The "How Myra helps" fieldset.** "Type instead" replaces "text only". Keep the low-data option inside Privacy and details as a checkbox ("Use less data: no video"), with the same behaviour.
+- (c) **The large `VoiceControl` box.** Replace it with a small, accessible **Voice help** button: microphone-with-question icon, `aria-expanded`. It opens a compact popover holding the same functions (Start listening, Read this page, What can I say?, Pause guidance, the typed command box) and the browser-voice note, all inside the popover. No function is removed. Keyboard and screen-reader access is preserved.
+- (d) **The local text guide** (`AssistantPanel`: the notice, quick questions, simulated chat, and the full-guidance link). Hidden until **Type instead** is selected; then it shows inside the companion, bounded with an internal scroll. Its notice sentence stays visible when it is shown.
+- (e) **`PageGuidance` and `LocalGuideDriver`.** Move them into the Tour menu (W6) and the Type instead view. They are not in the default pre-call view. "Guidance is available whenever you want it" / "Guide me step by step" on the dashboard body stays as approved.
+- (f) **The replay link.** Move it into Privacy and details, or into the Type instead view.
+- (g) **Repeated explanations and outdated time-limit wording.** Remove every sentence that repeats a disclosure already in Privacy and details, and every "4:30", "after 4:30" or "ends each session" sentence, from all locales. LIM-1 removed the limit; the logic task owns the timing strings, so delete only the visible pre-call text.
+
+**Same rules on the Myra page and in the sitewide dock.** `MyraSitewideDock.tsx` and `DashboardApp.tsx:446–448` render the same stack, so apply the same default view. The full Voice help popover and the local guide stay reachable in one click.
+
+**Kept.**
+- Every essential disclosure: AI, Anam, legal information not advice, fictional data, microphone use, the urgent-help line.
+- All accessibility features and the privacy protections.
+- The approved dashboard body below the hero.
+
+**Measured goal.** At 1400×860, with the companion expanded before a call, there is **no scrolling needed to reach Start conversation, Type instead and the link row**. The companion's expanded pre-call height is ≤ 560 px. The page height is no more than 400 px above the collapsed-hero baseline.
+
+**Tests.**
+- Vitest: the default pre-call view contains only the listed elements. The Voice help popover holds every former VoiceControl action. The AssistantPanel is absent until Type instead and present after. No "4:30" in any locale. The low-data checkbox has the same effect as the old radio.
+- Playwright: the expanded height and page-height numbers above; Voice help opens and closes with the keyboard; Type instead shows the guide.

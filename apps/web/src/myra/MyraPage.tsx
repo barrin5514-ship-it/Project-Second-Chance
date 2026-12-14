@@ -547,6 +547,8 @@ export default function MyraPage({ account = accountClient, cases = casesClient,
           </>
         ) : (
           <AnamMyraPanel
+            precallCard
+            pageLabel={copy.heading}
             onTypeInstead={() => {
               chooseMode('guidance');
               queryRef.current?.focus();

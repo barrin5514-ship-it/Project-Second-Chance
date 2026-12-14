@@ -478,6 +478,8 @@ describe('a call ended while Myra is minimised', () => {
   async function goLiveThenMinimise(): Promise<void> {
     render(<MyraCompanionHost />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
+    // W11: the first press reveals consent in place; the second connects.
+    fireEvent.click(screen.getByRole('button', { name: en.live.start }));
     fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
     fireEvent.click(screen.getByRole('button', { name: en.live.start }));
     await act(async () => {
@@ -619,6 +621,8 @@ describe('a call ended by choosing text only', () => {
   async function goLiveInCompanion(): Promise<void> {
     render(<MyraCompanionHost />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask Myra' }));
+    // W11: the first press reveals consent in place; the second connects.
+    fireEvent.click(screen.getByRole('button', { name: en.live.start }));
     fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
     fireEvent.click(screen.getByRole('button', { name: en.live.start }));
     await act(async () => {
@@ -631,7 +635,8 @@ describe('a call ended by choosing text only', () => {
   }
   const chooseTextOnly = () =>
     act(async () => {
-      fireEvent.click(screen.getByRole('radio', { name: 'Text only (less data)' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Tour/ }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /Use less data: no video/i }));
     });
   const status = () => document.querySelector('.anam-live-status');
 

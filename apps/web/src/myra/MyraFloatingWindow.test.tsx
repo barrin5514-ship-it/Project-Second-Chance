@@ -87,6 +87,8 @@ async function goLive(): Promise<{ user: ReturnType<typeof userEvent.setup>; vid
   const user = userEvent.setup();
   render(<MyraCompanionHost />);
   await user.click(screen.getByRole('button', { name: 'Ask Myra' }));
+  // W11/W12: the first press reveals consent in place; the second connects.
+  await user.click(screen.getByRole('button', { name: 'Start conversation' }));
   await user.click(screen.getByRole('checkbox', { name: CONSENT }));
   await user.click(screen.getByRole('button', { name: 'Start conversation' }));
   await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));

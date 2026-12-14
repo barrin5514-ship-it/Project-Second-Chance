@@ -10,12 +10,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import AssistantPanel from '../dashboard/AssistantPanel';
 import AnamMyraPanel from './AnamMyraPanel';
-import PageGuidance from './PageGuidance';
-import LocalGuideDriver from './tour/LocalGuideDriver';
-import VoiceControl from '../voice/VoiceControl';
-import LanguageSelector from '../i18n/LanguageSelector';
 import { useI18n } from '../i18n/useI18n';
 import { watchPageVisibility } from './myraPresence';
 import {
@@ -155,14 +150,15 @@ const MyraCompanionHost = forwardRef<
       // Without storage the choice lasts until the page is closed.
     }
   };
-  const modeName = useId();
   // Her idle portrait is CSS only; this just lets the stylesheet pause it while the page is hidden.
   useEffect(() => watchPageVisibility(), []);
   const sheet = useMediaQuery(SHEET_QUERY);
   const canDock = dockSlot !== null && !hidden;
   const layout: CompanionLayout = canDock ? 'docked' : sheet ? 'sheet' : 'pip';
   const inCall = active;
-  const precallMode = canDock && !expanded && !inCall;
+  // W11/W12: the dashboard hero is the pre-call experience; elsewhere the
+  // expanded companion uses the same compact card instead of stacking controls.
+  const precallMode = !inCall && (canDock || expanded);
   const callState: 'compact' | 'expanded' | 'pill' | undefined = inCall
     ? expanded
       ? 'expanded'
@@ -205,9 +201,6 @@ const MyraCompanionHost = forwardRef<
     wasActiveRef.current = active;
   }, [active]);
 
-  // A written-guide tour in progress stays open across page changes, like an unanswered change.
-  const [localTour, setLocalTour] = useState(false);
-
   // A proposed change or a failure needs an answer, which the face alone cannot show.
   const [attention, setAttention] = useState(false);
   const reportAttention = useCallback((needed: boolean) => {
@@ -235,7 +228,7 @@ const MyraCompanionHost = forwardRef<
   if (canDock !== dockedBefore) {
     setDockedBefore(canDock);
     // An unanswered change or an unresolved warning stays open across the move.
-    if (!attention && !localTour) setExpanded(false);
+    if (!attention) setExpanded(false);
     if (canDock) {
       setDismissed(false);
       setContentMounted(true);
@@ -407,7 +400,9 @@ const MyraCompanionHost = forwardRef<
 
   const minimise = () => {
     setExpanded(false);
-    toggleRef.current?.focus();
+    // The expanded pre-call card is replaced by the corner tile; focus returns
+    // to the tile's own button after the re-render.
+    setFocusTarget('toggle');
   };
 
   // FW-1 W8: minimising the call is a pill, not closing the conversation; the
@@ -541,10 +536,29 @@ const MyraCompanionHost = forwardRef<
     >
       {precallMode ? (
         // W11: the panel's pre-call card carries every visible control. Only
-        // the accessible name of the whole companion stays here.
-        <h2 id={titleId} className="visually-hidden">
-          {t.companion.title}
-        </h2>
+        // the accessible name of the whole companion stays here. Outside the
+        // dashboard the expanded card can still be folded back to her tile.
+        <>
+          <h2 id={titleId} className="visually-hidden">
+            {t.companion.title}
+          </h2>
+          {!canDock ? (
+            <div className="myra-precall-bar">
+              <button
+                ref={toggleRef}
+                type="button"
+                className="myra-call-window-button"
+                aria-label={t.companion.minimise}
+                aria-expanded={expanded}
+                aria-controls={bodyId}
+                title={t.companion.minimise}
+                onClick={minimise}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+          ) : null}
+        </>
       ) : inCall ? (
         <div
           className="myra-companion-bar myra-call-header"
@@ -663,23 +677,6 @@ const MyraCompanionHost = forwardRef<
       <div id={bodyId} ref={bodyRef} className="myra-companion-body" hidden={dismissed} tabIndex={-1}>
         {contentMounted ? (
           <>
-            {!precallMode ? (
-            <div className={`myra-companion-extra${inCall ? ' myra-call-hidden' : ''}`} hidden={!expanded && !inCall}>
-              <LanguageSelector className="myra-companion-language" />
-              <fieldset className="myra-companion-mode">
-                <legend>{t.companion.modeLegend}</legend>
-                <label>
-                  <input type="radio" name={modeName} checked={!textOnly} onChange={() => chooseTextOnly(false)} />
-                  {t.companion.modeVideo}
-                </label>
-                <label>
-                  <input type="radio" name={modeName} checked={textOnly} onChange={() => chooseTextOnly(true)} />
-                  {t.companion.modeText}
-                </label>
-              </fieldset>
-              {textOnly ? <p className="myra-companion-textonly">{t.companion.textOnlyNote}</p> : null}
-            </div>
-            ) : null}
             {/* Hidden, never unmounted: it ends any call itself. */}
             <div className="dash myra-site-dock-scope">
               <AnamMyraPanel
@@ -689,7 +686,9 @@ const MyraCompanionHost = forwardRef<
                 callState={callState}
                 corner={callCorner}
                 onCycleCorner={cycleCorner}
+                pageLabel={pageLabel}
                 lowData={textOnly}
+                onLowDataChange={chooseTextOnly}
                 onActiveChange={reportActive}
                 onNeedsAttention={reportAttention}
                 onEndedFaceOnly={showEnding}
@@ -702,19 +701,6 @@ const MyraCompanionHost = forwardRef<
                 }}
               />
             </div>
-            {!precallMode ? (
-            <div className={`myra-companion-extra${inCall ? ' myra-call-hidden' : ''}`} hidden={!expanded && !inCall}>
-              <p className="myra-companion-replay">
-                <a href="/dashboard?welcome=1">{t.myraIntro.replay}</a>
-              </p>
-              <PageGuidance />
-              <LocalGuideDriver visible={expanded} onRunningChange={setLocalTour} />
-              <VoiceControl pageLabel={pageLabel} />
-              <div className="dash myra-site-dock-scope">
-                <AssistantPanel compact />
-              </div>
-            </div>
-            ) : null}
           </>
         ) : null}
       </div>

@@ -140,6 +140,8 @@ async function expand(user = userEvent.setup()): Promise<void> {
 
 async function startLiveSession(user = userEvent.setup()): Promise<void> {
   await expand(user);
+  // W11/W12: the first Start reveals consent in place; the second connects.
+  await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
   await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }));
   await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
   await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
@@ -475,6 +477,7 @@ describe('the /myra page inside the shell', () => {
     expect(companion()).toHaveAttribute('data-state', 'expanded');
     expect(companion().contains(document.activeElement)).toBe(true);
 
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }));
     await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));
@@ -541,6 +544,7 @@ describe('Myra video companion presentation', () => {
     render(<AppShell renderPage={testPages} />);
     await expand(user);
     const panel = livePanel();
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     const consent = within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i });
     await user.click(consent);
     expect(consent).toBeChecked();
@@ -551,8 +555,8 @@ describe('Myra video companion presentation', () => {
 
     expect(companion()).toHaveAttribute('data-state', 'expanded');
     expect(livePanel()).toBe(panel);
-    expect(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i })).toBe(consent);
-    expect(consent).toBeChecked();
+    // W12: the card is the expanded view; the panel keeps the checked state.
+    expect(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i })).toBeChecked();
   });
 
   it('ignores a size left in storage by the removed size control', async () => {
@@ -664,16 +668,18 @@ describe('Myra video companion presentation', () => {
     toggle.focus();
     await user.keyboard('{Enter}');
     expect(companion()).toHaveAttribute('data-state', 'expanded');
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(toggle).toHaveAccessibleName(/minimi[sz]e myra/i);
+    const expandedToggle = screen.getByRole('button', { name: /minimi[sz]e myra/i });
+    expect(expandedToggle).toHaveAttribute('aria-expanded', 'true');
 
-    // Escape minimises from inside the companion and returns focus to the toggle.
+    // Escape minimises from inside the companion and returns focus to the tile.
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }).focus();
     await user.keyboard('{Escape}');
     expect(companion()).toHaveAttribute('data-state', 'minimised');
-    expect(toggle).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Ask Myra' })).toHaveFocus();
 
     await user.keyboard('{Enter}');
+    await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await user.click(within(companion()).getByRole('checkbox', { name: /I agree to a live video call/i }));
     await user.click(within(companion()).getByRole('button', { name: 'Start conversation' }));
     await waitFor(() => expect(sdk.createClient).toHaveBeenCalledTimes(1));

@@ -119,6 +119,17 @@ test.describe('W11 dashboard pre-call card', () => {
     expect(Math.abs(hero.x - slot.x)).toBeLessThanOrEqual(8);
     expect(Math.abs(hero.y - slot.y)).toBeLessThanOrEqual(8);
     expect(Math.abs(hero.width - slot.width)).toBeLessThanOrEqual(8);
+    // Part 1: the approved hero is about 400 px tall, portrait left and panel right.
+    expect(hero.height).toBeGreaterThanOrEqual(380);
+    expect(hero.height).toBeLessThanOrEqual(430);
+    const host = companion(page);
+    await expect(host.locator('img.myra-precall-portrait')).toBeVisible();
+    await expect(host.locator('.myra-precall-panel')).toBeVisible();
+    await expect(host.locator('.myra-precall .anam-live-video')).toBeHidden();
+    const portrait = await host.locator('img.myra-precall-portrait').boundingBox();
+    const panel = await host.locator('.myra-precall-panel').boundingBox();
+    if (portrait === null || panel === null) throw new Error('card parts missing');
+    expect(portrait.x).toBeLessThan(panel.x);
 
     const next = await page.locator('section[aria-label="Your next steps"]').boundingBox();
     if (next === null) throw new Error('next steps missing');
@@ -136,6 +147,47 @@ test.describe('W11 dashboard pre-call card', () => {
     await expect(host.getByText('I’m here to help you understand your options and plan your next steps.')).toBeVisible();
     await expect(host.getByRole('button', { name: 'Start conversation' })).toBeVisible();
     await expect(host.getByRole('button', { name: 'Type instead' })).toBeVisible();
+    await expect(host.getByRole('button', { name: /Voice help/i })).toBeVisible();
+  });
+
+  test('keeps the W12 expanded card at most 560 px and the page within 400 px of the hero baseline', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop hero geometry');
+    await mockApi(page);
+    await installMicrophone(page);
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeVisible({ timeout: 15_000 });
+    const host = companion(page);
+    const collapsedPage = await page.evaluate(() => document.documentElement.scrollHeight);
+    const collapsedHero = await box(page);
+
+    await host.getByRole('button', { name: 'Type instead' }).click();
+    await expect(host.locator('.assistant-chat input')).toBeVisible();
+    const expanded = await box(page);
+    expect(expanded.height).toBeLessThanOrEqual(560);
+    const expandedPage = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(expandedPage - collapsedPage).toBeLessThanOrEqual(400);
+
+    await host.getByRole('button', { name: 'Back to Myra' }).click();
+    await host.getByRole('button', { name: 'Start conversation' }).click();
+    await expect(host.getByRole('checkbox', { name: /I agree to a live video call/i })).toBeVisible();
+    const withConsent = await box(page);
+    expect(withConsent.height - collapsedHero.height).toBeLessThanOrEqual(120);
+  });
+
+  test('opens Voice help as a keyboard popover and closes it with Escape', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'desktop hero geometry');
+    await mockApi(page);
+    await installMicrophone(page);
+    await page.goto('/dashboard');
+    const host = companion(page);
+    const opener = host.getByRole('button', { name: /Voice help/i });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(host.getByRole('dialog', { name: /Voice help/i })).toBeVisible();
+    await expect(host.getByRole('button', { name: /Start listening/i })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(host.getByRole('dialog', { name: /Voice help/i })).toBeHidden();
+    await expect(opener).toBeFocused();
   });
 });
 

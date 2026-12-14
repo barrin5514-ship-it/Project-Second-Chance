@@ -81,6 +81,8 @@ const words = 'I am in danger and need help with housing';
 async function goLive(): Promise<void> {
   render(<AppShell renderPage={page} />);
   fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
+  // W11: the first Start reveals consent in place; the second connects.
+  fireEvent.click(screen.getByRole('button', { name: en.live.start }));
   fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
   fireEvent.click(screen.getByRole('button', { name: en.live.start }));
   await act(async () => {
@@ -241,6 +243,8 @@ describe('a page restored from the back/forward cache while a call would not clo
     try {
       render(<AppShell renderPage={page} />);
       fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
+      // W11: the first Start reveals consent in place; the second connects.
+      fireEvent.click(screen.getByRole('button', { name: en.live.start }));
       fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
       sdk.client.streamToVideoElement.mockImplementation(() => new Promise<void>(() => undefined));
       fireEvent.click(screen.getByRole('button', { name: en.live.start }));
@@ -274,6 +278,8 @@ describe('a page restored from the back/forward cache while a call would not clo
       try {
         render(<AppShell renderPage={page} />);
         fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
+        // W11: the first Start reveals consent in place; the second connects.
+        fireEvent.click(screen.getByRole('button', { name: en.live.start }));
         fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
         sdk.client.streamToVideoElement.mockImplementation(
           () =>
@@ -311,6 +317,8 @@ describe('a page restored from the back/forward cache while a call would not clo
     try {
       render(<AppShell renderPage={page} />);
       fireEvent.click(companion().querySelector('.myra-companion-toggle')!);
+      // W11: the first Start reveals consent in place; the second connects.
+      fireEvent.click(screen.getByRole('button', { name: en.live.start }));
       fireEvent.click(screen.getByRole('checkbox', { name: /I agree to a live video call/i }));
       sdk.client.streamToVideoElement.mockImplementation(
         () =>

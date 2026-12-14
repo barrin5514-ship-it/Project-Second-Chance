@@ -1,8 +1,4 @@
 import type { Messages } from './en';
-import { DEFAULT_SESSION_SECONDS, formatClock } from '../../myra/sessionLimit';
-
-/** The length of one live conversation (4:30), written once, from the app's own limit. */
-const SESSION_CLOCK = formatClock(DEFAULT_SESSION_SECONDS);
 
 /**
  * Spanish interface catalog (neutral Latin American Spanish, formal "usted").
@@ -277,12 +273,17 @@ export const es: Messages = {
     precallPrivacy: 'ⓘ Privacidad y detalles',
     precallSignedOut: 'Inicie sesión para hablar con Myra en vivo.',
     precallSignIn: 'Iniciar sesión',
+    precallVoiceHelp: 'Ayuda de voz',
+    precallLowData: 'Usar menos datos: sin video',
+    precallBack: 'Volver a Myra',
+    precallCloseVoice: 'Cerrar la ayuda de voz',
+    precallWrittenGuide: 'Guía escrita',
     note: 'El avatar en vivo es opcional. Usa su micrófono solo después de que marque la casilla de consentimiento y pulse Iniciar, y Anam recibe ese audio. Su cámara permanece apagada. Sigue conectado mientras usted cambia de página; minimizarlo no lo termina. Use Terminar la conversación en vivo para detenerlo. La guía de la página y la guía breve de texto son locales: usan pasos ya escritos o una simulación, no pueden ver su caso ni sus documentos y no inician el avatar en vivo.',
   },
   live: {
     disclosureLead: 'Avatar de IA en vivo de Anam',
     disclosure:
-      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal. Esta página termina cada sesión a los ' + SESSION_CLOCK + ', con un temporizador de su navegador.',
+      ' · La cara y la voz de Myra las genera {provider}. El micrófono se usa solo después de que pulse Iniciar. Su cámara permanece apagada. Solo demostración sintética; información legal, no asesoría legal.',
     voiceLanguageNote:
       'Myra le saluda en español y se le pide que responda en español. Usa la misma voz que en inglés, así que puede notarse el acento. La guía de texto sigue el idioma que eligió.',
     greeting:
@@ -405,7 +406,6 @@ export const es: Messages = {
     detailsSynthetic: 'Esta es una demostración sintética. Use solo información inventada.',
     detailsMic:
       'Su micrófono se enciende solo cuando pulsa Encender el micrófono; esa prueba se queda en su navegador. Anam recibe su audio solo después de que marque la casilla y pulse Iniciar conversación.',
-    detailsSession: 'Cada conversación en vivo dura hasta 4 minutos y 30 segundos.',
     detailsCompanion:
       'El avatar en vivo es opcional. Sigue conectado mientras usted cambia de página; minimizarlo no lo termina. Use Terminar la conversación en vivo para detenerlo.',
     detailsLocalGuide:

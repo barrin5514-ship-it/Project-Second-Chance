@@ -91,6 +91,8 @@ const settle = () =>
 async function openAndStart(start = en.live.start, consent = /I agree to a live video call/i): Promise<void> {
   render(<MyraCompanionHost />);
   fireEvent.click(document.querySelector('.myra-companion-toggle')!);
+  // W11: the first Start reveals consent in place; the second connects.
+  fireEvent.click(screen.getByRole('button', { name: start }));
   fireEvent.click(screen.getByRole('checkbox', { name: consent }));
   fireEvent.click(screen.getByRole('button', { name: start }));
   await settle();
@@ -108,9 +110,19 @@ async function goLive(start?: string, consent?: RegExp): Promise<void> {
   await connect();
 }
 
-/** The written guide, which sits below the live panel. */
+/** W12: the written guide is one click away in the Tour menu or Type instead. */
 async function write(words: string, form = 'Ask Myra a simulated question'): Promise<void> {
-  const guide = screen.getByRole('form', { name: form });
+  let guide = screen.queryByRole('form', { name: form });
+  if (guide === null) {
+    const tour = screen.queryByRole('button', { name: /Tour|Recorrido/ });
+    if (tour !== null) {
+      fireEvent.click(tour);
+      fireEvent.click(screen.getAllByText(/Written guide|Guía escrita/i)[0]!);
+    } else {
+      fireEvent.click(screen.getAllByRole('button', { name: /Type instead|Escribir en su lugar/i })[0]!);
+    }
+    guide = screen.getByRole('form', { name: form });
+  }
   await act(async () => {
     fireEvent.change(guide.querySelector('input, textarea')!, { target: { value: words } });
     fireEvent.submit(guide);
@@ -168,13 +180,9 @@ describe('something urgent written in the guide during a live call', () => {
 
   it('stops it while Myra is minimised too', async () => {
     await goLive();
+    await write('I am in danger');
+    // W12: the guide is not another row in the pill; the safety notice stays visible there.
     fireEvent.click(screen.getByRole('button', { name: en.companion.minimise }));
-    const guide = document.querySelector('form.assistant-chat')!;
-
-    await act(async () => {
-      fireEvent.change(guide.querySelector('input, textarea')!, { target: { value: 'I am in danger' } });
-      fireEvent.submit(guide);
-    });
 
     expect(sdk.client.muteInputAudio).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: en.live.callMicrophoneOff })).toBeVisible();
