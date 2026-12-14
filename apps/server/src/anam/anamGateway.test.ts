@@ -30,7 +30,7 @@ describe('Anam configuration', () => {
     expect(config.hasApiKey).toBe(false);
     expect(config.persona.name).toBe('Myra');
     expect(config.persona.systemPrompt).toBe(MYRA_ANAM_SYSTEM_PROMPT);
-    expect(config.persona.maxSessionLengthSeconds).toBe(270);
+    expect(config.persona).not.toHaveProperty('maxSessionLengthSeconds');
 
     const body = buildAnamSessionRequestBody(config.persona);
     expect(body.maxSessions).toBe(1);
@@ -40,19 +40,22 @@ describe('Anam configuration', () => {
     expect(body.personaConfig['name']).toBe('Myra');
   });
 
-  it('clamps the session cap to 270 seconds even when configured higher', () => {
-    const config = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '400' }, rootDir: NO_ENV_ROOT });
-    expect(config.persona.maxSessionLengthSeconds).toBe(270);
-    expect(buildAnamSessionRequestBody(config.persona).personaConfig['maxSessionLengthSeconds']).toBe(270);
+  it('does not send an application-chosen session length in stateless mode', () => {
+    const config = loadAnamConfig({ env: {}, rootDir: NO_ENV_ROOT });
+    expect(config.persona).not.toHaveProperty('maxSessionLengthSeconds');
+    const body = buildAnamSessionRequestBody(config.persona);
+    expect(body.personaConfig).not.toHaveProperty('maxSessionLengthSeconds');
+    // Anam's own default session length applies; the rest of the stateless
+    // persona contract is unchanged.
+    expect(body.personaConfig['name']).toBe('Myra');
   });
 
-  it('lets the environment lower the session cap, never below 30 seconds', () => {
-    const lowered = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '180' }, rootDir: NO_ENV_ROOT });
-    expect(lowered.persona.maxSessionLengthSeconds).toBe(180);
-    const floor = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '5' }, rootDir: NO_ENV_ROOT });
-    expect(floor.persona.maxSessionLengthSeconds).toBe(30);
-    const junk = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: 'abc' }, rootDir: NO_ENV_ROOT });
-    expect(junk.persona.maxSessionLengthSeconds).toBe(270);
+  it('ignores a leftover ANAM_MAX_SESSION_SECONDS setting', () => {
+    const config = loadAnamConfig({ env: { ANAM_MAX_SESSION_SECONDS: '5' }, rootDir: NO_ENV_ROOT });
+    expect(config.persona).not.toHaveProperty('maxSessionLengthSeconds');
+    expect(buildAnamSessionRequestBody(config.persona).personaConfig).not.toHaveProperty(
+      'maxSessionLengthSeconds',
+    );
   });
 
   it('does not read the key when E2E no-provider mode disables credential loading', () => {
@@ -82,7 +85,6 @@ describe('Anam configuration', () => {
           'ANAM_AVATAR_ID=e9d42cb2-cfb1-479e-ada5-2b45150d024e',
           'ANAM_VOICE_ID=voice-dana-test',
           'ANAM_LLM_ID=llm-test',
-          'ANAM_MAX_SESSION_SECONDS=180',
         ].join('\n'),
       );
       const config = loadAnamConfig({ env: { ANAM_ENV_PATH: envPath }, rootDir: dir });
@@ -91,8 +93,7 @@ describe('Anam configuration', () => {
       expect(config.persona.avatarId).toBe(OWNER_AVATAR);
       expect(config.persona.voiceId).toBe('voice-dana-test');
       expect(config.persona.llmId).toBe('llm-test');
-      // The env file's 180 is below the 270-second ceiling, so it is honoured.
-      expect(config.persona.maxSessionLengthSeconds).toBe(180);
+      expect(config.persona).not.toHaveProperty('maxSessionLengthSeconds');
       expect(JSON.stringify(config)).not.toContain('anam_test_file_key');
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -201,6 +202,16 @@ describe('Anam session token gateway', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.reason).toBe('provider-error');
+    expect(JSON.stringify(result)).not.toContain('secret provider detail');
+    expect(JSON.stringify(result)).not.toContain(KEY);
+  });
+
+  it.each([402, 403, 429])('keeps the provider refusal status %s for the route', async (status) => {
+    const fetchImpl = (async () =>
+      jsonResponse({ error: 'secret provider detail', token: 'st_secret' }, status)) as unknown as typeof fetch;
+    const persona = loadAnamConfig({ env: {}, rootDir: NO_ENV_ROOT }).persona;
+    const result = await mintAnamSessionToken({ apiKey: KEY, persona, fetchImpl });
+    expect(result).toMatchObject({ ok: false, reason: 'provider-refused', status });
     expect(JSON.stringify(result)).not.toContain('secret provider detail');
     expect(JSON.stringify(result)).not.toContain(KEY);
   });
