@@ -1381,7 +1381,10 @@ export default function AnamMyraPanel({
         const name = (caught as { name?: unknown } | null)?.name;
         if (name === 'AnamAuthError') {
           // A 401 from the token route is the same signed-out state, never a
-          // generic error and never a token retry loop.
+          // generic error and never a token retry loop. Nothing will connect,
+          // so clear the startup timer; otherwise it would turn the signed-out
+          // panel into a late timeout error 25 seconds later.
+          clearTimers();
           setSignIn('signed-out');
           setError(null);
           setConsented(false);
