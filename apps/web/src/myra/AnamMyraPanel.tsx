@@ -2006,16 +2006,9 @@ export default function AnamMyraPanel({
               : error === 'sendFailed' || error === 'actionUnavailable'
                 ? 'other'
                 : 'unavailable';
-  const errorMessage =
-    error === null || errorKind === null
-      ? ''
-      : errorKind === 'providerRefused'
-        ? t.live.errors.providerRefused
-        : errorKind === 'busy'
-          ? t.live.errors.busy
-          : errorKind === 'unavailable'
-            ? t.live.errors.unavailable
-            : t.live.errors[error];
+  // Every live error is a catalog key, so show its own message (for example
+  // the startup timeout); errorKind still decides which recovery actions appear.
+  const errorMessage = error === null ? '' : t.live.errors[error];
 
   const inCall = phase === 'live' || phase === 'connecting' || phase === 'stopping';
   const pill = callState === 'pill';

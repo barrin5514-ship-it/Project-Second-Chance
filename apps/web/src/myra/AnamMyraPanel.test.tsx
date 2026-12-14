@@ -789,7 +789,7 @@ describe('AnamMyraPanel live lifecycle', () => {
         action: 'stop',
         csrf: GRANT.csrf,
       });
-      expect(screen.getByText("Myra's live video is not available right now.")).toBeInTheDocument();
+      expect(screen.getByText(en.live.errors.connectTimeout)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
