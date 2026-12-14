@@ -18,6 +18,7 @@ import {
 import { AccountExistsError, normalizeEmail, type AccountStore } from './accountStore';
 import type { GoogleOAuthSettings } from './googleConfig';
 import { hashPassword } from './password';
+import { isEmailAllowed } from '../security/hostedConfig';
 
 const PROVIDER = 'google';
 const DEFAULT_ISSUER = 'https://accounts.google.com';
@@ -35,6 +36,8 @@ export interface GoogleAuthOptions {
   readonly fetchImpl?: typeof fetch;
   /** Tests only: permits a local HTTP fake issuer. Never set by production main. */
   readonly allowInsecureRequests?: boolean;
+  /** Hosted mode only: verified emails admitted by sign-in. Absent keeps local behaviour. */
+  readonly allowedEmails?: ReadonlySet<string>;
   readonly now?: () => number;
 }
 
@@ -256,6 +259,14 @@ export function createGoogleRouter(options: GoogleRouterOptions): Router {
       email.length === 0 ||
       claims['email_verified'] !== true
     ) {
+      redirectOutcome(res, 'failed');
+      return;
+    }
+
+    // Hosted access restriction: only verified emails on the allow-list are
+    // admitted; everyone else gets the same existing failed outcome with no
+    // account or identity created. Local mode leaves this absent.
+    if (options.allowedEmails !== undefined && !isEmailAllowed(email, options.allowedEmails)) {
       redirectOutcome(res, 'failed');
       return;
     }

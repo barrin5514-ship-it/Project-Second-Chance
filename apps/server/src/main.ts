@@ -80,7 +80,12 @@ import { createSyntheticClaimSupportEvaluator } from './legal/syntheticClaims';
 import { SYNTHETIC_LEGAL_SOURCES } from './legal/syntheticCorpus';
 import { createE2EClaimSupportEvaluator, E2E_LEGAL_SOURCES, e2eLegalFixturesEnabled } from './legal/e2eLegalFixtures';
 import type { RequestHandler } from 'express';
-import { loadHostedRuntime, prepareHostedDataDirs, resolveListenTarget } from './security/hostedConfig';
+import {
+  isEmailAllowed,
+  loadHostedRuntime,
+  prepareHostedDataDirs,
+  resolveListenTarget,
+} from './security/hostedConfig';
 import { createHostedAccessPolicy } from './security/accessPolicy';
 
 const hostedRuntime = loadHostedRuntime(process.env);
@@ -187,7 +192,12 @@ const auth = createAuth({
   ...authSettings,
   ...(accessPolicy === null ? {} : { accessPolicy }),
   ...(googleOAuth.enabled && googleOAuth.settings !== null
-    ? { google: { settings: googleOAuth.settings } }
+    ? {
+        google: {
+          settings: googleOAuth.settings,
+          ...(hosted === null ? {} : { allowedEmails: hosted.allowedEmails }),
+        },
+      }
     : {}),
   ...(e2eRelaxedLimits
     ? {
@@ -657,6 +667,12 @@ const app = createApp({
     available: anamService.available,
     // A live conversation is for a signed-in account only.
     requireSignIn: true,
+    ...(hosted === null
+      ? {}
+      : {
+          isAccountAllowed: (user: Express.User) =>
+            isEmailAllowed(user.email, hosted.allowedEmails),
+        }),
     providerSessionSeconds: anamService.providerSessionSeconds,
     mint: (endUserId) => anamService.mint(endUserId),
   },

@@ -121,6 +121,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   const now = options.now ?? Date.now;
   const access = options.accessPolicy ?? LOCAL_ACCESS_POLICY;
   const cookieSecure = options.cookieSecure === true || access.cookieSecure;
+  const registrationEnabled = access.mode !== 'hosted';
   const windowMs = options.rateLimit?.windowMs ?? DEFAULT_RATE_WINDOW_MS;
   const registerWindowMs = options.rateLimit?.registerWindowMs ?? 60 * 60 * 1000;
   const loginPerEmail = options.rateLimit?.loginPerEmail ?? 5;
@@ -373,6 +374,14 @@ export function createAuth(options: AuthOptions): AuthDependencies {
   const router = Router();
   router.use('/api/auth', noStore);
 
+  const registrationGuard: RequestHandler = (_req, res, next) => {
+    if (registrationEnabled) {
+      next();
+      return;
+    }
+    forbidden(res);
+  };
+
   router.get('/api/auth/csrf', requireLoopbackHost, requireBootstrapOrigin, (req, res) => {
     res.status(200).json({ csrfToken: generateToken(req) });
   });
@@ -381,6 +390,7 @@ export function createAuth(options: AuthOptions): AuthDependencies {
     '/api/auth/register',
     requireLoopbackHost,
     requireExactOrigin,
+    registrationGuard,
     csrfSynchronisedProtection,
     registerLimiter,
     (req, res) => {
@@ -499,6 +509,9 @@ export function createAuth(options: AuthOptions): AuthDependencies {
         ...(googleOptions.issuer === undefined ? {} : { issuer: googleOptions.issuer }),
         ...(googleOptions.fetchImpl === undefined ? {} : { fetchImpl: googleOptions.fetchImpl }),
         ...(googleOptions.allowInsecureRequests === true ? { allowInsecureRequests: true } : {}),
+        ...(googleOptions.allowedEmails === undefined
+          ? {}
+          : { allowedEmails: googleOptions.allowedEmails }),
       }),
     );
   }

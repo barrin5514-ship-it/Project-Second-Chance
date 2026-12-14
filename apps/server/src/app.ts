@@ -76,6 +76,8 @@ export interface AppDependencies {
     readonly requireSignIn?: boolean;
     /** The provider's session length, for the browser's spoken warnings only. */
     readonly providerSessionSeconds?: number;
+    /** Hosted mode only: a signed-in account must also be allow-listed. */
+    readonly isAccountAllowed?: (user: Express.User) => boolean;
     mint(endUserId: string): Promise<AnamMintResult>;
   };
   /** Durable live-Anam usage ledger. Record only: missing or failing never blocks a start. */
@@ -396,7 +398,18 @@ export function createApp(deps: AppDependencies): Express {
     // A signed-in account is checked first, before anything is reserved or any
     // provider is contacted. requireAuth answers 401 itself when nobody is signed in.
     if (deps.anam?.requireSignIn === true && deps.auth !== undefined) {
-      deps.auth.requireAuth(req, res, proceed);
+      deps.auth.requireAuth(req, res, () => {
+        const user = req.user;
+        if (
+          deps.anam?.isAccountAllowed !== undefined &&
+          (user === undefined || !deps.anam.isAccountAllowed(user))
+        ) {
+          res.setHeader('Cache-Control', 'no-store');
+          res.status(403).json(GENERIC.forbidden);
+          return;
+        }
+        proceed();
+      });
       return;
     }
     proceed();
