@@ -216,3 +216,9 @@ service is configured to omit them.)
   not-available state and manual entry, not with extraction.
 - **Local mode preservation:** local mode remains loopback-only, `.env`-based
   for provider configuration, and unchanged by the hosted switch.
+
+## Addendum, December 14, 2026: Codex round-3 findings (09f285f)
+This addendum supersedes the parts of D4 and D9 above that it contradicts. The text above is left as written (evidence integrity).
+
+- **D9, password accounts (HIGH finding).** Hosted mode now refuses password registration, login **and** reauthentication with 403, whatever accounts exist. Google sign-in, limited to `PSC_ALLOWED_EMAILS`, is the only way to sign in on the hosted site. Fixed in `15bc4ee`.
+- **D4, web root (MEDIUM finding).** Hosted mode serves only `dist/web`. If `dist/web/index.html` is missing, the web app is not served at all, only `/api` answers, and startup logs the category `web-build-missing`. The server never falls back to `dist`. Fixed in `5ef22ef`.
