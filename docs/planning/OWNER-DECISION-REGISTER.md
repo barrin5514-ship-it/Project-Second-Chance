@@ -1225,3 +1225,9 @@ Spec: `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md` (committed with FW-1).
   - If extraction reports "unavailable" during a demonstration, restart that app's server.
   - Keep other heavy work off the laptop while demonstrating extraction.
   - The options not chosen were raising the budget and not demonstrating live extraction.
+- **Clarification, December 14, 2026 (late), after Codex round 6.**
+  - The CD-19 evidence bullet above overstates the link. The native extraction latch is established only for the production-engine test (`extractionIntegration`).
+  - `extractionRoutes.test.ts` uses a fake engine. The cause of the synthetic-upload 503s seen there (Codex round 5; the integrator's first full run) is **unknown**.
+    - Ruled out: a PDF validator timeout (0.7–1.4 s against 3 s), and CPU-plus-disk load alone (68/68 three times).
+    - Not seen: in two instrumented full server runs or in Codex round 6's full run (1,274/1,274).
+  - CD-19's decision (keep the limits; restart if extraction latches) is unchanged.
