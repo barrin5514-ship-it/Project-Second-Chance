@@ -30,12 +30,15 @@ export interface GoogleHarnessOptions {
   now?: () => number;
   idleTtlMs?: number;
   absoluteTtlMs?: number;
+  /** Fake issuer advertises and sends the RFC 9207 "iss" response parameter, as Google does. */
+  advertiseIssParameter?: boolean;
 }
 
 export async function createGoogleHarness(options: GoogleHarnessOptions = {}): Promise<GoogleHarness> {
   const issuer = await FakeOidcIssuer.start({
     clientId: GOOGLE_CLIENT_ID,
     clientSecret: GOOGLE_CLIENT_SECRET,
+    advertiseIssParameter: options.advertiseIssParameter === true,
   });
   const dir = mkdtempSync(join(tmpdir(), 'psc-google-'));
   const clock = { now: options.now?.() ?? Date.now() };

@@ -233,6 +233,10 @@ export function createGoogleRouter(options: GoogleRouterOptions): Router {
       const callbackUrl = new URL(options.settings.redirectUri);
       callbackUrl.searchParams.set('code', code);
       callbackUrl.searchParams.set('state', state);
+      // RFC 9207: Google sends "iss" and openid-client requires it to equal
+      // the discovered issuer, so it is passed through for that check.
+      const iss = req.query['iss'];
+      if (typeof iss === 'string') callbackUrl.searchParams.set('iss', iss);
       const tokens = await authorizationCodeGrant(config, callbackUrl, {
         expectedState: stored.state,
         expectedNonce: stored.nonce,

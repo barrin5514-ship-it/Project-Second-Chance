@@ -34,10 +34,17 @@ export class FakeOidcIssuer {
   readonly requests: string[] = [];
   baseUrl = '';
   private clientId = '';
+  private advertiseIssParameter = false;
 
-  static async start(options: { clientId: string; clientSecret: string }): Promise<FakeOidcIssuer> {
+  static async start(options: {
+    clientId: string;
+    clientSecret: string;
+    /** Like Google: metadata says the authorization response carries "iss" (RFC 9207). */
+    advertiseIssParameter?: boolean;
+  }): Promise<FakeOidcIssuer> {
     const issuer = new FakeOidcIssuer();
     issuer.clientId = options.clientId;
+    issuer.advertiseIssParameter = options.advertiseIssParameter === true;
     const keys = await generateKeyPair('RS256', { extractable: true });
     issuer.privateKey = keys.privateKey;
     issuer.publicJwk = {
@@ -103,6 +110,7 @@ export class FakeOidcIssuer {
         id_token_signing_alg_values_supported: ['RS256'],
         token_endpoint_auth_methods_supported: ['client_secret_post', 'client_secret_basic'],
         scopes_supported: ['openid', 'email'],
+        ...(this.advertiseIssParameter ? { authorization_response_iss_parameter_supported: true } : {}),
       });
       return;
     }
@@ -120,6 +128,7 @@ export class FakeOidcIssuer {
       const redirect = new URL(url.searchParams.get('redirect_uri') ?? 'http://127.0.0.1:5173/');
       redirect.searchParams.set('code', code);
       redirect.searchParams.set('state', url.searchParams.get('state') ?? '');
+      if (this.advertiseIssParameter) redirect.searchParams.set('iss', this.baseUrl);
       res.statusCode = 302;
       res.setHeader('Location', redirect.href);
       res.end();
