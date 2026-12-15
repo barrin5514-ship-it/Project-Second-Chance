@@ -1231,3 +1231,8 @@ Spec: `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md` (committed with FW-1).
     - Ruled out: a PDF validator timeout (0.7–1.4 s against 3 s), and CPU-plus-disk load alone (68/68 three times).
     - Not seen: in two instrumented full server runs or in Codex round 6's full run (1,274/1,274).
   - CD-19's decision (keep the limits; restart if extraction latches) is unchanged.
+- **Qualification, December 14, 2026 (late), after Codex round 7.** In the clarification above, "Ruled out" overstates the evidence. Read it as **not reproduced under the measured conditions**:
+  - validator timings: 0.7–1.4 s against 3 s;
+  - three stress runs: 68/68 each;
+  - two instrumented full runs and Codex rounds 6 and 7: 1,274/1,274 each.
+  These results cannot exclude the cause of the earlier intermittent failures, which remains unknown.
