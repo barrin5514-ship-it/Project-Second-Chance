@@ -46,3 +46,12 @@ The owner withdrew this item: the static "Hi, I'm Myra." heading is correct.
 - The application sets no frame rate, resolution or bitrate for the provider's video. It has no animation, filter or backdrop effect on the live video (the only keyframes are a notice fade).
 - Screen-shared video in Zoom is limited by Zoom's screen-share encoding unless "Optimize for video clip" is on. The owner should test with that option and share the Edge window.
 - No video settings were changed.
+
+## Correction — December 15, 2026 (after Codex round 10)
+
+Two statements in section 4 went beyond the evidence and are qualified here:
+
+- **The model timeout.** "When its language model fails to answer in time" is a hypothesis, not an established cause. What is established: the sentence is not in the application source or the installed SDK, so it did not come from application code. Why the provider produced it is unconfirmed, because the provider's session logs were not examined.
+- **Navigation.** "The failed turn never reached it" is not established. No client or provider log of that turn exists, so whether a navigation tool call was attempted is unconfirmed. What the owner observed: the repeated request navigated correctly, and the session continued without a crash or disconnect.
+
+No code was changed for this item. Codex round 10 also could not render the dashboard in a browser (EPERM). The before/after screenshots in section 1 are the integrator's alone.
