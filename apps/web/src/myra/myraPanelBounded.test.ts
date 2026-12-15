@@ -158,3 +158,21 @@ describe('stacked welcome-card portrait at zoomed laptop widths (owner directive
     expect(stacked).not.toMatch(/height:\s*10rem/);
   });
 });
+
+describe('inactive portrait shifted toward the viewer\'s left (owner inspection 2026-12-14)', () => {
+  // At the 1400 px reference the navy panel's curve still touched Myra's right
+  // cheek before and after a call. The owner asked to move only the inactive
+  // portrait left: the card, panel, width, framing and fade stay as approved.
+  const css = readFileSync('apps/web/src/myra/myraCompanion.css', 'utf8');
+  const base = /\n\.myra-precall-portrait\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const stacked = /\n  \.myra-precall-portrait\s*\{([^}]*position:\s*relative[^}]*)\}/.exec(css)?.[1] ?? '';
+
+  it('moves the side-by-side portrait left by a share of its own width, without resizing it', () => {
+    expect(base).toMatch(/transform:\s*translateX\(-19%\)/);
+    expect(base).toMatch(/width:\s*min\(72%,\s*calc\(100% - 16\.5rem\)\)/);
+  });
+
+  it('keeps the stacked (phone and zoomed) portrait centred, as approved', () => {
+    expect(stacked).toMatch(/transform:\s*none/);
+  });
+});

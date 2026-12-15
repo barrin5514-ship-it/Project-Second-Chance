@@ -1449,6 +1449,9 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
   height: 100%;
   object-fit: cover;
   object-position: 50% 18%;
+  /* Owner inspection 2026-12-14: the navy curve touched her right cheek before
+     and after a call. Only the inactive portrait moves left; same size. */
+  transform: translateX(-19%);
   -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent 100%);
   mask-image: linear-gradient(90deg, #000 70%, transparent 100%);
 }
@@ -1758,6 +1761,7 @@ html:has(body.has-myra-companion.myra-companion-sheet.myra-companion-expanded) {
     height: auto;
     aspect-ratio: 43 / 20;
     max-height: 17rem;
+    transform: none;
     -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
   }
