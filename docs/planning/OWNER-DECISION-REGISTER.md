@@ -1236,3 +1236,9 @@ Spec: `docs/stories/MYRA-FLOATING-WINDOW-2026-12-13.md` (committed with FW-1).
   - three stress runs: 68/68 each;
   - two instrumented full runs and Codex rounds 6 and 7: 1,274/1,274 each.
   These results cannot exclude the cause of the earlier intermittent failures, which remains unknown.
+- **Correction, December 14, 2026 (late), after Codex round 8.** The qualification above wrongly gives "1,274/1,274 each" for the integrator's two instrumented runs. The exact results:
+  - **Instrumented run 1:** 1,273/1,274. One `shutdown.test.ts` path assertion failed because the temporary instrumentation itself printed stack paths.
+  - **Instrumented run 2:** 1,272/1,274. The same instrumentation-caused shutdown failure, plus one `extractionIntegration` failure from the CD-19 load latch.
+  - **Both instrumented runs:** zero upload 503s observed.
+  - **Codex rounds 6 and 7:** server 1,274/1,274 each, with no upload 503s.
+  The upload-503 cause remains unknown.
