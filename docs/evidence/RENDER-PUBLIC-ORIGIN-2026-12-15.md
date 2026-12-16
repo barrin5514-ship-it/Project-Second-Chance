@@ -107,3 +107,15 @@ The builder's first local commit of this change was `6e0a287`. It was never push
 That commit was made after `npm run check:publication` had **failed**: an absolute local path in this note triggered `absolute-user-path`. The failure was missed because the command chain passed the check's output through `tail`, which returned exit 0.
 
 The path was removed. `npm run check:publication` was rerun and returned exit 0. The local commit was then amended, so `6e0a287` is not part of the checkpoint.
+
+## Amendment — December 16, 2026: qualification of "Neither is the cause" (Codex round 14, MEDIUM)
+
+The sentence "Two possible causes were checked, read-only. Neither is the cause:" in the section "Related observation, not established as a cause" overstates what those checks showed. It is left above as originally written.
+
+What the checks actually showed:
+- **Project tests and scripts:** a source inspection found no code that deletes the in-tree launcher. An inspection does not identify what removed the file, and it does not conclusively rule this possibility out.
+- **Windows Defender:** no detection events were found. The absence of events does not conclusively rule Defender out either.
+
+Neither check established a cause, and neither excluded one. The cause of the launcher disappearance remains **not established**.
+
+Codex round 14 also reported the following. Its clean, one-at-a-time runs of the four extraction test files and of the full server and native suites passed on both 24facfb and 7b7c5f2, and no launcher disappearance occurred during them. Those passes do not explain the earlier failures, and they do not make them harmless.
