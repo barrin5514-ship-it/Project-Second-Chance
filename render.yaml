@@ -22,7 +22,10 @@ services:
         generateValue: true
       # Exact public https origin, e.g. https://project-second-chance.onrender.com (no trailing slash).
       - key: PSC_PUBLIC_ORIGIN
-        sync: false
+        fromService:
+          type: web
+          name: project-second-chance
+          envVarKey: RENDER_EXTERNAL_URL
       # Comma-separated Google emails allowed to sign in and start live Myra. Empty means nobody.
       - key: PSC_ALLOWED_EMAILS
         sync: false
